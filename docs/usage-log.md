@@ -18,3 +18,4 @@ Regra no `CLAUDE.md` (secção "Limite de uso"): o lead pergunta a % ao Henrique
 - Primeira impressão: o designer com renders (opus) e a migração (opus) são as tarefas mais caras; specs e docs (sonnet) são baratas.
 | 2026-11-29 (5.º, gate 1 da 003) | 9% | não indicado | Desde o 4.º: retoma pelo STATUS, verificação da 002 (PR #5 já no main), bizdev da 003 (sonnet, ~48k) |
 | 2026-11-29 (6.º, gate 2 da 003) | 24% | não | Desde o 5.º: pm da 003 (sonnet, ~45k), designer modo 1 (opus, ~240k, 74 renders, ~14 min) → de 9% para 24% (~15%, em linha com a estimativa Opus) |
+| 2026-11-29 (7.º, gate 2 aprovado) | 36% | não | Desde o 6.º: designer 2.ª volta (opus, ~325k, ~6 min): de 24% para 36% (~12%) |
