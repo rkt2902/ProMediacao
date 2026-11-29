@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="../../../002-novo-pedido/renders/src/base.css">
 <link rel="stylesheet" href="../../../002-novo-pedido/renders/src/pedidos.css">
 <link rel="stylesheet" href="respostas.css">
+<link rel="stylesheet" href="hierarquia.css">
 <style>.msg { white-space: pre-line; }</style>
 </head>
 <!-- Estados (?estado=): inicio, normal, erros, offline, camara, arrastar, condicoes, completo, confirmar, a-enviar,
@@ -127,52 +128,58 @@
   const tudo = faltam === 0;
   const nomesFalta = Object.entries(S).filter(([, s]) => s[0] === 'por').map(([k]) => I[k].x);
 
-  // ---------- Cabeçalho ----------
+  // ---------- 1. Cabeça da página: título, identificação (apoio), estado ----------
   const trilho = enviado ? F.trilho(2, 'Etapa 2 de 4: Documentos enviados') : F.trilho(1, 'Etapa 1 de 4: Pedido criado');
-  let resumo = '';
-  if (retirado) {
-    resumo = `<div class="mt24"><div class="estado">${F.carimbo('inativo', 'Acesso retirado', IC.retirado)}<span class="registo tenue">Retirado a 29 nov 2026, 11:02</span></div>
-      <p class="corpo mt12">O escritório Ribeira Seguros já não vê este pedido nem os seus dados. As respostas ficam guardadas no seu dossiê; se voltar a dar acesso, o pedido continua onde estava.</p>
-      ${e === 'retirado-a-meio' ? '' : `<div class="btn contorno mt16">Ver com quem partilho</div>`}</div>`;
-    if (e === 'retirado-a-meio') resumo = R.aviso(IC.erro, `<p class="corpo t-av">O pedido não foi enviado: o escritório Ribeira Seguros já não tem acesso aos seus dados.</p><p class="corpoPequeno mt4">As respostas ficam guardadas no seu dossiê. Se voltar a dar acesso ao escritório, pode enviar o pedido.</p>`, '<div class="btn contorno">Ver com quem partilho</div>', 'erro mt24');
-  } else if (enviado) {
-    resumo = R.aviso(IC.ok, `<p class="corpo t-av">Enviado ao escritório Ribeira Seguros a 29 nov 2026, 11:05.</p><p class="corpoPequeno mt4">O escritório foi avisado e já pode ver o que enviou. Não precisa de enviar nada por mensagem.</p>`, '', 'mt24');
-  } else {
-    resumo = `<p class="corpoForte mt24">${tudo ? 'Tem tudo respondido. Reveja e envie ao escritório.' : feitos === 0 ? `Faltam os ${total} itens.` : faltam === 1 ? `Falta 1 de ${total} itens.` : `Faltam ${faltam} de ${total} itens.`}</p>
-      <p class="corpoPequeno media mt4">As respostas guardam-se sozinhas: pode sair e continuar mais tarde.</p>`;
-  }
-  const quem = `<p class="corpoForte mt4">Pedido do escritório Ribeira Seguros</p>
-    <div class="meta mt8"><span class="corpoPequeno media">Enviado por Ana Martins, mediadora</span><span class="registo tenue">27 nov 2026, 10:14</span></div>`;
+  const estadoCab = retirado
+    ? `<div class="estado mt16">${F.carimbo('inativo', 'Acesso retirado', IC.retirado)}<span class="registo tenue">Retirado a 29 nov 2026, 11:02</span></div>`
+    : `<div class="mt16">${trilho}</div>`;
+  const cabeca = `<header class="cabeca-pag">
+    <h1 class="titulo mt32">Automóvel</h1>
+    <p class="corpo ident mt4">Pedido do escritório Ribeira Seguros</p>
+    <div class="meta quem"><span class="corpoPequeno media">Ana Martins, mediadora</span><span class="registo tenue">27 nov 2026, 10:14</span></div>
+    ${estadoCab}</header>`;
 
-  // ---------- Lista ----------
+  // ---------- 2. Avisos do sistema (logo a seguir à cabeça) ----------
+  let aviso = '';
+  if (e === 'retirado') aviso = R.aviso(IC.retirado, `<p class="corpoForte">O escritório Ribeira Seguros já não vê este pedido nem os seus dados.</p><p class="corpoPequeno mt4">As respostas ficam guardadas no seu dossiê. Se voltar a dar acesso, o pedido continua onde estava.</p>`, '<div class="btn contorno">Ver com quem partilho</div>', 'mt32');
+  if (e === 'retirado-a-meio') aviso = R.aviso(IC.erro, `<p class="corpoForte">O pedido não foi enviado: o escritório Ribeira Seguros já não tem acesso aos seus dados.</p><p class="corpoPequeno mt4">As respostas ficam guardadas no seu dossiê. Se voltar a dar acesso ao escritório, pode enviar o pedido.</p>`, '<div class="btn contorno">Ver com quem partilho</div>', 'erro mt32');
+  if (enviado) aviso = R.aviso(IC.ok, `<p class="corpoForte">Enviado ao escritório Ribeira Seguros a 29 nov 2026, 11:05.</p><p class="corpoPequeno mt4">O escritório foi avisado e já pode ver o que enviou. Não precisa de enviar nada por mensagem.</p>`, '', 'mt32');
+
+  // ---------- 2. Mensagem do mediador: a voz do escritório ----------
+  const mensagem = `<section class="mensagem mt32" aria-label="Mensagem de Ana Martins">
+    <div class="de"><h2 class="rotulo media">Mensagem de Ana Martins</h2><span class="registo tenue">27 nov 2026, 10:14</span></div>
+    <p class="corpo txt-msg">Bom dia, D. Maria. Para a renovação do seguro automóvel e para o novo seguro de vida, preciso destes elementos até ao fim do mês. Qualquer dúvida, ligue-me.</p></section>`;
+
+  // ---------- 3. Secção "O que lhe pedem": cabeça (estado + apoio) e a folha de trabalho ----------
   const linha = (k) => R.it(I[k], S[k][0], S[k][1], S[k][2], k);
   const nD = 4;
-  const lista = `
-    <section class="mt48" id="lista">
-      <div class="meta"><h2 class="subtitulo">${enviado ? 'O que enviou' : 'O que lhe pedem'}</h2><span class="registo tenue">${enviado ? '4 documentos · 2 dados' : retirado ? `${feitos} de ${total} respondidos` : `${feitos} de ${total} respondidos`}</span></div>
-      ${enviado || retirado ? '' : `
-      <div class="nota mt12"><span class="ic">${IC.info}</span><p class="corpoPequeno media">${tipo('Automóvel').nota}</p></div>
-      <div class="nota mt8"><span class="ic">${IC.info}</span><p class="corpoPequeno media">Só o escritório Ribeira Seguros vê o que enviar, e só depois de carregar em «Enviar ao escritório». Os ficheiros ficam no seu dossiê e pode apagá-los quando quiser. <span class="acao" style="min-height:0;display:inline;padding:0"><span class="t">Com quem partilho</span></span></p></div>
-      <div class="nota mt8"><span class="ic">${IC.carregar}</span><p class="corpoPequeno media">PDF, JPG, PNG ou HEIC, até 5 ficheiros por item. As fotos são reduzidas antes de sair do aparelho; um PDF pode ter até 10 MB.</p></div>`}
-      <div class="grupo-cab mt24" id="documentos"><h3 class="rotulo media">Documentos</h3><span class="registo tenue">${nD}</span></div>
+  const ativa0 = !retirado && !enviado;
+  const frase = tudo ? 'Tem tudo respondido. Reveja e envie ao escritório.' : feitos === 0 ? `Faltam os ${total} itens.` : faltam === 1 ? `Falta 1 de ${total} itens.` : `Faltam ${faltam} de ${total} itens.`;
+  const grupos = `
+      <div class="grupo"><div class="grupo-cab" id="documentos"><h3 class="rotulo media">Documentos</h3><span class="registo tenue">${nD}</span></div>
       ${cp ? `<div class="it ${cp[0]} cp" id="cp"><span class="ic g">${cp[0] === 'ok' ? IC.feito : IC.porFazer}</span><div style="min-width:0">
-        <div class="meta"><p class="corpoForte">Condições particulares da apólice atual</p></div>
+        <p class="corpoForte">Condições particulares da apólice atual</p>
         <p class="corpoPequeno linha-estado">Documento · ${cp[0] === 'ok' ? `<b>${cp[1]}</b>` : cp[1]}</p>
         <div class="zona">${cp[2]}</div></div></div>` : ''}
-      ${['cc', 'carta', 'dua', 'fotos'].map(linha).join('')}
-      <div class="grupo-cab mt32"><h3 class="rotulo media">Dados a preencher</h3><span class="registo tenue">2</span></div>
-      ${['morada', 'coberturas'].map(linha).join('')}
+      ${['cc', 'carta', 'dua', 'fotos'].map(linha).join('')}</div>
+      <div class="grupo"><div class="grupo-cab"><h3 class="rotulo media">Dados a preencher</h3><span class="registo tenue">2</span></div>
+      ${['morada', 'coberturas'].map(linha).join('')}</div>`;
+  const lista = `
+    <section class="seccao" id="lista">
+      <div class="seccao-cab"><h2 class="subtitulo">${enviado ? 'O que enviou' : 'O que lhe pedem'}</h2>${enviado ? '<span class="registo tenue">4 documentos · 2 dados</span>' : ''}</div>
+      ${ativa0 ? `<p class="corpoForte mt8">${frase}</p>
+      <div class="apoio mt16">
+        <p class="corpoPequeno media">As respostas guardam-se sozinhas: pode sair e continuar mais tarde.</p>
+        <div class="nota"><span class="ic">${IC.info}</span><p class="corpoPequeno media">${tipo('Automóvel').nota}</p></div>
+        <div class="nota"><span class="ic">${IC.info}</span><p class="corpoPequeno media">Só o escritório Ribeira Seguros vê o que enviar, e só depois de carregar em «Enviar ao escritório». Os ficheiros ficam no seu dossiê e pode apagá-los quando quiser. <span class="acao" style="min-height:0;display:inline;padding:0"><span class="t">Com quem partilho</span></span></p></div>
+        <div class="nota"><span class="ic">${IC.carregar}</span><p class="corpoPequeno media">PDF, JPG, PNG ou HEIC, até 5 ficheiros por item. As fotos são reduzidas antes de sair do aparelho; um PDF pode ter até 10 MB.</p></div>
+      </div>` : ''}
+      <div class="seccao-corpo${ativa0 ? ' trabalho' : ''}">${grupos}</div>
     </section>`;
 
-  const etapas = `<section class="mt48"><h2 class="subtitulo">Etapas</h2><div class="mt16">${enviado ? R.etapas2('27 nov 2026', '29 nov 2026') : F.etapas('27 nov 2026')}</div></section>`;
+  const etapas = `<section class="seccao"><div class="seccao-cab"><h2 class="subtitulo">Etapas</h2></div><div class="seccao-corpo">${enviado ? R.etapas2('27 nov 2026', '29 nov 2026') : F.etapas('27 nov 2026')}</div></section>`;
 
-  const article = `<article>
-    <h1 class="titulo mt32">Automóvel</h1>${quem}
-    ${retirado ? '' : `<div class="mt12">${trilho}</div>`}
-    ${resumo}
-    <section class="mt32"><h2 class="rotulo media">Mensagem de Ana Martins</h2>
-      <p class="corpo mt8 msg">Bom dia, D. Maria. Para a renovação do seguro automóvel e para o novo seguro de vida, preciso destes elementos até ao fim do mês. Qualquer dúvida, ligue-me.</p></section>
-    ${lista}${etapas}</article>`;
+  const article = `<article>${cabeca}${aviso}${mensagem}${lista}${etapas}</article>`;
 
   // ---------- Progresso e Enviar: margem lateral (largo) ou barra fixa (médio e compacto) ----------
   const ativa = !retirado && !enviado;
@@ -182,7 +189,7 @@
       <p class="rotulo media">O seu progresso</p>
       <p class="mt8"><span class="conta-n">${feitos} de ${total}</span></p><p class="corpo media">itens respondidos</p>
       <div class="mt12">${R.prog(feitos, total)}</div>
-      ${nomesFalta.length ? `<p class="rotulo media mt24">Falta responder</p><ul class="falta mt4">${nomesFalta.map((n) => `<li>${ta(IC.seguir, n)}</li>`).join('')}</ul>` : ''}
+      ${nomesFalta.length ? `<p class="rotulo media mt24">Falta responder</p><ul class="falta mt4">${nomesFalta.slice(0, 3).map((n) => `<li>${ta(IC.seguir, n)}</li>`).join('')}</ul>${nomesFalta.length > 3 ? `<p class="corpoPequeno media">e mais ${nomesFalta.length - 3}</p>` : ''}` : ''}
       <div class="mt24">${botao('largo')}</div>
       ${razao ? `<p class="razao mt4">${razao}</p>` : ''}
       <p class="corpoPequeno media mt16">Antes de enviar, confirma numa janela o que vai seguir. Depois de enviar, já não pode alterar as respostas.</p>

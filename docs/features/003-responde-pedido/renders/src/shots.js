@@ -41,6 +41,12 @@ module.exports = [
   ['mediador-erro', 'pedido-mediador.html?estado=erro', MED],
   ['mediador-sem-acesso', 'pedido-mediador.html?estado=sem-acesso', MED],
   ['mediador-notificacoes', 'pedido-mediador.html?folha=notificacoes', MED],
+  // Antes e depois da regra de hierarquia em ecrãs da 002 (só renders; o código não muda na 003)
+  ['antes-depois/depois-002-pedido-cliente-completo', 'depois-002-pedido.html?perfil=cliente', TEL, true],
+  ['antes-depois/depois-002-ficha', 'depois-002-ficha.html', DESK],
+  ['antes-depois/comparar-003-responder', 'comparar.html?par=003', ['comparar'], true],
+  ['antes-depois/comparar-002-pedido-cliente', 'comparar.html?par=002p', ['comparar'], true],
+  ['antes-depois/comparar-002-ficha', 'comparar.html?par=002f', ['comparar'], true],
   // Storyboard
   ['fluxo-1-responder', 'fluxos.html', ['fluxo'], true],
 ];

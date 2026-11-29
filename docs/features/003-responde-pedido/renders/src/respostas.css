@@ -27,11 +27,9 @@
 .prog i.f { background: var(--tinta); }
 .prog.curto { width: var(--colunaEtapa); }
 
-/* Grupos de itens: Documentos / Dados a preencher */
-.grupo-cab { display: flex; align-items: baseline; gap: var(--s12); padding-bottom: var(--s8); border-bottom: var(--fino) solid var(--regua); }
 
 /* Item de resposta (ResponseItem): estado (ícone 24) + texto do item + linha "natureza · estado" + zona de resposta */
-.it { display: grid; grid-template-columns: var(--icone) minmax(0, 1fr); column-gap: var(--s12); padding: var(--s16) 0; border-bottom: var(--fino) solid var(--regua); }
+.it { display: grid; grid-template-columns: var(--icone) minmax(0, 1fr); column-gap: var(--s12); padding: var(--s24) 0; border-bottom: var(--fino) solid var(--regua); }
 .it > .ic.g { margin-top: 1px; color: var(--tintaMedia); }
 .it.ok > .ic.g { color: var(--tinta); }
 .it .linha-estado { color: var(--tintaMedia); margin-top: var(--s4); }
@@ -39,8 +37,11 @@
 .it.coberto .nome-it { color: var(--tintaMedia); font-weight: 400; }
 .it .zona { margin-top: var(--s12); }
 .it .zona > * + * { margin-top: var(--s12); }
-.it.cp { background: var(--folha); border: var(--fino) solid var(--regua); border-radius: var(--r-superficie); padding: var(--s16); margin: var(--s16) 0; }
+.it.cp { background: var(--papel); border: var(--fino) solid var(--regua); border-radius: var(--r-controlo); padding: var(--s16); margin: var(--s16) 0 0; }
 @media (max-width: 639px) { .it.cp { padding: var(--s12); } }
+.it:last-child { border-bottom: 0; padding-bottom: 0; }
+/* Dentro da folha de trabalho, a caixa de ficheiros e o campo ficam em papel (inset), para não empilhar folha sobre folha. */
+.trabalho .fich { background: var(--papel); }
 
 /* Controlos de envio: dois botões secundários iguais (telemóvel e tablet) ou a zona de largar (desktop) */
 .btn .ic { margin-right: var(--s8); }

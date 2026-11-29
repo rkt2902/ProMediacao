@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="../../../002-novo-pedido/renders/src/base.css">
 <link rel="stylesheet" href="../../../002-novo-pedido/renders/src/pedidos.css">
 <link rel="stylesheet" href="respostas.css">
+<link rel="stylesheet" href="hierarquia.css">
 <style>
   .msg { white-space: pre-line; }
   .pag-notif { display: none; }
@@ -74,33 +75,33 @@
   };
   if (e === 'removido') S.cc = ['por', 'Removido pelo cliente', R.fich([R.f({ nome: 'Ficheiro apagado pelo cliente', removido: true, meta: 'A 30 nov 2026, 09:12. O ficheiro já não existe.' })])];
 
-  const quem = `<p class="corpoForte mt4">Para Maria do Carmo Figueiredo</p>
-    <div class="meta mt8"><span class="corpoPequeno media">Criado por Ana Martins</span><span class="registo tenue">27 nov 2026, 10:14</span><span class="etiqueta">Origem: mediador</span><span class="etiqueta">Condições particulares</span></div>`;
+  const quem = `<p class="corpo ident mt4">Para Maria do Carmo Figueiredo</p>
+    <div class="meta quem"><span class="corpoPequeno media">Criado por Ana Martins</span><span class="registo tenue">27 nov 2026, 10:14</span><span class="etiqueta">Origem: mediador</span><span class="etiqueta">Condições particulares</span></div>`;
   let corpo;
   if (etapa1) {
     const feitos = e === 'vazio' ? 0 : 3;
     const nomes = ['cc', 'carta', 'dua', 'fotos', 'morada', 'coberturas'];
-    corpo = `<div class="mt12">${F.trilho(1, 'Etapa 1 de 4: Pedido criado')}</div>
-      <section class="mt32"><p class="corpoForte">${feitos === 0 ? 'Ainda sem respostas' : 'A cliente ainda não enviou'}</p>
-        <p class="corpo media mt4">${feitos === 0 ? 'A cliente ainda não respondeu a nenhum item.' : `Respondeu a ${feitos} de 6 itens.`} Vê os ficheiros e as respostas quando ela carregar em «Enviar ao escritório»; até lá são rascunho dela.</p>
-        <div class="meta mt12" style="max-width:var(--larguraFormulario)">${R.prog(feitos, 6)}</div></section>
-      <section class="mt48"><div class="meta"><h2 class="subtitulo">Lista pedida</h2><span class="registo tenue">4 documentos · 2 dados</span></div>
-        <div class="itens mt16">${nomes.map((k) => `<div class="item sem-acao">${F.natureza(I[k].k)}<p class="corpo txt">${I[k].x}</p></div>`).join('')}</div></section>
-      <section class="mt48"><h2 class="subtitulo">Etapas</h2><div class="mt16">${F.etapas('27 nov 2026')}</div></section>`;
+    corpo = `<div class="mt16">${F.trilho(1, 'Etapa 1 de 4: Pedido criado')}</div></header>
+      <section class="aviso mt32"><div class="linha"><span class="ic g">${IC.pendente}</span><div><p class="corpoForte">${feitos === 0 ? 'Ainda sem respostas' : 'Ainda não enviado'}</p>
+        <p class="corpo media mt4">${feitos === 0 ? 'Nenhum item respondido.' : `${feitos} de 6 itens respondidos.`} Os ficheiros e as respostas aparecem aqui depois do envio; até lá são rascunho e não se mostram.</p>
+        <div class="mt12" style="max-width:var(--larguraFormulario)">${R.prog(feitos, 6)}</div></div></div></section>
+      <section class="seccao"><div class="seccao-cab"><h2 class="subtitulo">Lista pedida</h2><span class="registo tenue">4 documentos · 2 dados</span></div>
+        <div class="itens seccao-corpo">${nomes.map((k) => `<div class="item sem-acao">${F.natureza(I[k].k)}<p class="corpo txt">${I[k].x}</p></div>`).join('')}</div></section>
+      <section class="seccao"><div class="seccao-cab"><h2 class="subtitulo">Etapas</h2></div><div class="seccao-corpo">${F.etapas('27 nov 2026')}</div></section>`;
   } else {
     const linha = (k) => R.it(I[k], S[k][0], S[k][1], S[k][2], k);
-    corpo = `<div class="meta mt12">${F.trilho(2, 'Etapa 2 de 4: Documentos enviados')}<span class="registo tenue">Enviado pela cliente a 29 nov 2026, 11:05</span></div>
-      <section class="mt32"><h2 class="rotulo media">Mensagem de Ana Martins</h2><p class="corpo mt8 msg">Bom dia, D. Maria. Para a renovação do seguro automóvel e para o novo seguro de vida, preciso destes elementos até ao fim do mês. Qualquer dúvida, ligue-me.</p></section>
-      <section class="mt48" id="lista"><div class="meta"><h2 class="subtitulo">Respostas</h2><span class="registo tenue">4 documentos (8 ficheiros, 6,6 MB) · 2 dados</span></div>
-        <div class="nota mt12"><span class="ic">${IC.info}</span><p class="corpoPequeno media">Não usou as condições particulares: enviou os documentos um a um. «Abrir» e «Descarregar» preparam uma ligação que vale 60 segundos.</p></div>
-        <div class="grupo-cab mt24" id="documentos"><h3 class="rotulo media">Documentos</h3><span class="registo tenue">4</span></div>
-        ${['cc', 'carta', 'dua', 'fotos'].map(linha).join('')}
-        <div class="grupo-cab mt32"><h3 class="rotulo media">Dados</h3><span class="registo tenue">2</span></div>
-        ${['morada', 'coberturas'].map(linha).join('')}</section>
-      <section class="mt48"><h2 class="subtitulo">Etapas</h2><div class="mt16">${R.etapas2('27 nov 2026', '29 nov 2026')}</div>
+    corpo = `<div class="meta mt16">${F.trilho(2, 'Etapa 2 de 4: Documentos enviados')}<span class="registo tenue">Enviado a 29 nov 2026, 11:05</span></div></header>
+      <section class="mensagem mt32"><div class="de"><h2 class="rotulo media">A sua mensagem</h2><span class="registo tenue">27 nov 2026, 10:14</span></div><p class="corpo txt-msg">Bom dia, D. Maria. Para a renovação do seguro automóvel e para o novo seguro de vida, preciso destes elementos até ao fim do mês. Qualquer dúvida, ligue-me.</p></section>
+      <section class="seccao" id="lista"><div class="seccao-cab"><h2 class="subtitulo">Respostas</h2><span class="registo tenue">4 documentos (8 ficheiros, 6,6 MB) · 2 dados</span></div>
+        <div class="nota mt8"><span class="ic">${IC.info}</span><p class="corpoPequeno media">Não usou as condições particulares: enviou os documentos um a um. «Abrir» e «Descarregar» preparam uma ligação que vale 60 segundos.</p></div>
+        <div class="seccao-corpo"><div class="grupo"><div class="grupo-cab" id="documentos"><h3 class="rotulo media">Documentos</h3><span class="registo tenue">4</span></div>
+        ${['cc', 'carta', 'dua', 'fotos'].map(linha).join('')}</div>
+        <div class="grupo"><div class="grupo-cab"><h3 class="rotulo media">Dados</h3><span class="registo tenue">2</span></div>
+        ${['morada', 'coberturas'].map(linha).join('')}</div></div></section>
+      <section class="seccao"><div class="seccao-cab"><h2 class="subtitulo">Etapas</h2></div><div class="seccao-corpo">${R.etapas2('27 nov 2026', '29 nov 2026')}</div>
         <p class="corpoPequeno media mt24">Só leitura: as respostas não se alteram depois de enviadas.</p></section>`;
   }
-  P.innerHTML = voltar + pasta(aberto) + `<article class="col-leitura"><h1 class="titulo mt32">Automóvel</h1>${quem}${corpo}</article>`;
+  P.innerHTML = voltar + pasta(aberto) + `<article class="col-leitura"><header class="cabeca-pag"><h1 class="titulo mt32">Automóvel</h1>${quem}${corpo}</article>`;
 })();
 </script>
 <script src="../../../002-novo-pedido/renders/src/colofao.js"></script>

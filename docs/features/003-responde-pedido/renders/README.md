@@ -1,4 +1,6 @@
-# Renders da 003 O cliente responde ao pedido (gate 2)
+# Renders da 003 O cliente responde ao pedido (gate 2, 2.ª volta)
+
+2.ª volta (2026-11-29): todos os ecrãs refeitos com a regra "Hierarquia e separação" de `docs/design/DESIGN.md` (`src/hierarquia.css`). Antes e depois em `antes-depois/`.
 
 Referências visuais de cada ecrã, **antes** da implementação. HTML estático feito só com os tokens de `docs/design/DESIGN.md` e as fontes reais de `assets/fonts/`. Reutiliza `base.css`, `pedidos.css`, `catalogo.js`, `estado.js` e `colofao.js` da 002 (`../../002-novo-pedido/renders/src/`); os componentes novos estão em `src/respostas.css` e as fixtures em `src/respostas.js`. O flutter-dev integra com os widgets de `lib/core/widgets/`; não copia o HTML.
 
@@ -22,6 +24,8 @@ Referências visuais de cada ecrã, **antes** da implementação. HTML estático
 | 9 | `responder-apagar-desktop.png` | Apagar um documento do dossiê, com "Está usado em" |
 | 10 | `mediador-pedido-enviado-completo-desktop.png` | Mediador: respostas, ficheiros, Abrir e Descarregar |
 | 11 | `fluxo-1-responder.png` | Storyboard: Os meus pedidos → responder → enviar → mediador avisado |
+| 12 | `antes-depois/comparar-003-responder.png` | Antes e depois da regra de hierarquia neste ecrã |
+| 13 | `antes-depois/comparar-002-pedido-cliente.png`, `comparar-002-ficha.png` | A mesma regra aplicada a dois ecrãs da 002 (só render) |
 
 ## Índice
 
@@ -61,6 +65,14 @@ Vazio, a carregar, erro e offline são os da 002 (sem mudanças): `../../002-nov
 | `mediador-sem-respostas-*` | Etapa 1, nada respondido |
 | `mediador-a-carregar-*`, `mediador-erro-*`, `mediador-sem-acesso-*` | A carregar, erro, sem acesso |
 | `mediador-notificacoes-*` | Sino do mediador e notificações (folha lateral; ecrã inteiro no telemóvel) |
+
+### Antes e depois (regra de hierarquia)
+| Ficheiro | O que mostra |
+| --- | --- |
+| `antes-depois/comparar-003-responder.png` | Responder (telemóvel, página inteira): 1.ª volta e 2.ª volta lado a lado, com a lista do que mudou |
+| `antes-depois/comparar-002-pedido-cliente.png` | 002, pedido do cliente (telemóvel): antes e depois |
+| `antes-depois/comparar-002-ficha.png` | 002, ficha do cliente (desktop): antes e depois |
+| `antes-depois/antes-*`, `depois-*` | As imagens soltas (as `antes-002-*` são cópias dos renders da 002; as `depois-002-*` vêm de `src/depois-002-*.html`) |
 
 ### Fluxos
 | Ficheiro | Fluxo |

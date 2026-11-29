@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<title>Antes e depois · hierarquia e separação (003)</title>
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/base.css">
+<style>
+  body { padding: var(--s48); }
+  .par { display: flex; flex-wrap: wrap; gap: var(--s48); align-items: flex-start; margin-top: var(--s32); }
+  .lado { display: flex; flex-direction: column; gap: var(--s8); }
+  .lado img { display: block; border: var(--fino) solid var(--reguaForte); border-radius: var(--r-superficie); background: var(--folha); }
+  .tel img { width: 390px; }
+  .desk img { width: 620px; }
+  .mudou { max-width: 520px; }
+  .par.desk-par .mudou { max-width: none; flex-basis: 100%; }
+  .mudou li { margin-top: var(--s8); }
+</style>
+</head>
+<body>
+<p class="registo tenue">ProDossier · feature 003 · regra geral de hierarquia e separação</p>
+<h1 class="titulo mt8" id="t"></h1>
+<div class="par" id="par"></div>
+<script>
+const P = {
+  '003': ['Responder ao pedido (telemóvel, página inteira)', 'tel', 'antes-003-responder-completo-telemovel', '../responder-completo-telemovel'],
+  '002p': ['002 · Pedido do cliente (telemóvel, página inteira)', 'tel', 'antes-002-pedido-cliente-completo-telemovel', 'depois-002-pedido-cliente-completo-telemovel'],
+  '002f': ['002 · Ficha do cliente (desktop)', 'desk', 'antes-002-ficha-desktop', 'depois-002-ficha-desktop'],
+};
+const MUDOU = [
+  'Cabeça da página: a identificação ("Pedido do escritório…", email) desce de corpoForte para corpo tintaMedia; quem e quando numa linha; o estado a s16.',
+  'Mensagem do mediador: deixa de ser texto solto com um rótulo e passa a nota própria (fundo folha, barra de 4 a cartolina, rótulo + data).',
+  'Avisos: primeira linha em corpoForte (o que aconteceu) e explicação em corpoPequeno; ficam logo depois da cabeça.',
+  'Secções: régua de secção de 2 a tinta (token novo AppStroke.seccao) à largura da coluna, título a s16, conteúdo a s24, s48 antes.',
+  'Área de trabalho (o que o cliente preenche): numa folha; em compacto sangra até às bordas. O que só se lê fica no papel.',
+  'Itens: padding de 16 para 24; ficheiros em papel dentro da folha (sem folha sobre folha); grupos com rótulo e régua fina.',
+];
+const [t, tipo, a, d] = P[new URLSearchParams(location.search).get('par')];
+document.getElementById('t').textContent = t;
+if (tipo === 'desk') document.getElementById('par').classList.add('desk-par');
+document.getElementById('par').innerHTML = `
+  <div class="lado ${tipo}"><p class="rotulo media">Antes</p><img src="../antes-depois/${a}.png" alt=""></div>
+  <div class="lado ${tipo}"><p class="rotulo media">Depois</p><img src="../antes-depois/${d}.png" alt=""></div>
+  <div class="mudou"><p class="subtitulo">O que mudou</p><ul class="corpoPequeno">${MUDOU.map((m) => `<li>${m}</li>`).join('')}</ul></div>`;
+</script>
+</body>
+</html>

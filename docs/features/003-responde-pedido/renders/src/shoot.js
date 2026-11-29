@@ -17,6 +17,7 @@ const SIZES = {
   desktop: { width: 1280, height: 800 },
   fluxo: { width: 1600, height: 900 },
   sino: { width: 900, height: 560 },
+  comparar: { width: 1400, height: 900 },
 };
 
 // [nome do ficheiro, página, tamanhos, página inteira?]
@@ -55,7 +56,7 @@ function serve() {
       if (fonts.length) console.warn(`  fontes com erro em ${name}: ${fonts.join(', ')}`);
       // Página inteira: a barra fixa aparece no fim, onde fica ao acabar o scroll.
       if (full) await tab.addStyleTag({ content: '.barra-fixa { position: static; }' });
-      const file = path.join(OUT, ['fluxo', 'sino'].includes(size) ? `${name}.png` : `${name}-${size}.png`);
+      const file = path.join(OUT, ['fluxo', 'sino', 'comparar'].includes(size) ? `${name}.png` : `${name}-${size}.png`);
       await tab.screenshot({ path: file, fullPage: !!full });
       console.log(path.relative(ROOT, file));
       await ctx.close();
