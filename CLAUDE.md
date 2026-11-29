@@ -23,7 +23,7 @@
 - Pedidos pequenos (um bug, um ajuste em 1 ou 2 ficheiros): sem pipeline. Delega direto ao dev certo e depois ao qa.
 
 ## Fontes de verdade
-- `docs/STATUS.md` (estado), `docs/decisions.md` (decisões), `docs/design/DESIGN.md` (design), `docs/business/context.md` (negócio).
+- `docs/STATUS.md` (estado), `docs/PENDENTES-HENRIQUE.md` (o que só o Henrique pode fazer), `docs/decisions.md` (decisões), `docs/design/DESIGN.md` (design), `docs/business/context.md` (negócio).
 - Cada feature vive em `docs/features/NNN-slug/`: 01-business, 02-spec, 03-design, 04-plan, 05-qa.
 - A conversa não é fonte de verdade: o que importa fica nestes ficheiros.
 
@@ -64,8 +64,9 @@ O detalhe fica no ficheiro do pacote, não no resumo.
 
 ## Fecho de marco (regra do Henrique)
 - Quando uma **feature** termina (não cada fase ou tarefa: dentro de uma feature o Henrique quer continuar no mesmo chat e que faças tudo), paras de produzir nesse chat. Antes de parar: atualiza `docs/STATUS.md` (o que está feito, o que está em curso, gates aprovados e pendentes, decisões em aberto, bugs, e os próximos passos por ordem, com o comando ou ficheiro exato para retomar), regista decisões novas em `docs/decisions.md`, faz commit e push.
+- Atualiza também `docs/PENDENTES-HENRIQUE.md` (sempre que aparece ou fica feita uma tarefa dele, não só no fim) e, no aviso final, lembra-o do que lá está no topo.
 - Depois dás um aviso curto ao Henrique: o marco acabou, continuar num chat novo (`/clear` ou sessão nova), e onde está o ponto de retoma. Não começas a fase seguinte no mesmo chat.
-- Um chat novo tem de conseguir continuar perfeitamente só com `CLAUDE.md`, `docs/STATUS.md` e `docs/decisions.md`: nada de importante fica só na conversa.
+- Um chat novo tem de conseguir continuar perfeitamente só com `CLAUDE.md`, `docs/STATUS.md`, `docs/PENDENTES-HENRIQUE.md` e `docs/decisions.md`: nada de importante fica só na conversa.
 
 ## Compact instructions
 Ao compactar, preserva: feature atual e fase, gates aprovados, decisões tomadas, ficheiros do pacote e bugs em aberto. Descarta outputs de comandos e leituras de ficheiros.
