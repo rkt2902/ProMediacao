@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fluxos · referência 003</title>
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/base.css">
+<style>
+  /* Storyboard: a sequência de ecrãs de um fluxo, com a ação e a transição entre cada par. */
+  body { padding: var(--s48); }
+  .cab { max-width: 1500px; }
+  .fila { display: flex; flex-wrap: wrap; align-items: flex-start; row-gap: var(--s48); margin-top: var(--s32); }
+  .passo { flex: none; display: flex; align-items: flex-start; }
+  .quadro { display: flex; flex-direction: column; gap: var(--s8); }
+  .quadro img, .quadro .email { border: var(--fino) solid var(--reguaForte); border-radius: var(--r-superficie); display: block; background: var(--folha); }
+  .quadro.tel img { width: 220px; max-height: 476px; object-fit: cover; object-position: top; }
+  .quadro.desk img { width: 400px; max-height: 250px; object-fit: cover; object-position: top; }
+  .quadro .n { font-family: var(--mono); font-size: 13px; line-height: 18px; color: var(--tintaTenue); }
+  .quadro .nome { font-size: 15px; line-height: 22px; font-weight: 600; max-width: 220px; }
+  .quadro.desk .nome { max-width: 400px; }
+  .quadro .nota { font-size: 13px; line-height: 18px; color: var(--tintaMedia); max-width: 220px; }
+  .quadro.desk .nota { max-width: 400px; }
+  .seta { width: 152px; padding: 120px var(--s12) 0; display: flex; flex-direction: column; gap: var(--s8); }
+  .seta .acao-txt { font-size: 14px; line-height: 20px; font-weight: 600; }
+  .seta .linha { height: 2px; background: var(--tinta); position: relative; }
+  .seta .linha::after { content: ""; position: absolute; right: -2px; top: -5px; border-left: 10px solid var(--tinta); border-top: 6px solid transparent; border-bottom: 6px solid transparent; }
+  .seta .trans { font-family: var(--mono); font-size: 12px; line-height: 16px; color: var(--tintaMedia); }
+  /* Email simulado (não é um ecrã da app) */
+  .email { width: 220px; padding: var(--s16); min-height: 300px; }
+  .email .de { font-size: 13px; line-height: 18px; color: var(--tintaMedia); }
+  .email .assunto { font-size: 15px; line-height: 22px; font-weight: 600; margin-top: var(--s8); }
+  .email .txt { font-size: 13px; line-height: 18px; margin-top: var(--s8); }
+  .email .bt { margin-top: var(--s16); background: var(--tinta); color: var(--sobreTinta); border-radius: var(--r-controlo); font-size: 13px; font-weight: 600; text-align: center; padding: var(--s8); }
+  .ramo { margin-top: var(--s24); padding: var(--s16); border-left: 3px solid var(--cartolina); background: var(--folha); max-width: 1100px; font-size: 15px; line-height: 22px; }
+</style>
+</head>
+<body>
+<div class="cab">
+  <p class="registo tenue">ProDossier · feature 003 · storyboard</p>
+  <h1 class="titulo mt8" id="titulo"></h1>
+  <p class="corpo media mt8" id="desc"></p>
+</div>
+<div class="fila" id="fila"></div>
+<div id="ramos"></div>
+<script>
+// Transições (ver 03-design.md, "Transições entre ecrãs"):
+const T = {
+  pagina: 'página: cross-fade 200 ms (base), entra easeOutCubic, sai easeInCubic',
+  estado: 'mesmo ecrã: cross-fade 200 ms (base / mudar)',
+  dialogo: 'diálogo: opacidade + escala 0.98→1, 200 ms (base / entrar)',
+  folhaInf: 'folha inferior: sobe 320 ms (lento / entrar)',
+  folhaLat: 'folha lateral: desliza da direita 320 ms (lento / entrar)',
+  fechar: 'fecha: 200 ms (base / sair); linha nova com realce a desvanecer 1600 ms',
+  esqueleto: 'skeleton → dados: cross-fade 200 ms, sem saltos de layout',
+  externo: 'fora da app (email); abre no navegador',
+};
+const email = (assunto, txt, bt) => ({ email: { assunto, txt, bt } });
+const F = {
+  1: {
+    t: '1. Responder ao pedido → enviar → o mediador abre os ficheiros',
+    d: 'Cliente no telemóvel, mediadora no desktop. Nada aparece como carregado ou enviado sem confirmação do servidor.',
+    passos: [
+      ['meus-pedidos-telemovel', 'Os meus pedidos', 'Cada pedido diz quanto falta: "3 de 6 itens respondidos".'],
+      ['responder-inicio-telemovel', 'O pedido, por responder', 'Itens agrupados em Documentos e Dados; a barra de baixo mostra o progresso e "Enviar" desativado com a razão.', 'Responder', T.pagina],
+      ['responder-telemovel', 'A responder', 'Por ficheiro: a reduzir, a enviar com %, carregado. Os dados guardam-se sozinhos.', 'Tirar foto / Escolher ficheiro / escrever', 'linha do ficheiro entra 320 ms (lento / entrar); segmento a tinta 200 ms (base / mudar)'],
+      ['responder-tudo-respondido-telemovel', 'Tudo respondido', '"Enviar ao escritório" fica ativo.', 'responde ao último item', 'botão desativado → cheio 120 ms (rapido / mudar)'],
+      ['responder-confirmar-telemovel', 'Confirmar', 'Folha inferior: o que vai seguir e que deixa de poder alterar. Os dois botões do mesmo tamanho.', 'Enviar ao escritório', T.folhaInf],
+      ['responder-enviado-telemovel', 'Enviado', 'Aviso com a hora; etapa 2; tudo em leitura.', 'Enviar → servidor confirma', 'folha fecha 200 ms (base / sair); controlos saem 200 ms; aviso entra 200 ms'],
+      [{ desk: 'mediador-notificacoes-desktop' }, 'O mediador é avisado', 'Sino com 1; a notificação abre o pedido.', 'notificação ao mediador', 'contador 200 ms (base / mudar)'],
+    ],
+    ramos: ['Erros por ficheiro (formato, tamanho, HEIC ilegível, falha de rede, máximo de 5) → responder-erros-*.png; nada fica a meio e o resto das respostas mantém-se.',
+            'Sem ligação → responder-offline-*.png (escrever continua; carregar e enviar bloqueados com a razão). Câmara negada → responder-camara-negada-telemovel.png.',
+            'Condições particulares → responder-condicoes-*.png (os 4 documentos ficam cobertos e saem da contagem).',
+            'Acesso retirado entre abrir e enviar → responder-retirado-ao-enviar-*.png (nada enviado). No desktop, o progresso e "Enviar" vivem na margem direita (responder-completo-desktop.png).'],
+  },
+};
+const f = F[1];
+document.getElementById('titulo').textContent = f.t;
+document.getElementById('desc').textContent = f.d;
+const fila = document.getElementById('fila');
+f.passos.forEach((p, i) => {
+  const [img, nome, nota, acao, trans] = p;
+  const passo = document.createElement('div'); passo.className = 'passo';
+  if (i > 0) passo.innerHTML = `<div class="seta"><span class="acao-txt">${acao}</span><div class="linha"></div><span class="trans">${trans}</span></div>`;
+  const tipo = img.desk ? 'desk' : 'tel';
+  const vis = img.desk ? `<img src="../${img.desk}.png" alt="">` : typeof img === 'string'
+    ? `<img src="../${img}.png" alt="">`
+    : `<div class="email"><p class="de">De: ProDossier</p><p class="assunto">${img.email.assunto}</p><p class="txt">${img.email.txt}</p><div class="bt">${img.email.bt}</div></div>`;
+  passo.innerHTML += `<div class="quadro ${tipo}"><span class="n">${String(i + 1).padStart(2, '0')}</span>${vis}<span class="nome">${nome}</span><span class="nota">${nota}</span></div>`;
+  fila.appendChild(passo);
+});
+document.getElementById('ramos').innerHTML = (f.ramos || []).map((r) => `<p class="ramo">${r}</p>`).join('');
+</script>
+</body>
+</html>

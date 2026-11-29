@@ -1,0 +1,105 @@
+/* Referência visual da feature 003 (o cliente responde ao pedido). Por cima de base.css (001) e pedidos.css (002).
+   Só tokens de docs/design/DESIGN.md. A 003 não propõe tokens novos: reutiliza colunaEtapa, AppStroke.etapa, icone, alvoMinimo. */
+
+/* Subconjunto de ícones da 003 (inclui os da 002): mesma família, declarado depois, ganha. */
+@font-face {
+  font-family: "MaterialIcons";
+  src: url("fonts/MaterialIcons-subset.otf") format("opentype");
+}
+
+@media (min-width: 1101px) { .nao-largo { display: none !important; } }
+@media (max-width: 1100px) { .so-largo { display: none !important; } }
+
+/* ---- Página do pedido do cliente: coluna de leitura 640 e, em largo, a margem lateral com o progresso ---- */
+.resp { display: grid; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1101px) { .resp { grid-template-columns: var(--larguraLeitura) minmax(0, 1fr); column-gap: var(--s48); } }
+.resp > article { max-width: var(--larguraLeitura); min-width: 0; }
+.lateral { position: sticky; top: var(--s24); align-self: start; margin-top: var(--s32); border-left: var(--fino) solid var(--regua); padding-left: var(--s24); }
+.lateral .conta-n { font-family: var(--serif); font-size: 30px; line-height: 36px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.lateral .falta { list-style: none; }
+.lateral .falta li { min-height: var(--alvoMinimo); display: flex; align-items: center; }
+.lateral .falta .acao { padding-left: 0; white-space: normal; align-items: flex-start; padding-top: var(--s12); padding-bottom: var(--s12); }
+.lateral .falta .acao .ic { margin-top: 2px; }
+
+/* Progresso de itens (ItemProgress): um segmento por item que conta, feitos a tinta; sempre com o texto ao lado ou por cima */
+.prog { display: flex; gap: var(--s4); width: 100%; }
+.prog i { display: block; flex: 1 1 0; height: var(--alturaEtapa); background: var(--regua); }
+.prog i.f { background: var(--tinta); }
+.prog.curto { width: var(--colunaEtapa); }
+
+/* Grupos de itens: Documentos / Dados a preencher */
+.grupo-cab { display: flex; align-items: baseline; gap: var(--s12); padding-bottom: var(--s8); border-bottom: var(--fino) solid var(--regua); }
+
+/* Item de resposta (ResponseItem): estado (ícone 24) + texto do item + linha "natureza · estado" + zona de resposta */
+.it { display: grid; grid-template-columns: var(--icone) minmax(0, 1fr); column-gap: var(--s12); padding: var(--s16) 0; border-bottom: var(--fino) solid var(--regua); }
+.it > .ic.g { margin-top: 1px; color: var(--tintaMedia); }
+.it.ok > .ic.g { color: var(--tinta); }
+.it .linha-estado { color: var(--tintaMedia); margin-top: var(--s4); }
+.it.ok .linha-estado b { color: var(--tinta); font-weight: 600; }
+.it.coberto .nome-it { color: var(--tintaMedia); font-weight: 400; }
+.it .zona { margin-top: var(--s12); }
+.it .zona > * + * { margin-top: var(--s12); }
+.it.cp { background: var(--folha); border: var(--fino) solid var(--regua); border-radius: var(--r-superficie); padding: var(--s16); margin: var(--s16) 0; }
+@media (max-width: 639px) { .it.cp { padding: var(--s12); } }
+
+/* Controlos de envio: dois botões secundários iguais (telemóvel e tablet) ou a zona de largar (desktop) */
+.btn .ic { margin-right: var(--s8); }
+.par-up { display: flex; gap: var(--s12); flex-wrap: wrap; }
+.par-up > .btn { flex: 1 1 0; }
+@media (max-width: 639px) { .par-up { flex-direction: column; } .par-up > .btn { flex: none; width: 100%; } }
+.largar { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s16); row-gap: var(--s8); padding: var(--s12) var(--s16); border: var(--fino) dashed var(--reguaForte); border-radius: var(--r-controlo); }
+.largar .ic.g { color: var(--tintaMedia); }
+.largar.ativa { border: var(--controlo) solid var(--tinta); background: var(--realce); }
+.limites { color: var(--tintaTenue); }
+
+/* Ficheiros de um item (FileRow dentro de uma caixa folha): nome numa linha, metadados em registo, ações à direita */
+.fich { background: var(--folha); border: var(--fino) solid var(--regua); border-radius: var(--r-controlo); }
+.fich .f { display: grid; grid-template-columns: var(--iconePequeno) minmax(0, 1fr) auto; column-gap: var(--s12); align-items: center; padding: var(--s4) var(--s4) var(--s4) var(--s12); min-height: var(--alvoMinimo); }
+.fich .f + .f { border-top: var(--fino) solid var(--regua); }
+.fich .f > .ic { color: var(--tintaMedia); align-self: start; margin-top: var(--s8); }
+.fich .f .nm { min-width: 0; padding: var(--s4) 0; }
+.fich .f .nome-f { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fich .f .acoes-f { display: flex; gap: var(--s8); }
+.fich .f.falhou > .ic { color: var(--erro); }
+.fich .f .msg-f .ic { vertical-align: -4px; margin-right: var(--s4); font-size: 16px; width: 16px; height: 16px; }
+.fich .f.falhou .msg-f { color: var(--erro); font-weight: 600; }
+.fich .f .barra-up { height: var(--alturaEtapa); background: var(--regua); margin-top: var(--s4); }
+.fich .f .barra-up i { display: block; height: 100%; background: var(--tinta); }
+.fich .f.removido .nome-f { color: var(--tintaMedia); }
+@media (max-width: 639px) {
+  .fich .f { grid-template-columns: var(--iconePequeno) minmax(0, 1fr); }
+  .fich .f .acoes-f { grid-column: 2; margin-left: calc(-1 * var(--s4)); flex-wrap: wrap; }
+}
+.mais { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s16); }
+
+/* Campo de texto de um item Dado: o texto do item é o rótulo (não há placeholder) */
+.resposta-txt { min-height: var(--campo); background: var(--folha); border: var(--controlo) solid var(--reguaForte); border-radius: var(--r-controlo); padding: var(--s12) var(--s16); white-space: pre-line; }
+.resposta-txt.foco-campo { border-color: var(--tinta); }
+.guardado { display: flex; gap: var(--s4); align-items: center; color: var(--tintaTenue); }
+.guardado .ic { color: var(--tintaMedia); }
+
+/* Resposta em leitura (enviado; mediador) */
+.texto-resp { white-space: pre-line; }
+
+/* Aviso de sucesso/informação dentro do item (sugestão do arquivo, câmara negada) */
+.aviso .t-av { font-weight: 600; }
+
+/* Diálogo de confirmação com dois botões iguais; empilhados em compacto */
+.par-dlg { display: flex; gap: var(--s12); }
+.par-dlg > .btn { flex: 1 1 0; min-width: 0; }
+@media (max-width: 639px) { .par-dlg { flex-direction: column; } .par-dlg > .btn { width: 100%; min-height: var(--alvoPrincipal); } }
+.usado { list-style: none; border-top: var(--fino) solid var(--regua); }
+.usado li { padding: var(--s8) 0; border-bottom: var(--fino) solid var(--regua); }
+
+/* Barra fixa do cliente (médio e compacto): progresso à esquerda, Enviar à direita; compacto empilha */
+.barra-fixa .resumo .prog { margin-top: var(--s8); }
+@media (max-width: 639px) {
+  .barra-fixa .resumo { display: flex; align-items: center; gap: var(--s16); }
+  .barra-fixa .resumo .prog { margin-top: 0; flex: 1; }
+  .barra-fixa .resumo .corpoForte { white-space: nowrap; }
+}
+
+/* Mediador: linhas de ficheiro com Abrir e Descarregar */
+.acao.preparar { color: var(--tintaTenue); }
+body[data-estado] .veu.dlg { display: block; }
+.par-up + .razao, .largar + .razao { margin-top: var(--s4); }

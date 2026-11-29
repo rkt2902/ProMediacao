@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pedido aberto (mediador) · referência 003</title>
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/base.css">
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/pedidos.css">
+<link rel="stylesheet" href="respostas.css">
+<style>
+  .msg { white-space: pre-line; }
+  .pag-notif { display: none; }
+  @media (max-width: 639px) {
+    [data-folha="notificacoes"] main.principal-pag, [data-folha="notificacoes"] .veu, [data-folha="notificacoes"] .folha-lateral, [data-folha="notificacoes"] .colofao { display: none; }
+    [data-folha="notificacoes"] .pag-notif { display: block; }
+  }
+  .sino.aberto { background: var(--cartolina); border-radius: var(--r-controlo); }
+</style>
+</head>
+<!-- Estados (?estado=): normal (etapa 2), ligacoes, removido, etapa1, vazio, a-carregar, erro, sem-acesso · ?folha=notificacoes -->
+<body data-colofao="mediador">
+<main class="frame principal-pag"><div class="in" id="pagina"></div></main>
+<div class="veu folha"></div>
+<aside class="folha folha-lateral superficie" role="dialog" aria-modal="true" id="painel"></aside>
+<main class="frame pag-notif form-pagina"><div class="in" id="pagina-notif"></div></main>
+<script src="../../../002-novo-pedido/renders/src/catalogo.js"></script>
+<script src="respostas.js"></script>
+<script src="../../../002-novo-pedido/renders/src/estado.js"></script>
+<script>
+(function () {
+  const e = document.body.dataset.estado;
+  const aberto = document.body.dataset.folha === 'notificacoes';
+  const I = ITENS;
+  const P = document.getElementById('pagina');
+  const voltar = `<div class="voltar"><span class="acao"><span class="ic">${IC.voltar}</span><span class="t">Maria do Carmo Figueiredo</span></span></div>`;
+  const pasta = (ab) => `<div class="pasta"><div class="separador rotulo">Ribeira Seguros</div><div class="conta"><span class="rotulo nome">Ana Martins</span>${F.sino(1).replace('class="sino"', `class="sino${ab ? ' aberto' : ''}"`)}${F.sair()}</div></div>`;
+
+  // ---------- Notificações do mediador ----------
+  const N = [
+    ['Maria do Carmo Figueiredo enviou o pedido de Automóvel', '29 nov 2026, 11:05', true],
+    ['Rui Teixeira Lopes enviou o pedido de Multirriscos Habitação', '28 nov 2026, 09:31', false],
+    ['Construções Vale Verde, Lda. enviou o pedido de Acidentes de Trabalho (prémio variável)', '26 nov 2026, 16:12', false],
+  ];
+  const ln = N.map(([t, d, nova]) => `<div class="notif ${nova ? '' : 'lida'}" role="link"><span class="marca" aria-hidden="true"></span>
+    <div style="min-width:0"><p class="corpoForte t1">${t}</p><p class="registo tenue mt4">${nova ? 'Por ler · ' : ''}${d}</p></div><span class="ic">${IC.seguir}</span></div>`).join('');
+  document.getElementById('painel').innerHTML = `<div class="cab-folha"><div class="meta"><h2 class="subtitulo">Notificações</h2><span class="registo tenue">1 por ler</span></div><span class="acao"><span class="ic">${IC.tirar}</span><span class="t">Fechar</span></span></div><div class="corpo-folha">${ln}</div>`;
+  document.getElementById('pagina-notif').innerHTML = `<div class="voltar"><span class="acao"><span class="ic">${IC.voltar}</span><span class="t">Clientes</span></span></div>` + pasta(true) + `<div class="meta mt32"><h1 class="titulo">Notificações</h1><span class="registo tenue">1 por ler</span></div><div class="mt8">${ln}</div>`;
+
+  if (e === 'sem-acesso') {
+    P.innerHTML = voltar.replace('Maria do Carmo Figueiredo', 'Clientes') + pasta(false) + `<section class="col-leitura"><h1 class="titulo mt32">Sem acesso</h1>
+      <p class="corpo mt8">Este pedido não existe ou o cliente não partilha dados com este escritório. Se retirou o acesso, os pedidos e os ficheiros deixam de aparecer aqui; voltam se ele aceitar um novo pedido de partilha.</p>
+      <div class="btn contorno mt24">Voltar a Clientes</div></section>`;
+    return;
+  }
+  if (e === 'a-carregar') {
+    P.innerHTML = voltar + pasta(false) + `<div class="col-leitura" aria-busy="true"><div class="esq l-titulo w40 mt32"></div><div class="esq l-corpo w60 mt8"></div><div class="esq l-peq w50 mt8"></div>
+      <div class="esq l-titulo w30 mt48"></div><div class="mt16 regua-t">${[70, 45, 80, 55].map((w) => `<div class="it"><div class="esq" style="width:24px;height:24px"></div><div><div class="esq l-corpo" style="width:${w}%"></div><div class="esq l-peq w30 mt8"></div><div class="esq mt12" style="height:48px;width:100%"></div></div></div>`).join('')}</div></div>`;
+    return;
+  }
+  if (e === 'erro') {
+    P.innerHTML = voltar + pasta(false) + `<div class="col-leitura"><h1 class="titulo mt32">Automóvel</h1>${R.aviso(IC.erro, '<p class="corpo">Não foi possível abrir este pedido. Tente de novo.</p>', '<div class="btn contorno">Tentar de novo</div>', 'erro mt24')}</div>`;
+    return;
+  }
+
+  const etapa1 = e === 'etapa1' || e === 'vazio';
+  const fm = (x, st = 'mediador') => R.f({ ...x, e: st, meta: x.meta.replace(' · do seu dossiê', '') + ' · 29 nov 2026, 10:51' });
+  const S = {
+    cc: ['ok', 'Enviado · 1 ficheiro', R.fich([fm(FX.cc, e === 'ligacoes' ? 'preparar' : 'mediador')])],
+    carta: ['ok', 'Enviado · 1 ficheiro', R.fich([fm(FX.carta, e === 'ligacoes' ? 'expirada' : 'mediador')])],
+    dua: ['ok', 'Enviado · 2 ficheiros', R.fich([fm(FX.duaOk), fm(FX.duaOk2)])],
+    fotos: ['ok', 'Enviado · 4 ficheiros', R.fich(FX.fotos.map((x) => fm(x)))],
+    morada: ['ok', 'Enviado', `<p class="corpo texto-resp">${FX.morada}</p>`],
+    coberturas: ['ok', 'Enviado', `<p class="corpo texto-resp">${FX.coberturas}</p>`],
+  };
+  if (e === 'removido') S.cc = ['por', 'Removido pelo cliente', R.fich([R.f({ nome: 'Ficheiro apagado pelo cliente', removido: true, meta: 'A 30 nov 2026, 09:12. O ficheiro já não existe.' })])];
+
+  const quem = `<p class="corpoForte mt4">Para Maria do Carmo Figueiredo</p>
+    <div class="meta mt8"><span class="corpoPequeno media">Criado por Ana Martins</span><span class="registo tenue">27 nov 2026, 10:14</span><span class="etiqueta">Origem: mediador</span><span class="etiqueta">Condições particulares</span></div>`;
+  let corpo;
+  if (etapa1) {
+    const feitos = e === 'vazio' ? 0 : 3;
+    const nomes = ['cc', 'carta', 'dua', 'fotos', 'morada', 'coberturas'];
+    corpo = `<div class="mt12">${F.trilho(1, 'Etapa 1 de 4: Pedido criado')}</div>
+      <section class="mt32"><p class="corpoForte">${feitos === 0 ? 'Ainda sem respostas' : 'A cliente ainda não enviou'}</p>
+        <p class="corpo media mt4">${feitos === 0 ? 'A cliente ainda não respondeu a nenhum item.' : `Respondeu a ${feitos} de 6 itens.`} Vê os ficheiros e as respostas quando ela carregar em «Enviar ao escritório»; até lá são rascunho dela.</p>
+        <div class="meta mt12" style="max-width:var(--larguraFormulario)">${R.prog(feitos, 6)}</div></section>
+      <section class="mt48"><div class="meta"><h2 class="subtitulo">Lista pedida</h2><span class="registo tenue">4 documentos · 2 dados</span></div>
+        <div class="itens mt16">${nomes.map((k) => `<div class="item sem-acao">${F.natureza(I[k].k)}<p class="corpo txt">${I[k].x}</p></div>`).join('')}</div></section>
+      <section class="mt48"><h2 class="subtitulo">Etapas</h2><div class="mt16">${F.etapas('27 nov 2026')}</div></section>`;
+  } else {
+    const linha = (k) => R.it(I[k], S[k][0], S[k][1], S[k][2], k);
+    corpo = `<div class="meta mt12">${F.trilho(2, 'Etapa 2 de 4: Documentos enviados')}<span class="registo tenue">Enviado pela cliente a 29 nov 2026, 11:05</span></div>
+      <section class="mt32"><h2 class="rotulo media">Mensagem de Ana Martins</h2><p class="corpo mt8 msg">Bom dia, D. Maria. Para a renovação do seguro automóvel e para o novo seguro de vida, preciso destes elementos até ao fim do mês. Qualquer dúvida, ligue-me.</p></section>
+      <section class="mt48" id="lista"><div class="meta"><h2 class="subtitulo">Respostas</h2><span class="registo tenue">4 documentos (8 ficheiros, 6,6 MB) · 2 dados</span></div>
+        <div class="nota mt12"><span class="ic">${IC.info}</span><p class="corpoPequeno media">Não usou as condições particulares: enviou os documentos um a um. «Abrir» e «Descarregar» preparam uma ligação que vale 60 segundos.</p></div>
+        <div class="grupo-cab mt24" id="documentos"><h3 class="rotulo media">Documentos</h3><span class="registo tenue">4</span></div>
+        ${['cc', 'carta', 'dua', 'fotos'].map(linha).join('')}
+        <div class="grupo-cab mt32"><h3 class="rotulo media">Dados</h3><span class="registo tenue">2</span></div>
+        ${['morada', 'coberturas'].map(linha).join('')}</section>
+      <section class="mt48"><h2 class="subtitulo">Etapas</h2><div class="mt16">${R.etapas2('27 nov 2026', '29 nov 2026')}</div>
+        <p class="corpoPequeno media mt24">Só leitura: as respostas não se alteram depois de enviadas.</p></section>`;
+  }
+  P.innerHTML = voltar + pasta(aberto) + `<article class="col-leitura"><h1 class="titulo mt32">Automóvel</h1>${quem}${corpo}</article>`;
+})();
+</script>
+<script src="../../../002-novo-pedido/renders/src/colofao.js"></script>
+</body>
+</html>

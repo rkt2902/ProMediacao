@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Responder ao pedido (cliente) · referência 003</title>
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/base.css">
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/pedidos.css">
+<link rel="stylesheet" href="respostas.css">
+<style>.msg { white-space: pre-line; }</style>
+</head>
+<!-- Estados (?estado=): inicio, normal, erros, offline, camara, arrastar, condicoes, completo, confirmar, a-enviar,
+     enviado, apagar, retirado, retirado-a-meio, a-carregar, erro -->
+<body data-colofao="cliente">
+<div id="offline"></div>
+<main class="frame"><div class="in" id="pagina"></div></main>
+<div id="barra"></div>
+<div id="dialogo"></div>
+<script src="../../../002-novo-pedido/renders/src/catalogo.js"></script>
+<script src="respostas.js"></script>
+<script src="../../../002-novo-pedido/renders/src/estado.js"></script>
+<script>
+(function () {
+  const e = document.body.dataset.estado === 'normal' ? 'normal' : document.body.dataset.estado;
+  const I = ITENS;
+  const P = document.getElementById('pagina');
+  const ta = (ic, t) => `<span class="acao"><span class="ic">${ic}</span><span class="t">${t}</span></span>`;
+  const off = e === 'offline';
+  if (off) document.getElementById('offline').innerHTML = F.offline('Sem ligação à internet. Pode continuar a escrever; carregar ficheiros e enviar ficam disponíveis quando a ligação voltar.');
+
+  const enviado = e === 'enviado' || e === 'apagar';
+  const retirado = e === 'retirado' || e === 'retirado-a-meio';
+  const voltar = `<div class="voltar"><span class="acao"><span class="ic">${IC.voltar}</span><span class="t">Os meus pedidos</span></span></div>`;
+  const pasta = `<div class="pasta"><div class="separador rotulo">Os meus dados</div><div class="conta">${F.sino(retirado ? 0 : 1)}${F.sair()}</div></div>`;
+
+  if (e === 'a-carregar') {
+    P.innerHTML = voltar + pasta + `<div class="col-leitura" aria-busy="true" aria-label="A carregar o pedido">
+      <div class="esq l-titulo w40 mt32"></div><div class="esq l-corpo w60 mt8"></div><div class="esq l-peq w50 mt8"></div>
+      <div class="esq l-corpo w50 mt24"></div><div class="esq l-peq w70 mt8"></div>
+      <div class="esq l-titulo w50 mt48"></div>
+      <div class="mt16 regua-t">${[70, 45, 80, 55, 30, 50].map((w) => `<div class="it"><div class="esq" style="width:24px;height:24px"></div><div><div class="esq l-corpo" style="width:${w}%"></div><div class="esq l-peq w30 mt8"></div><div class="esq mt12" style="height:48px;width:100%"></div></div></div>`).join('')}</div></div>`;
+    return;
+  }
+  if (e === 'erro') {
+    P.innerHTML = voltar + pasta + `<div class="col-leitura"><h1 class="titulo mt32">Automóvel</h1>
+      ${R.aviso(IC.erro, '<p class="corpo">Não foi possível abrir este pedido. As respostas que já guardou não se perderam. Tente de novo.</p>', '<div class="btn contorno">Tentar de novo</div>', 'erro mt24')}</div>`;
+    return;
+  }
+
+  // ---------- Estado de cada item por ecrã ----------
+  const mais = (n) => `<div class="mais nao-largo">${ta(IC.camara, 'Tirar foto')}${ta(IC.carregar, 'Escolher ficheiro')}<span class="registo tenue">${n} de 5</span></div>
+    <div class="mais so-largo">${ta(IC.carregar, 'Escolher ficheiro')}<span class="registo tenue">${n} de 5 · também pode arrastar para aqui</span></div>`;
+  const erroMsg = (t) => `<p class="msg-erro" role="alert"><span class="ic">${IC.erro}</span><span>${t}</span></p>`;
+  const sugestao = R.aviso(IC.arquivo, `<p class="corpo t-av">Já tem este documento no seu dossiê.</p>
+      <p class="corpoPequeno mt4">Cartão de Cidadão - frente e verso.jpg, enviado a 24 nov 2026 no pedido de Saúde. Confirme que continua válido antes de o usar.</p>`,
+    `<div class="par-up" style="width:100%"><div class="btn contorno">Usar este documento</div><div class="btn contorno">Carregar outro</div></div>`);
+  const fOk = (x, extra = {}) => R.f({ ...x, e: 'ok', off, ...extra });
+
+  const S = {}; // item -> [estado, palavra, zona]
+  const todosOk = () => {
+    S.cc = ['ok', 'Respondido · 1 ficheiro', R.fich([fOk(FX.cc)]) + mais(1)];
+    S.carta = ['ok', 'Respondido · 1 ficheiro', R.fich([fOk(FX.carta)]) + mais(1)];
+    S.dua = ['ok', 'Respondido · 2 ficheiros', R.fich([fOk(FX.duaOk), fOk(FX.duaOk2)]) + mais(2)];
+    S.fotos = ['ok', 'Respondido · 4 ficheiros', R.fich(FX.fotos.map((x) => fOk(x))) + mais(4)];
+    S.morada = ['ok', 'Respondido', R.campo(FX.morada, 'guardado')];
+    S.coberturas = ['ok', 'Respondido', R.campo(FX.coberturas, 'guardado')];
+  };
+  let cp = ['por', 'Opcional · em vez dos 4 documentos', `<p class="corpoPequeno media">Se tiver as condições particulares da apólice atual, pode enviá-las em vez dos 4 documentos abaixo. Os dados continuam a ser pedidos.</p>${R.up({ off })}`];
+
+  if (e === 'inicio') {
+    S.cc = ['por', 'Por responder', sugestao];
+    S.carta = ['por', 'Por responder', R.up()];
+    S.dua = ['por', 'Por responder', R.up()];
+    S.fotos = ['por', 'Por responder', R.up()];
+    S.morada = ['por', 'Por responder', R.campo('', '')];
+    S.coberturas = ['por', 'Por responder', R.campo('', '')];
+  } else if (['normal', 'offline', 'camara', 'arrastar'].includes(e)) {
+    S.cc = ['ok', 'Respondido · 1 ficheiro', R.fich([fOk(FX.cc)]) + (off ? '' : mais(1))];
+    S.carta = ['ok', 'Respondido · 1 ficheiro', R.fich([fOk(FX.carta)]) + (off ? '' : mais(1))];
+    S.dua = off
+      ? ['por', 'Por responder · 2 ficheiros por carregar', R.fich([R.f({ ...FX.dua1, e: 'falhou', off, msg: 'Não foi carregado: sem ligação.' }), R.f({ nome: 'IMG_2042.jpg', e: 'falhou', off, msg: 'Não foi carregado: sem ligação.' })]) + `<p class="razao">Sem ligação. Pode tentar de novo quando a ligação voltar.</p>`]
+      : ['por', 'A carregar 2 ficheiros', R.fich([R.f({ ...FX.dua1, e: 'enviar' }), R.f({ ...FX.dua2, e: 'reduzir' })])];
+    const camNeg = R.aviso(IC.semCamara, `<p class="corpo t-av">O navegador não deixou usar a câmara.</p><p class="corpoPequeno mt4">Pode escolher fotos já tiradas em «Escolher ficheiro», ou permitir a câmara nas definições do navegador e tentar de novo.</p>`);
+    S.fotos = ['por', 'Por responder', (e === 'camara' ? camNeg : '') + R.up({ off, ativa: e === 'arrastar' })];
+    S.morada = ['ok', 'Respondido', R.campo(FX.morada, 'guardado')];
+    S.coberturas = off ? ['por', 'Por responder', R.campo('Danos próprios com franquia de 2%, quebra de vidros', 'offline')] : ['por', 'Por responder', R.campo('', '')];
+  } else if (e === 'erros') {
+    S.cc = ['ok', 'Respondido · 1 ficheiro', R.fich([fOk(FX.cc)]) + mais(1)];
+    S.carta = ['por', 'Por responder', erroMsg('carta_conducao_digitalizada.pdf: o PDF tem mais de 10 MB. Digitalize em menor qualidade ou envie fotos das páginas.') + R.up()];
+    S.dua = ['por', 'Por responder', erroMsg('DUA.docx: formato não suportado. Use PDF, JPG, PNG ou HEIC.') + R.up()];
+    S.fotos = ['ok', 'Respondido · 4 ficheiros', R.fich([...FX.fotos.map((x) => fOk(x)), R.f({ nome: 'Pormenor do para-choques.jpg', e: 'falhou' })])
+      + `<p class="corpoPequeno media">Máximo de 5 ficheiros por item. Para acrescentar outro, remova um.</p>`];
+    S.morada = ['ok', 'Respondido', R.campo(FX.morada, 'guardado')];
+    S.coberturas = ['por', 'Por responder', R.campo('', '')];
+  } else if (e === 'condicoes') {
+    cp = ['ok', 'Respondido · 1 ficheiro', R.fich([fOk(FX.cp)]) + `<p class="corpoPequeno media">Os 4 documentos abaixo ficam cobertos pelas condições particulares. Se remover este ficheiro, voltam a ser pedidos.</p>`];
+    ['cc', 'carta', 'dua', 'fotos'].forEach((k) => { S[k] = ['coberto', 'Coberto pelas condições particulares', '']; });
+    S.morada = ['ok', 'Respondido', R.campo(FX.morada, 'guardado')];
+    S.coberturas = ['por', 'Por responder', R.campo('Danos próprios', 'a-guardar')];
+  } else if (['completo', 'confirmar', 'a-enviar'].includes(e)) {
+    todosOk();
+  } else if (enviado) {
+    const fl = (x) => R.f({ ...x, e: 'leitura', meta: x.meta.replace(' · do seu dossiê', '') + ' · 29 nov 2026, 10:51' });
+    S.cc = ['ok', 'Enviado · 1 ficheiro', R.fich([fl(FX.cc)])];
+    S.carta = ['ok', 'Enviado · 1 ficheiro', R.fich([fl(FX.carta)])];
+    S.dua = ['ok', 'Enviado · 2 ficheiros', R.fich([fl(FX.duaOk), fl(FX.duaOk2)])];
+    S.fotos = ['ok', 'Enviado · 4 ficheiros', R.fich(FX.fotos.map(fl))];
+    S.morada = ['ok', 'Enviado', `<p class="corpo texto-resp">${FX.morada}</p>`];
+    S.coberturas = ['ok', 'Enviado', `<p class="corpo texto-resp">${FX.coberturas}</p>`];
+    cp = null;
+  } else if (retirado) {
+    const mid = e === 'retirado-a-meio';
+    S.cc = ['ok', 'Respondido', ''];
+    S.carta = ['ok', 'Respondido', ''];
+    S.dua = [mid ? 'ok' : 'por', mid ? 'Respondido' : 'Por responder', ''];
+    S.fotos = [mid ? 'ok' : 'por', mid ? 'Respondido' : 'Por responder', ''];
+    S.morada = ['ok', 'Respondido', ''];
+    S.coberturas = [mid ? 'ok' : 'por', mid ? 'Respondido' : 'Por responder', ''];
+    cp = null;
+  }
+
+  // ---------- Contagem ----------
+  const conta = Object.values(S).filter((s) => s[0] !== 'coberto');
+  const total = conta.length;
+  const feitos = conta.filter((s) => s[0] === 'ok').length;
+  const faltam = total - feitos;
+  const tudo = faltam === 0;
+  const nomesFalta = Object.entries(S).filter(([, s]) => s[0] === 'por').map(([k]) => I[k].x);
+
+  // ---------- Cabeçalho ----------
+  const trilho = enviado ? F.trilho(2, 'Etapa 2 de 4: Documentos enviados') : F.trilho(1, 'Etapa 1 de 4: Pedido criado');
+  let resumo = '';
+  if (retirado) {
+    resumo = `<div class="mt24"><div class="estado">${F.carimbo('inativo', 'Acesso retirado', IC.retirado)}<span class="registo tenue">Retirado a 29 nov 2026, 11:02</span></div>
+      <p class="corpo mt12">O escritório Ribeira Seguros já não vê este pedido nem os seus dados. As respostas ficam guardadas no seu dossiê; se voltar a dar acesso, o pedido continua onde estava.</p>
+      ${e === 'retirado-a-meio' ? '' : `<div class="btn contorno mt16">Ver com quem partilho</div>`}</div>`;
+    if (e === 'retirado-a-meio') resumo = R.aviso(IC.erro, `<p class="corpo t-av">O pedido não foi enviado: o escritório Ribeira Seguros já não tem acesso aos seus dados.</p><p class="corpoPequeno mt4">As respostas ficam guardadas no seu dossiê. Se voltar a dar acesso ao escritório, pode enviar o pedido.</p>`, '<div class="btn contorno">Ver com quem partilho</div>', 'erro mt24');
+  } else if (enviado) {
+    resumo = R.aviso(IC.ok, `<p class="corpo t-av">Enviado ao escritório Ribeira Seguros a 29 nov 2026, 11:05.</p><p class="corpoPequeno mt4">O escritório foi avisado e já pode ver o que enviou. Não precisa de enviar nada por mensagem.</p>`, '', 'mt24');
+  } else {
+    resumo = `<p class="corpoForte mt24">${tudo ? 'Tem tudo respondido. Reveja e envie ao escritório.' : feitos === 0 ? `Faltam os ${total} itens.` : faltam === 1 ? `Falta 1 de ${total} itens.` : `Faltam ${faltam} de ${total} itens.`}</p>
+      <p class="corpoPequeno media mt4">As respostas guardam-se sozinhas: pode sair e continuar mais tarde.</p>`;
+  }
+  const quem = `<p class="corpoForte mt4">Pedido do escritório Ribeira Seguros</p>
+    <div class="meta mt8"><span class="corpoPequeno media">Enviado por Ana Martins, mediadora</span><span class="registo tenue">27 nov 2026, 10:14</span></div>`;
+
+  // ---------- Lista ----------
+  const linha = (k) => R.it(I[k], S[k][0], S[k][1], S[k][2], k);
+  const nD = 4;
+  const lista = `
+    <section class="mt48" id="lista">
+      <div class="meta"><h2 class="subtitulo">${enviado ? 'O que enviou' : 'O que lhe pedem'}</h2><span class="registo tenue">${enviado ? '4 documentos · 2 dados' : retirado ? `${feitos} de ${total} respondidos` : `${feitos} de ${total} respondidos`}</span></div>
+      ${enviado || retirado ? '' : `
+      <div class="nota mt12"><span class="ic">${IC.info}</span><p class="corpoPequeno media">${tipo('Automóvel').nota}</p></div>
+      <div class="nota mt8"><span class="ic">${IC.info}</span><p class="corpoPequeno media">Só o escritório Ribeira Seguros vê o que enviar, e só depois de carregar em «Enviar ao escritório». Os ficheiros ficam no seu dossiê e pode apagá-los quando quiser. <span class="acao" style="min-height:0;display:inline;padding:0"><span class="t">Com quem partilho</span></span></p></div>
+      <div class="nota mt8"><span class="ic">${IC.carregar}</span><p class="corpoPequeno media">PDF, JPG, PNG ou HEIC, até 5 ficheiros por item. As fotos são reduzidas antes de sair do aparelho; um PDF pode ter até 10 MB.</p></div>`}
+      <div class="grupo-cab mt24" id="documentos"><h3 class="rotulo media">Documentos</h3><span class="registo tenue">${nD}</span></div>
+      ${cp ? `<div class="it ${cp[0]} cp" id="cp"><span class="ic g">${cp[0] === 'ok' ? IC.feito : IC.porFazer}</span><div style="min-width:0">
+        <div class="meta"><p class="corpoForte">Condições particulares da apólice atual</p></div>
+        <p class="corpoPequeno linha-estado">Documento · ${cp[0] === 'ok' ? `<b>${cp[1]}</b>` : cp[1]}</p>
+        <div class="zona">${cp[2]}</div></div></div>` : ''}
+      ${['cc', 'carta', 'dua', 'fotos'].map(linha).join('')}
+      <div class="grupo-cab mt32"><h3 class="rotulo media">Dados a preencher</h3><span class="registo tenue">2</span></div>
+      ${['morada', 'coberturas'].map(linha).join('')}
+    </section>`;
+
+  const etapas = `<section class="mt48"><h2 class="subtitulo">Etapas</h2><div class="mt16">${enviado ? R.etapas2('27 nov 2026', '29 nov 2026') : F.etapas('27 nov 2026')}</div></section>`;
+
+  const article = `<article>
+    <h1 class="titulo mt32">Automóvel</h1>${quem}
+    ${retirado ? '' : `<div class="mt12">${trilho}</div>`}
+    ${resumo}
+    <section class="mt32"><h2 class="rotulo media">Mensagem de Ana Martins</h2>
+      <p class="corpo mt8 msg">Bom dia, D. Maria. Para a renovação do seguro automóvel e para o novo seguro de vida, preciso destes elementos até ao fim do mês. Qualquer dúvida, ligue-me.</p></section>
+    ${lista}${etapas}</article>`;
+
+  // ---------- Progresso e Enviar: margem lateral (largo) ou barra fixa (médio e compacto) ----------
+  const ativa = !retirado && !enviado;
+  const razao = off ? 'Sem ligação. Pode enviar quando a ligação voltar.' : tudo ? '' : faltam === 1 ? 'Falta 1 item.' : `Faltam ${faltam} itens.`;
+  const botao = (cls = '') => tudo && !off ? `<div class="btn cheio principal ${cls}"><span class="ic">${IC.enviar}</span>Enviar ao escritório</div>` : `<div class="btn desativado principal ${cls}">Enviar ao escritório</div>`;
+  const lateral = ativa ? `<aside class="lateral so-largo" aria-label="O seu progresso">
+      <p class="rotulo media">O seu progresso</p>
+      <p class="mt8"><span class="conta-n">${feitos} de ${total}</span></p><p class="corpo media">itens respondidos</p>
+      <div class="mt12">${R.prog(feitos, total)}</div>
+      ${nomesFalta.length ? `<p class="rotulo media mt24">Falta responder</p><ul class="falta mt4">${nomesFalta.map((n) => `<li>${ta(IC.seguir, n)}</li>`).join('')}</ul>` : ''}
+      <div class="mt24">${botao('largo')}</div>
+      ${razao ? `<p class="razao mt4">${razao}</p>` : ''}
+      <p class="corpoPequeno media mt16">Antes de enviar, confirma numa janela o que vai seguir. Depois de enviar, já não pode alterar as respostas.</p>
+    </aside>` : '';
+  P.innerHTML = voltar + pasta + `<div class="resp">${article}${lateral}</div>`;
+
+  if (ativa) {
+    document.getElementById('barra').outerHTML = `<div class="barra-fixa nao-largo" role="region" aria-label="Progresso e envio"><div class="frame"><div class="in" style="max-width:var(--larguraLeitura);margin:0">
+      <div class="resumo"><p class="corpoForte">${feitos} de ${total} respondidos</p>${R.prog(feitos, total, 'curto')}</div>
+      <div class="lado">${botao()}${razao ? `<p class="razao">${razao}</p>` : ''}</div></div></div></div>`;
+  }
+
+  // ---------- Diálogos: folha inferior em compacto, diálogo de 480 em médio e largo ----------
+  const dlg = (corpo) => `<div class="veu dlg"></div>
+    <div class="superficie dialogo nao-compacto" role="dialog" aria-modal="true">${corpo}</div>
+    <div class="superficie folha-inferior so-compacto" role="dialog" aria-modal="true">${corpo}</div>`;
+  if (e === 'confirmar' || e === 'a-enviar') {
+    const aEnviar = e === 'a-enviar';
+    document.getElementById('dialogo').innerHTML = dlg(`<h2 class="subtitulo">Enviar ao escritório Ribeira Seguros?</h2>
+      <p class="corpo mt12">Vai enviar o pedido de Automóvel: 4 documentos (8 ficheiros) e 2 dados.</p>
+      <p class="corpo mt8">Depois de enviar, o escritório é avisado e passa a ver o que enviou. Já não pode alterar as respostas.</p>
+      <div class="par-dlg mt24">${aEnviar ? `<div class="btn cheio principal"><span class="spin"></span>A enviar…</div><div class="btn desativado principal">Rever antes</div>` : `<div class="btn cheio principal">Enviar</div><div class="btn contorno principal">Rever antes</div>`}</div>`);
+  }
+  if (e === 'apagar') {
+    document.getElementById('dialogo').innerHTML = dlg(`<h2 class="subtitulo">Apagar este documento do seu dossiê?</h2>
+      <p class="corpo mt12" style="overflow-wrap:anywhere">Cartão de Cidadão - frente e verso.jpg, carregado a 24 nov 2026.</p>
+      <p class="rotulo media mt16">Está usado em</p>
+      <ul class="usado mt8"><li><p class="corpo">Automóvel, Ribeira Seguros</p><p class="registo tenue">Enviado a 29 nov 2026</p></li><li><p class="corpo">Saúde, Gabinete de Mediação de Seguros Vale do Sousa &amp; Filhos, Lda.</p><p class="registo tenue">Enviado a 24 nov 2026</p></li></ul>
+      <p class="corpo mt16">O ficheiro é apagado de vez. Nos pedidos já enviados, o escritório passa a ver «Removido pelo cliente».</p>
+      <div class="par-dlg mt24"><div class="btn destrutivo principal">Apagar documento</div><div class="btn contorno principal">Cancelar</div></div>`);
+  }
+})();
+</script>
+<script src="../../../002-novo-pedido/renders/src/colofao.js"></script>
+</body>
+</html>

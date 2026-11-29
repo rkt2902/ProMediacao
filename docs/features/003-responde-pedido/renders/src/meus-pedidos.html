@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Os meus pedidos (cliente) · referência 003</title>
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/base.css">
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/pedidos.css">
+<link rel="stylesheet" href="respostas.css">
+</head>
+<!-- Evolução da 002: sai o aviso interino; cada pedido diz quanto falta. Vazio, a carregar, erro e offline são os da 002. -->
+<body data-colofao="cliente">
+<main class="frame"><div class="in" id="pagina"></div></main>
+<script src="../../../002-novo-pedido/renders/src/catalogo.js"></script>
+<script src="respostas.js"></script>
+<script src="../../../002-novo-pedido/renders/src/estado.js"></script>
+<script>
+(function () {
+  const pasta = `<div class="pasta"><div class="separador rotulo">Os meus dados</div><div class="conta">${F.sino(1)}${F.sair()}</div></div>`;
+  // Pedido por responder: progresso de itens (sem trilho: na etapa 1 o que importa é quanto falta)
+  const porResp = (t, esc, data, feitos, total) => `<div class="ped"><div class="texto">
+      <p class="subtitulo">${t}</p><p class="corpoPequeno media mt4">Do escritório ${esc}</p>
+      <div class="meta mt8"><span class="corpoPequeno">${feitos === 0 ? `Ainda não respondeu · ${total} itens` : `${feitos} de ${total} itens respondidos`}</span><span class="registo tenue">Pedido a ${data}</span></div>
+      <div class="mt8">${R.prog(feitos, total, 'curto')}</div></div>
+    <div class="acoes"><div class="btn contorno">${feitos === 0 ? 'Responder' : 'Continuar'}</div></div></div>`;
+  const enviado = (t, esc, data) => `<div class="ped"><div class="texto">
+      <p class="subtitulo">${t}</p><p class="corpoPequeno media mt4">Do escritório ${esc}</p>
+      <div class="meta mt8">${F.trilho(2, 'Etapa 2 de 4: Documentos enviados')}</div>
+      <p class="registo tenue mt4">Enviado a ${data}</p></div>
+    <div class="acoes"><div class="btn contorno">Ver o pedido</div></div></div>`;
+  const retirado = (t, esc, data) => `<div class="ped"><div class="texto">
+      <p class="subtitulo">${t}</p><p class="corpoPequeno media mt4">Do escritório ${esc}</p>
+      <div class="estado mt8">${F.carimbo('inativo', 'Acesso retirado', IC.retirado)}<span class="registo tenue">Pedido a ${data}</span></div></div>
+    <div class="acoes"><div class="btn contorno">Ver o pedido</div></div></div>`;
+  document.getElementById('pagina').innerHTML = pasta + `<div class="col-leitura">
+    <h1 class="titulo mt32">Os meus pedidos</h1>
+    <p class="corpoForte mt8">Tem 2 pedidos à espera da sua resposta.</p>
+    <h2 class="rotulo media mt32">Por responder</h2>
+    <div class="lista mt8" style="border-top:0">
+      ${porResp('Automóvel', 'Ribeira Seguros', '27 nov 2026', 3, 6)}
+      ${porResp('Saúde', 'Gabinete de Mediação de Seguros Vale do Sousa &amp; Filhos, Lda.', '22 nov 2026', 0, 4)}
+    </div>
+    <h2 class="rotulo media mt32">Enviados ao escritório</h2>
+    <div class="lista mt8" style="border-top:0">${enviado('Vida', 'Ribeira Seguros', '28 nov 2026, 18:20')}</div>
+    <h2 class="rotulo media mt32">Com o acesso retirado</h2>
+    <p class="corpoPequeno media mt4">Estes escritórios já não veem os pedidos nem os seus dados. Se voltar a dar acesso, os pedidos continuam onde estavam.</p>
+    <div class="lista mt8" style="border-top:0">${retirado('Multirriscos Habitação', 'Seguros Lima &amp; Viana (exemplo)', '20 nov 2026')}</div>
+    <section class="mt48 regua-t" style="padding-top:var(--s24)"><h2 class="subtitulo">Com quem partilho</h2>
+      <p class="corpo mt4">Partilha os seus dados com 2 escritórios. Os documentos que enviar ficam no seu dossiê.</p><div class="btn contorno mt16">Ver com quem partilho</div></section>
+  </div>`;
+})();
+</script>
+<script src="../../../002-novo-pedido/renders/src/colofao.js"></script>
+</body>
+</html>
