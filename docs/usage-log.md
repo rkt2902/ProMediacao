@@ -16,3 +16,4 @@ Regra no `CLAUDE.md` (secção "Limite de uso"): o lead pergunta a % ao Henrique
 
 - **Duas tarefas Opus pesadas (~280k tokens cada, ~15 a 18 min) custaram cerca de 35% da janela** (64% para ~100%). Uma tarefa Opus deste tamanho ≈ 15 a 18%. Perguntar a % depois de cada tarefa Opus e antes de lançar mais trabalho em paralelo.
 - Primeira impressão: o designer com renders (opus) e a migração (opus) são as tarefas mais caras; specs e docs (sonnet) são baratas.
+| 2026-11-29 (5.º, gate 1 da 003) | 9% | não indicado | Desde o 4.º: retoma pelo STATUS, verificação da 002 (PR #5 já no main), bizdev da 003 (sonnet, ~48k) |
