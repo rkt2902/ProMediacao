@@ -1,0 +1,55 @@
+# O que o Henrique tem de fazer
+
+Lista única e sempre atualizada das tarefas que só o Henrique pode fazer (contas, pagamentos, decisões externas, testes com email e telemóvel reais). O lead atualiza este ficheiro no fim de cada feature e sempre que aparece ou fica feita uma tarefa. As concluídas passam para o fim, em "Feito".
+
+Atualizado: 2026-11-29
+
+## 1. Agora (desbloqueia o próximo trabalho)
+
+- [ ] **Fazer o merge do PR do polimento da 002**: https://github.com/rkt2902/ProMediacao/pull/5
+- [ ] **Criar a conta no Cloudflare e o token** (para publicar a app; sem isto os links dos emails apontam para `localhost`):
+  1. Criar a conta em dash.cloudflare.com (plano gratuito).
+  2. My Profile → API Tokens → Create Token → Create Custom Token.
+  3. Permissões: **Account → Cloudflare Pages → Edit** (só esta). Account Resources: a tua conta.
+  4. Num chat, dizer "já tenho o token do Cloudflare": o lead abre o formulário seguro para o colares (nunca no chat). O lead cria o projeto, publica e troca os endereços provisórios do Supabase.
+- [ ] **Escolher o fornecedor de email e um domínio** (sem isto **nenhum email de pedido sai**; o cliente só vê o pedido na app):
+  1. Recomendado: Brevo, plano gratuito (300 emails/dia).
+  2. Precisa de um domínio próprio (para SPF/DKIM). Liga-se ao ponto da marca e dos domínios, mais abaixo.
+  3. Dar ao lead a **chave da API** do Brevo (não a SMTP) pelo formulário seguro; o lead define `NOTICE_EMAIL_*` e aplica os templates.
+
+## 2. Quando a app estiver online
+
+- [ ] **Checklist manual da 001** (8 passos): `docs/features/001-fundacao/05-qa.md`, secção da checklist.
+- [ ] **Checklist manual da 002** (8 passos): `docs/features/002-novo-pedido/05-qa.md`, secção "Checklist manual".
+- [ ] Com o fornecedor de email ligado: criar um pedido e confirmar que o email chega (e que "Reenviar email" funciona e bloqueia 60 s).
+- [ ] Dizer ao lead os bugs que aparecerem; são corrigidos antes da feature seguinte.
+
+## 3. Antes de clientes reais
+
+- [ ] **Escolher o jurista** e entregar-lhe `docs/business/research/08-juridico.md` (RGPD e dados de saúde, ASF, X01, apagamento, anúncio aberto da 007). Sem o parecer não entram clientes reais.
+- [ ] **Verificar a marca ProDossier** no INPI/TMview (classes 9, 42 e 35) e os domínios .pt e .com.
+- [ ] (opcional, plano pago do Supabase) Ativar a verificação de palavras-passe comprometidas no Auth.
+
+## 4. Úteis, sem pressa
+
+- [ ] Juntar `Dossier-Seguros-prototipo.html` a `docs/reference/prototipo/`.
+- [ ] Juntar templates reais de seguradoras (sem dados de clientes) a `docs/reference/`, para a fase 2 das fichas.
+- [ ] Confirmar com colegas da APROSE que não há concorrente português equivalente.
+- [ ] Token de acesso do Supabase (credencial `api.supabase.com` no ambiente cloud): **manter enquanto o lead aplicar migrações e publicar funções**. Se um dia quiseres cortar esse acesso, revoga-o em Account → Access Tokens e remove-o em Settings do ambiente.
+
+## Em cada chat
+
+- Quando o lead perguntar, dizer a **% de uso** da janela de 5 horas e se a janela mudou (regista em `docs/usage-log.md`; para perto dos 90%).
+- Aprovar nos gates do `/feature` (âmbito, design, migração, release) e fazer o merge dos PR.
+
+## Feito
+
+- [x] Aplicar as migrações 001, 001b e 001c (26/11).
+- [x] Criar o utilizador admin e correr `supabase/seed/001_first_admin.sql` (26/11).
+- [x] Decidir o alojamento: Cloudflare Pages (26/11).
+- [x] Publicar as funções da 001 com token temporário (26/11).
+- [x] Setup script do ambiente cloud com o Flutter (26/11).
+- [x] Reconectar o MCP do Supabase em só leitura (26/11).
+- [x] Auth: palavra-passe forte e registo público desativado (26/11).
+- [x] Merge do PR #3 (001) e do PR #4 (002) (27 e 28/11).
+- [x] Gates 1 a 4 da 002 (27 e 28/11).
