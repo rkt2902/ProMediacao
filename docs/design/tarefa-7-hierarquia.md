@@ -279,7 +279,7 @@ Goldens regenerados: os sete ficheiros da secção 4 e o novo `meus-pedidos-aces
 
 **Aprovado com ressalvas.** Todas as P1 e P2 estão aplicadas e batem com a lista. As três correções de apresentação deste ciclo estão feitas e os goldens regenerados. Fica para o flutter-dev a contagem "0" do admin (código + teste, duas linhas), e para o gate as duas ressalvas acima. Não é preciso um 2.º ciclo de design.
 
-## 6. Convenções novas propostas para o `DESIGN.md` (levar ao Henrique)
+## 6. Convenções novas (aprovadas pelo Henrique a 2026-11-30 e passadas ao `DESIGN.md`)
 
 A aplicar à secção "Hierarquia e separação" se o Henrique aprovar. Até lá valem só como interpretação desta tarefa.
 

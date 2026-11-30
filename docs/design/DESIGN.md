@@ -169,6 +169,9 @@ Cada página lê-se em cinco níveis, e cada nível tem um tratamento que nenhum
 - **Área de trabalho:** o que o utilizador preenche ou onde decide (responder a um pedido, pedidos por responder) vive numa folha: `folha`, régua `fino`, raio `superficie`, sem sombra, padding `s24`. Em compacto sangra até às bordas do ecrã (sem raio nem contorno lateral). O que só se lê fica no `papel`. Dentro da folha, caixas internas (ficheiros, condições particulares) são `papel` com régua: nunca folha sobre folha.
 - **Informação de apoio** (notas, limites, quem vê): bloco `corpoPequeno` `tintaMedia` com `s8` entre notas, logo por baixo do título da secção a que diz respeito.
 - **Ação principal:** uma por ecrã, cheia a `tinta`; quando está numa barra fixa ou margem lateral, essa zona tem fundo `folha` e régua, para se distinguir do conteúdo.
+- **Folha só quando a página mistura leitura e trabalho** (aprovado a 2026-11-30, tarefa 7): uma página que é só um formulário (Entrar, palavra-passe, Novo pedido) já é a área de trabalho; os campos são `folha` e a barra fixa tem `folha` + régua, sem `WorkSheet` à volta (seria folha sobre folha). A `WorkSheet` separa o que se preenche do que só se lê na mesma página (Responder, Por responder).
+- **Espaço até ao conteúdo de uma secção** (2026-11-30): conteúdo que começa por uma lista com régua de topo fica a `s16` do título (o padding da linha completa os `s24`); texto ou cabeçalho de colunas a `s24`; nota de apoio a `s12` do título. Secção vazia: sem régua fina por baixo da régua de secção e sem contagem "0".
+- **Aviso de uma só frase fica em `corpo`** (2026-11-30): `corpoForte` + `corpoPequeno` é só para avisos com duas partes (o que aconteceu + o que fazer); uma frase não se parte em duas para ganhar negrito.
 
 ## Responsividade (web)
 
