@@ -87,6 +87,7 @@ class _RespondViewState extends State<RespondView> {
   final Set<String?> _boxShown = {};
   final Set<String?> _boxHeld = {};
   final Map<String?, Timer> _boxTimers = {};
+  final Map<String?, int> _lastSlots = {};
 
   /// Linhas de ficheiro que já existiam ao abrir não animam a entrada; as
   /// novas entram `lento` / `entrar`.
@@ -741,8 +742,15 @@ class _RespondViewState extends State<RespondView> {
     final suggestion = itemId == null ? null : c.suggestionFor(itemId);
     final canChange = c.canChangeFiles;
     final offlineReason = c.online ? null : RespondCopy.offlineReason;
-    final slots = files.length + tasks.where((t) => t.holdsSlot).length;
+    var slots = files.length + tasks.where((t) => t.holdsSlot).length;
     final hasBox = _keepBox(itemId, files.isNotEmpty || shown.isNotEmpty);
+    // Enquanto a última linha recolhe, o contador mantém o valor anterior e
+    // só muda quando a linha sai.
+    if (_boxHeld.contains(itemId)) {
+      slots = _lastSlots[itemId] ?? slots;
+    } else {
+      _lastSlots[itemId] = slots;
+    }
     final empty = files.isEmpty && shown.isEmpty;
 
     final children = <Widget>[

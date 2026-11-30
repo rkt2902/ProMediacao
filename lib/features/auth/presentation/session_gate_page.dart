@@ -19,7 +19,8 @@ class SessionGatePage extends StatelessWidget {
       listenable: session,
       builder: (context, _) => PageFrame(
         maxWidth: AppSize.larguraFormulario,
-        colophon: const Colophon.signedOut(),
+        // Ainda não se sabe se há sessão: só o wordmark, que não pisca.
+        colophon: const Colophon(),
         child: session.status == SessionStatus.failed
             ? Padding(
                 padding: const EdgeInsets.only(top: PageFrame.contentTop),

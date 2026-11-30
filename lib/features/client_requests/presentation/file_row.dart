@@ -150,7 +150,10 @@ class FileRow extends StatelessWidget {
         crossAxisAlignment: WrapCrossAlignment.center,
         spacing: AppSpace.s8,
         children: [
-          if (meta != null) Text(meta!, style: AppType.registo),
+          // O "·" vai colado ao segmento seguinte (espaço não separável),
+          // para a quebra nunca o deixar pendurado no fim da linha.
+          if (meta != null)
+            Text(meta!.replaceAll(' · ', ' · '), style: AppType.registo),
           if (loadedLabel != null)
             Row(
               mainAxisSize: MainAxisSize.min,

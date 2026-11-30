@@ -645,7 +645,8 @@ void main() {
         ..restoreFailure = const AuthFailure(AuthFailureKind.network);
       await pumpAuthApp(tester, repo);
       expect(find.text('Tentar de novo'), findsOneWidget);
-      expect(find.text(signedOutLine), findsOneWidget);
+      // A porta ainda não sabe se há sessão: sem a frase dos ecrãs sem sessão.
+      expect(find.text(signedOutLine), findsNothing);
       repo.restoreFailure = null;
       await tapText(tester, 'Tentar de novo');
       expect(find.text(linkButton), findsOneWidget);
