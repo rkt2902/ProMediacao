@@ -1,21 +1,22 @@
 # Estado do projeto
 
-Atualizado: 2026-11-30 (**tarefa 7 fechada**; ponto de retoma: feature 004 com `/feature`)
+Atualizado: 2026-11-30 (**feature 004a em curso**: gates 1 e 2 aprovados; ponto de retoma abaixo)
 
 ## Agora
 
-- **Tarefa 7 (regra "Hierarquia e separação" na 001/002): FECHADA a 30/11.** Pacote: `docs/design/tarefa-7-hierarquia.md` (lista P1/P2, veredicto do designer "aprovado com ressalvas", QA "passa", com o bug de acessibilidade do bloco de acesso pendente já corrigido). Pedido de acesso pendente passa a `InlineNotice` com "Responder" dentro e título "Pedido de acesso aos seus dados" (Com quem partilho e topo de Os meus pedidos). Três convenções novas aprovadas no `DESIGN.md`. `SectionHeader` com `number` e `action`; `SectionTitle` apagado. Goldens da 001/002 regenerados e `meus-pedidos-acesso-pendente-*` novo na 003. `flutter analyze` limpo, 659 testes a passar.
-- **001, 002, 003 e tarefa 7** no `main` (003 pelo PR #6, tarefa 7 pelo PR #7).
-- Uso: último registo 71% (16.º); ver `docs/usage-log.md`.
+- **Feature 004 partida em 004a e 004b** (gate 1, 30/11). **004a** = revisão do mediador + ficha com **leitura automática sem IA** (texto de PDFs, regras por documento, validações, OCR local do CC e, se o spike passar, carta e DUA em foto; perfis de seguradora ensinados pelo mediador nas condições particulares) + confirmação final humana + exportação PDF/Excel + **verificação no envio do cliente** (bloqueia defeitos certos, avisa nas dúvidas; .docx convertido). **004b** (IA) adiada, prioridades em `docs/decisions.md`.
+- Pacote: `docs/features/004-revisao-ficha/` (01-business, 02-spec, 03-design, 04-plan, renders/ com 176 PNG). **Gate 2 aprovado** com o pedido: no desktop, esquerda em scroll e painel da direita fixo.
+- Em curso (agentes): **tarefa 0** spike (flutter-dev sonnet, `spike/004_extraction/` e `spike-extracao.md`) e **tarefa 1** migração (supabase-dev opus, `supabase/migrations/20261201120000_004a_review_sheet.sql` + `supabase/tests/004a_isolation_matrix.sql`).
+- 001, 002, 003 e tarefa 7 no `main`. Branch de trabalho: `ccr-5571d44a-bungwk`.
+- Uso: último registo 66% (19.º); ver `docs/usage-log.md`.
 
 ## Como retomar (chat novo)
 
-1. Lê `CLAUDE.md`, este ficheiro, `docs/PENDENTES-HENRIQUE.md`, `docs/decisions.md`, `docs/usage-log.md` e `docs/business/roadmap.md`. Se o Flutter faltar: `bash docs/cloud/setup-flutter.sh`. Pergunta ao Henrique a % de uso antes de lançar trabalho Opus.
-2. Confirma que o `main` tem o PR #7 (tarefa 7) e trabalha num branch novo a partir dele.
-3. **Próxima feature (004):** "Revisão do mediador, extração com IA e ficha (PDF e Excel)" (`docs/business/roadmap.md`). Correr `/feature` com bizdev e pm (sonnet); design primeiro com renders (designer opus), seguindo as regras de "Hierarquia e separação" do `DESIGN.md`.
-4. **Publicar a app no Cloudflare Pages** (adiado até o Henrique criar a conta). Token: My Profile > API Tokens > Custom Token com só Account > Cloudflare Pages > Edit, pedido por `request_credential` para `api.cloudflare.com`. Projeto `promediacao` criado pelo lead (upload direto). Chave publishable: API de gestão, `GET /v1/projects/aboducqavmsmlzslrseu/api-keys`. Depois: `flutter build web` com `SUPABASE_URL`, `SUPABASE_ANON_KEY` (publishable) e `AUTH_REDIRECT_URL`; trocar `ALLOWED_ORIGINS`, `AUTH_REDIRECT_URL` e `APP_URL` (segredos das funções), `site_url` e Redirect URLs do Auth pelo endereço `*.pages.dev`.
-5. **Fornecedor de email (Brevo) + domínio:** sem ele o email do pedido não sai. Segredos `NOTICE_EMAIL_API_KEY`, `NOTICE_EMAIL_FROM`, `NOTICE_EMAIL_API_URL`; detalhe em `supabase/functions/README.md`.
-6. Com a app online: checklists manuais do Henrique (001, 002 e 003 em `docs/features/*/05-qa.md`; a da 003 inclui iPhone/HEIC, 5 fotos reais e o tamanho após compressão, Abrir/Descarregar no navegador, arrastar ficheiros, câmara) e smoke test ao vivo de `sign-file-url` e de "Substituir" com 5 ficheiros.
+1. Lê `CLAUDE.md`, este ficheiro, `docs/PENDENTES-HENRIQUE.md`, `docs/decisions.md` e `docs/usage-log.md`. Se o Flutter faltar: `bash docs/cloud/setup-flutter.sh`. Pergunta a % de uso antes de lançar trabalho Opus.
+2. Confirma se existem `spike-extracao.md` (veredictos) e a migração 004a. Se faltarem ou estiverem a meio, relança a tarefa correspondente do `04-plan.md`.
+3. **Gate 3:** resumo da migração ao Henrique, aplicar pela API de gestão, correr a matriz 004a e as regressões ao vivo, registar em `docs/decisions.md`.
+4. Seguir o `04-plan.md`: 2a e 2b (motor) depois do spike; 3 (dados, opus); 4, 5 e 6; 7 qa; 8 polimento.
+5. Pendentes de sempre: Cloudflare Pages, Brevo + domínio, checklists manuais (ver `docs/PENDENTES-HENRIQUE.md`).
 
 ## Bugs e riscos em aberto
 
