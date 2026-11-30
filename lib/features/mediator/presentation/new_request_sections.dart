@@ -557,11 +557,8 @@ class _SheetsZoneState extends State<SheetsZone> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Semantics(
-          header: true,
-          child: Text(RequestCopy.willReceive, style: AppType.subtitulo),
-        ),
-        const SizedBox(height: AppSpace.s8),
+        const SectionHeader(title: RequestCopy.willReceive),
+        const SizedBox(height: AppSpace.s12),
         Text(
           RequestCopy.willReceiveHint,
           style: AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia),

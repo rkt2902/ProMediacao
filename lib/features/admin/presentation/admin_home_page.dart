@@ -117,10 +117,10 @@ class _AdminHomePageState extends State<AdminHomePage> {
                   child: Text(AdminCopy.title, style: AppType.tituloPara(bp)),
                 ),
                 if (_notice != null) ...[
-                  const SizedBox(height: AppSpace.s16),
+                  const SizedBox(height: AppSpace.s32),
                   _successNotice(c),
                 ],
-                const SizedBox(height: AppSpace.s24),
+                SizedBox(height: _notice != null ? AppSpace.s32 : AppSpace.s24),
                 if (c.state == AdminLoad.failed)
                   InlineNotice(
                     kind: NoticeKind.erro,
@@ -137,7 +137,7 @@ class _AdminHomePageState extends State<AdminHomePage> {
                   Text(
                     AdminCopy.privacyNote,
                     style: AppType.corpoPequeno.copyWith(
-                      color: AppColors.tintaTenue,
+                      color: AppColors.tintaMedia,
                     ),
                   ),
                   const SizedBox(height: AppSpace.s48),
@@ -177,27 +177,15 @@ class _AdminHomePageState extends State<AdminHomePage> {
       expand: compact,
       onPressed: online && !loading ? _create : null,
     );
-    final heading = Semantics(
-      header: true,
-      child: Text(AdminCopy.offices, style: AppType.subtitulo),
-    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (empty)
-          heading
-        else if (compact) ...[
-          heading,
-          const SizedBox(height: AppSpace.s16),
-          createButton,
-        ] else
-          Row(
-            children: [
-              Expanded(child: heading),
-              createButton,
-            ],
-          ),
+        SectionHeader(
+          title: AdminCopy.offices,
+          count: loading ? null : '${c.offices.length}',
+          action: empty ? null : createButton,
+        ),
         if (!online) ...[
           const SizedBox(height: AppSpace.s12),
           Text(
@@ -205,7 +193,7 @@ class _AdminHomePageState extends State<AdminHomePage> {
             style: AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia),
           ),
         ],
-        const SizedBox(height: AppSpace.s24),
+        SizedBox(height: !loading && !empty ? AppSpace.s16 : AppSpace.s24),
         if (loading)
           const SkeletonRows(count: 3)
         else if (empty)
@@ -220,8 +208,6 @@ class _AdminHomePageState extends State<AdminHomePage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const AppRule(),
-        const SizedBox(height: AppSpace.s24),
         Text(AdminCopy.emptyTitle, style: AppType.corpoForte),
         const SizedBox(height: AppSpace.s8),
         Text(

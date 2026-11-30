@@ -60,21 +60,24 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
       offlineMessage: AuthCopy.offlineEntry,
       children: [
         const AuthTitle(AuthCopy.recoverTitle),
-        const SizedBox(height: AppSpace.s16),
+        const SizedBox(height: AppSpace.s8),
         ListenableBuilder(
           listenable: Listenable.merge([reset, services.connectivity]),
           builder: (context, _) {
             if (reset.status == ClientLinkStatus.sent) {
-              return SentNotice(
-                before: AuthCopy.recoverSent,
-                children: [
-                  const SizedBox(height: AppSpace.s16),
-                  TextAction(
-                    label: AuthCopy.backToSignIn,
-                    icon: Icons.arrow_back,
-                    onPressed: () => context.go(AppRoutes.entry),
-                  ),
-                ],
+              return Padding(
+                padding: const EdgeInsets.only(top: AppSpace.s24),
+                child: SentNotice(
+                  before: AuthCopy.recoverSent,
+                  children: [
+                    const SizedBox(height: AppSpace.s16),
+                    TextAction(
+                      label: AuthCopy.backToSignIn,
+                      icon: Icons.arrow_back,
+                      onPressed: () => context.go(AppRoutes.entry),
+                    ),
+                  ],
+                ),
               );
             }
             return _form(reset, online: services.connectivity.online);
@@ -92,7 +95,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
       children: [
         Text(
           AuthCopy.recoverHelp,
-          style: AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia),
+          style: AppType.corpo.copyWith(color: AppColors.tintaMedia),
         ),
         const SizedBox(height: AppSpace.s16),
         LabeledField(

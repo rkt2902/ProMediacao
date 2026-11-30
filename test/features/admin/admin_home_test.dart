@@ -80,7 +80,7 @@ void main() {
       expect(find.text('Escritórios'), findsNWidgets(2)); // rótulo + secção
       expect(find.text('Mediadores'), findsOneWidget);
       expect(find.text('Clientes'), findsOneWidget);
-      expect(find.text('3'), findsOneWidget);
+      expect(find.text('3'), findsNWidgets(2)); // contagem e cabeça da secção
       expect(find.text('4'), findsOneWidget);
       expect(find.text('12'), findsOneWidget);
       expect(find.text('Pedidos'), findsOneWidget);
@@ -116,7 +116,7 @@ void main() {
       expect(find.text('Ainda não há escritórios.'), findsOneWidget);
       expect(find.textContaining('Crie o primeiro escritório'), findsOneWidget);
       expect(find.text('Criar escritório'), findsOneWidget);
-      expect(find.text('0'), findsNWidgets(4));
+      expect(find.text('0'), findsNWidgets(5)); // contagens + cabeça da secção
       expect(tester.takeException(), isNull);
     });
 
@@ -207,7 +207,10 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Mediação Douro Exemplo, Lda.'), findsOneWidget);
-    expect(find.text('4'), findsNWidgets(2)); // escritórios e mediadores
+    expect(
+      find.text('4'),
+      findsNWidgets(3),
+    ); // escritórios, mediadores e secção
     expect(find.text('Sem mediadores'), findsNWidgets(2));
     _expectNoPersonalData(tester);
   });

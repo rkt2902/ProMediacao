@@ -220,7 +220,13 @@ void main() {
       );
       expect(find.byType(ClientHomePage), findsOneWidget);
       expect(find.byType(NotificationBell), findsOneWidget);
-      expect(find.text('1'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(NotificationBell),
+          matching: find.text('1'),
+        ),
+        findsOneWidget,
+      );
     });
   });
 

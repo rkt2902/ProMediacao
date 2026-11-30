@@ -117,10 +117,10 @@ class _FormShell extends StatelessWidget {
       children: [
         Semantics(header: true, child: Text(title, style: AppType.subtitulo)),
         if (intro != null) ...[
-          const SizedBox(height: AppSpace.s12),
+          const SizedBox(height: AppSpace.s8),
           Text(
             intro!,
-            style: AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia),
+            style: AppType.corpo.copyWith(color: AppColors.tintaMedia),
           ),
         ],
         const SizedBox(height: AppSpace.s24),

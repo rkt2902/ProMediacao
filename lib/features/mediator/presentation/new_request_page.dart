@@ -224,6 +224,10 @@ class _NewRequestPageState extends State<NewRequestPage> {
       final sheets = c.catalogLoad == RequestsLoad.ready
           ? SheetsZone(controller: c)
           : const SizedBox.shrink();
+      // O aviso de cliente perdido fica a `s32` da cabeça.
+      if (c.clientLost) {
+        head[head.length - 1] = const SizedBox(height: AppSpace.s32);
+      }
       body = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
@@ -236,7 +240,7 @@ class _NewRequestPageState extends State<NewRequestPage> {
               actionLabel: RequestCopy.backToClients,
               onAction: _toClients,
             ),
-            const SizedBox(height: AppSpace.s32),
+            const SizedBox(height: AppSpace.s48),
           ],
           IgnorePointer(
             ignoring: c.submitting,
@@ -439,7 +443,7 @@ class _Choices extends StatelessWidget {
           title: RequestCopy.sectionClient,
           child: clientBody,
         ),
-        const SizedBox(height: AppSpace.s32),
+        const SizedBox(height: AppSpace.s48),
         _Section(
           number: 2,
           title: RequestCopy.sectionTypes,
@@ -447,7 +451,7 @@ class _Choices extends StatelessWidget {
           child: typesBody,
         ),
         if (catalogReady) ...[
-          const SizedBox(height: AppSpace.s32),
+          const SizedBox(height: AppSpace.s48),
           _Section(
             number: 3,
             title: RequestCopy.sectionPolicy,
@@ -464,7 +468,7 @@ class _Choices extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: AppSpace.s32),
+          const SizedBox(height: AppSpace.s48),
           _Section(
             number: 4,
             title: RequestCopy.sectionMessage,
@@ -500,27 +504,7 @@ class _Section extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Semantics(
-          header: true,
-          label: '$number, $title',
-          excludeSemantics: true,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              SizedBox(
-                width: _indent,
-                child: Text(
-                  '$number',
-                  style: AppType.subtitulo.copyWith(
-                    color: AppColors.tintaTenue,
-                  ),
-                ),
-              ),
-              Expanded(child: Text(title, style: AppType.subtitulo)),
-            ],
-          ),
-        ),
+        SectionHeader(number: number, title: title),
         Padding(
           padding: EdgeInsetsDirectional.only(start: compact ? 0 : _indent),
           child: Column(
@@ -528,7 +512,7 @@ class _Section extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (hint != null) ...[
-                const SizedBox(height: AppSpace.s4),
+                const SizedBox(height: AppSpace.s12),
                 Text(
                   hint!,
                   style: AppType.corpoPequeno.copyWith(
@@ -568,7 +552,7 @@ class _NoActiveClients extends StatelessWidget {
       children: [
         Semantics(
           header: true,
-          child: Text(RequestCopy.noActiveTitle, style: AppType.subtitulo),
+          child: Text(RequestCopy.noActiveTitle, style: AppType.corpoForte),
         ),
         const SizedBox(height: AppSpace.s8),
         ConstrainedBox(
@@ -633,7 +617,7 @@ class _Unavailable extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(header.fullName ?? '', style: AppType.subtitulo),
+        Text(header.fullName ?? '', style: AppType.corpoForte),
         if (header.email != null)
           Text(
             header.email!,

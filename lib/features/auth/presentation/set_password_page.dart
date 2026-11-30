@@ -91,7 +91,7 @@ class _SetPasswordPageState extends State<SetPasswordPage> {
               style: AppType.corpo.copyWith(color: AppColors.tintaMedia),
               children: [
                 const TextSpan(text: AuthCopy.invitedBefore),
-                TextSpan(text: session!.officeName, style: AppType.corpoForte),
+                TextSpan(text: session!.officeName),
                 const TextSpan(text: '.'),
               ],
             ),

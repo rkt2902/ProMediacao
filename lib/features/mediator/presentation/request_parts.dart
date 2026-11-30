@@ -202,23 +202,3 @@ class PaperBox extends StatelessWidget {
     );
   }
 }
-
-/// Cabeçalho de secção: título em `subtitulo` e, à direita, um `registo`.
-class SectionTitle extends StatelessWidget {
-  const SectionTitle(this.title, {super.key, this.trailing});
-
-  final String title;
-  final String? trailing;
-
-  @override
-  Widget build(BuildContext context) {
-    return Wrap(
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: AppSpace.s12,
-      children: [
-        Semantics(header: true, child: Text(title, style: AppType.subtitulo)),
-        if (trailing != null) Text(trailing!, style: AppType.registo),
-      ],
-    );
-  }
-}

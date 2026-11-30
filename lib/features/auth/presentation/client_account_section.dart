@@ -31,10 +31,7 @@ class ClientAccountSection extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Semantics(
-              header: true,
-              child: Text(AuthCopy.accountTitle, style: AppType.subtitulo),
-            ),
+            const SectionHeader(title: AuthCopy.accountTitle),
             const SizedBox(height: AppSpace.s16),
             RuledList(
               children: [
