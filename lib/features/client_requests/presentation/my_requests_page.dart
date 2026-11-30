@@ -359,7 +359,7 @@ class _RequestRow extends StatelessWidget {
                 ? null
                 : 'a ${AppDates.dateTime(r.accessWithdrawnAt!)}',
           ),
-          Text(ClientRequestsCopy.createdOn(r.createdAt), style: dateStyle),
+          Text(RespondCopy.requestedOn(r.createdAt), style: dateStyle),
         ],
       );
     } else if (toAnswer) {
@@ -368,7 +368,7 @@ class _RequestRow extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Wrap(
-            spacing: AppSpace.s12,
+            spacing: AppSpace.s8,
             runSpacing: AppSpace.s4,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
@@ -389,7 +389,7 @@ class _RequestRow extends StatelessWidget {
               child: ItemProgress(
                 total: p.requiredCount,
                 done: answered,
-                width: compact ? null : AppSize.colunaEtapa,
+                width: AppSize.colunaEtapa,
               ),
             ),
           ],

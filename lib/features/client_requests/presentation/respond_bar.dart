@@ -48,6 +48,13 @@ class RespondSummaryBar extends StatelessWidget {
       disabledReason: reason,
     );
 
+    // Médio: a razão vai por baixo, alinhada à direita, fora do botão.
+    final mediumButton = PrimaryButton(
+      label: RespondCopy.send,
+      principal: true,
+      onPressed: onSend,
+    );
+
     if (compact) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -73,6 +80,8 @@ class RespondSummaryBar extends StatelessWidget {
         ],
       );
     }
+    // Médio: resumo + progresso à esquerda; botão e razão à direita, a razão
+    // alinhada à direita por baixo do botão.
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
@@ -92,7 +101,26 @@ class RespondSummaryBar extends StatelessWidget {
           ),
         ),
         const SizedBox(width: AppSpace.s24),
-        Flexible(child: button),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: AppSize.colunaData),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              mediumButton,
+              if (onSend == null && reason != null) ...[
+                const SizedBox(height: AppSpace.s8),
+                Text(
+                  reason!,
+                  textAlign: TextAlign.end,
+                  style: AppType.corpoPequeno.copyWith(
+                    color: AppColors.tintaMedia,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -213,8 +241,9 @@ class RespondSideMargin extends StatelessWidget {
 }
 
 /// Fixa [child] a [top] do topo da janela ao fazer scroll, sem sair da
-/// coluna ao lado ([boundsKey]). Usa o `PrimaryScrollController` (a página
-/// fornece-o); sem ele, fica no sítio.
+/// coluna ao lado ([boundsKey]). Ouve a posição do scroll vertical que contém
+/// a margem (`Scrollable`), nunca o `PrimaryScrollController`, que o Flutter
+/// não liga aos scrolls num navegador de PC.
 class StickyAside extends StatefulWidget {
   const StickyAside({
     super.key,
@@ -234,12 +263,12 @@ class StickyAside extends StatefulWidget {
 }
 
 class _StickyAsideState extends State<StickyAside> {
-  ScrollController? _scroll;
+  ScrollPosition? _scroll;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _scroll = PrimaryScrollController.maybeOf(context);
+    _scroll = Scrollable.maybeOf(context, axis: Axis.vertical)?.position;
   }
 
   double _offset(BuildContext context) {
@@ -247,7 +276,7 @@ class _StickyAsideState extends State<StickyAside> {
     final box = context.findRenderObject();
     final bounds = widget.boundsKey.currentContext?.findRenderObject();
     if (scroll == null ||
-        !scroll.hasClients ||
+        !scroll.hasPixels ||
         box is! RenderBox ||
         !box.attached ||
         !box.hasSize) {
@@ -256,7 +285,7 @@ class _StickyAsideState extends State<StickyAside> {
     final viewport = RenderAbstractViewport.maybeOf(box);
     if (viewport == null) return 0;
     final reveal = viewport.getOffsetToReveal(box, 0).offset;
-    var dy = math.max(0.0, scroll.offset - reveal + widget.top);
+    var dy = math.max(0.0, scroll.pixels - reveal + widget.top);
     if (bounds is RenderBox && bounds.hasSize) {
       dy = math.min(dy, math.max(0.0, bounds.size.height - box.size.height));
     }

@@ -282,9 +282,9 @@ abstract final class RespondCopy {
 
   // ---- Acesso retirado ------------------------------------------------------
   static String withdrawnTitle(String office) =>
-      'O escritório $office já não tem acesso a este pedido.';
+      'O escritório $office já não vê este pedido nem os seus dados.';
   static const withdrawnDetail =
-      'As respostas ficam guardadas no seu dossiê; se voltar a dar acesso, o '
+      'As respostas ficam guardadas no seu dossiê. Se voltar a dar acesso, o '
       'pedido continua onde estava.';
   static String withdrawnOn(DateTime d) => 'Retirado a ${AppDates.dateTime(d)}';
   static String notSentTitle(String office) =>

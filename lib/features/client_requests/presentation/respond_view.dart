@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/semantics.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_scope.dart';
 import '../../../app/routes.dart';
+import '../../../core/design/motion.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/typography.dart';
 import '../../../core/format/dates.dart';
@@ -79,14 +82,65 @@ class _RespondViewState extends State<RespondView> {
   final GlobalKey _columnKey = GlobalKey();
   final GlobalKey _noticeKey = GlobalKey();
 
+  /// Itens cuja caixa de ficheiros já esteve desenhada, e os que a mantêm
+  /// enquanto a última linha recolhe (a caixa só sai depois dela).
+  final Set<String?> _boxShown = {};
+  final Set<String?> _boxHeld = {};
+  final Map<String?, Timer> _boxTimers = {};
+
+  /// Linhas de ficheiro que já existiam ao abrir não animam a entrada; as
+  /// novas entram `lento` / `entrar`.
+  final Map<Object, bool> _entering = {};
+  bool _hydrated = false;
+
   RespondController get c => widget.controller;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _hydrated = true);
+  }
+
+  @override
   void dispose() {
+    for (final t in _boxTimers.values) {
+      t.cancel();
+    }
     for (final f in _focus.values) {
       f.dispose();
     }
     super.dispose();
+  }
+
+  /// Mantém a caixa do item desenhada durante a saída da última linha.
+  bool _keepBox(String? itemId, bool hasContent) {
+    if (hasContent) {
+      _boxShown.add(itemId);
+      _boxHeld.remove(itemId);
+      _boxTimers.remove(itemId)?.cancel();
+      return true;
+    }
+    if (!_boxShown.contains(itemId)) return false;
+    if (AppMotion.reduced(context)) {
+      _boxShown.remove(itemId);
+      return false;
+    }
+    if (_boxHeld.add(itemId)) {
+      _boxTimers[itemId] = Timer(
+        AppMotion.base + const Duration(milliseconds: 20),
+        () {
+          _boxTimers.remove(itemId);
+          if (!mounted || !_boxHeld.remove(itemId)) return;
+          setState(() => _boxShown.remove(itemId));
+        },
+      );
+    }
+    return true;
+  }
+
+  Widget _enter(Object key, Widget row) {
+    final animate = _entering.putIfAbsent(key, () => _hydrated);
+    return Entering(key: ValueKey(key), enabled: animate, child: row);
   }
 
   GlobalKey _keyOf(String id) => _keys.putIfAbsent(id, GlobalKey.new);
@@ -234,13 +288,18 @@ class _RespondViewState extends State<RespondView> {
     );
   }
 
-  List<MissingItem> _missingItems() => [
-    for (final r in c.rows)
-      if (!r.isConditions &&
-          r.state == ItemResponseState.toAnswer &&
-          r.requestItemId != null)
-        MissingItem(r.requestItemId!, r.label ?? ''),
-  ];
+  /// Pela ordem da página: Documentos e depois Dados.
+  List<MissingItem> _missingItems() {
+    List<MissingItem> of(ItemKind kind) => [
+      for (final r in c.rows)
+        if (!r.isConditions &&
+            r.itemKind == kind &&
+            r.state == ItemResponseState.toAnswer &&
+            r.requestItemId != null)
+          MissingItem(r.requestItemId!, r.label ?? ''),
+    ];
+    return [...of(ItemKind.document), ...of(ItemKind.data)];
+  }
 
   RequestStage get _stage {
     final s = c.progress?.stage ?? c.detail!.stage;
@@ -319,6 +378,7 @@ class _RespondViewState extends State<RespondView> {
         InlineNotice(
           key: _noticeKey,
           kind: notSent ? NoticeKind.erro : NoticeKind.info,
+          icon: notSent ? null : Icons.undo,
           message: notSent
               ? RespondCopy.notSentTitle(d.officeName)
               : RespondCopy.withdrawnTitle(d.officeName),
@@ -417,16 +477,11 @@ class _RespondViewState extends State<RespondView> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        _group(
-          RespondCopy.documents,
-          '${docs.length + (cond != null ? 1 : 0)}',
-          [
-            if (cond != null && d.allowPolicyConditions)
-              _conditionsBox(cond, docs.length, mode),
-            for (final r in docs) _item(r, mode),
-          ],
-          boxFirst: cond != null && d.allowPolicyConditions,
-        ),
+        _group(RespondCopy.documents, '${docs.length}', [
+          if (cond != null && d.allowPolicyConditions)
+            _conditionsBox(cond, docs.length, mode),
+          for (final r in docs) _item(r, mode),
+        ], boxFirst: cond != null && d.allowPolicyConditions),
         if (data.isNotEmpty) ...[
           const SizedBox(height: AppSpace.s32),
           _group(RespondCopy.dataGroup, '${data.length}', [
@@ -436,7 +491,8 @@ class _RespondViewState extends State<RespondView> {
       ],
     );
 
-    final sheet = WorkSheet(child: sheetBody);
+    // Só o que se preenche vive na folha de trabalho; a leitura vai no papel.
+    final sheet = respond ? WorkSheet(child: sheetBody) : sheetBody;
 
     final String title;
     String? count;
@@ -478,8 +534,13 @@ class _RespondViewState extends State<RespondView> {
 
   Widget _support(RequestDetail d, List<(IconData, String)> notes) {
     final muted = AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia);
-    Widget note(IconData icon, String text, {Widget? trailing}) => Padding(
-      padding: const EdgeInsets.only(top: AppSpace.s8),
+    Widget note(
+      IconData icon,
+      String text, {
+      Widget? trailing,
+      double top = AppSpace.s8,
+    }) => Padding(
+      padding: EdgeInsets.only(top: top),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -516,15 +577,20 @@ class _RespondViewState extends State<RespondView> {
         note(
           Icons.info_outline,
           RespondCopy.whoSees(d.officeName),
+          // Alinhado com o texto (sem o recuo próprio da ação); o alvo de 48
+          // dá o ar, por isso a nota seguinte não soma padding.
           trailing: Align(
             alignment: AlignmentDirectional.centerStart,
-            child: TextAction(
-              label: RespondCopy.sharingLink,
-              onPressed: () => context.go(AppRoutes.clientSharing),
+            child: Transform.translate(
+              offset: const Offset(-AppSpace.s4, 0),
+              child: TextAction(
+                label: RespondCopy.sharingLink,
+                onPressed: () => context.go(AppRoutes.clientSharing),
+              ),
             ),
           ),
         ),
-        note(Icons.upload_file_outlined, RespondCopy.limits),
+        note(Icons.upload_file_outlined, RespondCopy.limits, top: 0),
       ],
     );
   }
@@ -627,6 +693,7 @@ class _RespondViewState extends State<RespondView> {
     ];
     if (files.isEmpty) return null;
     return FileBox(
+      reading: true,
       children: [
         for (var i = 0; i < files.length; i++)
           FileRow(
@@ -638,7 +705,7 @@ class _RespondViewState extends State<RespondView> {
             meta:
                 '${RespondCopy.fileType(files[i].mimeType, files[i].name)}'
                 '${files[i].sizeBytes == null ? '' : ' · ${AppSizes.bytes(files[i].sizeBytes!)}'}'
-                ' · ${AppDates.date(files[i].addedAt)}',
+                ' · ${AppDates.dateTimeUnbroken(files[i].addedAt)}',
             actions: [_deleteAction(files[i])],
           ),
       ],
@@ -675,6 +742,8 @@ class _RespondViewState extends State<RespondView> {
     final canChange = c.canChangeFiles;
     final offlineReason = c.online ? null : RespondCopy.offlineReason;
     final slots = files.length + tasks.where((t) => t.holdsSlot).length;
+    final hasBox = _keepBox(itemId, files.isNotEmpty || shown.isNotEmpty);
+    final empty = files.isEmpty && shown.isEmpty;
 
     final children = <Widget>[
       for (final t in rejected)
@@ -688,16 +757,23 @@ class _RespondViewState extends State<RespondView> {
           message: RespondCopy.cameraDenied,
           detail: RespondCopy.cameraDeniedDetail,
         ),
-      if (files.isNotEmpty || shown.isNotEmpty)
+      if (hasBox)
         FileBox(
+          key: ValueKey('box-$itemId'),
           children: [
             for (var i = 0; i < files.length; i++)
-              _loadedRow(files[i], showRule: i > 0, enabled: canChange),
+              _enter(
+                files[i].linkId,
+                _loadedRow(files[i], showRule: i > 0, enabled: canChange),
+              ),
             for (var i = 0; i < shown.length; i++)
-              _taskRow(shown[i], showRule: files.isNotEmpty || i > 0),
+              _enter(
+                shown[i].localId,
+                _taskRow(shown[i], showRule: files.isNotEmpty || i > 0),
+              ),
           ],
         ),
-      if (files.isEmpty && shown.isEmpty && suggestion != null)
+      if (!hasBox && suggestion != null)
         ArchiveSuggestionNotice(
           suggestion: suggestion,
           busy: c.isBusy(itemId!),
@@ -708,7 +784,7 @@ class _RespondViewState extends State<RespondView> {
         )
       else
         UploadControls(
-          style: files.isEmpty && shown.isEmpty
+          style: empty && !hasBox
               ? UploadControlsStyle.empty
               : UploadControlsStyle.add,
           count: slots,
@@ -720,15 +796,20 @@ class _RespondViewState extends State<RespondView> {
           onDrop: (f) => _add(itemId, f, null),
         ),
     ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (var i = 0; i < children.length; i++) ...[
-          if (i > 0) const SizedBox(height: AppSpace.s12),
-          children[i],
+    return AnimatedSize(
+      duration: AppMotion.resolve(context, AppMotion.base),
+      curve: AppMotion.mudar,
+      alignment: Alignment.topCenter,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < children.length; i++) ...[
+            if (i > 0) const SizedBox(height: AppSpace.s12),
+            children[i],
+          ],
         ],
-      ],
+      ),
     );
   }
 
@@ -866,7 +947,7 @@ class _RespondViewState extends State<RespondView> {
         key: _keyOf('condicoes'),
         padding: const EdgeInsets.all(AppSpace.s16),
         decoration: BoxDecoration(
-          color: AppColors.papel,
+          color: mode == _Mode.respond ? AppColors.papel : AppColors.folha,
           borderRadius: AppRadius.controloBorda,
           border: Border.all(color: AppColors.regua, width: AppStroke.fino),
         ),

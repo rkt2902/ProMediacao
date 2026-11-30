@@ -290,7 +290,7 @@ class RequestResponses extends StatelessWidget {
       meta:
           '${RespondCopy.fileType(f.mimeType, f.name)}'
           '${f.sizeBytes == null ? '' : ' · ${AppSizes.bytes(f.sizeBytes!)}'}'
-          ' · ${AppDates.dateTime(f.addedAt)}',
+          ' · ${AppDates.dateTimeUnbroken(f.addedAt)}',
       actions: [open, download],
     );
   }

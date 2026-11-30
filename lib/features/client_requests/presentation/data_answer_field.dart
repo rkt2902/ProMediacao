@@ -111,6 +111,24 @@ class _Status extends StatelessWidget {
   Widget build(BuildContext context) {
     final d = draft;
     final dur = AppMotion.resolve(context, AppMotion.rapido);
+    Widget saved() => Row(
+      key: const ValueKey('saved'),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(
+          Icons.check_circle,
+          size: AppSize.iconePequeno,
+          color: AppColors.tintaTenue,
+        ),
+        const SizedBox(width: AppSpace.s4),
+        Flexible(
+          child: Text(
+            RespondCopy.savedAt(d.savedAt ?? DateTime.now()),
+            style: AppType.registo,
+          ),
+        ),
+      ],
+    );
     final Widget line;
     switch (d.status) {
       case AnswerSaveStatus.editing:
@@ -121,24 +139,7 @@ class _Status extends StatelessWidget {
           style: AppType.registo,
         );
       case AnswerSaveStatus.saved:
-        line = Row(
-          key: const ValueKey('saved'),
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.check_circle,
-              size: AppSize.iconePequeno,
-              color: AppColors.tintaTenue,
-            ),
-            const SizedBox(width: AppSpace.s4),
-            Flexible(
-              child: Text(
-                RespondCopy.savedAt(d.savedAt ?? DateTime.now()),
-                style: AppType.registo,
-              ),
-            ),
-          ],
-        );
+        line = saved();
       case AnswerSaveStatus.waitingConnection:
         line = Text(
           RespondCopy.waitingConnection,
@@ -176,7 +177,10 @@ class _Status extends StatelessWidget {
           ),
         );
       case AnswerSaveStatus.idle:
-        line = const SizedBox.shrink(key: ValueKey('idle'));
+        // Resposta que já vinha do servidor: "✓ Guardado às {hora}".
+        line = d.savedAt != null && d.text.isNotEmpty
+            ? saved()
+            : const SizedBox.shrink(key: ValueKey('idle'));
     }
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,

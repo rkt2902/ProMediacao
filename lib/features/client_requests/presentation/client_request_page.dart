@@ -10,6 +10,7 @@ import '../../notifications/presentation/client_frame.dart';
 import '../../requests/application/respond_controller.dart';
 import 'client_requests_copy.dart';
 import 'respond_copy.dart';
+import 'respond_skeleton.dart';
 import 'respond_view.dart';
 
 /// Ecrã 2 (03-design.md): "Responder ao pedido". Na etapa 1 o cliente
@@ -112,6 +113,7 @@ class _ClientRequestPageState extends State<ClientRequestPage> {
               canLeave: _confirmLeave,
               backLabel: RespondCopy.backToRequests,
               backTo: AppRoutes.client,
+              offlineMessage: RespondCopy.offlineBar,
               maxWidth: wide ? AppSize.larguraLista : AppSize.larguraLeitura,
               bottom: controller.load == RespondLoad.ready
                   ? RespondView.bottomBar(context, controller)
@@ -119,7 +121,7 @@ class _ClientRequestPageState extends State<ClientRequestPage> {
               child: Padding(
                 padding: const EdgeInsets.only(top: AppSpace.s32),
                 child: switch (controller.load) {
-                  RespondLoad.loading => const SkeletonRows(count: 6),
+                  RespondLoad.loading => const RespondSkeleton(),
                   RespondLoad.error => InlineNotice(
                     kind: NoticeKind.erro,
                     message: RespondCopy.loadFailed,

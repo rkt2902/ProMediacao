@@ -208,7 +208,10 @@ class _Reading extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpace.s8),
-        Text(RequestCopy.forClient(d.clientName), style: AppType.corpoForte),
+        Text(
+          RequestCopy.forClient(d.clientName),
+          style: AppType.corpo.copyWith(color: AppColors.tintaMedia),
+        ),
         const SizedBox(height: AppSpace.s8),
         Wrap(
           spacing: AppSpace.s12,
@@ -246,6 +249,10 @@ class _Reading extends StatelessWidget {
               ),
           ],
         ),
+        if (!sent) ...[
+          const SizedBox(height: AppSpace.s32),
+          RequestNotSent(responses: responses),
+        ],
         if (d.message != null) ...[
           const SizedBox(height: AppSpace.s32),
           MessageNote(
@@ -267,8 +274,6 @@ class _Reading extends StatelessWidget {
             isDownloading: isDownloading,
           ),
         ] else ...[
-          RequestNotSent(responses: responses),
-          const SizedBox(height: AppSpace.s48),
           SectionHeader(
             title: RequestCopy.requestedList,
             count: RequestCopy.counts(d.documentCount, d.dataCount),

@@ -13,6 +13,7 @@ import 'package:promediacao/features/client_requests/presentation/client_request
 import 'package:promediacao/features/client_requests/presentation/file_row.dart';
 import 'package:promediacao/features/client_requests/presentation/respond_bar.dart';
 import 'package:promediacao/features/client_requests/presentation/respond_copy.dart';
+import 'package:promediacao/features/client_requests/presentation/respond_skeleton.dart';
 import 'package:promediacao/features/client_requests/presentation/upload_controls.dart';
 import 'package:promediacao/features/requests/application/file_preparation.dart';
 import 'package:promediacao/features/requests/domain/request_models.dart';
@@ -150,6 +151,40 @@ void main() {
       // A margem fica à direita da coluna de 640.
       final margin = tester.getTopLeft(find.byType(RespondSideMargin));
       expect(margin.dx, greaterThan(640));
+    });
+
+    // C1: num navegador de PC o Flutter não liga o PrimaryScrollController ao
+    // scroll; a margem lateral tem de ficar fixa na mesma.
+    testWidgets('largo em Windows: a margem fica fixa ao descer', (
+      tester,
+    ) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      try {
+        await pumpClient(tester, requests: _with(_detail()), location: _route);
+        final send = find.widgetWithText(PrimaryButton, RespondCopy.send);
+        final scrollable = find.ancestor(
+          of: find.byType(RespondSideMargin),
+          matching: find.byWidgetPredicate(
+            (w) => w is Scrollable && w.axis == Axis.vertical,
+          ),
+        );
+        final position = tester
+            .state<ScrollableState>(scrollable.first)
+            .position;
+        final top = tester.getTopLeft(scrollable.first).dy;
+        final before = tester.getTopLeft(send).dy;
+        position.jumpTo(800);
+        await tester.pump();
+        await tester.pump();
+        final after = tester.getTopLeft(send).dy;
+        expect(position.pixels, 800);
+        // Continua dentro da janela e não desceu com o conteúdo (-800).
+        expect(after, greaterThanOrEqualTo(top));
+        expect(after, lessThan(tester.view.physicalSize.height));
+        expect(after, greaterThan(before - 800));
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
     });
 
     testWidgets('compacto e médio: barra fixa com resumo e Enviar', (
@@ -808,10 +843,10 @@ void main() {
     testWidgets('a carregar: esqueleto', (tester) async {
       final repo = _with(_detail())..gate = Completer<void>();
       await pumpClient(tester, requests: repo, location: _route, settle: false);
-      expect(find.byType(SkeletonRows), findsOneWidget);
+      expect(find.byType(RespondSkeleton), findsOneWidget);
       repo.gate!.complete();
       await tester.pumpAndSettle();
-      expect(find.byType(SkeletonRows), findsNothing);
+      expect(find.byType(RespondSkeleton), findsNothing);
     });
 
     testWidgets('erro: mensagem e Tentar de novo', (tester) async {

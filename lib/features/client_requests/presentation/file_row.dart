@@ -37,19 +37,21 @@ Widget startAlignedSwitcher(Widget? current, List<Widget> previous) => Stack(
 );
 
 /// Caixa dos ficheiros de um item: `papel` com régua `fino` e raio `controlo`
-/// (nunca folha sobre folha). As linhas saem com [ExitingList]; cada filho
-/// leva `Key`.
+/// (nunca folha sobre folha). Em [reading] (lista só de leitura, que vive no
+/// `papel` e não numa folha de trabalho) a caixa é `folha`. As linhas saem com
+/// [ExitingList]; cada filho leva `Key`.
 class FileBox extends StatelessWidget {
-  const FileBox({super.key, required this.children});
+  const FileBox({super.key, required this.children, this.reading = false});
 
   final List<Widget> children;
+  final bool reading;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: AppColors.papel,
+        color: reading ? AppColors.folha : AppColors.papel,
         borderRadius: AppRadius.controloBorda,
         border: Border.all(color: AppColors.regua, width: AppStroke.fino),
       ),

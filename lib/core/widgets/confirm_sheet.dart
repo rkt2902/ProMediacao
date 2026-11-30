@@ -206,15 +206,16 @@ Future<T?> showConfirmSheet<T>(
                 maxWidth: readOnly ? AppSize.larguraLeitura : AppSize.dialogo,
                 maxHeight: height - 2 * inset,
               ),
-              child: Material(
-                color: AppColors.folha,
-                borderRadius: AppRadius.superficieBorda,
-                clipBehavior: Clip.antiAlias,
-                child: DecoratedBox(
-                  decoration: const BoxDecoration(
-                    borderRadius: AppRadius.superficieBorda,
-                    boxShadow: AppShadow.superficie,
-                  ),
+              // A sombra fica por fora do recorte: nunca pinta a superfície.
+              child: DecoratedBox(
+                decoration: const BoxDecoration(
+                  borderRadius: AppRadius.superficieBorda,
+                  boxShadow: AppShadow.superficie,
+                ),
+                child: Material(
+                  color: AppColors.folha,
+                  borderRadius: AppRadius.superficieBorda,
+                  clipBehavior: Clip.antiAlias,
                   child: Builder(builder: builder),
                 ),
               ),

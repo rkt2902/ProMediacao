@@ -20,7 +20,10 @@ class WorkSheet extends StatelessWidget {
     final bp = AppBreakpoints.fromContext(context);
     if (bp != Breakpoint.compacto) {
       return Container(
-        padding: EdgeInsets.all(vertical ?? AppSpace.s24),
+        padding: EdgeInsets.symmetric(
+          horizontal: AppSpace.s24,
+          vertical: vertical ?? AppSpace.s24,
+        ),
         decoration: BoxDecoration(
           color: AppColors.folha,
           borderRadius: AppRadius.superficieBorda,

@@ -26,6 +26,7 @@ class ClientFrame extends StatefulWidget {
     this.maxWidth = AppSize.larguraLeitura,
     this.bottom,
     this.canLeave,
+    this.offlineMessage,
   });
 
   final Widget child;
@@ -44,6 +45,9 @@ class ClientFrame extends StatefulWidget {
 
   /// Chamada antes de sair do ecrã (regresso, sino, "Sair"): `false` fica.
   final Future<bool> Function()? canLeave;
+
+  /// Texto da faixa sem ligação (nulo = o de omissão).
+  final String? offlineMessage;
 
   @override
   State<ClientFrame> createState() => _ClientFrameState();
@@ -113,7 +117,12 @@ class _ClientFrameState extends State<ClientFrame> {
                 if (!await _mayLeave()) return;
                 if (context.mounted) context.go(back);
               },
-        banner: OfflineBar(visible: !services.connectivity.online),
+        banner: widget.offlineMessage == null
+            ? OfflineBar(visible: !services.connectivity.online)
+            : OfflineBar(
+                visible: !services.connectivity.online,
+                message: widget.offlineMessage!,
+              ),
         colophon: widget.colophon ? const SessionColophon() : null,
         bottom: widget.bottom,
         child: widget.child,

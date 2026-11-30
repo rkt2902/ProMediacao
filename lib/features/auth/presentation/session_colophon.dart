@@ -13,7 +13,8 @@ class SessionColophon extends StatelessWidget {
 
   /// Linha de identidade e registo para [s] (nulos se não houver dados).
   static (String?, String?) linesFor(AppSession? s) {
-    if (s == null) return (Colophon.signedOutLine, null);
+    // Sem perfil ainda: só o wordmark, nunca a frase dos ecrãs sem sessão.
+    if (s == null) return (null, null);
     switch (s.role) {
       case AppRole.admin:
         return (Colophon.adminLine, null);

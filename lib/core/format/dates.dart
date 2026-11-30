@@ -27,6 +27,10 @@ abstract final class AppDates {
     return '${date(l)}, ${two(l.hour)}:${two(l.minute)}';
   }
 
+  /// Como [dateTime], com espaços não separáveis: data e hora partem juntas.
+  static String dateTimeUnbroken(DateTime d) =>
+      dateTime(d).replaceAll(' ', '\u00A0');
+
   /// "10:42" (hora local).
   static String time(DateTime d) {
     final l = d.toLocal();
