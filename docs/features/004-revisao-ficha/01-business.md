@@ -1,5 +1,7 @@
 # 01 Negócio: Revisão do mediador, extração com IA e ficha (PDF e Excel)
 
+> **Gate 1 (30/11):** divisão aceite, mas a 004a deixa de ser só manual: inclui extração automática **sem IA** (texto dos PDFs, regras por documento, validações; OCR local só onde for fiável), que o mediador confirma. A 004b (IA) vem depois. Tipos: Automóvel, Multirriscos Habitação e Vida. Detalhe em `02-spec.md` e `docs/decisions.md`.
+
 **Objetivo de negócio:** fechar o ciclo da fase A do piloto: o mediador (o Henrique) recebe os documentos da 003, revê, obtém uma ficha pronta e deixa de a escrever à mão. É a feature que prova (ou desmente) a promessa central: tempo poupado por pedido. Sem ela a 002 e a 003 são só uma caixa de recolha de ficheiros.
 
 **Métrica de sucesso (fase A, medida em pedidos reais do Henrique, mínimo 15 pedidos):**
