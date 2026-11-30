@@ -355,7 +355,9 @@ void main() {
     testWidgets('responder-a-carregar-$k', (tester) async {
       final repo = _requests()..gate = Completer<void>();
       await _pump(tester, reviewSizes[k]!, requests: repo, settle: false);
-      await tester.pump(const Duration(milliseconds: 50));
+      // Depois da passagem da porta de sessão (fade `base`): só o skeleton,
+      // sem as duas páginas sobrepostas.
+      await tester.pump(const Duration(milliseconds: 600));
       await shoot(tester, 'responder-a-carregar-$k');
       repo.gate!.complete();
       await tester.pumpAndSettle();

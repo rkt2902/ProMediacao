@@ -240,8 +240,48 @@ Antes e depois em ecrãs da 002 (só renders, o código não muda nesta feature)
 | m7 | Responder, acesso retirado | Ícone `info_outline` e "já não tem acesso a este pedido."; render e copy aprovada: ícone `undo` e "já não vê este pedido nem os seus dados." + "As respostas ficam guardadas no seu dossiê. Se voltar a dar acesso, o pedido continua onde estava." | `respond_copy.dart` / `respond_view.dart` | Copy e ícone do render. |
 | m8 | Os meus pedidos, acesso retirado | "Criado a 20 nov 2026, 16:40" numa linha por baixo do carimbo; render "Pedido a 20 nov 2026" ao lado do carimbo, como nas outras secções. | `my_requests_page.dart` | Mesma linha de data das outras secções (`registo` "Pedido a {data}", `Wrap` com o carimbo). |
 
+### 2.º ciclo (2026-11-30): estado depois das correções
+
+Goldens regenerados pelo flutter-dev (commit `4404ad1`), revistos em PNG. O `responder-a-carregar-*` estava a ser tirado a 50 ms, a meio do fade `base` da porta de sessão para o pedido (as duas páginas sobrepostas, dois colofões); o teste passou a tirar a 600 ms (`client_review_test.dart`) e só esses 2 PNG foram regenerados.
+
+| # | Estado | Como se confirmou |
+| --- | --- | --- |
+| C1 | Resolvido | `responder-desktop`: com a página descida até aos itens, "O seu progresso" está a 24 do topo da janela, "Falta responder" e "Enviar ao escritório" (342 a 398) visíveis. |
+| C2 | Resolvido | `responder-confirmar-desktop` e `retirar-acesso-desktop` (001): superfície `folha` de ponta a ponta, sem faixa clara no topo; a sombra fica só por fora, 8 por baixo. |
+| M1 | Resolvido | Folha "Por responder" com o texto a 24 da borda (`meus-pedidos-desktop` da 002 e 003). |
+| M2 | Resolvido | `responder-tablet`: botão encostado à direita da coluna (x 469 a 672), "Faltam 3 itens." alinhado à direita por baixo; resumo e `ItemProgress` 200 à esquerda. |
+| M3 | Resolvido | `responder-enviado-tablet` e `-completo-telemovel`: a lista enviada está no `papel` sem folha de trabalho; cada `FileBox` é `folha` com régua, como no mediador. |
+| M4 | Resolvido | "Para Maria do Carmo Figueiredo" em `corpo` `tintaMedia`. |
+| M5 | Resolvido | `responder-remover-ultimo-100`: a linha recolhe dentro da caixa (altura a fechar, texto já transparente) antes de a caixa sair; `Entering` nas linhas novas confirmado no código (`respond_view.dart`, sem golden). Ver n2. |
+| M6 | Resolvido | `responder-a-carregar-*` (regenerados): título, 2 linhas da cabeça, bloco do progresso e 3 itens com quadrado 24 + 2 linhas + bloco de controlo; colofão só com o wordmark. Ver n3. |
+| M7 | Resolvido | Faixa com o texto da matriz de estados. |
+| M8 | Resolvido | `mediador-por-enviar-*`: cabeça, aviso "Ainda não enviado" + `ItemProgress`, `MessageNote`, "Lista pedida". |
+| m1 | Resolvido | `ItemProgress` de 200 em compacto; contagem e "Pedido a…" na mesma linha quando cabe (Saúde parte, como esperado). |
+| m2 | Resolvido | "Documentos 4". |
+| m3 | Aceite | "Com quem partilho" alinhado com o texto da nota (x 58 no tablet, era 54) e com menos ar; continua numa linha própria, que é a do alvo de 48. Passa a desvio aceite. |
+| m4 | Resolvido | "✓ Guardado às 10:42" ao abrir. |
+| m5 | Resolvido | DUA, Fotografias, Coberturas. |
+| m6 | Resolvido | Data e hora juntas em leitura, cliente e mediador. Ver n1. |
+| m7 | Resolvido | Ícone `undo`, copy aprovada e "Ver com quem partilho". |
+| m8 | Resolvido | "Pedido a 20 nov 2026" ao lado do carimbo. |
+
+001/002 regenerados: o colofão com sessão não mudou ("Dossiê de Maria do Carmo Figueiredo" + registo, igual pixel a pixel na zona); as diferenças nos ecrãs do mediador são o sino novo na linha da conta e a palavra da etapa por baixo dos segmentos na coluna de 200 da ficha (N3 da 002, pedido nesta spec). Nada piorou.
+
+Novos (menores, nenhum bloqueia):
+
+| # | Ecrã | O que está diferente | Ficheiro dono | Correção proposta |
+| --- | --- | --- | --- | --- |
+| n1 | Ficheiros em leitura, compacto (`responder-enviado-completo-telemovel`, `mediador-pedido-enviado-completo-telemovel`) | A linha "JPG · 820 KB ·" acaba com o separador e a data desce sozinha: um "·" pendurado no fim da linha. | `file_row.dart` (linha de `registo` em leitura) | Partir antes do separador: o "· " vai colado ao segmento seguinte (espaço não separável depois do ponto), ou em compacto a data vai numa linha própria sem separador. |
+| n2 | Remover o último ficheiro (`responder-remover-ultimo-0`) | No 1.º frame o contador já diz "0 de 5" com a linha ainda inteira na caixa. | `respond_view.dart` (`_docAnswer`) | Contador a partir das linhas visíveis, ou trocar junto com o cross-fade da linha de estado. Cosmético (200 ms). |
+| n3 | Entrada a frio por link no pedido | A porta de sessão (`SessionGatePage`) usa `Colophon.signedOut`: durante o fade `base` para o pedido vê-se a frase sem sessão e dois colofões a alturas diferentes. Dentro da app (vindo de Os meus pedidos) não acontece. | `lib/features/auth/presentation/session_gate_page.dart` | Na porta, `Colophon()` só com o wordmark (ainda não se sabe se há sessão; a frase é dos ecrãs sem sessão). |
+
+### Veredicto do design da 003
+
+**Aprovado com ressalvas.** Os 2 críticos, os 8 médios e os 8 menores do 1.º ciclo estão resolvidos (m3 passou a desvio aceite). Ficam n1, n2 e n3, menores e independentes: podem ir numa tarefa de polimento pequena (sonnet) ou com a próxima feature que toque nestes ficheiros.
+
 ### Desvios aceites
 
+- "Com quem partilho" numa linha própria por baixo da nota de quem vê, alinhado com o texto (m3): o alvo de 48 não cabe no fim da frase sem a partir mal a 390.
 - Desktop: "Escolher ficheiro" na mesma linha de "Arraste o ficheiro para aqui, ou" (render: por baixo). Poupa ~60 por item vazio e lê-se como uma frase.
 - Caixa de ficheiros em compacto com "Tirar foto / Escolher ficheiro" e "1 de 5" em duas linhas a 320: é a regra de `textoMinimo`.
 - Texto de estado do item ("2 ficheiros" → "1 ficheiro") em cross-fade sobreposto durante 200 ms: é o que a tabela de motion pede; nenhum frame parado o mostra.
