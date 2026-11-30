@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Regras de leitura do escritório · referência 004a</title>
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/base.css">
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/pedidos.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/respostas.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/hierarquia.css">
+<link rel="stylesheet" href="revisao.css">
+<style>
+  .rg { display: grid; grid-template-columns: minmax(0, 1fr) var(--colunaData) auto; column-gap: var(--s16); align-items: center; padding: var(--s12) 0; border-bottom: var(--fino) solid var(--regua); min-height: var(--linhaTabela); }
+  .rg .seta-r { color: var(--tintaMedia); vertical-align: -4px; margin: 0 var(--s4); }
+  @media (max-width: 639px) { .rg { grid-template-columns: minmax(0, 1fr) auto; } .rg .quem { grid-column: 1; grid-row: 2; margin-top: var(--s4); } .rg .acao { grid-row: 1 / span 2; grid-column: 2; } }
+</style>
+</head>
+<!-- Estados (?estado=): normal, apagar, vazio -->
+<body data-colofao="mediador">
+<main class="frame"><div class="in" id="pagina"></div></main>
+<div id="dialogo"></div>
+<script src="../../../002-novo-pedido/renders/src/catalogo.js"></script>
+<script src="../../../003-responde-pedido/renders/src/respostas.js"></script>
+<script src="revisao.js"></script>
+<script src="../../../002-novo-pedido/renders/src/estado.js"></script>
+<script>
+(function () {
+  const e = document.body.dataset.estado;
+  const P = document.getElementById('pagina');
+  const r = (rot, campo, quem) => `<div class="rg"><p class="corpo">«${rot}» <span class="ic seta-r">${IC.seta}</span> <b>${campo}</b></p><p class="registo tenue quem">${quem}</p>${ta(IC.apagar, 'Apagar')}</div>`;
+  const cab = `<header class="cabeca-pag"><h1 class="titulo mt32">Regras de leitura</h1><p class="corpo ident mt4">O que o escritório ensinou à app sobre as condições particulares de cada seguradora.</p></header>`;
+  const apoio = `<div class="apoio mt24 col-leitura">${M.nota(IC.info, 'Cada regra diz que rótulo do documento corresponde a que campo ou cobertura da ficha, numa seguradora e num tipo de seguro. Não guarda valores nem dados de clientes.')}
+    ${M.nota(IC.regra, 'Só os mediadores do escritório Ribeira Seguros veem e usam estas regras. Apagar uma regra não muda as fichas já preenchidas.')}</div>`;
+  if (e === 'vazio') {
+    P.innerHTML = M.voltar('Clientes') + M.pasta(0) + `<div class="col-leitura">${cab}${apoio}<div class="mt48"><p class="corpoForte">Ainda não há regras</p><p class="corpo media mt8">Quando corrigir um valor ou associar uma cobertura lida das condições particulares de uma seguradora conhecida, pode carregar em «Guardar para esta seguradora». A regra aparece aqui.</p></div></div>`;
+    return;
+  }
+  P.innerHTML = M.voltar('Clientes') + M.pasta(0) + `<div class="col-leitura" style="max-width:var(--larguraLista)">${cab}${apoio}
+    ${M.seccao('Fidelidade', '3 regras', `<div class="seccao-corpo" style="margin-top:var(--s16)">
+      ${M.grupo('Multirriscos Habitação', 3, r('Prémio Total', 'Prémio', 'Ana Martins · 30 nov 2026') + r('Valor dos Bens Móveis', 'Capital do recheio', 'Ana Martins · 30 nov 2026') + r('Fenómenos Sísmicos Plus', 'Fenómenos sísmicos (cobertura)', 'Ana Martins · 30 nov 2026'))}</div>`)}
+    ${M.seccao('Allianz', '2 regras', `<div class="seccao-corpo" style="margin-top:var(--s16)">
+      ${M.grupo('Automóvel', 1, r('Ocupantes', 'Acidentes pessoais (cobertura)', 'Rui Sampaio · 18 nov 2026'))}
+      <div class="mt32"></div>${M.grupo('Vida', 1, r('Capital Garantido', 'Capital seguro', 'Ana Martins · 12 nov 2026'))}</div>`)}</div>`;
+  if (e === 'apagar') document.getElementById('dialogo').innerHTML = M.dlg(`<h2 class="subtitulo">Apagar esta regra?</h2>
+    <p class="corpo mt12">Na Fidelidade, em Multirriscos Habitação, «Prémio Total» deixa de ser lido como Prémio.</p>
+    <p class="corpo mt8">As fichas já preenchidas não mudam. Pode voltar a ensinar a regra numa próxima ficha.</p>
+    <div class="par-dlg mt24">${btn('Apagar regra', 'destrutivo principal')}${btn('Cancelar', 'contorno principal')}</div>`);
+})();
+</script>
+<script src="../../../002-novo-pedido/renders/src/colofao.js"></script>
+</body>
+</html>

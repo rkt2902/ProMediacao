@@ -200,9 +200,9 @@ window.FICHA1 = (s = {}) => {
     lido('Validade', '21/06/2031', 'Cartão de Cidadão (verso)'),
     lido('N.º de Segurança Social', '12010987654', 'Cartão de Cidadão (verso)', { semVal: true }),
     lido('N.º de utente de saúde', '187654321', 'Cartão de Cidadão (verso)', { semVal: true }),
-    s.off ? { r: 'Email', v: 'maria.figueiredo@exemplo.pt', est: 'confirmado', de: 'Editado pelo mediador', foco: true, guardado: `<span class="ic">${IC.offline}</span>Por guardar` }
-      : s.erroGuardar ? { r: 'Email', v: 'maria.figueiredo@exemplo.pt', est: 'confirmado', de: 'Editado pelo mediador', erroCampo: true, erroGuardar: true }
-      : { r: 'Email', v: 'maria.figueiredo@exemplo.pt', est: 'confirmado', de: 'Editado pelo mediador', guardado: s.guardado ? `<span class="ic">${IC.feito}</span>Guardado às 15:24` : '' },
+    s.off ? { r: 'Email', id: 'email', v: 'maria.figueiredo@exemplo.pt', est: 'confirmado', de: 'Editado pelo mediador', foco: true, guardado: `<span class="ic">${IC.offline}</span>Por guardar` }
+      : s.erroGuardar ? { r: 'Email', id: 'email', v: 'maria.figueiredo@exemplo.pt', est: 'confirmado', de: 'Editado pelo mediador', erroCampo: true, erroGuardar: true }
+      : { r: 'Email', id: 'email', v: 'maria.figueiredo@exemplo.pt', est: 'confirmado', de: 'Editado pelo mediador', guardado: s.guardado ? `<span class="ic">${IC.feito}</span>Guardado às 15:24` : '' },
     { r: 'Telefone', est: 'vazio' },
   ];
   if (s.aLer) { [0, 1, 2, 6, 7, 8, 9].forEach((i) => { tom[i] = { r: tom[i].r, ob: tom[i].ob, est: tom[i].ob ? 'falta' : 'vazio', aLer: i === 0 ? '' : 'o verso do Cartão de Cidadão' }; }); tom[0] = { r: 'Nome completo', ob: true, v: 'Maria do Carmo Figueiredo', est: 'lido', doc: 'Cartão de Cidadão (frente)' }; tom[3] = { r: 'NIF', ob: true, est: 'falta', aLer: 'o verso do Cartão de Cidadão' }; tom[4] = { r: 'Data de nascimento', ob: true, v: '14/08/1958', est: 'lido', doc: 'Cartão de Cidadão (frente)' }; }
@@ -226,3 +226,30 @@ window.FICHA1 = (s = {}) => {
   if (s.leitura) [tom, seg, apol, auto].forEach((b) => b.forEach((c, i) => { b[i] = { r: c.r, ob: c.ob, est: 'leitura', v: c.v || (c.est === 'conflito' ? '14/03/1958' : c.r === 'NIF' ? '213 456 789' : c.r === 'Data de início pretendida' ? '01/01/2027' : ''), o: c.de || (c.doc ? `Lido de ${c.doc}` : c.est === 'cliente' ? 'Escrito pelo cliente' : c.est === 'conflito' ? 'Escolhido pelo mediador' : c.r === 'NIF' || c.r === 'Data de início pretendida' ? 'Editado pelo mediador' : '') }; }));
   return { tom, seg, apol, auto };
 };
+
+// ---------- Cliente: ficheiro com verificação no envio. v: verificar | ok | bloq | duv | info ----------
+const contacto = `<div class="contacto"><p class="corpoPequeno">Acha que está correto? Fale com a sua mediadora, Ana Martins.</p><div class="acoes-it">${ta(IC.telefone, '912 345 678')}${ta(IC.email, 'ana.martins@ribeira.exemplo.pt')}</div></div>`;
+window.VF_CONTACTO = contacto;
+  // Linha de ficheiro com verificação. v: verificar | ok | bloq | duv
+window.VF = (o) => {
+    const ic = o.v === 'bloq' ? IC.erro : o.pdf ? IC.pdf : IC.imagem;
+    let meta = '';
+    let acoes = '';
+    let bloco = '';
+    if (o.v === 'verificar') { meta = `<p class="registo tenue">A verificar se se lê bem…</p>`; acoes = ta(IC.tirar, 'Cancelar'); }
+    if (o.v === 'info') { meta = `<p class="registo tenue msg-f">${o.meta} · <span style="white-space:nowrap"><span class="ic">${IC.feito}</span>Carregado</span></p>`; acoes = ta(IC.substituir, 'Substituir') + ta(IC.apagar, 'Remover'); bloco = `<div class="verif info"><p class="corpoPequeno msg-v"><span class="ic">${o.icv}</span><span>${o.t}</span></p></div>`; }
+    if (o.v === 'ok') { meta = `<p class="registo tenue msg-f">${o.meta} · <span style="white-space:nowrap"><span class="ic">${IC.feito}</span>Carregado</span></p>`; acoes = ta(IC.substituir, 'Substituir') + ta(IC.apagar, 'Remover'); }
+    if (o.v === 'bloq') {
+      meta = `<p class="registo tenue">${o.meta} · não carregado</p>`;
+      acoes = ta(IC.apagar, 'Remover');
+      bloco = `<div class="verif bloq" role="alert"><p class="corpoPequeno msg-v"><span class="ic">${o.icv}</span><span>${o.t}</span></p><p class="corpoPequeno exp">${o.exp}</p>
+        <div class="acoes-v">${btn(o.acao || 'Carregar outro', 'contorno', IC.carregar)}</div>${o.semContacto ? '' : contacto}</div>`;
+    }
+    if (o.v === 'duv') {
+      meta = `<p class="registo tenue">${o.meta} · à espera da sua escolha</p>`;
+      bloco = `<div class="verif duv" role="status"><p class="corpoPequeno msg-v"><span class="ic">${o.icv}</span><span>${o.t}</span></p><p class="corpoPequeno exp">${o.exp}</p>
+        <div class="acoes-v">${btn('Carregar outra', 'contorno', IC.carregar)}${ta(IC.enviar, 'Enviar assim')}</div></div>`;
+    }
+    return `<div class="f ${o.v}"><span class="ic">${ic}</span><div class="nm"><p class="corpo nome-f" title="${o.nome}">${o.nome}</p>${meta}</div>${acoes ? `<div class="acoes-f">${acoes}</div>` : ''}</div>${bloco}`;
+  };
+

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estados dos componentes · referência 004a</title>
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/base.css">
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/pedidos.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/respostas.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/hierarquia.css">
+<link rel="stylesheet" href="revisao.css">
+<style>main.frame { padding-top: var(--s48); } .fich { background: var(--folha); }</style>
+</head>
+<!-- Folhas (?estado=): verificacao, formatos, leitura, campos -->
+<body>
+<main class="frame"><div class="in" id="pagina"></div></main>
+<script src="../../../002-novo-pedido/renders/src/catalogo.js"></script>
+<script src="../../../003-responde-pedido/renders/src/respostas.js"></script>
+<script src="revisao.js"></script>
+<script src="../../../002-novo-pedido/renders/src/estado.js"></script>
+<script>
+(function () {
+  const e = document.body.dataset.estado;
+  const P = document.getElementById('pagina');
+  const am = (titulo, html) => `<div class="amostra"><span class="rotulo">${titulo}</span>${html}</div>`;
+  const cx = (rows) => R.fich(Array.isArray(rows) ? rows : [rows]);
+  const cab = (t, d) => `<p class="registo tenue">ProDossier · feature 004a · estados dos componentes</p><h1 class="titulo mt8">${t}</h1><p class="corpo media mt8 col-leitura">${d}</p>`;
+  let html = '';
+  if (e === 'verificacao') {
+    const bloq = (nome, icv, t, exp, o = {}) => VF({ nome, v: 'bloq', meta: o.meta || 'JPG · 1,2 MB', icv, t, exp, pdf: o.pdf, acao: o.acao, semContacto: o.semContacto });
+    const duv = (nome, icv, t, exp) => VF({ nome, v: 'duv', meta: 'JPG · 2,8 MB', icv, t, exp });
+    const bl = [
+      ['Ficheiro corrompido', bloq('Digitalizacao.pdf', IC.partido, 'Não foi possível abrir este ficheiro.', 'Pode estar danificado. Guarde-o de novo ou tire uma foto ao documento.', { pdf: true, meta: 'PDF · 1,4 MB', semContacto: true })],
+      ['PDF protegido', bloq('Apolice_2025.pdf', IC.bloqueado, 'Este PDF está protegido por palavra-passe.', 'Guarde uma cópia sem palavra-passe, ou tire uma foto ao documento.', { pdf: true, meta: 'PDF · 2,1 MB', semContacto: true })],
+      ['Página em branco', bloq('Caderneta.pdf', IC.ficheiro, 'A página 2 do PDF está em branco.', 'Digitalize de novo, com o documento bem colocado no digitalizador.', { pdf: true, meta: 'PDF · 820 KB', semContacto: true })],
+      ['Resolução demasiado baixa', bloq('IMG-20241102-WA0007.jpg', IC.pequena, 'A foto é demasiado pequena para se ler (640 × 480).', 'Tire a foto mais perto do documento, ou envie a foto original em vez da que recebeu por mensagem.', { semContacto: true })],
+      ['Cartão de Cidadão fora da validade', bloq('CC verso.jpg', IC.validade, 'Este Cartão de Cidadão já não é válido: expirou a 12 mar 2025.', 'Carregue o cartão atual. Se ainda está à espera do novo, fale com a sua mediadora.')],
+      ['Falta a frente do Cartão de Cidadão', bloq('CC verso.jpg', IC.verso, 'Falta a frente do Cartão de Cidadão.', 'O verso está bom. Falta o lado com a fotografia.', { acao: 'Carregar a frente' })],
+      ['Outro documento', bloq('Caderneta_predial_2024.pdf', IC.naoParece, 'Isto é uma caderneta predial, não o Cartão de Cidadão.', 'Pode ter escolhido o ficheiro errado. Carregue o Cartão de Cidadão, frente e verso.', { pdf: true, meta: 'PDF · 410 KB' })],
+    ];
+    const dv = [
+      ['Desfocada', duv('Traseira.jpg', IC.desfocada, 'A foto parece desfocada.', 'Quer carregar uma foto melhor? Se a matrícula se lê bem, pode enviar assim.')],
+      ['Escura', duv('IMG_3302.jpg', IC.escura, 'A foto parece escura.', 'Quer carregar uma foto com mais luz? Se o texto se lê bem, pode enviar assim.')],
+      ['Possivelmente cortada', duv('IMG_3303.jpg', IC.cortado, 'O documento parece cortado num dos lados.', 'Quer carregar uma foto com o documento inteiro? Se não falta nada, pode enviar assim.')],
+      ['Não reconhecido', duv('Documento.jpg', IC.duvida, 'Não conseguimos confirmar que é o Cartão de Cidadão.', 'Quer carregar uma foto melhor? Se é o documento certo, pode enviar assim.')],
+    ];
+    html = cab('Verificação no envio (cliente)', 'Bloqueia quando o defeito é certo: o ficheiro não é carregado, o item não conta como respondido e «Enviar ao escritório» fica desativado com o motivo. Avisa quando há dúvida: o ficheiro espera pela escolha do cliente. Telemóvel primeiro; no desktop, a mesma caixa.')
+      + M.seccao('Durante e depois', '', `<div class="seccao-corpo grelha2"><div>${am('A verificar (não bloqueia o resto do ecrã)', cx(VF({ nome: 'IMG_3301.jpg', v: 'verificar' })))}</div>
+          <div>${am('Tudo bem: discreto, igual a «Carregado» da 003', cx(VF({ nome: 'CC verso.jpg', v: 'ok', meta: 'JPG · 1,0 MB · verso' })))}${am('Só informa: PDF digitalizado', cx(VF({ nome: 'Caderneta digitalizada.pdf', pdf: true, v: 'info', meta: 'PDF · 3,4 MB', icv: IC.info, t: 'PDF digitalizado: confirme que se lê bem.' })))}</div></div>`)
+      + M.seccao('Bloqueado', 'defeito certo · sem «Enviar assim»', `<div class="seccao-corpo grelha2"><div>${bl.slice(0, 4).map(([t, h]) => am(t, cx(h))).join('')}</div><div>${bl.slice(4).map(([t, h]) => am(t, cx(h))).join('')}</div></div>`)
+      + M.seccao('Dúvida', '«Carregar outra» ou «Enviar assim»', `<div class="seccao-corpo grelha2"><div>${dv.slice(0, 2).map(([t, h]) => am(t, cx(h))).join('')}</div><div>${dv.slice(2).map(([t, h]) => am(t, cx(h))).join('')}</div></div>`);
+  }
+  if (e === 'formatos') {
+    const sub = (l) => `<ul class="sub">${l.map(([ic, t]) => `<li class="corpoPequeno media"><span class="ic">${ic}</span>${t}</li>`).join('')}</ul>`;
+    html = cab('Cartão de Cidadão: formatos aceites', 'O cliente pode enviar o CC como uma foto com os dois lados, duas fotos, um PDF ou um documento Word (.docx). Do Word, o telemóvel tira as imagens que o documento contém e só essas seguem. O seletor de ficheiros passa a aceitar .docx.')
+      + M.seccao('Formatos', '', `<div class="seccao-corpo grelha2"><div>
+          ${am('Uma foto com frente e verso', cx(VF({ nome: 'CC frente e verso.jpg', v: 'ok', meta: 'JPG · 1,6 MB · frente e verso' })))}
+          ${am('Duas fotos', cx([VF({ nome: 'CC frente.jpg', v: 'ok', meta: 'JPG · 1,1 MB · frente' }), VF({ nome: 'CC verso.jpg', v: 'ok', meta: 'JPG · 1,0 MB · verso' })]))}
+          ${am('PDF (por exemplo, da autenticação.gov)', cx(VF({ nome: 'CartaoCidadao_autenticacao.pdf', pdf: true, v: 'ok', meta: 'PDF · 240 KB · frente e verso' })))}</div><div>
+          ${am('Word (.docx), convertido no aparelho', cx(VF({ nome: 'CC Maria do Carmo.docx', v: 'ok', meta: 'Convertido de Word: 2 imagens' }) + sub([[IC.imagem, 'Imagem 1 · frente · 980 KB'], [IC.imagem, 'Imagem 2 · verso · 1,0 MB']])))}
+          ${am('Word antigo (.doc): recusado', cx(VF({ nome: 'CC Maria do Carmo.doc', v: 'bloq', meta: 'DOC · 2,2 MB', icv: IC.ficheiro, t: 'Os ficheiros .doc antigos não se abrem aqui.', exp: 'Guarde como PDF ou .docx e volte a carregar.', semContacto: true })))}
+          ${am('Word sem imagens', cx(VF({ nome: 'Dados.docx', v: 'bloq', meta: 'DOCX · 18 KB', icv: IC.semImagem, t: 'Este documento Word não tem imagens.', exp: 'Tire uma foto ao Cartão de Cidadão, ou carregue a digitalização.', semContacto: true })))}</div></div>`);
+  }
+  if (e === 'leitura') {
+    html = cab('Leitura por documento (mediador)', 'Uma linha por ficheiro, por baixo dos metadados, sempre com ícone e palavra. Nunca spinner: «A ler…» é texto. «Ler de novo» só depois de uma leitura.')
+      + M.seccao('Estados', '', `<div class="seccao-corpo grelha2"><div>
+        ${am('A ler', cx(fm(FX4.dua, 'a-ler')))}${am('Lido, com campos', cx(fm(FX4.ccVerso, 'ok:9')))}${am('Lido, sem campos', cx(fm({ nome: 'Caderneta predial.pdf', pdf: true, meta: 'PDF · 560 KB · 29 nov 2026, 10:52' }, 'zero')))}
+        ${am('À espera (ainda ninguém abriu a ficha)', cx(fm(FX4.ccFrente, 'espera')))}</div><div>
+        ${am('Não foi possível ler', cx(fm({ nome: 'apolice_digitalizada.pdf', pdf: true, meta: 'PDF · 4,0 MB · 29 nov 2026, 10:52' }, 'falhou')))}
+        ${am('Foto ilegível (CC)', cx(fm(FX4.ccVerso, 'ilegivel')))}
+        ${am('Documento de saúde: nunca lido', cx(fm({ nome: 'Relatorio_cardiologia_2025.pdf', pdf: true, meta: 'PDF · 1,1 MB · 29 nov 2026, 10:52' }, 'saude', { leituraSo: true })))}
+        ${am('Marca «Enviado com aviso» no item', marcaAviso('pode não ser o documento pedido.', 'Foi enviado com «Enviar assim» a 29 nov 2026, 10:53.') + '<div class="mt12"></div>' + marcaAviso('a foto pode estar escura (IMG_3302.jpg).', 'Foi enviada com «Enviar assim» a 29 nov 2026, 10:53.'))}</div></div>`);
+  }
+  if (e === 'campos') {
+    const c = (o) => `<div class="campos">${CAMPO(o)}</div>`;
+    html = cab('Campos da ficha', 'Estado (ícone 24) · rótulo · valor · origem. A cor reforça, a palavra diz. Valor lido por confirmar com fundo realce; desaparece ao confirmar (AppMotion.realce).')
+      + M.seccao('Estados', '', `<div class="seccao-corpo grelha2"><div>
+        ${am('Vazio (opcional)', c({ r: 'Telefone', est: 'vazio' }))}${am('Em falta (obrigatório)', c({ r: 'Data de início pretendida', ob: true, est: 'falta' }))}
+        ${am('Lido, a confirmar', c({ r: 'Matrícula', ob: true, v: 'AA-12-BC', est: 'lido', doc: 'Certificado de matrícula, p. 1' }))}
+        ${am('Escrito pelo cliente, a confirmar', c({ r: 'Morada', ob: true, v: 'Rua de Santa Catarina, 312, 3.º Esq.\n4000-447 Porto', est: 'cliente' }))}
+        ${am('Confirmado, editado pelo mediador, guardado', c({ r: 'Email', v: 'maria.figueiredo@exemplo.pt', est: 'confirmado', de: 'Editado pelo mediador', guardado: `<span class="ic">${IC.feito}</span>Guardado às 15:24` }))}
+        ${am('Por guardar (sem ligação)', c({ r: 'Email', v: 'maria.figueiredo@exemplo.pt', est: 'confirmado', de: 'Editado pelo mediador', foco: true, guardado: `<span class="ic">${IC.offline}</span>Por guardar` }))}</div><div>
+        ${am('Candidato inválido', c({ r: 'NIF', ob: true, est: 'invalido', cand: '213 456 780', motivo: 'O NIF não é válido.', doc: 'Cartão de Cidadão (verso)' }))}
+        ${am('Em conflito entre documentos', c({ r: 'Data de nascimento', ob: true, est: 'conflito', ops: [{ v: '14/03/1958', o: 'Lido de Cartão de Cidadão (verso, faixa de baixo)' }, { v: '14/08/1958', o: 'Lido de Cartão de Cidadão (frente)' }] }))}
+        ${am('Não guardado', c({ r: 'Email', v: 'maria.figueiredo@exemplo.pt', est: 'confirmado', de: 'Editado pelo mediador', erroCampo: true, erroGuardar: true }))}
+        ${am('Só leitura (etapa 4)', c({ r: 'Matrícula', ob: true, v: 'AA-12-BC', est: 'leitura', o: 'Lido de Certificado de matrícula, p. 1' }))}</div></div>`);
+  }
+  P.innerHTML = html;
+})();
+</script>
+</body>
+</html>

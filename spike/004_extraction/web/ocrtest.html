@@ -29,10 +29,11 @@ window.readCC = async (src, o = {}) => {
   t = cc.now(); const ori = cc.orientation(canvas); T.orient = cc.now() - t;
   let base = canvas; const deg = (ori.rot90 ? 90 : 0) + (Math.abs(ori.skew) > 0.3 ? -ori.skew : 0);
   if (deg) base = cc.rotateCanvas(canvas, deg, '#808080');
-  let res = null, tries = [], ocrMs = 0, passes = 0;
+  let res = null, tries = [], ocrMs = 0, passes = 0; const exported = [];
   for (const extra of [0, 180, 90, 270].filter(e => e === 0 || e === 180 || !O.only180)) {
     const c = extra ? cc.rotateCanvas(base, extra, '#808080') : base;
     const view = O.strip ? cc.crop(c, O.strip[0], O.strip[1]) : c;
+    if (O.exportInputs) exported.push(view.toDataURL('image/png'));
     const r = await ocrLines(view, { psm: O.psm, whitelist: WL }); ocrMs += r.ms; passes++;
     const m = cc.parseTD1(r.lines); tries.push({ extra, score: m ? m.score : -1, lines: O.debug ? r.lines : undefined, fixed: O.debug && m ? [m.l1, m.l2, m.l3] : undefined });
     if (m && (!res || m.score > res.mrz.score)) res = { mrz: m, extra, lines: r.lines };
@@ -48,7 +49,7 @@ window.readCC = async (src, o = {}) => {
   }
   T.text = textMs; T.total = cc.now() - tAll;
   return { q, ori, deg: +deg.toFixed(1), tries, passes, valid: !!(res && res.mrz.valid), mrz: res ? { l: [res.mrz.l1, res.mrz.l2, res.mrz.l3], score: res.mrz.score, strict: res.mrz.strict, fields: res.mrz.fields, expired: res.mrz.expired } : null,
-    nif, front, T: Object.fromEntries(Object.entries(T).map(([k, v]) => [k, Math.round(v)])), textRaw: O.keepText ? textRaw : undefined };
+    nif, front, T: Object.fromEntries(Object.entries(T).map(([k, v]) => [k, Math.round(v)])), textRaw: O.keepText ? textRaw : undefined, exported };
 };
 window.qualityOnly = async (src, maxSide = 1600) => { const t = cc.now(); const { canvas, info } = await cc.toCanvas(src, maxSide); const dec = cc.now() - t; const q = cc.quality(canvas, info.srcW, info.srcH); return { ...q, decodeMs: Math.round(dec) }; };
 window.getBlob = async url => { const b = await (await fetch(url)).blob(); return b; };

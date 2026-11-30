@@ -27,28 +27,8 @@
   const fOk = (x) => R.f({ ...x, e: 'ok' });
   const mais = (n) => `<div class="mais nao-largo">${ta(IC.camara, 'Tirar foto')}${ta(IC.carregar, 'Escolher ficheiro')}<span class="registo tenue">${n} de 5</span></div>
     <div class="mais so-largo">${ta(IC.carregar, 'Escolher ficheiro')}<span class="registo tenue">${n} de 5 · também pode arrastar para aqui</span></div>`;
-  const contacto = `<p class="corpoPequeno contacto">Acha que está correto? Fale com a sua mediadora, Ana Martins: ${ta(IC.telefone, '912 345 678')} ${ta(IC.email, 'ana.martins@ribeira.exemplo.pt')}</p>`;
-  // Linha de ficheiro com verificação. v: verificar | ok | bloq | duv
-  const vf = (o) => {
-    const ic = o.v === 'bloq' ? IC.erro : o.pdf ? IC.pdf : IC.imagem;
-    let meta = '';
-    let acoes = '';
-    let bloco = '';
-    if (o.v === 'verificar') { meta = `<p class="registo tenue">A verificar se se lê bem…</p>`; acoes = ta(IC.tirar, 'Cancelar'); }
-    if (o.v === 'ok') { meta = `<p class="registo tenue msg-f">${o.meta} · <span style="white-space:nowrap"><span class="ic">${IC.feito}</span>Carregado</span></p>`; acoes = ta(IC.substituir, 'Substituir') + ta(IC.apagar, 'Remover'); }
-    if (o.v === 'bloq') {
-      meta = `<p class="registo tenue">${o.meta} · não carregado</p>`;
-      acoes = ta(IC.apagar, 'Remover');
-      bloco = `<div class="verif bloq" role="alert"><p class="corpoPequeno msg-v"><span class="ic">${o.icv}</span><span>${o.t}</span></p><p class="corpoPequeno exp">${o.exp}</p>
-        <div class="acoes-v">${btn(o.acao || 'Carregar outro', 'contorno', IC.carregar)}</div>${contacto}</div>`;
-    }
-    if (o.v === 'duv') {
-      meta = `<p class="registo tenue">${o.meta} · à espera da sua escolha</p>`;
-      bloco = `<div class="verif duv" role="status"><p class="corpoPequeno msg-v"><span class="ic">${o.icv}</span><span>${o.t}</span></p><p class="corpoPequeno exp">${o.exp}</p>
-        <div class="acoes-v">${btn('Carregar outra', 'contorno', IC.carregar)}${ta(IC.enviar, 'Enviar assim')}</div></div>`;
-    }
-    return `<div class="f ${o.v}"><span class="ic">${ic}</span><div class="nm"><p class="corpo nome-f" title="${o.nome}">${o.nome}</p>${meta}</div>${acoes ? `<div class="acoes-f">${acoes}</div>` : ''}</div>${bloco}`;
-  };
+  const contacto = VF_CONTACTO;
+  const vf = VF;
 
   const voltar = M.voltar('Os meus pedidos');
   const pasta = M.pastaCliente(reaberto ? 1 : 0);

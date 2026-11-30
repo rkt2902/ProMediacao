@@ -2,21 +2,84 @@
 const ALL = ['telemovel', 'tablet', 'desktop'];
 const TEL = ['telemovel'];
 const DESK = ['desktop'];
+const MED = ['telemovel', 'desktop'];
+
 module.exports = [
-  ['pedido', 'pedido.html?estado=normal', ALL],
-  ['pedido-completo', 'pedido.html?estado=normal', ['telemovel', 'desktop'], true],
-];
-module.exports.push(
+  // 1. Pedido do mediador: revisão dos documentos
+  ['pedido', 'pedido.html?estado=normal#revisao', ALL],
+  ['pedido-completo', 'pedido.html?estado=normal', MED, true],
+  ['pedido-topo', 'pedido.html?estado=normal', ALL],
+  ['pedido-pedir-de-novo', 'pedido.html?estado=pedir-de-novo#fotos', ALL],
+  ['pedido-motivo-vazio', 'pedido.html?estado=motivo-vazio#fotos', TEL],
+  ['pedido-ilegivel', 'pedido.html?estado=ilegivel#cc', ALL],
+  ['pedido-avisar', 'pedido.html?estado=avisar#fotos', ALL],
+  ['pedido-de-novo', 'pedido.html?estado=pedido-de-novo', ALL],
+  ['pedido-aceitar-tudo', 'pedido.html?estado=aceitar-tudo#revisao', ALL],
+  ['pedido-pronto', 'pedido.html?estado=pronto#revisao', ALL],
+  ['pedido-em-analise', 'pedido.html?estado=em-analise', ALL],
+  ['pedido-exportado', 'pedido.html?estado=exportado', ALL],
+  ['pedido-confirmar-enviado', 'pedido.html?estado=confirmar-enviado', ALL],
+  ['pedido-etapa4', 'pedido.html?estado=etapa4', ALL],
+  ['pedido-conflito', 'pedido.html?estado=conflito', ALL],
+  ['pedido-offline', 'pedido.html?estado=offline#documentos', ALL],
+  ['pedido-a-carregar', 'pedido.html?estado=a-carregar', ALL],
+  ['pedido-erro', 'pedido.html?estado=erro', ALL],
+  ['pedido-sem-acesso', 'pedido.html?estado=sem-acesso', ALL],
+  // 2. Ficha por blocos
   ['ficha', 'ficha.html?estado=normal', ALL],
-  ['ficha-completo', 'ficha.html?estado=normal', ['telemovel', 'desktop'], true],
+  ['ficha-completo', 'ficha.html?estado=normal', MED, true],
+  ['ficha-conflito', 'ficha.html?estado=normal#nif', ALL],
   ['ficha-documento', 'ficha.html?estado=documento#tomador', ALL],
-);
-module.exports.push(
+  ['ficha-a-ler', 'ficha.html?estado=a-ler', ALL],
+  ['ficha-confirmar-bloco', 'ficha.html?estado=confirmar-bloco#tomador', ALL],
+  ['ficha-o-que-falta', 'ficha.html?estado=o-que-falta', ['telemovel', 'tablet']],
+  ['ficha-offline', 'ficha.html?estado=offline#email', ALL],
+  ['ficha-erro-guardar', 'ficha.html?estado=erro-guardar#email', ALL],
+  ['ficha-etapa4', 'ficha.html?estado=etapa4', ALL],
+  ['ficha-a-carregar', 'ficha.html?estado=a-carregar', ALL],
+  ['ficha-erro', 'ficha.html?estado=erro', ALL],
+  ['ficha-sem-acesso', 'ficha.html?estado=sem-acesso', ALL],
+  // 3. Condições particulares (Multirriscos Habitação, Fidelidade)
+  ['cp', 'ficha.html?estado=cp#apolice', ALL],
+  ['cp-completo', 'ficha.html?estado=cp', DESK, true],
+  ['cp-coberturas', 'ficha.html?estado=cp#coberturas', ALL],
+  ['cp-associar', 'ficha.html?estado=cp-associar#coberturas', ALL],
+  ['cp-regra', 'ficha.html?estado=cp-regra#apolice', ALL],
+  ['cp-regra-coberturas', 'ficha.html?estado=cp-regra#coberturas', ALL],
+  ['cp-desconhecida', 'ficha.html?estado=cp-desconhecida#apolice', ALL],
+  ['regras', 'regras.html', MED],
+  ['regras-apagar', 'regras.html?estado=apagar', MED],
+  ['regras-vazio', 'regras.html?estado=vazio', MED],
+  // 4. Revisão final
   ['revisao-final', 'revisao-final.html?estado=normal', ALL],
-  ['revisao-final-completo', 'revisao-final.html?estado=normal', ['telemovel', 'desktop'], true],
-);
-module.exports.push(
+  ['revisao-final-completo', 'revisao-final.html?estado=normal', MED, true],
+  ['revisao-final-conflito', 'revisao-final.html?estado=normal#nasc', ALL],
+  ['revisao-final-confirmar-todos', 'revisao-final.html?estado=confirmar-todos', ALL],
+  ['revisao-final-concluida', 'revisao-final.html?estado=concluida', ALL],
+  // 5. Exportação
+  ['ficha-exportar', 'ficha.html?estado=exportar', ALL],
+  ['ficha-exportar-pontos', 'ficha.html?estado=exportar-pontos', ALL],
+  ['ficha-a-gerar', 'ficha.html?estado=a-gerar', ALL],
+  ['ficha-exportado', 'ficha.html?estado=exportado', ALL],
+  ['ficha-erro-exportar', 'ficha.html?estado=erro-exportar', DESK],
+  ['exportacao-pdf-pagina-1', 'pdf.html?pagina=1', ['a4']],
+  ['exportacao-pdf-pagina-2', 'pdf.html?pagina=2', ['a4']],
+  ['exportacao-excel-ficha', 'excel.html?folha=ficha', ['excel']],
+  ['exportacao-excel-documentos', 'excel.html?folha=documentos', ['excel']],
+  ['exportacao-excel-coberturas', 'excel.html?folha=coberturas', ['excel']],
+  // 6. Cliente: item pedido de novo; verificação no envio
   ['cliente-reaberto', 'cliente.html?estado=reaberto', ALL],
+  ['cliente-reaberto-completo', 'cliente.html?estado=reaberto', TEL, true],
+  ['cliente-verificar', 'cliente.html?estado=verificar#documentos', ALL],
   ['cliente-verificar-bloqueado-verso', 'cliente.html?estado=bloqueado-verso#documentos', ALL],
+  ['cliente-verificar-bloqueado-tipo', 'cliente.html?estado=bloqueado-tipo#documentos', ALL],
   ['cliente-verificar-duvida', 'cliente.html?estado=duvida#fotos', ALL],
-);
+  ['cliente-verificar-ok', 'cliente.html?estado=ok#documentos', ALL],
+  // Folhas de estados dos componentes
+  ['componentes-verificacao', 'componentes.html?estado=verificacao', MED, true],
+  ['componentes-formatos-cc', 'componentes.html?estado=formatos', MED, true],
+  ['componentes-leitura', 'componentes.html?estado=leitura', MED, true],
+  ['componentes-campos', 'componentes.html?estado=campos', MED, true],
+  // Storyboard
+  ['fluxo-1-revisao-ate-exportar', 'fluxos.html', ['fluxo'], true],
+];
