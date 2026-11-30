@@ -2,6 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSCameraUsageDescription</key>
+	<string>A câmara serve para fotografar os documentos que o escritório lhe pede.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>A galeria serve para escolher fotografias dos documentos que o escritório lhe pede.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
