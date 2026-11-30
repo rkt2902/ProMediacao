@@ -20,3 +20,4 @@ Regra no `CLAUDE.md` (secção "Limite de uso"): o lead pergunta a % ao Henrique
 | 2026-11-29 (6.º, gate 2 da 003) | 24% | não | Desde o 5.º: pm da 003 (sonnet, ~45k), designer modo 1 (opus, ~240k, 74 renders, ~14 min) → de 9% para 24% (~15%, em linha com a estimativa Opus) |
 | 2026-11-29 (7.º, gate 2 aprovado) | 36% | não | Desde o 6.º: designer 2.ª volta (opus, ~325k, ~6 min): de 24% para 36% (~12%) |
 | 2026-11-30 (8.º, gate 3 da 003) | ~0% (janela reiniciada) | sim | Desde o 7.º: supabase-dev (opus, ~314k, ~19 min): de 36% para ≥ 50% estimado, depois reset |
+| 2026-11-30 (9.º) | 27% | não (janela do reset) | Desde o 8.º: 1b supabase-dev (opus, ~152k) e tarefa 2 flutter-dev (opus, ~255k, ~18 min); em curso tarefa 3 (sonnet) |

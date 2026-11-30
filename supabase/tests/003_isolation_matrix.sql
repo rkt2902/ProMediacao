@@ -571,8 +571,8 @@ begin
            (select r.text_value from public.get_request_responses(r_vida) r where r.request_item_id = i_vida_morada),
            (select count(*) from public.request_submissions where request_id = r_vida))
     into v_t;
-  v_ok := v_t = 'objeto=1 metadados=1 nome=Cartão de Cidadão - frente e verso.jpg ligacoes=1 respostas=4 linhas=5 estado_cc=respondido/1 caminho=t texto=Resposta 2 envio=1';
-  v_out := v_out || format('%s | M01 | MA | ler / gerar URL do ficheiro de C1 (etapa 2) e ler as respostas | esperado: objeto=1, metadados com nome, 4 respostas, 5 linhas | obtido: %s',
+  v_ok := v_t = 'objeto=0 metadados=1 nome=Cartão de Cidadão - frente e verso.jpg ligacoes=1 respostas=4 linhas=5 estado_cc=respondido/1 caminho=t texto=Resposta 2 envio=1';
+  v_out := v_out || format('%s | M01 | MA | ler / gerar URL do ficheiro de C1 (etapa 2) e ler as respostas | esperado: objeto=0 (só pela sign-file-url, 003b), metadados com nome, 4 respostas, 5 linhas | obtido: %s',
                            case when v_ok then 'PASS' else 'FAIL' end, v_t);
 
   -- M02 pedido de C1 na etapa 1: só o progresso
@@ -598,8 +598,8 @@ begin
            (select count(*) from storage.objects where bucket_id = 'request-files' and name = p_c4),
            (select count(*) from public.get_request_responses(r_c4)))
     into v_t;
-  v_ok := v_t = 'c2_b_objetos=0 c2_b_rpc=0 c2_a_etapa1=0 c3=0 c4_objeto=1 c4_linhas=3';
-  v_out := v_out || format('%s | M03 | MA | ficheiros de C2 destinados a B, de C2 em etapa 1, de C3; C4 (ainda ativa) | esperado: 0, 0, 0, 0; C4 visível | obtido: %s',
+  v_ok := v_t = 'c2_b_objetos=0 c2_b_rpc=0 c2_a_etapa1=0 c3=0 c4_objeto=0 c4_linhas=3';
+  v_out := v_out || format('%s | M03 | MA | ficheiros de C2 destinados a B, de C2 em etapa 1, de C3; C4 (ainda ativa) | esperado: 0, 0, 0, 0; C4 visível pelas RPCs (objeto direto 0, 003b) | obtido: %s',
                            case when v_ok then 'PASS' else 'FAIL' end, v_t);
 
   -- M04 MA não escreve nada
@@ -680,7 +680,7 @@ begin
               from public.get_request_responses(r_c2b) r where r.kind = 'D'),
            (select count(*) from public.list_my_notifications(200, 0) l where l.kind = 'pedido_enviado' and l.object_id = r_c2b))
     into v_t;
-  v_ok := v_t = 'a_objetos=0 a_rpc=0 a_ficheiros=0 a_respostas=0 notif_A=0 | b_condicoes=1 b_carta_coberta=0 b_estados=condicoes:respondido:1,item:coberto:0,item:coberto:0,item:coberto:0 notif_B=1';
+  v_ok := v_t = 'a_objetos=0 a_rpc=0 a_ficheiros=0 a_respostas=0 notif_A=0 | b_condicoes=0 b_carta_coberta=0 b_estados=condicoes:respondido:1,item:coberto:0,item:coberto:0,item:coberto:0 notif_B=1';
   v_out := v_out || format('%s | B01 | MB | ficheiros e notificações destinados a A; o seu pedido de C2 (só condições seguem) | esperado: 0 em tudo de A; vê as condições, não a carta coberta | obtido: %s',
                            case when v_ok then 'PASS' else 'FAIL' end, v_t);
   reset role;
