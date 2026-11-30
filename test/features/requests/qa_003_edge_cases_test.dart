@@ -429,4 +429,47 @@ void main() {
       expect(i, lessThan(env.responses.calls.indexOf('submit')));
     });
   });
+
+  group('substituir (003c): cancelar e repetir', () {
+    late _Env env;
+    tearDown(() => env.dispose());
+
+    test('cancelar enquanto o servidor troca: a troca é atómica e fica feita '
+        '(sem duplicados nem remoção extra)', () async {
+      env = _Env();
+      await env.controller.start();
+      env.controller.addFiles(_cc, [_photo('antigo.jpg')]);
+      await pumpEventQueue();
+      final old = env.controller.rowFor(_cc)!.files.single;
+      final gate = env.responses.gates['replaceRequestFile'] =
+          Completer<void>();
+      final t = env.controller.replaceFile(old, _photo('novo.jpg'))!;
+      await pumpEventQueue();
+      expect(t.phase, UploadPhase.attaching);
+      env.controller.cancel(t);
+      gate.complete();
+      await pumpEventQueue();
+      expect(env.responses.count('removeRequestFile'), 0);
+      expect(env.controller.tasksFor(_cc), isEmpty);
+      expect(
+        [for (final f in env.controller.rowFor(_cc)!.files) f.name],
+        ['novo.jpg'],
+      );
+      expect(env.storage.objects, hasLength(1));
+    });
+
+    test('substituir sem ligação: recusado sem chamar o servidor', () async {
+      env = _Env();
+      await env.controller.start();
+      env.controller.addFiles(_cc, [_photo('antigo.jpg')]);
+      await pumpEventQueue();
+      final old = env.controller.rowFor(_cc)!.files.single;
+      env.connectivity.reportNetworkFailure();
+      final t = env.controller.replaceFile(old, _photo('novo.jpg'))!;
+      await pumpEventQueue();
+      expect(t.rejection, FileRejection.offline);
+      expect(env.responses.count('replaceRequestFile'), 0);
+      expect(env.controller.rowFor(_cc)!.files, hasLength(1));
+    });
+  });
 }
