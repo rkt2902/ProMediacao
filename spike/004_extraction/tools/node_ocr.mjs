@@ -7,7 +7,7 @@ let t0 = performance.now();
 const w = await createWorker('por', 1, { langPath: path.join(here, 'web/vendor/lang'), gzip: true, cacheMethod: 'none', corePath: path.join(here, 'node_modules/tesseract.js-core') });
 const loadMs = Math.round(performance.now() - t0);
 await w.setParameters({ tessedit_pageseg_mode: '6', tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<' });
-const groups = {}; for (const f of fs.readdirSync(inDir).sort()) { const k = f.replace(/_p\d+\.png$/, ''); (groups[k] ||= []).push(f); }
+const groups = {}; for (const f of fs.readdirSync(inDir).sort()) { if (/_t\.png$/.test(f)) continue; const k = f.replace(/_p\d+\.png$/, ''); (groups[k] ||= []).push(f); }
 const rows = [];
 for (const [k, files] of Object.entries(groups)) {
   let ms = 0, valid = false;

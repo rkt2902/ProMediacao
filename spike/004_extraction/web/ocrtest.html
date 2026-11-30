@@ -29,7 +29,7 @@ window.readCC = async (src, o = {}) => {
   t = cc.now(); const ori = cc.orientation(canvas); T.orient = cc.now() - t;
   let base = canvas; const deg = (ori.rot90 ? 90 : 0) + (Math.abs(ori.skew) > 0.3 ? -ori.skew : 0);
   if (deg) base = cc.rotateCanvas(canvas, deg, '#808080');
-  let res = null, tries = [], ocrMs = 0, passes = 0; const exported = [];
+  let res = null, tries = [], ocrMs = 0, passes = 0; const exported = []; let exportedText = null;
   for (const extra of [0, 180, 90, 270].filter(e => e === 0 || e === 180 || !O.only180)) {
     const c = extra ? cc.rotateCanvas(base, extra, '#808080') : base;
     const view = O.strip ? cc.crop(c, O.strip[0], O.strip[1]) : c;
@@ -44,12 +44,13 @@ window.readCC = async (src, o = {}) => {
   let nif = null, front = false, textMs = 0, textRaw = '';
   if (O.withText) {
     const c = res ? (res.extra ? cc.rotateCanvas(base, res.extra, '#808080') : base) : base;
+    if (O.exportInputs) exportedText = c.toDataURL('image/png');
     const r = await ocrLines(c, { psm: 3, whitelist: null }); textMs = r.ms; textRaw = r.text;
     nif = cc.nifFromText(r.text); front = cc.FRONT_WORDS.test(r.text);
   }
   T.text = textMs; T.total = cc.now() - tAll;
   return { q, ori, deg: +deg.toFixed(1), tries, passes, valid: !!(res && res.mrz.valid), mrz: res ? { l: [res.mrz.l1, res.mrz.l2, res.mrz.l3], score: res.mrz.score, strict: res.mrz.strict, fields: res.mrz.fields, expired: res.mrz.expired } : null,
-    nif, front, T: Object.fromEntries(Object.entries(T).map(([k, v]) => [k, Math.round(v)])), textRaw: O.keepText ? textRaw : undefined, exported };
+    nif, front, T: Object.fromEntries(Object.entries(T).map(([k, v]) => [k, Math.round(v)])), textRaw: O.keepText ? textRaw : undefined, exported, exportedText };
 };
 window.readDoc = async (src, kind, o = {}) => {
   const O = { maxSide: 2000, ...o }; const t0 = cc.now(); const { canvas } = await cc.toCanvas(src, O.maxSide); const ori = cc.orientation(canvas);

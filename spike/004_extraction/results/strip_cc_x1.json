@@ -1,0 +1,833 @@
+{
+ "loadMs": 285,
+ "throttle": 1,
+ "mobile": false,
+ "opts": {
+  "only180": true,
+  "strip": [
+   0.45,
+   1
+  ]
+ },
+ "rows": [
+  {
+   "file": "01_scan_300dpi.jpg",
+   "desc": "scan limpo 1011px",
+   "valid": true,
+   "fieldsOk": true,
+   "nameOk": true,
+   "nifOk": null,
+   "ori": {
+    "rot90": false,
+    "skew": 0,
+    "ratio": 4.09,
+    "ms": 19.6,
+    "nPts": 8762
+   },
+   "deg": 0,
+   "passes": 1,
+   "T": {
+    "decode": 8,
+    "quality": 24,
+    "orient": 20,
+    "mrzOcr": 555,
+    "text": 0,
+    "total": 609
+   },
+   "q": {
+    "srcW": 1011,
+    "srcH": 637,
+    "mean": 209.7,
+    "std": 41.9,
+    "pDark": 0.034,
+    "pBright": 0,
+    "lapP90": 5941,
+    "lapMax": 11319,
+    "ms": 24.1
+   },
+   "nif": null,
+   "front": false,
+   "mrzScore": 7,
+   "strict": true,
+   "expired": false
+  },
+  {
+   "file": "02_scan_600dpi.jpg",
+   "desc": "scan limpo 2022px",
+   "valid": false,
+   "fieldsOk": false,
+   "nameOk": false,
+   "nifOk": null,
+   "ori": {
+    "rot90": false,
+    "skew": 0,
+    "ratio": 4.1,
+    "ms": 14.6,
+    "nPts": 8813
+   },
+   "deg": 0,
+   "passes": 2,
+   "T": {
+    "decode": 18,
+    "quality": 21,
+    "orient": 15,
+    "mrzOcr": 1109,
+    "text": 0,
+    "total": 1184
+   },
+   "q": {
+    "srcW": 2022,
+    "srcH": 1275,
+    "mean": 209.8,
+    "std": 43.3,
+    "pDark": 0.038,
+    "pBright": 0,
+    "lapP90": 7700,
+    "lapMax": 14327,
+    "ms": 21.2
+   },
+   "nif": null,
+   "front": false,
+   "mrzScore": 2,
+   "strict": false
+  },
+  {
+   "file": "03_foto_limpa.jpg",
+   "desc": "foto 12MP limpa, cartao 55%",
+   "valid": true,
+   "fieldsOk": true,
+   "nameOk": true,
+   "nifOk": null,
+   "ori": {
+    "rot90": false,
+    "skew": 0,
+    "ratio": 2.56,
+    "ms": 12.5,
+    "nPts": 6522
+   },
+   "deg": 0,
+   "passes": 1,
+   "T": {
+    "decode": 91,
+    "quality": 45,
+    "orient": 13,
+    "mrzOcr": 478,
+    "text": 0,
+    "total": 631
+   },
+   "q": {
+    "srcW": 4032,
+    "srcH": 3024,
+    "mean": 124,
+    "std": 54.4,
+    "pDark": 0.008,
+    "pBright": 0,
+    "lapP90": 2509,
+    "lapMax": 17965,
+    "ms": 44.6
+   },
+   "nif": null,
+   "front": false,
+   "mrzScore": 6,
+   "strict": false,
+   "expired": false
+  },
+  {
+   "file": "04_rot+5.jpg",
+   "desc": "foto 12MP rot +5",
+   "valid": true,
+   "fieldsOk": true,
+   "nameOk": true,
+   "nifOk": null,
+   "ori": {
+    "rot90": false,
+    "skew": -5,
+    "ratio": 1.69,
+    "ms": 9.2,
+    "nPts": 6540
+   },
+   "deg": 5,
+   "passes": 1,
+   "T": {
+    "decode": 89,
+    "quality": 30,
+    "orient": 9,
+    "mrzOcr": 501,
+    "text": 0,
+    "total": 653
+   },
+   "q": {
+    "srcW": 4032,
+    "srcH": 3024,
+    "mean": 123.9,
+    "std": 54.2,
+    "pDark": 0.008,
+    "pBright": 0,
+    "lapP90": 6067,
+    "lapMax": 23574,
+    "ms": 29.5
+   },
+   "nif": null,
+   "front": false,
+   "mrzScore": 6,
+   "strict": false,
+   "expired": false
+  },
+  {
+   "file": "05_rot-8.jpg",
+   "desc": "foto 12MP rot -8",
+   "valid": true,
+   "fieldsOk": true,
+   "nameOk": true,
+   "nifOk": null,
+   "ori": {
+    "rot90": false,
+    "skew": 8,
+    "ratio": 1.62,
+    "ms": 11.2,
+    "nPts": 6483
+   },
+   "deg": -8,
+   "passes": 1,
+   "T": {
+    "decode": 90,
+    "quality": 37,
+    "orient": 11,
+    "mrzOcr": 557,
+    "text": 0,
+    "total": 723
+   },
+   "q": {
+    "srcW": 4032,
+    "srcH": 3024,
+    "mean": 124,
+    "std": 54.2,
+    "pDark": 0.008,
+    "pBright": 0,
+    "lapP90": 7285,
+    "lapMax": 19123,
+    "ms": 36.6
+   },
+   "nif": null,
+   "front": false,
+   "mrzScore": 7,
+   "strict": true,
+   "expired": false
+  },
+  {
+   "file": "06_rot+12.jpg",
+   "desc": "foto 12MP rot +12",
+   "valid": true,
+   "fieldsOk": true,
+   "nameOk": true,
+   "nifOk": null,
+   "ori": {
+    "rot90": false,
+    "skew": -12,
+    "ratio": 1.67,
+    "ms": 12.8,
+    "nPts": 6542
+   },
+   "deg": 12,
+   "passes": 1,
+   "T": {
+    "decode": 85,
+    "quality": 47,
+    "orient": 13,
+    "mrzOcr": 536,
+    "text": 0,
+    "total": 707
+   },
+   "q": {
+    "srcW": 4032,
+    "srcH": 3024,
+    "mean": 124,
+    "std": 54.1,
+    "pDark": 0.008,
+    "pBright": 0,
+    "lapP90": 5660,
+    "lapMax": 18678,
+    "ms": 46.5
+   },
+   "nif": null,
+   "front": false,
+   "mrzScore": 7,
+   "strict": true,
+   "expired": false
+  },
+  {
+   "file": "07_rot-15.jpg",
+   "desc": "foto 12MP rot -15",
+   "valid": true,
+   "fieldsOk": true,
+   "nameOk": true,
+   "nifOk": null,
+   "ori": {
+    "rot90": false,
+    "skew": 15,
+    "ratio": 1.39,
+    "ms": 10.6,
+    "nPts": 6376
+   },
+   "deg": -15,
+   "passes": 1,
+   "T": {
+    "decode": 84,
+    "quality": 26,
+    "orient": 11,
+    "mrzOcr": 532,
+    "text": 0,
+    "total": 686
+   },
+   "q": {
+    "srcW": 4032,
+    "srcH": 3024,
+    "mean": 124.1,
+    "std": 54.1,
+    "pDark": 0.007,
+    "pBright": 0,
+    "lapP90": 6350,
+    "lapMax": 23104,
+    "ms": 25.7
+   },
+   "nif": null,
+   "front": false,
+   "mrzScore": 6,
+   "strict": false,
+   "expired": false
+  },
+  {
+   "file": "08_rot90.jpg",
+   "desc": "foto 12MP rot 90",
+   "valid": true,
+   "fieldsOk": true,
+   "nameOk": true,
+   "nifOk": null,
+   "ori": {
+    "rot90": true,
+    "skew": 0,
+    "ratio": 2.57,
+    "ms": 17,
+    "nPts": 6663
+   },
+   "deg": 90,
+   "passes": 1,
+   "T": {
+    "decode": 93,
+    "quality": 30,
+    "orient": 17,
+    "mrzOcr": 489,
+    "text": 0,
+    "total": 654
+   },
+   "q": {
+    "srcW": 4032,
+    "srcH": 3024,
+    "mean": 124,
+    "std": 54.4,
+    "pDark": 0.008,
+    "pBright": 0,
+    "lapP90": 5617,
+    "lapMax": 20497,
+    "ms": 29.5
+   },
+   "nif": null,
+   "front": false,
+   "mrzScore": 6,
+   "strict": false,
+   "expired": false
+  },
+  {
+   "file": "09_rot180.jpg",
+   "desc": "foto 12MP rot 180",
+   "valid": true,
+   "fieldsOk": true,
+   "nameOk": true,
+   "nifOk": null,
+   "ori": {
+    "rot90": false,
+    "skew": 0,
+    "ratio": 2.56,
+    "ms": 10.2,
+    "nPts": 6596
+   },
+   "deg": 0,
+   "passes": 2,
+   "T": {
+    "decode": 94,
+    "quality": 27,
+    "orient": 10,
+    "mrzOcr": 965,
+    "text": 0,
+    "total": 1116
+   },
+   "q": {
+    "srcW": 4032,
+    "srcH": 3024,
+    "mean": 124,
+    "std": 54.4,
+    "pDark": 0.008,
+    "pBright": 0,
+    "lapP90": 7700,
+    "lapMax": 18811,
+    "ms": 26.8
+   },
+   "nif": null,
+   "front": false,
+   "mrzScore": 7,
+   "strict": true,
+   "expired": false
+  },
+  {
+   "file": "10_rot270.jpg",
+   "desc": "foto 12MP rot 270",
+   "valid": true,
+   "fieldsOk": true,
+   "nameOk": true,
+   "nifOk": null,
+   "ori": {
+    "rot90": true,
+    "skew": 0,
+    "ratio": 2.58,
+    "ms": 8.3,
+    "nPts": 6632
+   },
+   "deg": 90,
+   "passes": 2,
+   "T": {
+    "decode": 91,
+    "quality": 22,
+    "orient": 8,
+    "mrzOcr": 873,
+    "text": 0,
+    "total": 1032
+   },
+   "q": {
+    "srcW": 4032,
+    "srcH": 3024,
+    "mean": 123.9,
+    "std": 54.4,
+    "pDark": 0.008,
+    "pBright": 0,
+    "lapP90": 6837,
+    "lapMax": 18445,
+    "ms": 21.7
+   },
+   "nif": null,
+   "front": false,
+   "mrzScore": 7,
+   "strict": true,
+   "expired": false
+  },
+  {
+   "file": "11_desfoque_leve.jpg",
+   "desc": "desfoque gauss r=2",
+   "valid": true,
+   "fieldsOk": true,
+   "nameOk": true,
+   "nifOk": null,
+   "ori": {
+    "rot90": false,
+    "skew": -3,
+    "ratio": 2.2,
+    "ms": 8.4,
+    "nPts": 6704
+   },
+   "deg": 3,
+   "passes": 1,
+   "T": {
+    "decode": 54,
+    "quality": 21,
+    "orient": 8,
+    "mrzOcr": 577,
+    "text": 0,
+    "total": 683
+   },
+   "q": {
+    "srcW": 4032,
+    "srcH": 3024,
+    "mean": 124.1,
+    "std": 53.5,
+    "pDark": 0.004,
+    "pBright": 0,
+    "lapP90": 2730,
+    "lapMax": 7991,
+    "ms": 20.8
+   },
+   "nif": null,
+   "front": false,
+   "mrzScore": 6,
+   "strict": false,
+   "expired": false
+  },
+  {
+   "file": "12_desfoque_forte.jpg",
+   "desc": "desfoque gauss r=8",
+   "valid": false,
+   "fieldsOk": false,
+   "nameOk": false,
+   "nifOk": null,
+   "ori": {
+    "rot90": false,
+    "skew": 4,
+    "ratio": 2.15,
+    "ms": 12.3,
+    "nPts": 7064
+   },
+   "deg": -4,
+   "passes": 2,
+   "T": {
+    "decode": 47,
+    "quality": 26,
+    "orient": 12,
+    "mrzOcr": 659,
+    "text": 0,
+    "total": 794
+   },
+   "q": {
+    "srcW": 4032,
+    "srcH": 3024,
+    "mean": 124.5,
+    "std": 51.3,
+    "pDark": 0,
+    "pBright": 0,
+    "lapP90": 20,
+    "lapMax": 173,
+    "ms": 25.5
+   },
+   "nif": null,
+   "front": false,
+   "mrzScore": null,
+   "strict": null,
+   "expired": null
+  },
+  {
+   "file": "13_ruido_12.jpg",
+   "desc": "ruido sigma 12",
+   "valid": true,
+   "fieldsOk": true,
+   "nameOk": true,
+   "nifOk": null,
+   "ori": {
+    "rot90": false,
+    "skew": -2,
+    "ratio": 2.46,
+    "ms": 8.2,
+    "nPts": 6693
+   },
+   "deg": 2,
+   "passes": 1,
+   "T": {
+    "decode": 108,
+    "quality": 21,
+    "orient": 8,
+    "mrzOcr": 560,
+    "text": 0,
+    "total": 716
+   },
+   "q": {
+    "srcW": 4032,
+    "srcH": 3024,
+    "mean": 122.8,
+    "std": 54.8,
+    "pDark": 0.008,
+    "pBright": 0,
+    "lapP90": 5887,
+    "lapMax": 19660,
+    "ms": 20.8
+   },
+   "nif": null,
+   "front": false,
+   "mrzScore": 7,
+   "strict": true,
+   "expired": false
+  },
+  {
+   "file": "14_ruido_30.jpg",
+   "desc": "ruido sigma 30",
+   "valid": true,
+   "fieldsOk": true,
+   "nameOk": true,
+   "nifOk": null,
+   "ori": {
+    "rot90": false,
+    "skew": 6,
+    "ratio": 1.67,
+    "ms": 10.4,
+    "nPts": 7639
+   },
+   "deg": -6,
+   "passes": 1,
+   "T": {
+    "decode": 131,
+    "quality": 21,
+    "orient": 10,
+    "mrzOcr": 564,
+    "text": 0,
+    "total": 749
+   },
+   "q": {
+    "srcW": 4032,
+    "srcH": 3024,
+    "mean": 122.4,
+    "std": 54.1,
+    "pDark": 0.008,
+    "pBright": 0.004,
+    "lapP90": 7001,
+    "lapMax": 22806,
+    "ms": 20.8
+   },
+   "nif": null,
+   "front": false,
+   "mrzScore": 7,
+   "strict": true,
+   "expired": false
+  },
+  {
+   "file": "15_jpeg_q40.jpg",
+   "desc": "JPEG q40",
+   "valid": true,
+   "fieldsOk": true,
+   "nameOk": true,
+   "nifOk": null,
+   "ori": {
+    "rot90": false,
+    "skew": -7,
+    "ratio": 1.63,
+    "ms": 9.1,
+    "nPts": 6506
+   },
+   "deg": 7,
+   "passes": 1,
+   "T": {
+    "decode": 55,
+    "quality": 40,
+    "orient": 9,
+    "mrzOcr": 484,
+    "text": 0,
+    "total": 613
+   },
+   "q": {
+    "srcW": 4032,
+    "srcH": 3024,
+    "mean": 124.2,
+    "std": 54.5,
+    "pDark": 0.007,
+    "pBright": 0,
+    "lapP90": 5392,
+    "lapMax": 20959,
+    "ms": 39.9
+   },
+   "nif": null,
+   "front": false,
+   "mrzScore": 6,
+   "strict": false,
+   "expired": false
+  },
+  {
+   "file": "16_jpeg_q15_pequeno.jpg",
+   "desc": "JPEG q15, 1600px",
+   "valid": true,
+   "fieldsOk": true,
+   "nameOk": true,
+   "nifOk": null,
+   "ori": {
+    "rot90": false,
+    "skew": 5,
+    "ratio": 1.7,
+    "ms": 9.9,
+    "nPts": 7559
+   },
+   "deg": -5,
+   "passes": 1,
+   "T": {
+    "decode": 12,
+    "quality": 18,
+    "orient": 10,
+    "mrzOcr": 504,
+    "text": 0,
+    "total": 572
+   },
+   "q": {
+    "srcW": 1600,
+    "srcH": 1200,
+    "mean": 129.5,
+    "std": 57.2,
+    "pDark": 0.009,
+    "pBright": 0.005,
+    "lapP90": 7407,
+    "lapMax": 18061,
+    "ms": 18.2
+   },
+   "nif": null,
+   "front": false,
+   "mrzScore": 6,
+   "strict": false,
+   "expired": false
+  },
+  {
+   "file": "17_baixa_res_800.jpg",
+   "desc": "baixa res 800x600",
+   "valid": true,
+   "fieldsOk": true,
+   "nameOk": true,
+   "nifOk": null,
+   "ori": {
+    "rot90": false,
+    "skew": -4,
+    "ratio": 1.94,
+    "ms": 12.6,
+    "nPts": 9623
+   },
+   "deg": 4,
+   "passes": 1,
+   "T": {
+    "decode": 5,
+    "quality": 25,
+    "orient": 13,
+    "mrzOcr": 306,
+    "text": 0,
+    "total": 354
+   },
+   "q": {
+    "srcW": 800,
+    "srcH": 600,
+    "mean": 142.9,
+    "std": 63.3,
+    "pDark": 0.012,
+    "pBright": 0.012,
+    "lapP90": 6999,
+    "lapMax": 16376,
+    "ms": 24.8
+   },
+   "nif": null,
+   "front": false,
+   "mrzScore": 6,
+   "strict": false,
+   "expired": false
+  },
+  {
+   "file": "18_baixa_res_480.jpg",
+   "desc": "muito baixa res 480x360",
+   "valid": false,
+   "fieldsOk": false,
+   "nameOk": false,
+   "nifOk": null,
+   "ori": {
+    "rot90": false,
+    "skew": 0,
+    "ratio": 2.62,
+    "ms": 11.5,
+    "nPts": 11388
+   },
+   "deg": 0,
+   "passes": 2,
+   "T": {
+    "decode": 2,
+    "quality": 9,
+    "orient": 12,
+    "mrzOcr": 303,
+    "text": 0,
+    "total": 329
+   },
+   "q": {
+    "srcW": 480,
+    "srcH": 360,
+    "mean": 150,
+    "std": 64.8,
+    "pDark": 0.012,
+    "pBright": 0.016,
+    "lapP90": 12599,
+    "lapMax": 28314,
+    "ms": 8.7
+   },
+   "nif": null,
+   "front": false,
+   "mrzScore": null,
+   "strict": null,
+   "expired": null
+  },
+  {
+   "file": "19_combo_persp.jpg",
+   "desc": "rot 10 + persp + desfoque 2 + JPEG q50",
+   "valid": true,
+   "fieldsOk": true,
+   "nameOk": true,
+   "nifOk": null,
+   "ori": {
+    "rot90": false,
+    "skew": -9.8,
+    "ratio": 1.38,
+    "ms": 16.5,
+    "nPts": 6917
+   },
+   "deg": 9.8,
+   "passes": 1,
+   "T": {
+    "decode": 49,
+    "quality": 45,
+    "orient": 17,
+    "mrzOcr": 576,
+    "text": 0,
+    "total": 719
+   },
+   "q": {
+    "srcW": 4032,
+    "srcH": 3024,
+    "mean": 124,
+    "std": 54.5,
+    "pDark": 0.005,
+    "pBright": 0,
+    "lapP90": 2736,
+    "lapMax": 8845,
+    "ms": 45.2
+   },
+   "nif": null,
+   "front": false,
+   "mrzScore": 6,
+   "strict": false,
+   "expired": false
+  },
+  {
+   "file": "20_combo_180_sombra.jpg",
+   "desc": "rot 188 + ruido 15 + sombra",
+   "valid": true,
+   "fieldsOk": true,
+   "nameOk": true,
+   "nifOk": null,
+   "ori": {
+    "rot90": false,
+    "skew": -8,
+    "ratio": 1.77,
+    "ms": 14.2,
+    "nPts": 5656
+   },
+   "deg": 8,
+   "passes": 2,
+   "T": {
+    "decode": 106,
+    "quality": 35,
+    "orient": 14,
+    "mrzOcr": 1251,
+    "text": 0,
+    "total": 1459
+   },
+   "q": {
+    "srcW": 4032,
+    "srcH": 3024,
+    "mean": 94.5,
+    "std": 45.1,
+    "pDark": 0.009,
+    "pBright": 0,
+    "lapP90": 2859,
+    "lapMax": 9782,
+    "ms": 34.6
+   },
+   "nif": null,
+   "front": false,
+   "mrzScore": 6,
+   "strict": false,
+   "expired": false
+  }
+ ]
+}

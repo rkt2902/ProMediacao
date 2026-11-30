@@ -23,7 +23,7 @@ for (const m of truth) {
   const exact = fieldsOk && nameOk;
   const nifOk = r.nif && m.nif ? r.nif.nif === m.nif : null;
   tot++; if (r.valid && fieldsOk) ok++; if (r.valid && !fieldsOk) console.log('  FALSO POSITIVO de validacao');
-  rows.push({ file: m.file, desc: m.desc, valid: r.valid, fieldsOk, nameOk, nifOk, ori: r.ori, deg: r.deg, passes: r.passes, T: r.T, q: r.q, nif: r.nif, front: r.front, mrzScore: r.mrz && r.mrz.score, strict: r.mrz && r.mrz.strict, expired: r.mrz && r.mrz.expired });
+  rows.push({ file: m.file, kind: m.kind, desc: m.desc, valid: r.valid, fieldsOk, nameOk, nifOk, ori: r.ori, deg: r.deg, passes: r.passes, T: r.T, q: r.q, nif: r.nif, front: r.front, mrzScore: r.mrz && r.mrz.score, strict: r.mrz && r.mrz.strict, expired: r.mrz && r.mrz.expired });
   console.log(m.file.padEnd(26), `MRZ valida=${r.valid ? 'S' : 'N'} campos=${fieldsOk ? 'S' : 'N'} nome=${nameOk ? 'S' : 'N'} strict=${r.mrz && r.mrz.strict ? 'S' : 'N'} score=${r.mrz ? r.mrz.score : '-'} nif=${nifOk === null ? '-' : nifOk ? 'S' : 'N'} rot90=${r.ori.rot90 ? 1 : 0} skew=${r.ori.skew} passes=${r.passes} total=${r.T.total}ms (ocr=${r.T.mrzOcr} txt=${r.T.text} orient=${r.T.orient})`);
 }
 nameOkN = rows.filter(r => r.valid && r.nameOk).length; console.log(`nome MRZ exato nas validadas: ${nameOkN}`); console.log(`MRZ lidas e validadas: ${ok}/${tot} = ${(100 * ok / tot).toFixed(0)}%`);
