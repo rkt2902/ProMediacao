@@ -71,8 +71,7 @@
     }
     if (e === 'bloqueado-verso') {
       S.cc = ['por', 'Por responder · falta o verso', R.fich([vf({ nome: 'CC frente.jpg', v: 'ok', meta: 'JPG · 1,1 MB · frente' }),
-        `<div class="verif bloq" role="alert" style="padding-top:var(--s12);border-top:var(--fino) solid var(--regua)"><p class="corpoPequeno msg-v"><span class="ic">${IC.verso}</span><span>Falta o verso do Cartão de Cidadão.</span></p>
-          <p class="corpoPequeno exp">A frente está boa. Falta o outro lado, o que tem as linhas de letras e números em baixo.</p><div class="acoes-v">${btn('Carregar o verso', 'contorno', IC.carregar)}</div>${contacto}</div>`])];
+        VF_ITEM(IC.verso, 'Falta o verso do Cartão de Cidadão.', 'A frente está boa. Falta o outro lado, o que tem as linhas de letras e números em baixo.', 'Carregar o verso')])];
       razao = 'Falta o verso do Cartão de Cidadão.';
     }
     if (e === 'bloqueado-tipo') {

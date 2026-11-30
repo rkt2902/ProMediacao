@@ -1,0 +1,436 @@
+{
+ "stats": {
+  "carta.apelido(1)": {
+   "certo": 10,
+   "errado": 0,
+   "vazio": 0
+  },
+  "carta.nome(2)": {
+   "certo": 10,
+   "errado": 0,
+   "vazio": 0
+  },
+  "carta.nascimento(3)": {
+   "certo": 8,
+   "errado": 0,
+   "vazio": 2
+  },
+  "carta.emissao(4a)": {
+   "certo": 0,
+   "errado": 0,
+   "vazio": 10
+  },
+  "carta.validade(4b)": {
+   "certo": 10,
+   "errado": 0,
+   "vazio": 0
+  },
+  "carta.numero(5)": {
+   "certo": 10,
+   "errado": 0,
+   "vazio": 0
+  },
+  "carta.emissao_cat_B(10)": {
+   "certo": 10,
+   "errado": 0,
+   "vazio": 0
+  },
+  "dua.matricula": {
+   "certo": 8,
+   "errado": 0,
+   "vazio": 2
+  },
+  "dua.marca": {
+   "certo": 9,
+   "errado": 0,
+   "vazio": 1
+  },
+  "dua.modelo": {
+   "certo": 10,
+   "errado": 0,
+   "vazio": 0
+  },
+  "dua.data_1a_matricula": {
+   "certo": 9,
+   "errado": 0,
+   "vazio": 1
+  },
+  "dua.VIN": {
+   "certo": 0,
+   "errado": 0,
+   "vazio": 10
+  }
+ },
+ "rows": [
+  {
+   "file": "carta_v01_scan_front.jpg",
+   "kind": "carta_front",
+   "passes": 1,
+   "ms": 902,
+   "res": {
+    "sobrenome": "certo",
+    "nome": "certo",
+    "dob": "certo",
+    "emissao": "vazio",
+    "validade": "certo",
+    "num": "certo",
+    "cruzado": "sobe"
+   }
+  },
+  {
+   "file": "carta_v01_scan_back.jpg",
+   "kind": "carta_back",
+   "passes": 1,
+   "ms": 409,
+   "res": {
+    "catB": "certo"
+   }
+  },
+  {
+   "file": "dua_v01_scan.jpg",
+   "kind": "dua",
+   "passes": 1,
+   "ms": 688,
+   "res": {
+    "plate": "certo",
+    "make": "certo",
+    "model": "certo",
+    "reg": "certo",
+    "vin": "vazio"
+   }
+  },
+  {
+   "file": "carta_v02_foto_front.jpg",
+   "kind": "carta_front",
+   "passes": 1,
+   "ms": 1002,
+   "res": {
+    "sobrenome": "certo",
+    "nome": "certo",
+    "dob": "certo",
+    "emissao": "vazio",
+    "validade": "certo",
+    "num": "certo",
+    "cruzado": "sobe"
+   }
+  },
+  {
+   "file": "carta_v02_foto_back.jpg",
+   "kind": "carta_back",
+   "passes": 1,
+   "ms": 752,
+   "res": {
+    "catB": "certo"
+   }
+  },
+  {
+   "file": "dua_v02_foto.jpg",
+   "kind": "dua",
+   "passes": 1,
+   "ms": 1064,
+   "res": {
+    "plate": "certo",
+    "make": "certo",
+    "model": "certo",
+    "reg": "certo",
+    "vin": "vazio"
+   }
+  },
+  {
+   "file": "carta_v03_rot+6_front.jpg",
+   "kind": "carta_front",
+   "passes": 1,
+   "ms": 911,
+   "res": {
+    "sobrenome": "certo",
+    "nome": "certo",
+    "dob": "certo",
+    "emissao": "vazio",
+    "validade": "certo",
+    "num": "certo",
+    "cruzado": "sobe"
+   }
+  },
+  {
+   "file": "carta_v03_rot+6_back.jpg",
+   "kind": "carta_back",
+   "passes": 1,
+   "ms": 725,
+   "res": {
+    "catB": "certo"
+   }
+  },
+  {
+   "file": "dua_v03_rot+6.jpg",
+   "kind": "dua",
+   "passes": 1,
+   "ms": 1058,
+   "res": {
+    "plate": "certo",
+    "make": "certo",
+    "model": "certo",
+    "reg": "certo",
+    "vin": "vazio"
+   }
+  },
+  {
+   "file": "carta_v04_rot-12_front.jpg",
+   "kind": "carta_front",
+   "passes": 1,
+   "ms": 1342,
+   "res": {
+    "sobrenome": "certo",
+    "nome": "certo",
+    "dob": "certo",
+    "emissao": "vazio",
+    "validade": "certo",
+    "num": "certo",
+    "cruzado": "sobe"
+   }
+  },
+  {
+   "file": "carta_v04_rot-12_back.jpg",
+   "kind": "carta_back",
+   "passes": 1,
+   "ms": 872,
+   "res": {
+    "catB": "certo"
+   }
+  },
+  {
+   "file": "dua_v04_rot-12.jpg",
+   "kind": "dua",
+   "passes": 3,
+   "ms": 2974,
+   "res": {
+    "plate": "vazio",
+    "make": "certo",
+    "model": "certo",
+    "reg": "certo",
+    "vin": "vazio"
+   }
+  },
+  {
+   "file": "carta_v05_rot90_front.jpg",
+   "kind": "carta_front",
+   "passes": 3,
+   "ms": 2360,
+   "res": {
+    "sobrenome": "certo",
+    "nome": "certo",
+    "dob": "vazio",
+    "emissao": "vazio",
+    "validade": "certo",
+    "num": "certo",
+    "cruzado": "nao"
+   }
+  },
+  {
+   "file": "carta_v05_rot90_back.jpg",
+   "kind": "carta_back",
+   "passes": 1,
+   "ms": 679,
+   "res": {
+    "catB": "certo"
+   }
+  },
+  {
+   "file": "dua_v05_rot90.jpg",
+   "kind": "dua",
+   "passes": 1,
+   "ms": 1002,
+   "res": {
+    "plate": "certo",
+    "make": "certo",
+    "model": "certo",
+    "reg": "certo",
+    "vin": "vazio"
+   }
+  },
+  {
+   "file": "carta_v06_rot180_front.jpg",
+   "kind": "carta_front",
+   "passes": 2,
+   "ms": 1826,
+   "res": {
+    "sobrenome": "certo",
+    "nome": "certo",
+    "dob": "certo",
+    "emissao": "vazio",
+    "validade": "certo",
+    "num": "certo",
+    "cruzado": "sobe"
+   }
+  },
+  {
+   "file": "carta_v06_rot180_back.jpg",
+   "kind": "carta_back",
+   "passes": 2,
+   "ms": 1268,
+   "res": {
+    "catB": "certo"
+   }
+  },
+  {
+   "file": "dua_v06_rot180.jpg",
+   "kind": "dua",
+   "passes": 2,
+   "ms": 1916,
+   "res": {
+    "plate": "certo",
+    "make": "certo",
+    "model": "certo",
+    "reg": "certo",
+    "vin": "vazio"
+   }
+  },
+  {
+   "file": "carta_v07_desfoque2_front.jpg",
+   "kind": "carta_front",
+   "passes": 1,
+   "ms": 821,
+   "res": {
+    "sobrenome": "certo",
+    "nome": "certo",
+    "dob": "certo",
+    "emissao": "vazio",
+    "validade": "certo",
+    "num": "certo",
+    "cruzado": "sobe"
+   }
+  },
+  {
+   "file": "carta_v07_desfoque2_back.jpg",
+   "kind": "carta_back",
+   "passes": 1,
+   "ms": 610,
+   "res": {
+    "catB": "certo"
+   }
+  },
+  {
+   "file": "dua_v07_desfoque2.jpg",
+   "kind": "dua",
+   "passes": 1,
+   "ms": 979,
+   "res": {
+    "plate": "certo",
+    "make": "certo",
+    "model": "certo",
+    "reg": "certo",
+    "vin": "vazio"
+   }
+  },
+  {
+   "file": "carta_v08_ruido20_q35_front.jpg",
+   "kind": "carta_front",
+   "passes": 1,
+   "ms": 1170,
+   "res": {
+    "sobrenome": "certo",
+    "nome": "certo",
+    "dob": "certo",
+    "emissao": "vazio",
+    "validade": "certo",
+    "num": "certo",
+    "cruzado": "sobe"
+   }
+  },
+  {
+   "file": "carta_v08_ruido20_q35_back.jpg",
+   "kind": "carta_back",
+   "passes": 1,
+   "ms": 909,
+   "res": {
+    "catB": "certo"
+   }
+  },
+  {
+   "file": "dua_v08_ruido20_q35.jpg",
+   "kind": "dua",
+   "passes": 3,
+   "ms": 3400,
+   "res": {
+    "plate": "vazio",
+    "make": "certo",
+    "model": "certo",
+    "reg": "certo",
+    "vin": "vazio"
+   }
+  },
+  {
+   "file": "carta_v09_baixares_front.jpg",
+   "kind": "carta_front",
+   "passes": 3,
+   "ms": 1508,
+   "res": {
+    "sobrenome": "certo",
+    "nome": "certo",
+    "dob": "vazio",
+    "emissao": "vazio",
+    "validade": "certo",
+    "num": "certo",
+    "cruzado": "nao"
+   }
+  },
+  {
+   "file": "carta_v09_baixares_back.jpg",
+   "kind": "carta_back",
+   "passes": 1,
+   "ms": 273,
+   "res": {
+    "catB": "certo"
+   }
+  },
+  {
+   "file": "dua_v09_baixares.jpg",
+   "kind": "dua",
+   "passes": 3,
+   "ms": 1567,
+   "res": {
+    "plate": "certo",
+    "make": "vazio",
+    "model": "certo",
+    "reg": "vazio",
+    "vin": "vazio"
+   }
+  },
+  {
+   "file": "carta_v10_combo_front.jpg",
+   "kind": "carta_front",
+   "passes": 2,
+   "ms": 1643,
+   "res": {
+    "sobrenome": "certo",
+    "nome": "certo",
+    "dob": "certo",
+    "emissao": "vazio",
+    "validade": "certo",
+    "num": "certo",
+    "cruzado": "sobe"
+   }
+  },
+  {
+   "file": "carta_v10_combo_back.jpg",
+   "kind": "carta_back",
+   "passes": 1,
+   "ms": 651,
+   "res": {
+    "catB": "certo"
+   }
+  },
+  {
+   "file": "dua_v10_combo.jpg",
+   "kind": "dua",
+   "passes": 1,
+   "ms": 1052,
+   "res": {
+    "plate": "certo",
+    "make": "certo",
+    "model": "certo",
+    "reg": "certo",
+    "vin": "vazio"
+   }
+  }
+ ]
+}

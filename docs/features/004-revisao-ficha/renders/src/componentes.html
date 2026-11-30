@@ -35,7 +35,7 @@
       ['Página em branco', bloq('Caderneta.pdf', IC.ficheiro, 'A página 2 do PDF está em branco.', 'Digitalize de novo, com o documento bem colocado no digitalizador.', { pdf: true, meta: 'PDF · 820 KB', semContacto: true })],
       ['Resolução demasiado baixa', bloq('IMG-20241102-WA0007.jpg', IC.pequena, 'A foto é demasiado pequena para se ler (640 × 480).', 'Tire a foto mais perto do documento, ou envie a foto original em vez da que recebeu por mensagem.', { semContacto: true })],
       ['Cartão de Cidadão fora da validade', bloq('CC verso.jpg', IC.validade, 'Este Cartão de Cidadão já não é válido: expirou a 12 mar 2025.', 'Carregue o cartão atual. Se ainda está à espera do novo, fale com a sua mediadora.')],
-      ['Falta a frente do Cartão de Cidadão', bloq('CC verso.jpg', IC.verso, 'Falta a frente do Cartão de Cidadão.', 'O verso está bom. Falta o lado com a fotografia.', { acao: 'Carregar a frente' })],
+      ['Falta a frente do Cartão de Cidadão (bloqueio do item; o verso fica carregado)', [VF({ nome: 'CC verso.jpg', v: 'ok', meta: 'JPG · 1,0 MB · verso' }), VF_ITEM(IC.verso, 'Falta a frente do Cartão de Cidadão.', 'O verso está bom. Falta o lado com a fotografia.', 'Carregar a frente')]],
       ['Outro documento', bloq('Caderneta_predial_2024.pdf', IC.naoParece, 'Isto é uma caderneta predial, não o Cartão de Cidadão.', 'Pode ter escolhido o ficheiro errado. Carregue o Cartão de Cidadão, frente e verso.', { pdf: true, meta: 'PDF · 410 KB' })],
     ];
     const dv = [

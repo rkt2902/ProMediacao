@@ -189,3 +189,8 @@
 @media (min-width: 1101px) { .grelha2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 .recorte .conteudo > p + p { margin-top: var(--s8); }
 .recorte .mrz { font-size: 18px; line-height: 26px; letter-spacing: 2px; }
+.barra-fixa .resumo { flex-wrap: wrap; column-gap: var(--s16); row-gap: var(--s4); }
+@media (max-width: 639px) { .barra-fixa .resumo .acao { margin: calc(-1 * var(--s12)) 0; } }
+@media (max-width: 639px) { .cp-l .rot .rotulo { display: inline; } .seccao-cab .acao { margin-left: calc(-1 * var(--s4)); } }
+.pagina-doc.com-alvo .alvo-nif { position: relative; z-index: 1; outline: var(--focoW) solid var(--tinta); outline-offset: var(--s4); border-radius: var(--r-carimbo); box-shadow: 0 0 0 9999px var(--veu); }
+.doc-lateral .corpo-folha { padding-top: var(--s24); }

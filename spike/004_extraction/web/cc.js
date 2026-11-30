@@ -125,3 +125,60 @@ export function nifFromText(t) {
   const v = m.find(ok); return v ? { nif: v, labeled: false } : null;
 }
 export const FRONT_WORDS = /(CART[ÃA]O\s+DE\s+CIDAD|PORTUGUESA|REP[ÚU]BLICA|NACIONALIDADE|APELIDO|DATA\s+DE\s+NASCIMENTO|VALIDADE)/i;
+
+// ---------- carta de conducao e DUA (sem MRZ: ancoras + validacao) ----------
+const fixDigits = s => s.replace(/[Oo]/g, '0').replace(/[Il|]/g, '1').replace(/S/g, '5').replace(/B/g, '8');
+export function findDate(s) {
+  const m = s.match(/(\d[\dOIlSB]?)\s?[.\-/ ]\s?(\d[\dOIlSB]?)\s?[.\-/ ]\s?((?:19|20)[\dOIlSB]{2})/); if (!m) return null;
+  const [d, mo, y] = [fixDigits(m[1]), fixDigits(m[2]), fixDigits(m[3])].map(Number); const dt = new Date(Date.UTC(y, mo - 1, d));
+  if (!(mo >= 1 && mo <= 12 && d >= 1 && dt.getUTCDate() === d && y >= 1900 && y <= 2100)) return null; return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+const U = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
+export function findDates(s) {
+  const out = []; const re = /(\d[\dOIlSB]?)\s?[.\-/ ]\s?(\d[\dOIlSB]?)\s?[.\-/ ]\s?((?:19|20)[\dOIlSB]{2})/g; let m;
+  while ((m = re.exec(s))) { const d = findDate(m[0]); if (d) out.push({ d, i: m.index }); } return out;
+}
+const NAME = /^[A-ZÀ-Ý][A-ZÀ-Ý \-']{1,}$/;
+export function parseCartaFront(text) {
+  const out = { anchors: 0 }; const lines = text.split('\n').map(s => s.trim()).filter(Boolean).filter(l => !/CARTA|LICENCE|DRIVING/i.test(l));
+  // 1) ancoras numeradas (1. 2. 3. 4a. 4b. 5.) em qualquer posicao da linha
+  for (const l of lines) {
+    let m;
+    if ((m = l.match(/^1\s?[.)]\s*(.+)$/)) && NAME.test(U(m[1]).trim())) { out.sur = m[1].trim(); out.anchors++; }
+    else if ((m = l.match(/^2\s?[.)]\s*(.+)$/)) && NAME.test(U(m[1]).trim())) { out.giv = m[1].trim(); out.anchors++; }
+    else if ((m = l.match(/^3\s?[.)]\s*(.+)$/))) { const d = findDate(m[1]); if (d) { out.dob = d; out.anchors++; } }
+    const a = l.match(/4\s?a\s?[.)]?\s*(\d[^a-zA-Z]{6,12}\d)/i); if (a && findDate(a[1])) { out.issue = findDate(a[1]); out.anchors++; }
+    const b = l.match(/4\s?b\s?[.)]?\s*(\d[^a-zA-Z]{6,12}\d)/i); if (b && findDate(b[1])) { out.expiry = findDate(b[1]); out.anchors++; }
+    const n = l.match(/(?:^|\s|5\s?[.)]\s*)([A-Z]{1,2})\s?-\s?(\d{6,7})\s?(\d)?\s*$/); if (n && !out.num) { out.num = `${n[1]}-${n[2]}${n[3] ? ' ' + n[3] : ''}`; out.anchors++; }
+  }
+  // 2) sem numeros (o OCR perde-os com frequencia): ordem 1,2,3 antes da 1.a data; marcado como inferido
+  if (!out.dob) { const i = lines.findIndex(l => /^\D*\d{2}[.\s/]\d{2}[.\s/](19|20)\d{2}/.test(l.replace(/^3\s?[.)]\s*/, ''))); 
+    if (i >= 2 && NAME.test(U(lines[i - 1])) && NAME.test(U(lines[i - 2]))) { const d = findDate(lines[i]); if (d) { out.dob = d; out.sur ||= lines[i - 2]; out.giv ||= lines[i - 1]; out.inferred = true; out.anchors++; }
+      const nxt = lines[i + 1]; if (nxt && !out.issue) { const ds = findDates(nxt); if (ds.length === 2 && /4\s?b/i.test(nxt)) { out.issue = ds[0].d; out.expiry = ds[1].d; out.inferred = true; } } } }
+  if (out.dob && !(new Date(out.dob) < new Date() && new Date().getFullYear() - +out.dob.slice(0, 4) >= 16 && new Date().getFullYear() - +out.dob.slice(0, 4) <= 110)) { out.dobInvalid = out.dob; delete out.dob; }
+  if (out.issue && out.expiry && !(out.issue < out.expiry && +out.expiry.slice(0, 4) - +out.issue.slice(0, 4) <= 15)) { out.expiryInvalid = out.expiry; delete out.expiry; delete out.issue; }
+  return out;
+}
+export function parseCartaBack(text, dob) {
+  const out = { anchors: 0 };
+  for (const l of text.split('\n').map(s => s.trim())) { const m = l.match(/^[B8]\s?[|:.]?\s+(.+)$/); if (!m) continue; const ds = findDates(m[1]); if (ds.length >= 1) { out.bIssue = ds[0].d; out.anchors++; break; } }
+  if (out.bIssue && dob && +out.bIssue.slice(0, 4) - +dob.slice(0, 4) < 17) { out.bInvalid = out.bIssue; delete out.bIssue; }
+  if (out.bIssue && out.bIssue > new Date().toISOString().slice(0, 10)) { out.bInvalid = out.bIssue; delete out.bIssue; }
+  return out;
+}
+const MAKES = ['TOYOTA', 'RENAULT', 'VOLKSWAGEN', 'PEUGEOT', 'CITROEN', 'FORD', 'OPEL', 'BMW', 'MERCEDES-BENZ', 'AUDI', 'SEAT', 'FIAT', 'NISSAN', 'HYUNDAI', 'KIA', 'SKODA', 'HONDA', 'MAZDA', 'VOLVO', 'DACIA', 'SUZUKI', 'MITSUBISHI', 'TESLA', 'MINI', 'JEEP', 'LAND ROVER', 'LEXUS', 'PORSCHE', 'SMART', 'ALFA ROMEO', 'CUPRA', 'MG', 'BYD'];
+const PT_PLATE = /^(?:\d{2}-\d{2}-[A-Z]{2}|\d{2}-[A-Z]{2}-\d{2}|[A-Z]{2}-\d{2}-\d{2}|[A-Z]{2}-\d{2}-[A-Z]{2})$/;
+export const isPtPlate = s => PT_PLATE.test(s);
+export function parseDUA(text) {
+  const lines = text.split('\n').map(s => s.trim()).filter(Boolean); const out = { anchors: 0 };
+  const after = (re, forceNext = false) => { const i = lines.findIndex(l => re.test(U(l))); if (i < 0) return null; const same = U(lines[i]).replace(re, '').replace(/^[\s:.\-)]+/, '').replace(/\(.*$/, ''); return (!forceNext && same.length >= 2 ? same : lines[i + 1]) || null; };
+  const plateRaw = after(/^\(?A\)\s*MATRICULA/);
+  const scanPlate = s => { if (!s) return null; const c = s.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c.length !== 6) return null; const t = c.slice(0, 2) + '-' + c.slice(2, 4) + '-' + c.slice(4, 6); return isPtPlate(t) ? t : null; };
+  let plate = scanPlate(plateRaw); if (!plate) for (const l of lines) { const m = U(l).match(/\b([A-Z0-9]{2})[-\s]([A-Z0-9]{2})[-\s]([A-Z0-9]{2})\b/); if (m) { const t = m.slice(1, 4).join('-'); if (isPtPlate(t)) { plate = t; break; } } }
+  if (plate) { out.plate = plate; out.anchors++; } else if (plateRaw) out.plateInvalid = plateRaw;
+  const marca = after(/^\(?D\.?1\)?\s*MARCA/); if (marca) { const mk = U(marca).replace(/[^A-Z\- ]/g, '').trim(); if (MAKES.includes(mk)) { out.make = mk; out.anchors++; } else out.makeUnknown = marca; }
+  const modelo = after(/^\(?D\.?3\)?\s*MODELO/); if (modelo && /^[A-Za-z0-9\- ]{1,30}$/.test(modelo)) { out.model = modelo.toUpperCase(); out.anchors++; }
+  const dataRaw = after(/^\(?B\)\s*DATA DA 1/, true); const d = dataRaw && findDate(dataRaw); if (d && d <= new Date().toISOString().slice(0, 10)) { out.firstReg = d; out.anchors++; }
+  const vinRaw = after(/^\(?E\)\s*N\S*\s*DE IDENTIFICA/, true); if (vinRaw) { const c = U(vinRaw).replace(/[^A-Z0-9]/g, '').replace(/[OQ]/g, '0').replace(/I/g, '1'); if (/^[A-HJ-NPR-Z0-9]{17}$/.test(c)) { out.vin = c; out.anchors++; } else out.vinInvalid = vinRaw; }
+  return out;
+}

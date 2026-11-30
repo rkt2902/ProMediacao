@@ -26,7 +26,8 @@
   .l .o { font-size: 9.5px; line-height: 13px; color: var(--tintaMedia); margin-top: 1px; }
   .l .vazio { color: var(--tintaTenue); }
   .falta { display: inline-block; border: 1px solid var(--tinta); padding: 0 5px; font-size: 10px; line-height: 15px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; }
-  .doc { display: grid; grid-template-columns: 1.4fr 1.6fr 0.9fr 0.7fr; column-gap: 10px; padding: 5px 0; border-bottom: 0.75px solid var(--regua); font-size: 11px; line-height: 15px; }
+  .doc span { min-width: 0; overflow-wrap: anywhere; }
+  .doc { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.6fr) minmax(0, 0.9fr) minmax(0, 0.7fr); column-gap: 10px; padding: 5px 0; border-bottom: 0.75px solid var(--regua); font-size: 11px; line-height: 15px; }
   .doc.h { font-weight: 700; color: var(--tintaMedia); font-size: 10px; border-bottom-color: var(--tinta); }
   .doc .m { font-family: var(--mono); font-size: 10px; }
   .pe { position: absolute; left: 57px; right: 57px; bottom: 36px; border-top: 0.75px solid var(--regua); padding-top: 6px; display: flex; justify-content: space-between; font-size: 9.5px; line-height: 13px; color: var(--tintaMedia); }
@@ -64,8 +65,8 @@
       <div class="bloco"><h2>Seguro<span>1 de 2 obrigatórios confirmados</span></h2>
       ${l('Tipo', 'Automóvel', 'Do pedido · confirmado')}
       <div class="l"><div class="r">Data de início pretendida</div><div><span class="falta">Em falta</span></div></div>
-      <h3>Apólice atual</h3>${l('Seguradora', '', '')}${l('N.º da apólice', '', '')}${l('Início e fim', '', '')}${l('Prémio', '', '')}
-      <h3>Coberturas</h3>${l('Coberturas lidas', '', 'Sem condições particulares neste pedido.')}
+      ${l('Apólice atual', '', 'Não preenchida: sem condições particulares neste pedido.')}
+      ${l('Coberturas', '', 'Sem coberturas lidas.')}
       ${l('Observações', '', '')}</div>`;
   } else {
     h += `<div class="bloco"><h2>Automóvel<span>6 de 6 obrigatórios confirmados</span></h2>

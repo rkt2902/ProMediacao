@@ -12,10 +12,10 @@
 <style>
   .pag-doc { display: none; }
   @media (max-width: 639px) {
-    [data-estado="documento"] main.principal-pag, [data-estado="documento"] .barra-fixa, [data-estado="documento"] .folha-lateral, [data-estado="documento"] .veu { display: none !important; }
+    [data-estado="documento"] main.principal-pag, [data-estado="documento"] .barra-fixa, [data-estado="documento"] .folha-lateral, [data-estado="documento"] .veu, [data-estado="documento"] .colofao { display: none !important; }
     [data-estado="documento"] .pag-doc { display: block; }
   }
-  @media (min-width: 1101px) { [data-estado="documento"] .folha-lateral, [data-estado="documento"] .veu.doc { display: none !important; } }
+  @media (min-width: 1101px) { [data-estado="documento"] .doc-lateral, [data-estado="documento"] .veu.doc { display: none !important; } }
   .seccao-cab .acao { margin-left: auto; }
   .folha-lateral .corpo-folha > * + * { margin-top: var(--s16); }
 </style>
@@ -120,7 +120,7 @@
       { r: 'N.º da apólice', v: conhecida ? 'MR 63 004 812 77' : 'AT-2025-001934', est: 'lido', doc: docCp },
       { r: 'Início', v: '01/03/2025', est: 'lido', doc: docCp },
       { r: 'Fim', v: '28/02/2026', est: 'lido', doc: docCp },
-      regra ? { r: 'Prémio', v: '348,20 €', est: 'confirmado', de: 'Editado pelo mediador', ensinar: ensinarPremio }
+      regra ? { r: 'Prémio', id: 'premio', v: '348,20 €', est: 'confirmado', de: 'Editado pelo mediador', ensinar: ensinarPremio }
         : e === 'cp' ? { r: 'Prémio', v: '348,20 €', est: 'confirmado', de: 'Editado pelo mediador', foco: true, guardado: `<span class="ic">${IC.feito}</span>Guardado às 14:58`,
           ensinar: `<div class="ensinar"><div class="linha"><span class="ic">${IC.ler}</span><div><p class="corpoPequeno">Encontrado nas condições particulares como «Prémio Total» (p. 1). A app tinha lido «Prémio Comercial».</p><div class="acoes-it">${ta(IC.guardar, 'Guardar para esta seguradora')}</div></div></div></div>` }
         : { r: 'Prémio', v: '312,40 €', est: 'lido', doc: `${docCp}, como «Prémio Comercial»` },
@@ -134,8 +134,8 @@
     const linhaCob = (c, est = 'lido') => `<div class="lin ${est === 'confirmado' ? 'confirmado' : ''}"><span class="ic g">${est === 'confirmado' ? IC.feito : IC.aConfirmar}</span><div class="nr"><p class="corpoForte">${c[0]}</p><p class="corpoPequeno media">${est === 'confirmado' ? 'Confirmado · Associado pelo mediador a ' : '<b style="color:var(--tinta)">A confirmar</b> · Lido como '}${c[1]}</p>${c[4] || ''}</div><p class="corpo num" data-r="Capital">${c[2]}</p><p class="corpo num" data-r="Franquia">${c[3]}</p></div>`;
     const lista = ['Incêndio, raio e explosão', 'Tempestades', 'Inundações', 'Danos por água', 'Fenómenos sísmicos', 'Furto ou roubo', 'Quebra de vidros e espelhos', 'Danos elétricos', 'Responsabilidade civil', 'Assistência ao lar', 'Proteção jurídica'];
     const dropdown = `<div class="opcoes" role="listbox" style="max-width:var(--larguraFormulario)">${lista.map((n) => `<div class="op corpo${n === 'Fenómenos sísmicos' ? ' foco-op' : ''}">${n}</div>`).join('')}<div class="rodape-op corpo"><span class="ic">${IC.tirar}</span> Ignorar esta linha</div></div>`;
-    const naoRec = (txt, cap, fr, aberto) => `<div class="lin"><span class="ic g" style="color:var(--estadoPendente)">${IC.duvida}</span><div class="nr"><p class="corpoForte nao-rec">Não reconhecida</p><p class="corpoPequeno media">Lido como «${txt}» · p. 2</p>
-      <div class="acoes-it mt8">${btn('Associar', 'contorno', IC.abrirLista)}${ta(IC.tirar, 'Ignorar')}</div>${aberto ? `<div class="mt8">${dropdown}</div>` : ''}</div><p class="corpo num" data-r="Capital">${cap}</p><p class="corpo num" data-r="Franquia">${fr}</p></div>`;
+    const naoRec = (txt, cap, fr, aberto) => `<div class="lin"${aberto ? ' id="nao-rec"' : ''}><span class="ic g" style="color:var(--estadoPendente)">${IC.duvida}</span><div class="nr"><p class="corpoForte nao-rec">Não reconhecida</p><p class="corpoPequeno media">Lido como «${txt}» · p. 2</p></div><p class="corpo num" data-r="Capital">${cap}</p><p class="corpo num" data-r="Franquia">${fr}</p>
+      <div style="grid-column:2 / -1"><div class="acoes-it mt8">${btn('Associar', 'contorno', IC.abrirLista)}${ta(IC.tirar, 'Ignorar')}</div>${aberto ? `<div class="mt8">${dropdown}</div>` : ''}</div></div>`;
     const sismicos = regra
       ? linhaCob(['Fenómenos sísmicos', '«Fenómenos Sísmicos Plus» · p. 2', '185 000,00 €', '5%', `<div class="acoes-it mt4">${ta(IC.guardar, 'Guardar para esta seguradora')}</div>`], 'confirmado')
       : naoRec('Fenómenos Sísmicos Plus', '185 000,00 €', '5%', e === 'cp-associar');
@@ -220,12 +220,11 @@
   // ---------- Documento: ecrã seguinte (compacto) e folha lateral (médio) ----------
   if (margemDoc) {
     document.getElementById('pagina-doc').innerHTML = M.voltar('Ficha') + M.pasta(0) + `<h1 class="titulo mt32">Cartão de Cidadão (verso)</h1><p class="corpo ident mt4 media">CC verso.jpg · foto</p>
-      <div class="campo-ref mt24"><p class="rotulo media">NIF</p><p class="corpoPequeno mt4"><span class="ic" style="color:var(--erro);vertical-align:-4px">${IC.erro}</span> Valor lido: 213 456 780 (inválido)</p></div>
-      <p class="rotulo media mt24">Recorte</p><div class="mt8">${DOC.recorte('nif', true)}</div>
+      <p class="rotulo media mt24">NIF <span class="registo tenue">· valor lido 213 456 780 (inválido)</span></p><div class="mt8">${DOC.recorte('nif')}</div>
       <p class="rotulo media mt24">Documento inteiro</p><div class="mt8">${DOC.paginaCcVerso('left:3%;top:4%;width:46%;height:15%')}</div>
       <div class="paginas mt8"><span class="registo tenue">Página 1 de 1</span>${ta(IC.abrir, 'Abrir o ficheiro')}</div>
       <div class="mt24">${btn('Voltar à ficha', 'contorno principal largo')}</div>`;
-    document.getElementById('dialogo').innerHTML = `<div class="veu doc nao-compacto" style="display:block"></div><aside class="folha folha-lateral superficie nao-compacto" role="dialog" aria-label="Documento"><div class="corpo-folha">${docCorpo}</div></aside>`;
+    document.getElementById('dialogo').innerHTML = `<div class="veu doc nao-compacto" style="display:block"></div><aside class="folha-lateral superficie nao-compacto doc-lateral" role="dialog" aria-label="Documento"><div class="corpo-folha">${docCorpo}</div></aside>`;
   }
 
   // ---------- Diálogos ----------

@@ -51,6 +51,25 @@ window.readCC = async (src, o = {}) => {
   return { q, ori, deg: +deg.toFixed(1), tries, passes, valid: !!(res && res.mrz.valid), mrz: res ? { l: [res.mrz.l1, res.mrz.l2, res.mrz.l3], score: res.mrz.score, strict: res.mrz.strict, fields: res.mrz.fields, expired: res.mrz.expired } : null,
     nif, front, T: Object.fromEntries(Object.entries(T).map(([k, v]) => [k, Math.round(v)])), textRaw: O.keepText ? textRaw : undefined, exported };
 };
+window.readDoc = async (src, kind, o = {}) => {
+  const O = { maxSide: 2000, ...o }; const t0 = cc.now(); const { canvas } = await cc.toCanvas(src, O.maxSide); const ori = cc.orientation(canvas);
+  let base = canvas; const deg = (ori.rot90 ? 90 : 0) + (Math.abs(ori.skew) > 0.3 ? -ori.skew : 0); if (deg) base = cc.rotateCanvas(canvas, deg, '#808080');
+  const KEYS = { dua: ['plate', 'make', 'model', 'firstReg'], carta_front: ['sur', 'giv', 'dob', 'expiry', 'num'], carta_back: ['bIssue'] }[kind]; const ALL = { dua: ['plate', 'make', 'model', 'firstReg', 'vin'], carta_front: ['sur', 'giv', 'dob', 'issue', 'expiry', 'num'], carta_back: ['bIssue'] }[kind];
+  const parse = t => kind === 'dua' ? cc.parseDUA(t) : kind === 'carta_back' ? cc.parseCartaBack(t, O.dob) : cc.parseCartaFront(t);
+  const attempts = kind === 'carta_back' ? [[0, 6], [180, 6]] : [[0, 3], [180, 3], [0, 4], [0, 6]];
+  let merged = {}, conflicts = [], passes = 0, ocrMs = 0, rot = 0, text = '';
+  for (const [extra, psm] of attempts) {
+    if (extra === 180 && Object.keys(merged).length && KEYS.filter(k => merged[k]).length >= 2) continue;   // so roda 180 se a 1.a leitura nao achou quase nada
+    const c = (extra || rot) ? cc.rotateCanvas(base, extra || rot, '#808080') : base;
+    const r = await ocrLines(c, { psm, whitelist: null }); passes++; ocrMs += r.ms; text = r.text; const parsed = parse(r.text);
+    if (extra === 180 && parsed.anchors > (merged.anchors || 0)) rot = 180;
+    for (const k of ALL) { if (parsed[k] == null) continue; if (merged[k] == null) merged[k] = parsed[k]; else if (merged[k] !== parsed[k]) { conflicts.push(k); } }
+    merged.anchors = Math.max(merged.anchors || 0, parsed.anchors);
+    if (KEYS.every(k => merged[k] != null)) break;
+  }
+  for (const k of new Set(conflicts)) delete merged[k];           // leituras em conflito -> vazio (errado e pior que vazio)
+  return { parsed: merged, conflicts: [...new Set(conflicts)], passes, ocrMs: Math.round(ocrMs), total: Math.round(cc.now() - t0), ori, text: O.keepText ? text : undefined };
+};
 window.qualityOnly = async (src, maxSide = 1600) => { const t = cc.now(); const { canvas, info } = await cc.toCanvas(src, maxSide); const dec = cc.now() - t; const q = cc.quality(canvas, info.srcW, info.srcH); return { ...q, decodeMs: Math.round(dec) }; };
 window.getBlob = async url => { const b = await (await fetch(url)).blob(); return b; };
 window.ready = true;

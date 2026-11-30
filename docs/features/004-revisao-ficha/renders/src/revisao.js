@@ -133,17 +133,17 @@ window.CAMPO = (o) => {
 // ---------- Imagens fictícias de documentos ----------
 window.DOC = {
   ccVersoCampos: `<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;font-size:10px;line-height:13px">
-      <div><span style="opacity:.7">NIF</span><br><b style="font-size:13px">213456789</b></div>
+      <div class="alvo-nif"><span style="opacity:.7">NIF</span><br><b style="font-size:13px">213456789</b></div>
       <div><span style="opacity:.7">N.º Seg. Social</span><br><b style="font-size:13px">12010987654</b></div>
       <div><span style="opacity:.7">N.º Utente de Saúde</span><br><b style="font-size:13px">187654321</b></div>
       <div><span style="opacity:.7">Altura</span><br><b style="font-size:13px">1,62</b></div></div>`,
   mrz: ['I&lt;PRT123456789&lt;ZX49&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;', '5803143F3106213PRT&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;6', 'FIGUEIREDO&lt;&lt;MARIA&lt;DO&lt;CARMO&lt;&lt;&lt;&lt;'],
 };
 // Página inteira do documento, reduzida à largura da margem, com o resto velado e a caixa do campo
-DOC.paginaCcVerso = (caixa) => `<div class="pagina-doc"><div class="cc-img doc-img cc">
+DOC.paginaCcVerso = (caixa) => `<div class="pagina-doc${caixa ? ' com-alvo' : ''}"><div class="cc-img doc-img cc">
     <div style="display:flex;gap:12px"><div style="flex:1">${DOC.ccVersoCampos}</div></div>
     <div class="mrz" style="position:absolute;left:5%;bottom:6%;font-size:12px;line-height:17px;letter-spacing:1.5px">${DOC.mrz.join('<br>')}</div>
-    ${caixa ? `<div class="caixa-campo velado" style="${caixa}"></div>` : ''}</div></div>`;
+    </div></div>`;
 DOC.paginaCcFrente = (caixa) => `<div class="pagina-doc"><div class="cc-img doc-img cc">
     <div style="display:flex;gap:12px;font-size:10px;line-height:13px"><div style="width:30%;aspect-ratio:3/4;background:#B9C2C4"></div>
     <div><span style="opacity:.7">Apelido(s)</span><br><b style="font-size:12px">FIGUEIREDO</b><br><span style="opacity:.7">Nome(s)</span><br><b style="font-size:12px">MARIA DO CARMO</b><br>
@@ -232,7 +232,7 @@ const contacto = `<div class="contacto"><p class="corpoPequeno">Acha que está c
 window.VF_CONTACTO = contacto;
   // Linha de ficheiro com verificação. v: verificar | ok | bloq | duv
 window.VF = (o) => {
-    const ic = o.v === 'bloq' ? IC.erro : o.pdf ? IC.pdf : IC.imagem;
+    const ic = o.pdf ? IC.pdf : IC.imagem;
     let meta = '';
     let acoes = '';
     let bloco = '';
@@ -253,3 +253,7 @@ window.VF = (o) => {
     return `<div class="f ${o.v}"><span class="ic">${ic}</span><div class="nm"><p class="corpo nome-f" title="${o.nome}">${o.nome}</p>${meta}</div>${acoes ? `<div class="acoes-f">${acoes}</div>` : ''}</div>${bloco}`;
   };
 
+
+// Bloqueio ao nível do item (falta um lado do CC): o lado que chegou bem fica carregado
+window.VF_ITEM = (icv, t, exp, acao) => `<div class="verif bloq" role="alert" style="padding-top:var(--s12);border-top:var(--fino) solid var(--regua)"><p class="corpoPequeno msg-v"><span class="ic">${icv}</span><span>${t}</span></p>
+  <p class="corpoPequeno exp">${exp}</p><div class="acoes-v">${btn(acao, 'contorno', IC.carregar)}</div>${VF_CONTACTO}</div>`;
