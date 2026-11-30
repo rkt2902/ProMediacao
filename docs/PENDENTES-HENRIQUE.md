@@ -6,7 +6,6 @@ Atualizado: 2026-11-30
 
 ## 1. Agora (desbloqueia o próximo trabalho)
 
-- [ ] **Merge do PR da tarefa 7** (branch `claude/kind-albattani-8w87lc` para o `main`; diz ao lead se queres que o abra).
 - [ ] **Criar a conta no Cloudflare e o token** (para publicar a app; sem isto os links dos emails apontam para `localhost`):
   1. Criar a conta em dash.cloudflare.com (plano gratuito).
   2. My Profile → API Tokens → Create Token → Create Custom Token.
@@ -54,6 +53,7 @@ Atualizado: 2026-11-30
 - [x] Merge do PR #3 (001) e do PR #4 (002) (27 e 28/11).
 - [x] Gates 1 a 4 da 002 (27 e 28/11).
 - [x] Merge do PR #6 (003) (30/11).
+- [x] Merge do PR #7 (tarefa 7) (30/11, feito pelo lead a pedido do Henrique).
 
 ## 3. Testes manuais da 003 (quando a app estiver online)
 
