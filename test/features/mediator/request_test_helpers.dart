@@ -8,10 +8,13 @@ import 'package:promediacao/core/design/app_theme.dart';
 import 'package:promediacao/features/auth/data/password_prompt_store.dart';
 import 'package:promediacao/features/auth/domain/auth_models.dart';
 import 'package:promediacao/features/requests/data/fake_request_email_sender.dart';
+import 'package:promediacao/features/requests/domain/file_storage.dart';
 import 'package:promediacao/features/requests/domain/request_models.dart';
 
 import '../auth/auth_test_helpers.dart';
+import '../notifications/fake_notifications_repository.dart';
 import '../requests/fake_requests_repository.dart';
+import '../requests/fake_responses_repository.dart';
 
 final mediatorSession = AppSession(
   userId: 'u-med',
@@ -45,6 +48,9 @@ Future<PageHarness> pumpPage(
   Widget page, {
   FakeRequestsRepository? repo,
   FakeRequestEmailSender? email,
+  FakeResponsesRepository? responses,
+  FakeNotificationsRepository? notifications,
+  SignedFileUrls? fileUrls,
   Size size = const Size(1280, 800),
   double textScale = 1.0,
   void Function(AppServices services)? beforePump,
@@ -62,6 +68,9 @@ Future<PageHarness> pumpPage(
     connectivity: AppConnectivity(probe: auth.isReachable),
     requests: fake,
     requestEmail: mail,
+    responses: responses ?? FakeResponsesRepository(),
+    notifications: notifications ?? FakeNotificationsRepository(),
+    mediatorFileUrls: fileUrls ?? FakeSignedFileUrls(DateTime.now),
   );
   await services.session.start();
   beforePump?.call(services);
@@ -72,6 +81,10 @@ Future<PageHarness> pumpPage(
       GoRoute(
         path: AppRoutes.mediator,
         builder: (_, _) => const Text('LISTA DE CLIENTES'),
+      ),
+      GoRoute(
+        path: AppRoutes.mediatorNotifications,
+        builder: (_, _) => const Text('NOTIFICAÇÕES'),
       ),
       GoRoute(
         path: AppRoutes.mediatorClientPattern,
@@ -121,6 +134,8 @@ Future<PageHarness> pumpPage(
 RequestDetail sampleDetail({
   String id = 'r1',
   bool policy = true,
+  RequestStage stage = RequestStage.created,
+  DateTime? documentsSentAt,
   String? message =
       'Bom dia, D. Maria. Preciso destes elementos até ao fim do mês.',
 }) => RequestDetail(
@@ -133,7 +148,8 @@ RequestDetail sampleDetail({
   typeName: 'Automóvel',
   typeNote: 'Se o condutor habitual não for o tomador, envie também o CC.',
   origin: RequestOrigin.mediador,
-  stage: RequestStage.created,
+  stage: stage,
+  documentsSentAt: documentsSentAt,
   allowPolicyConditions: policy,
   message: message,
   authorName: 'Ana Martins',

@@ -37,23 +37,17 @@ class SignedFileUrl {
   bool isExpired(DateTime now) => !now.isBefore(expiresAt);
 }
 
-/// Gera a URL assinada de 60 s para abrir ou descarregar um ficheiro.
-///
-/// Cliente (os seus ficheiros): `createSignedUrl` direto ao Storage.
-/// Mediador: a função de servidor `sign-file-url` (tarefa 1b, decisão D1 = B)
-/// implementa esta interface; a app nunca escolhe a duração para o mediador.
+/// Gera a URL assinada de 60 s para abrir ou descarregar um ficheiro, pela
+/// função de servidor `sign-file-url` (decisão D1 = B): o servidor valida com
+/// a sessão e fixa os 60 s; a app nunca escolhe a duração nem usa
+/// `createSignedUrl`. O mediador não lê objetos diretamente.
 abstract interface class SignedFileUrls {
-  /// [download] pede o ficheiro como anexo com [fileName].
-  Future<SignedFileUrl> sign(
-    String storagePath, {
-    bool download = false,
-    String? fileName,
-  });
+  /// [fileId] é `ResponseFile.fileId` (nunca o caminho no Storage).
+  /// [download] pede o ficheiro como anexo com o nome original.
+  Future<SignedFileUrl> sign(String fileId, {bool download = false});
 }
 
-/// Lugar da função `sign-file-url` (tarefa 1b) enquanto não existe: recusa
-/// sempre, sem pedir nada ao Storage ("Não foi possível preparar o
-/// ficheiro"). Nunca usar `createSignedUrl` para o mediador.
+/// Recusa sempre, sem pedir nada (testes e ligações ainda por fazer).
 class UnavailableFileUrls implements SignedFileUrls {
   const UnavailableFileUrls(this.failure);
 
@@ -61,9 +55,6 @@ class UnavailableFileUrls implements SignedFileUrls {
   final Exception failure;
 
   @override
-  Future<SignedFileUrl> sign(
-    String storagePath, {
-    bool download = false,
-    String? fileName,
-  }) => Future.error(failure);
+  Future<SignedFileUrl> sign(String fileId, {bool download = false}) =>
+      Future.error(failure);
 }

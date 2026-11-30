@@ -61,19 +61,14 @@ class FileOpenController extends ChangeNotifier {
     ResponseFile file, {
     bool download = false,
   }) async {
-    final path = file.storagePath;
     final id = file.linkId;
-    if (path == null || file.removed) return null;
+    if (file.removed) return null;
     if (_phase[id] == FileOpenPhase.preparing) return null;
     _phase[id] = FileOpenPhase.preparing;
     _failure.remove(id);
     _emit();
     try {
-      final signed = await _urls.sign(
-        path,
-        download: download,
-        fileName: download ? file.name : null,
-      );
+      final signed = await _urls.sign(file.fileId, download: download);
       _connectivity.reportReachable();
       _signed[id] = signed;
       _phase[id] = FileOpenPhase.ready;

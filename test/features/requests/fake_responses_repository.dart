@@ -413,21 +413,19 @@ class FakeSignedFileUrls implements SignedFileUrls {
   DateTime Function() now;
   ResponseFailure? failNext;
   final List<String> signed = [];
+  final List<bool> downloads = [];
 
   @override
-  Future<SignedFileUrl> sign(
-    String storagePath, {
-    bool download = false,
-    String? fileName,
-  }) async {
-    signed.add(storagePath);
+  Future<SignedFileUrl> sign(String fileId, {bool download = false}) async {
+    signed.add(fileId);
+    downloads.add(download);
     final f = failNext;
     if (f != null) {
       failNext = null;
       throw f;
     }
     return SignedFileUrl(
-      url: Uri.parse('https://exemplo.test/$storagePath?n=${signed.length}'),
+      url: Uri.parse('https://exemplo.test/$fileId?n=${signed.length}'),
       expiresAt: now().add(signedUrlLifetime),
     );
   }

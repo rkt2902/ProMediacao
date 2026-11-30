@@ -18,6 +18,15 @@ enum FileRowPhase {
 
   /// "Não foi carregado: a ligação falhou." + Tentar novamente / Remover.
   failed,
+
+  /// Vista do mediador: "A ligação expirou." (ícone `schedule`) + "Abrir de
+  /// novo".
+  expired,
+
+  /// Vista do mediador: ficheiro apagado pelo cliente. `name` é o texto
+  /// ("Ficheiro apagado pelo cliente"), `statusText` o `registo` por baixo;
+  /// sem ações.
+  removed,
 }
 
 /// Layout do `AnimatedSwitcher` encostado ao início (o texto novo não passa
@@ -114,9 +123,12 @@ class FileRow extends StatelessWidget {
       _ => null,
     };
 
+    final removed = phase == FileRowPhase.removed;
     final icon = Icon(
       failed
           ? Icons.error_outline
+          : removed
+          ? Icons.delete_outline
           : (isPdf ? Icons.picture_as_pdf_outlined : Icons.image_outlined),
       size: AppSize.iconePequeno,
       color: failed ? AppColors.erro : AppColors.tintaMedia,
@@ -152,6 +164,24 @@ class FileRow extends StatelessWidget {
             ),
         ],
       ),
+      FileRowPhase.expired => Row(
+        key: const ValueKey('expired'),
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(
+            Icons.schedule,
+            size: AppSize.iconePequeno,
+            color: AppColors.tintaMedia,
+          ),
+          const SizedBox(width: AppSpace.s4),
+          Flexible(
+            child: Text(
+              statusText ?? '',
+              style: AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia),
+            ),
+          ),
+        ],
+      ),
       _ => Text(statusText ?? '', key: ValueKey(phase), style: AppType.registo),
     };
 
@@ -164,7 +194,9 @@ class FileRow extends StatelessWidget {
           excludeFromSemantics: true,
           child: Text(
             name,
-            style: AppType.corpo,
+            style: removed
+                ? AppType.corpo.copyWith(color: AppColors.tintaMedia)
+                : AppType.corpo,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             semanticsLabel: name,

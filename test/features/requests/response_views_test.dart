@@ -54,7 +54,7 @@ void main() {
 
         c.open(_file);
         async.flushMicrotasks();
-        expect(urls.signed, ['u/a.pdf', 'u/a.pdf']);
+        expect(urls.signed, ['f1', 'f1']);
         expect(c.urlFor('l1')!.url, isNot(first!.url));
         c.dispose();
         connectivity.dispose();

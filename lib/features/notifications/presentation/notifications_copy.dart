@@ -5,6 +5,7 @@ abstract final class NotificationsCopy {
   static const title = 'Notificações';
   static const close = 'Fechar';
   static const backToRequests = 'Os meus pedidos';
+  static const backToClients = 'Clientes';
   static const unreadMark = 'Por ler';
   static const allRead = 'Todas lidas';
   static String unreadCount(int n) => '$n por ler';
@@ -12,6 +13,8 @@ abstract final class NotificationsCopy {
   static const emptyTitle = 'Sem notificações';
   static const emptyHelp =
       'Quando um escritório lhe enviar um pedido, o aviso aparece aqui.';
+  static const emptyHelpMediator =
+      'Quando um cliente enviar um pedido, o aviso aparece aqui.';
   static const loadFailed =
       'Não foi possível carregar as notificações. Tente de novo.';
   static const retry = 'Tentar de novo';

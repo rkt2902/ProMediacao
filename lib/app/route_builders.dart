@@ -9,6 +9,7 @@ import '../features/mediator/presentation/client_file_page.dart';
 import '../features/mediator/presentation/mediator_home_page.dart';
 import '../features/mediator/presentation/mediator_request_page.dart';
 import '../features/mediator/presentation/new_request_page.dart';
+import '../features/notifications/presentation/mediator_notifications_page.dart';
 import '../features/notifications/presentation/notifications_page.dart';
 
 /// Como se chegou ao Novo pedido.
@@ -37,7 +38,7 @@ class RouteBuilders {
     this.mediatorRequest = _mediatorRequest,
     this.clientRequest = _clientRequest,
     this.notifications = _notifications,
-    this.mediatorNotifications = _notifications,
+    this.mediatorNotifications = _mediatorNotifications,
   });
 
   final WidgetBuilder adminHome;
@@ -57,8 +58,7 @@ class RouteBuilders {
   final Widget Function(BuildContext context, String requestId) clientRequest;
   final WidgetBuilder notifications;
 
-  /// Notificações do mediador (`/mediador/notificacoes`, 003). Até a
-  /// tarefa 4 ter o ecrã do mediador, usa o mesmo ecrã das notificações.
+  /// Notificações do mediador (`/mediador/notificacoes`, 003).
   final WidgetBuilder mediatorNotifications;
 
   static Widget _admin(BuildContext c) => const AdminHomePage();
@@ -76,4 +76,6 @@ class RouteBuilders {
   static Widget _clientRequest(BuildContext c, String id) =>
       ClientRequestPage(requestId: id);
   static Widget _notifications(BuildContext c) => const NotificationsPage();
+  static Widget _mediatorNotifications(BuildContext c) =>
+      const MediatorNotificationsPage();
 }

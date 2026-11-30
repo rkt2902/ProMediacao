@@ -334,7 +334,7 @@ void main() {
         expect(find.text('Origem: mediador'), findsOneWidget);
         expect(find.text('Condições particulares'), findsOneWidget);
         expect(find.text('Etapa 1 de 4: Pedido criado'), findsOneWidget);
-        expect(find.text('Mensagem de Ana Martins'), findsOneWidget);
+        expect(find.text('A sua mensagem'), findsOneWidget);
         expect(find.textContaining('Bom dia, D. Maria'), findsOneWidget);
         expect(find.text('Lista pedida'), findsOneWidget);
         expect(find.text('2 documentos · 1 dado'), findsOneWidget);

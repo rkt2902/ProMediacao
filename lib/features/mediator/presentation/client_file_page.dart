@@ -11,6 +11,7 @@ import '../../../core/design/typography.dart';
 import '../../../core/format/dates.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../auth/presentation/session_colophon.dart';
+import '../../notifications/presentation/mediator_frame.dart';
 import '../../requests/application/batch_email_controller.dart';
 import '../../requests/application/client_file_controller.dart';
 import '../../requests/application/requests_load.dart';
@@ -109,7 +110,7 @@ class _ClientFilePageState extends State<ClientFilePage> {
       builder: (context, _) {
         final online = services.connectivity.online;
         final session = services.session;
-        return PageFrame(
+        return MediatorFrame(
           tabLabel: session.session?.officeName ?? MediatorCopy.fallbackOffice,
           accountName: accountNameFor(session.session),
           onSignOut: session.signOut,
@@ -450,9 +451,12 @@ class _ClientFilePageState extends State<ClientFilePage> {
           const TagLabel(RequestCopy.policyConditions),
       ],
     );
+    // Na coluna de 200 a palavra fica sempre por baixo (a posição não
+    // depende do comprimento de "Documentos enviados").
     final track = StageTrack(
       stage: r.stage.number,
       label: RequestCopy.stageShort(r.stage),
+      stacked: layout == _FileLayout.three,
     );
     final created = Column(
       crossAxisAlignment: CrossAxisAlignment.start,

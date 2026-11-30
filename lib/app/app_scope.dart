@@ -13,12 +13,12 @@ import '../features/requests/application/file_preparation.dart';
 import '../features/requests/data/document_picker.dart';
 import '../features/requests/data/supabase_file_storage.dart';
 import '../features/requests/data/supabase_request_email_sender.dart';
+import '../features/requests/data/supabase_signed_file_urls.dart';
 import '../features/requests/data/supabase_requests_repository.dart';
 import '../features/requests/data/supabase_responses_repository.dart';
 import '../features/requests/domain/file_storage.dart';
 import '../features/requests/domain/request_email_sender.dart';
 import '../features/requests/domain/requests_repository.dart';
-import '../features/requests/domain/response_models.dart';
 import '../features/requests/domain/responses_repository.dart';
 import 'connectivity.dart';
 
@@ -108,14 +108,14 @@ class AppServices {
   RequestFileStorage get fileStorage =>
       _fileStorage ??= SupabaseRequestFileStorage(Supabase.instance.client);
 
-  /// URL de 60 s dos ficheiros do próprio cliente.
+  /// URL de 60 s dos ficheiros do próprio cliente (função `sign-file-url`).
   SignedFileUrls get ownFileUrls =>
-      _ownFileUrls ??= SupabaseOwnFileUrls(Supabase.instance.client);
+      _ownFileUrls ??= SupabaseSignedFileUrls(Supabase.instance.client);
 
-  /// URL de 60 s para o mediador: vem da função `sign-file-url` (tarefa 1b,
-  /// por ligar aqui). Até lá recusa sempre.
-  SignedFileUrls get mediatorFileUrls => _mediatorFileUrls ??=
-      const UnavailableFileUrls(ResponseFailure(ResponseFailureKind.unknown));
+  /// URL de 60 s para o mediador: só pela função `sign-file-url` (o
+  /// mediador não lê objetos do Storage diretamente).
+  SignedFileUrls get mediatorFileUrls =>
+      _mediatorFileUrls ??= SupabaseSignedFileUrls(Supabase.instance.client);
 
   /// Validação e compressão das imagens no aparelho.
   FilePreparer get filePreparer => _filePreparer ??= FilePreparer();
