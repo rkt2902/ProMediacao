@@ -68,6 +68,19 @@ Detalhe completo (retornos e erros) no cabeçalho da migração. Regras da 002 m
 
 A função valida com a sessão (`public.file_for_signed_url`, SECURITY INVOKER: cliente titular ou mediador com concessão ativa, pedido na etapa 2+ e ficheiro enviado) e só depois assina com service role. Depois da 003b o mediador não lê objetos diretamente (`createSignedUrl`/`download` recusados). Detalhe no `supabase/functions/README.md`.
 
+**Substituir um ficheiro (migração `20261130130000_003c_replace_file.sql`, bugs 1 e 5 do `05-qa.md`)**: NÃO aplicada até o lead a aplicar; a app só passa a chamá-la depois disso.
+
+| | |
+| --- | --- |
+| RPC | `replace_request_file(p_link_id uuid, p_object_name text, p_original_name text)` |
+| Fluxo | 1. `uploadBinary` do novo (caminho e `upsert: false` iguais a `attach_new_file`). 2. Chamar a RPC com o `link_id` do antigo. 3. Se devolver `delete_object_path` não nulo, `storage.remove([path])` (se falhar, `my_pending_file_deletions` repete). Em qualquer erro de validação ou limite: nada mudou, o antigo continua; a app apaga o objeto novo (`remove([path])`), como no `attach_new_file`. **Não** libertar o lugar na app nem remover o antigo antes: a RPC desliga o antigo e liga o novo na mesma transação (item com 5 funciona) |
+| Retorno | `link_id, file_id, original_name, mime_type, size_bytes, added_at, from_archive, slot_file_count, request_bytes, client_bytes` (iguais a `attach_new_file`, da ligação **nova**) + `replaced_link_id` (= `p_link_id`), `old_file_deleted boolean`, `delete_object_path text\|null` (null quando o antigo continua usado noutro item/pedido) |
+| Ordem | A ligação nova tem `link_id` novo e `added_at` = agora: aparece no fim da lista do item, não no lugar do antigo |
+| Erros | `link_not_found` (não é seu, não é cliente, ou já substituída: repetir depois de um sucesso dá este erro; recarregar com `get_request_responses` mostra o novo e **não** apagar o objeto novo, que já está registado) · `request_locked` · `access_withdrawn` · `policy_conditions_not_allowed` · `file_not_found` · `invalid_file_type` · `file_too_large` (details `10485760`) · `request_quota_exceeded` (`52428800`) · `client_quota_exceeded` (`209715200`). As quotas contam a troca: o antigo sai antes de contar os 5 por item e os 50 MiB, e sai da quota de 200 MiB se não estiver ligado a mais nada. `too_many_files` não acontece |
+| Auditoria | nenhuma (etapa 1, como remover e carregar) |
+
+`delete_my_file` (mesma assinatura e retorno): a auditoria `file_removed` passa a ser só por pedido onde o ficheiro **seguiu** (itens cobertos pelas condições não contam) e `sent_request_count` conta só esses pedidos.
+
 **Admin**: `admin_storage_counts()` -> `file_count, byte_count, submitted_count, submitted_file_count, submitted_byte_count` (só agregados; a 4.ª contagem da 002 não muda).
 
 **Tabelas novas (leitura direta possível, com RLS; escrita só por RPC)**: `client_files` (id, client_id, storage_path, original_name, mime_type, size_bytes, doc_key, created_at, deleted_at, deleted_reason), `request_files` (id, request_id, request_item_id, target, file_id, from_archive, created_at, sent_at, removed_at), `request_item_answers` (request_item_id, request_id, text_value, created_at, updated_at), `request_submissions` (request_id, office_id, submitted_by, submitted_at, used_policy_conditions, document_count, data_count, file_count, byte_count). Coluna nova `insurance_type_items.doc_key`. A app deve usar as RPCs, não as tabelas.
