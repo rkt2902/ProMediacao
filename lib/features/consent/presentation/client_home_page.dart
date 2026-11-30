@@ -384,7 +384,7 @@ class _ClientHomePageState extends State<ClientHomePage> {
   }
 }
 
-/// Bloco "À espera da sua resposta": um aviso com as linhas e "Responder"
+/// Bloco "Pedido de acesso aos seus dados": um aviso com as linhas e "Responder"
 /// dentro da caixa.
 /// Também aparece no topo de "Os meus pedidos" (002).
 class PendingConsentBlock extends StatelessWidget {
@@ -401,15 +401,19 @@ class PendingConsentBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      container: true,
-      label: ConsentCopy.pendingAnnounce(grants.length),
-      child: InlineNotice(
-        kind: NoticeKind.info,
-        message: ConsentCopy.pendingTitle,
-        detail: ConsentCopy.pendingHelp(grants.length),
-        actions: Padding(
-          padding: const EdgeInsets.only(top: AppSpace.s16 - AppSpace.s4),
+    return InlineNotice(
+      semanticsLabel: ConsentCopy.pendingAnnounce(grants.length),
+      messageIsHeader: true,
+      kind: NoticeKind.info,
+      message: ConsentCopy.pendingTitle,
+      detail: ConsentCopy.pendingHelp(grants.length),
+      actions: Padding(
+        padding: const EdgeInsets.only(top: AppSpace.s16 - AppSpace.s4),
+        // Fronteira semântica: o botão "Responder" fica num nó próprio e não
+        // se junta ao da caixa (que não é um botão).
+        child: Semantics(
+          container: true,
+          explicitChildNodes: true,
           child: RuledList(
             bottomRule: false,
             children: [

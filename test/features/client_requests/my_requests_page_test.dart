@@ -9,6 +9,7 @@ import 'package:promediacao/features/client_requests/presentation/client_request
 import 'package:promediacao/features/client_requests/presentation/respond_copy.dart';
 import 'package:promediacao/features/consent/domain/consent_models.dart';
 import 'package:promediacao/features/consent/presentation/client_home_page.dart';
+import 'package:promediacao/features/consent/presentation/consent_copy.dart';
 import 'package:promediacao/features/requests/domain/request_models.dart';
 import 'package:promediacao/features/requests/domain/response_models.dart';
 import 'package:promediacao/features/notifications/domain/notification_models.dart';
@@ -155,9 +156,9 @@ void main() {
         requests: _populated(),
         consent: FakeConsentRepository(grants: [pendingGrant(), activeGrant()]),
       );
-      expect(find.text('À espera da sua resposta'), findsOneWidget);
+      expect(find.text(ConsentCopy.pendingTitle), findsOneWidget);
       expect(
-        tester.getTopLeft(find.text('À espera da sua resposta')).dy,
+        tester.getTopLeft(find.text(ConsentCopy.pendingTitle)).dy,
         lessThan(tester.getTopLeft(find.text(ClientRequestsCopy.title)).dy),
       );
     });
@@ -168,7 +169,7 @@ void main() {
       final consent = FakeConsentRepository(grants: [pendingGrant()])
         ..listFailure = const ConsentFailure(ConsentFailureKind.unknown);
       await pumpClient(tester, requests: _populated(), consent: consent);
-      expect(find.text('À espera da sua resposta'), findsNothing);
+      expect(find.text(ConsentCopy.pendingTitle), findsNothing);
       expect(find.textContaining('Partilha os seus dados'), findsNothing);
       expect(find.text(ClientRequestsCopy.viewSharing), findsOneWidget);
     });

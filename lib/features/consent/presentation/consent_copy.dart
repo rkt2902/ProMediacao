@@ -56,7 +56,7 @@ abstract final class ConsentCopy {
 
   // Com quem partilho (ecrã 4)
   static const homeTitle = 'Com quem partilho';
-  static const pendingTitle = 'À espera da sua resposta';
+  static const pendingTitle = 'Pedido de acesso aos seus dados';
   static String pendingHelp(int n) => n == 1
       ? 'Este escritório pede acesso aos seus dados. Nada é partilhado até '
             'responder.'
