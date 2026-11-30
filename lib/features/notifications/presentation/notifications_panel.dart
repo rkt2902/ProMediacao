@@ -9,13 +9,17 @@ import '../../../core/design/typography.dart';
 import '../../../core/widgets/widgets.dart';
 import '../domain/notification_models.dart';
 import 'notifications_body.dart';
+import 'mediator_open.dart';
 import 'notifications_copy.dart';
 
 /// Abre o painel de notificações (médio/largo): folha lateral de
 /// `folhaLateral` 440 à direita, com véu, Esc para fechar e o foco devolvido
 /// a quem a abriu (o sino). Em compacto o sino abre o ecrã
 /// [AppRoutes.clientNotifications] em vez disto.
-Future<void> showNotificationsPanel(BuildContext context) async {
+Future<void> showNotificationsPanel(
+  BuildContext context, {
+  bool mediator = false,
+}) async {
   final origin = FocusManager.instance.primaryFocus;
   await showGeneralDialog<void>(
     context: context,
@@ -35,7 +39,7 @@ Future<void> showNotificationsPanel(BuildContext context) async {
           ),
           child: Material(
             color: AppColors.folha,
-            child: SafeArea(child: const NotificationsPanel()),
+            child: SafeArea(child: NotificationsPanel(mediator: mediator)),
           ),
         ),
       ),
@@ -63,7 +67,11 @@ Future<void> showNotificationsPanel(BuildContext context) async {
 /// Conteúdo da folha lateral: cabeçalho ("Notificações" + "2 por ler" +
 /// "Fechar") e a lista. O foco inicial fica no título.
 class NotificationsPanel extends StatefulWidget {
-  const NotificationsPanel({super.key});
+  const NotificationsPanel({super.key, this.mediator = false});
+
+  /// Painel do mediador: abre o pedido do mediador (e a frase do vazio é
+  /// outra).
+  final bool mediator;
 
   @override
   State<NotificationsPanel> createState() => _NotificationsPanelState();
@@ -87,6 +95,10 @@ class _NotificationsPanelState extends State<NotificationsPanel> {
   /// `open` marca como lida sem esperar; o contador desce quando o servidor
   /// confirmar. A seguir fecha a folha e vai ao pedido.
   void _open(AppNotification n) {
+    if (widget.mediator) {
+      openMediatorNotification(context, n, closePanel: true);
+      return;
+    }
     final controller = AppScope.of(context).notifications;
     final id = controller.open(n);
     if (id == null) return;
@@ -162,6 +174,9 @@ class _NotificationsPanelState extends State<NotificationsPanel> {
               controller: controller,
               onOpen: _open,
               topRule: false,
+              emptyHelp: widget.mediator
+                  ? NotificationsCopy.emptyHelpMediator
+                  : NotificationsCopy.emptyHelp,
             ),
           ),
         ),

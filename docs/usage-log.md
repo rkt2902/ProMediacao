@@ -16,3 +16,13 @@ Regra no `CLAUDE.md` (secção "Limite de uso"): o lead pergunta a % ao Henrique
 
 - **Duas tarefas Opus pesadas (~280k tokens cada, ~15 a 18 min) custaram cerca de 35% da janela** (64% para ~100%). Uma tarefa Opus deste tamanho ≈ 15 a 18%. Perguntar a % depois de cada tarefa Opus e antes de lançar mais trabalho em paralelo.
 - Primeira impressão: o designer com renders (opus) e a migração (opus) são as tarefas mais caras; specs e docs (sonnet) são baratas.
+| 2026-11-29 (5.º, gate 1 da 003) | 9% | não indicado | Desde o 4.º: retoma pelo STATUS, verificação da 002 (PR #5 já no main), bizdev da 003 (sonnet, ~48k) |
+| 2026-11-29 (6.º, gate 2 da 003) | 24% | não | Desde o 5.º: pm da 003 (sonnet, ~45k), designer modo 1 (opus, ~240k, 74 renders, ~14 min) → de 9% para 24% (~15%, em linha com a estimativa Opus) |
+| 2026-11-29 (7.º, gate 2 aprovado) | 36% | não | Desde o 6.º: designer 2.ª volta (opus, ~325k, ~6 min): de 24% para 36% (~12%) |
+| 2026-11-30 (8.º, gate 3 da 003) | ~0% (janela reiniciada) | sim | Desde o 7.º: supabase-dev (opus, ~314k, ~19 min): de 36% para ≥ 50% estimado, depois reset |
+| 2026-11-30 (9.º) | 27% | não (janela do reset) | Desde o 8.º: 1b supabase-dev (opus, ~152k) e tarefa 2 flutter-dev (opus, ~255k, ~18 min); em curso tarefa 3 (sonnet) |
+| 2026-11-30 (10.º) | 51% | não | Desde o 9.º: tarefas 3 (sonnet, ~384k) e 4 (sonnet, ~259k): de 27% para 51% (~24% em 2 sonnet grandes, ~12% cada). Decisão: só o QA (opus) nesta janela; o polimento fica para depois |
+| 2026-11-30 (11.º) | 64% | não | Desde o 10.º: QA (opus, ~250k) e correção dos bugs 1 a 4 (sonnet, ~111k): de 51% para 64% (~13%). Próximo: 003c (opus) e a parte Flutter (sonnet); parar perto dos 85-90% |
+| 2026-11-30 (12.º) | 74% | não | Desde o 11.º: supabase-dev 003c (opus, ~181k): de 64% para 74% (~10%); em curso flutter-dev (sonnet). Planeado: parar depois dele (~80%) |
+| 2026-11-30 (13.º) | ~0% (janela reiniciada) | sim | Desde o 12.º: flutter-dev (sonnet, ~121k); parou-se aos ~80%. Agora: tarefa 6 (designer opus) e revisão do qa (opus) em paralelo |
+| 2026-11-30 (14.º, fecho da 003) | não indicado | não | Desde o 13.º: designer polimento (opus, ~257k) + 2.º ciclo (opus, ~104k), qa revisão (sonnet, ~121k), flutter-dev correções (sonnet, ~174k + ~88k). Estimativa do lead: ~55% da janela nova |

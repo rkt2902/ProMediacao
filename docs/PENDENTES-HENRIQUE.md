@@ -2,11 +2,11 @@
 
 Lista única e sempre atualizada das tarefas que só o Henrique pode fazer (contas, pagamentos, decisões externas, testes com email e telemóvel reais). O lead atualiza este ficheiro no fim de cada feature e sempre que aparece ou fica feita uma tarefa. As concluídas passam para o fim, em "Feito".
 
-Atualizado: 2026-11-29
+Atualizado: 2026-11-30
 
 ## 1. Agora (desbloqueia o próximo trabalho)
 
-- [ ] **Fazer o merge do PR do polimento da 002**: https://github.com/rkt2902/ProMediacao/pull/5
+- [ ] **Abrir e fazer o merge do PR da 003** (branch `claude/eloquent-cannon-g46uwz` para o `main`; diz ao lead se queres que o abra). O PR do polimento da 002 (https://github.com/rkt2902/ProMediacao/pull/5) já tem merge.
 - [ ] **Criar a conta no Cloudflare e o token** (para publicar a app; sem isto os links dos emails apontam para `localhost`):
   1. Criar a conta em dash.cloudflare.com (plano gratuito).
   2. My Profile → API Tokens → Create Token → Create Custom Token.
@@ -53,3 +53,7 @@ Atualizado: 2026-11-29
 - [x] Auth: palavra-passe forte e registo público desativado (26/11).
 - [x] Merge do PR #3 (001) e do PR #4 (002) (27 e 28/11).
 - [x] Gates 1 a 4 da 002 (27 e 28/11).
+
+## 3. Testes manuais da 003 (quando a app estiver online)
+
+- [ ] Checklist em `docs/features/003-responde-pedido/05-qa.md`: HEIC num iPhone real, 5 fotos reais (tamanho e legibilidade), Abrir e Descarregar no navegador, arrastar ficheiros no desktop, câmara.

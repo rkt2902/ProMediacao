@@ -9,6 +9,7 @@ import '../../../core/design/typography.dart';
 import '../../../core/format/dates.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../auth/presentation/session_colophon.dart';
+import '../../notifications/presentation/mediator_frame.dart';
 import '../../requests/application/new_request_controller.dart';
 import '../../requests/domain/request_models.dart';
 import '../data/supabase_mediator_repository.dart';
@@ -130,7 +131,7 @@ class _NewRequestPageState extends State<NewRequestPage> {
         final online = services.connectivity.online;
         final session = services.session;
         final showBar = _showForm;
-        return PageFrame(
+        return MediatorFrame(
           tabLabel: session.session?.officeName ?? MediatorCopy.fallbackOffice,
           accountName: accountNameFor(session.session),
           onSignOut: session.signOut,

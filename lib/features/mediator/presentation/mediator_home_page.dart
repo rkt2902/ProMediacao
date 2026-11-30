@@ -8,6 +8,7 @@ import '../../../core/design/tokens.dart';
 import '../../../core/design/typography.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../auth/presentation/session_colophon.dart';
+import '../../notifications/presentation/mediator_frame.dart';
 import '../application/clients_controller.dart';
 import '../data/supabase_mediator_repository.dart';
 import '../domain/mediator_models.dart';
@@ -112,7 +113,7 @@ class _MediatorHomePageState extends State<MediatorHomePage> {
       builder: (context, _) {
         final online = connectivity.online;
         final session = services.session;
-        return PageFrame(
+        return MediatorFrame(
           tabLabel: session.session?.officeName ?? _officeName(),
           accountName: accountNameFor(session.session),
           onSignOut: session.signOut,

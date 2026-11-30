@@ -28,6 +28,7 @@ class NotificationsBody extends StatelessWidget {
     required this.controller,
     required this.onOpen,
     this.topRule = true,
+    this.emptyHelp = NotificationsCopy.emptyHelp,
   });
 
   final NotificationsController controller;
@@ -35,6 +36,9 @@ class NotificationsBody extends StatelessWidget {
 
   /// Régua por cima da 1.ª linha; o painel já tem a do cabeçalho.
   final bool topRule;
+
+  /// Frase do estado vazio (a do mediador é outra).
+  final String emptyHelp;
 
   @override
   Widget build(BuildContext context) {
@@ -63,7 +67,7 @@ class NotificationsBody extends StatelessWidget {
               Text(NotificationsCopy.emptyTitle, style: AppType.corpoForte),
               const SizedBox(height: AppSpace.s8),
               Text(
-                NotificationsCopy.emptyHelp,
+                emptyHelp,
                 style: AppType.corpo.copyWith(color: AppColors.tintaMedia),
               ),
             ],

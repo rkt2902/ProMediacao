@@ -1,0 +1,41 @@
+/* Hierarquia e separação (proposta da 003, regra geral para toda a app; ver DESIGN.md, "Hierarquia e separação").
+   Cinco níveis: cabeça da página, mensagem/aviso, secção, grupo, linha; e a informação de apoio por baixo de cada um.
+   Token novo proposto: AppStroke.seccao = 2 (régua de secção a tinta). Tudo o resto são tokens existentes. */
+
+:root { --seccao: 2px; }
+
+/* 1. Cabeça da página: título + identificação (apoio) + estado. A identificação desce a corpo tintaMedia:
+      não compete com o título nem com as linhas. */
+.cabeca-pag .ident { color: var(--tintaMedia); }
+.cabeca-pag .quem { margin-top: var(--s4); }
+
+/* 2a. Mensagem de uma pessoa (mediador → cliente): a voz do escritório. Fundo folha, barra à esquerda
+       AppStroke.etapa 4 a cartolina (a cor do escritório, a mesma do separador), rótulo + data, texto em corpo. */
+.mensagem { background: var(--folha); border-left: var(--alturaEtapa) solid var(--cartolina); border-radius: 0 var(--r-controlo) var(--r-controlo) 0; padding: var(--s16) var(--s24); }
+@media (max-width: 639px) { .mensagem { padding: var(--s16); } }
+.mensagem .de { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--s12); row-gap: var(--s4); }
+.mensagem .txt-msg { margin-top: var(--s8); white-space: pre-line; }
+
+/* 2b. Aviso do sistema (InlineNotice): o que aconteceu em corpoForte, o que fazer em corpoPequeno. Só realce/erro, ícone 24.
+       Fica logo a seguir à cabeça (ou dentro do bloco a que diz respeito), nunca entre o título e a identificação. */
+.aviso .t-av { font-weight: 600; }
+
+/* 3. Secção: régua de secção (AppStroke.seccao 2, tinta) à largura da coluna, título subtitulo a s16 dela,
+      s48 antes da régua, s24 do título ao conteúdo. É o único separador forte da página. */
+.seccao { margin-top: var(--s48); border-top: var(--seccao) solid var(--tinta); padding-top: var(--s16); }
+.seccao > .seccao-cab { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--s12); row-gap: var(--s4); }
+.seccao > .seccao-corpo { margin-top: var(--s24); }
+
+/* 4. Área de trabalho: o que o utilizador preenche vive numa folha (superfície folha, régua fino, raio superficie,
+      sem sombra). O que só se lê fica no papel. Em compacto a folha sangra até às bordas do ecrã (sem raio nem
+      contorno lateral), para não perder largura. */
+.trabalho { background: var(--folha); border: var(--fino) solid var(--regua); border-radius: var(--r-superficie); padding: var(--s8) var(--s24) var(--s24); }
+@media (max-width: 639px) { .trabalho { margin-left: calc(-1 * var(--margem)); margin-right: calc(-1 * var(--margem)); border-radius: 0; border-left: 0; border-right: 0; padding: var(--s8) var(--margem) var(--s24); } }
+
+/* 5. Grupo dentro de uma secção: rótulo tintaMedia + contagem, régua fino por baixo, s32 entre grupos. */
+.grupo-cab { display: flex; align-items: baseline; gap: var(--s12); padding: var(--s16) 0 var(--s8); border-bottom: var(--fino) solid var(--regua); }
+.grupo-cab + * { margin-top: 0; }
+.grupo + .grupo { margin-top: var(--s32); }
+
+/* Notas de apoio (nota do tipo, quem vê, limites): um bloco compacto com s8 entre elas, sempre corpoPequeno tintaMedia. */
+.apoio > * + * { margin-top: var(--s8); }

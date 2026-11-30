@@ -22,8 +22,11 @@ class _AppButton extends StatelessWidget {
     required this.disabledReason,
     this.labelColor,
     this.autofocus = false,
+    this.icon,
   });
 
+  /// Ícone antes da palavra (`iconePequeno`).
+  final IconData? icon;
   final _ButtonKind kind;
   final String label;
   final VoidCallback? onPressed;
@@ -105,7 +108,22 @@ class _AppButton extends StatelessWidget {
                 duration: dur,
                 curve: AppMotion.mudar,
                 opacity: loading ? 0 : 1,
-                child: Text(label, style: style, textAlign: TextAlign.center),
+                child: icon == null
+                    ? Text(label, style: style, textAlign: TextAlign.center)
+                    : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(icon, size: AppSize.iconePequeno, color: fg),
+                          const SizedBox(width: AppSpace.s8),
+                          Flexible(
+                            child: Text(
+                              label,
+                              style: style,
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                        ],
+                      ),
               ),
               // A camada de carregamento só existe a carregar (assim o
               // texto não aparece duplicado na árvore nem o spinner gira
@@ -213,6 +231,7 @@ class SecondaryButton extends StatelessWidget {
     this.disabledReason,
     this.danger = false,
     this.autofocus = false,
+    this.icon,
   });
 
   final String label;
@@ -222,6 +241,9 @@ class SecondaryButton extends StatelessWidget {
   final bool principal;
   final bool expand;
   final String? disabledReason;
+
+  /// Ícone antes da palavra (ex.: "Tirar foto").
+  final IconData? icon;
 
   /// Foco inicial (ex.: "Cancelar" numa confirmação). Só para botões dentro
   /// de folhas e diálogos; nunca abre teclado.
@@ -242,6 +264,7 @@ class SecondaryButton extends StatelessWidget {
     disabledReason: disabledReason,
     labelColor: danger ? AppColors.erro : null,
     autofocus: autofocus,
+    icon: icon,
   );
 }
 

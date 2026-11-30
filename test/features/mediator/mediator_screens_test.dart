@@ -20,6 +20,7 @@ import 'package:promediacao/features/mediator/presentation/clients_list.dart';
 import 'package:promediacao/features/mediator/presentation/mediator_home_page.dart';
 
 import '../auth/auth_test_helpers.dart';
+import '../notifications/fake_notifications_repository.dart';
 import '../requests/fake_requests_repository.dart';
 import 'package:promediacao/features/requests/domain/request_models.dart';
 import 'package:promediacao/features/mediator/presentation/request_parts.dart';
@@ -182,6 +183,7 @@ Future<Harness> pumpMediator(
     prompts: MemoryPasswordPromptStore(),
     connectivity: connectivity,
     requests: requests ?? FakeRequestsRepository(),
+    notifications: FakeNotificationsRepository(),
   );
   await services.session.start();
   await tester.pumpWidget(
@@ -785,6 +787,7 @@ void main() {
         auth: FakeAuthRepository(session: _mediator),
         prompts: MemoryPasswordPromptStore(),
         requests: FakeRequestsRepository(),
+        notifications: FakeNotificationsRepository(),
       );
       await tester.pumpWidget(
         ProMediacaoApp(

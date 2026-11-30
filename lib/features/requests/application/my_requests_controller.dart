@@ -3,16 +3,29 @@ import 'package:flutter/foundation.dart';
 import '../../../app/connectivity.dart';
 import '../domain/request_models.dart';
 import '../domain/requests_repository.dart';
+import '../domain/response_models.dart';
+import '../domain/responses_repository.dart';
 import 'requests_load.dart';
 
 /// "Os meus pedidos" do cliente (US 4.2 e 4.3): paginada em 25, por grupos
-/// "Em curso" e "Com o acesso retirado". Só leitura.
+/// "Em curso" e "Com o acesso retirado". Só leitura. Com [responses] (003),
+/// lê também o progresso de cada página ("3 de 6 itens respondidos").
 class MyRequestsController extends ChangeNotifier {
-  MyRequestsController(this._repo, this._connectivity, {this.pageSize = 25});
+  MyRequestsController(
+    this._repo,
+    this._connectivity, {
+    this.pageSize = 25,
+    this._responses,
+  });
 
   final RequestsRepository _repo;
   final AppConnectivity _connectivity;
   final int pageSize;
+  final ResponsesRepository? _responses;
+  Map<String, RequestProgress> _progress = const {};
+
+  /// Progresso do pedido (003); `null` enquanto não chegou ou se falhou.
+  RequestProgress? progressFor(String requestId) => _progress[requestId];
 
   RequestsLoad _load = RequestsLoad.loading;
   List<MyRequest> _items = const [];
@@ -74,6 +87,23 @@ class MyRequestsController extends ChangeNotifier {
       if (!hadItems) _load = RequestsLoad.error;
     }
     _emit();
+    if (_load == RequestsLoad.ready) await _loadProgress(_items);
+  }
+
+  /// Progresso dos pedidos da página. Falhar não impede a lista (as linhas
+  /// ficam sem "n de N").
+  Future<void> _loadProgress(List<MyRequest> page) async {
+    final repo = _responses;
+    if (repo == null || page.isEmpty) return;
+    try {
+      final p = await repo.progress([for (final r in page) r.id]);
+      _progress = {..._progress, ...p};
+      _emit();
+    } on ResponseFailure catch (f) {
+      if (f.kind == ResponseFailureKind.network) {
+        _connectivity.reportNetworkFailure();
+      }
+    }
   }
 
   Future<void> loadMore() async {
@@ -97,6 +127,13 @@ class MyRequestsController extends ChangeNotifier {
       _hasMore = more;
       _total = page.totalCount ?? _total;
       _open = page.openCount ?? _open;
+      _loadingMore = false;
+      _emit();
+      await _loadProgress([
+        for (final r in _items)
+          if (!_progress.containsKey(r.id)) r,
+      ]);
+      return;
     } on RequestFailure catch (f) {
       _report(f);
       _loadMoreFailed = true;

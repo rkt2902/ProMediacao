@@ -11,12 +11,15 @@ import 'package:promediacao/features/consent/application/consent_scope.dart';
 import 'package:promediacao/features/consent/presentation/client_home_page.dart';
 import 'package:promediacao/features/consent/presentation/consent_page.dart';
 import 'package:promediacao/features/notifications/presentation/notifications_page.dart';
+import 'package:promediacao/features/requests/application/file_preparation.dart';
 import 'package:promediacao/features/requests/domain/request_models.dart';
 
 import '../auth/auth_test_helpers.dart';
 import '../consent/consent_test_helpers.dart';
 import '../notifications/fake_notifications_repository.dart';
 import '../requests/fake_requests_repository.dart';
+import '../requests/fake_responses_repository.dart';
+import 'fake_document_picker.dart';
 
 const sizes = <String, Size>{
   'telemóvel': Size(390, 844),
@@ -78,6 +81,10 @@ Future<AppServices> pumpClient(
   String location = '/cliente',
   AppConnectivity? connectivity,
   bool settle = true,
+  FakeResponsesRepository? responses,
+  FakeFileStorage? storage,
+  FakeDocumentPicker? picker,
+  FilePreparer? preparer,
 }) async {
   final consentRepo = consent ?? FakeConsentRepository(grants: [activeGrant()]);
   ConsentHandoff.take();
@@ -93,6 +100,10 @@ Future<AppServices> pumpClient(
     connectivity: connectivity ?? AppConnectivity(),
     requests: requests,
     notifications: notifications ?? FakeNotificationsRepository(),
+    responses: responses ?? FakeResponsesRepository(),
+    fileStorage: storage ?? FakeFileStorage(),
+    filePreparer: preparer ?? FilePreparer(codec: FakeImageCodec()),
+    documentPicker: picker ?? FakeDocumentPicker(),
   );
   Widget scoped(Widget w) => ConsentScope(repository: consentRepo, child: w);
   await tester.pumpWidget(

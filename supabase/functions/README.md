@@ -8,6 +8,38 @@ Publicadas no projeto `aboducqavmsmlzslrseu` com verificação de JWT. `resend-r
 | `create-client` | mediador | `{ full_name, email }`: cria o cliente (se não existir) e a concessão pendente do escritório do mediador e envia o pedido |
 | `resend-request` | mediador ou cliente | `{ grant_id }` (mediador, "Reenviar pedido") ou `{ email }` (cliente, link novo no ecrã de entrada) |
 | `send-request-email` (002, publicada a 27/11) | mediador | `{ batch_id }`: email curto ao cliente titular com os pedidos de uma criação; serve também o "Reenviar email" |
+| `sign-file-url` (003b, POR PUBLICAR) | mediador ou cliente | `{ file_id, download? }`: URL assinada de 60 s para "Abrir"/"Descarregar" um ficheiro de um pedido |
+
+## `sign-file-url` (feature 003, tarefa 1b, decisão D1 = B): contrato para a app
+
+Os 60 s da URL são fixados no servidor. Depois da migração `20261130120000_003b_sign_url.sql` o mediador **já não consegue** `createSignedUrl` nem `download` pela Storage API (a política de SELECT dele em `storage.objects` sai): esta função é o único caminho. O cliente titular mantém a leitura dos seus objetos, mas a app usa esta função para os dois papéis (um só caminho).
+
+Pedido: `functions.invoke('sign-file-url', body: { 'file_id': ..., 'download': true|false })` com a sessão. `file_id` = `files[].file_id` de `get_request_responses` (nunca o `storage_path`). `download: true` = "Descarregar" (o navegador grava com o nome original); omitido ou `false` = "Abrir". A duração não é um parâmetro.
+
+Sucesso (200):
+```json
+{ "ok": true, "signed_url": "https://.../storage/v1/object/sign/request-files/...?token=...",
+  "expires_in": 60, "expires_at": "2026-11-30T10:15:00.000Z" }
+```
+Abrir logo a seguir; não guardar a URL. Expirada: "Abrir de novo" chama outra vez.
+
+| HTTP | `code` | Quando | O que a app faz |
+| --- | --- | --- | --- |
+| 401 | `unauthenticated` | sem sessão (ou chave anon) | como nas outras funções |
+| 403 | `forbidden` | admin, ou sem perfil | erro genérico |
+| 400 / 413 | `invalid_input` | `file_id` em falta ou não é UUID, `download` não booleano, corpo > 4 KB | erro genérico |
+| 404 | `not_found` | sem acesso, não existe, ficheiro apagado do dossiê, rascunho visto pelo mediador, concessão retirada, ou o objeto já não está no Storage (não distingue) | mediador: "Este documento já não está disponível." (se `get_request_responses` já não devolve o pedido: "Este escritório já não tem acesso") |
+| 500 | `server_error` | outro erro | erro genérico com "Tentar novamente" |
+
+Autorização: a função chama `public.file_for_signed_url(p_file_id)` (SECURITY INVOKER) **com o JWT de quem chama**: devolve o caminho só ao cliente titular (ficheiro não apagado) ou a um mediador do escritório destinatário com concessão **ativa**, pedido na etapa 2+ e ficheiro enviado e não removido (`private.mediator_sees_file`, avaliado em cada chamada). Só depois a service role assina por 60 s. A resposta nunca traz `storage_path`; o caminho só aparece dentro da URL do próprio ficheiro. Registos só com códigos. Risco aceite (spec 6.4): uma URL emitida antes da retirada vive até 60 s.
+
+Publicar (lead, depois de aplicar a 003b; com JWT, sem `--no-verify-jwt`; não precisa de segredos novos):
+```
+supabase functions deploy sign-file-url --project-ref aboducqavmsmlzslrseu
+```
+Nenhum ficheiro de `_shared/` mudou: as outras funções não se republicam.
+
+Verificar ao vivo (QA): sem sessão → 401; com sessão de admin → 403; mediador com ficheiro enviado → 200 e a URL abre durante 60 s e dá erro depois; o mesmo mediador com `createSignedUrl` direto pela Storage API → recusado; o cliente retira → a chamada seguinte do mediador dá 404; `download: true` → `Content-Disposition` com o nome original.
 
 ## `send-request-email` (feature 002): contrato para a app
 

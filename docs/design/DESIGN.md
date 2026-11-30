@@ -52,7 +52,7 @@ Caminhos onde os tokens e widgets vão viver (o flutter-dev cria-os na feature 0
 | --- | --- | --- | --- |
 | `papel` | #F6F3EC | Fundo de todos os ecrãs | n/a |
 | `folha` | #FDFCF9 | Superfícies: formulários, folhas laterais, diálogos, fundo dos carimbos | n/a |
-| `cartolina` | #EADBB2 | Separador de pasta. Só texto `tinta` ou `tintaMedia` por cima | tinta 12.1, tintaMedia 6.5 |
+| `cartolina` | #EADBB2 | Separador de pasta e (proposto, 003) a barra de 4 das mensagens do escritório: é a cor de quem fala. Só texto `tinta` ou `tintaMedia` por cima | tinta 12.1, tintaMedia 6.5 |
 | `realce` | #F3E6C4 | Fundo de linha acabada de criar/alterar (desvanece) e de aviso informativo | tinta 13.5 |
 | `tinta` | #1B1E24 | Texto principal, botão principal cheio, faixa de offline | 15.1 sobre papel |
 | `tintaMedia` | #454A55 | Texto secundário (emails, explicações) | 8.0 sobre papel |
@@ -98,7 +98,7 @@ A escala de texto do sistema é respeitada até 1.3 sem cortar ações; acima di
 
 - `AppSpace`: `s4`=4, `s8`=8, `s12`=12, `s16`=16, `s24`=24, `s32`=32, `s48`=48, `s72`=72. Ritmo: 8 dentro de um componente, 16 a 24 entre elementos de um grupo, 32 da régua do separador ao título, 48 entre grupos. Topo da janela ao separador: `s16` em compacto, `s24` em médio/largo (não há linha de cabeçalho). `s72` é a distância do fim do conteúdo à régua do colofão em médio/largo (`s48` em compacto); não volta a ser usado como vazio acima de formulários (rejeitado).
 - `AppRadius`: `carimbo`=3, `controlo`=6 (botões, campos), `superficie`=10 (folhas, diálogos), `separador`=10 só nos cantos superiores. Listas e linhas não têm raio.
-- `AppStroke`: `fino`=1 (réguas), `controlo`=1.5 (campos, botão secundário, carimbos), `foco`=2, `focoAfastamento`=2 (distância entre o controlo e o anel de foco). Proposto, 002: `etapa`=4 (espessura do trilho de etapas e da barra de cada coluna da faixa de etapas).
+- `AppStroke`: `fino`=1 (réguas), `controlo`=1.5 (campos, botão secundário, carimbos), `foco`=2, `focoAfastamento`=2 (distância entre o controlo e o anel de foco). Proposto, 002: `etapa`=4 (espessura do trilho de etapas e da barra de cada coluna da faixa de etapas). Proposto, 003: `seccao`=2 (régua de secção a `tinta`; ver "Hierarquia e separação").
 - `AppSize`: `alvoMinimo`=48, `alvoPrincipal`=56 (ações principais do cliente em todos os tamanhos; de mediador e admin em compacto), `campo`=52, `larguraLeitura`=640 (texto de consentimento, listas de leitura do cliente, diálogo só de leitura), `larguraLista`=1040 (também largura máxima da moldura em largo), `folhaLateral`=440, `separadorAltura`=40, `icone`=24 (ícones de interface: resumo do consentimento, spinner), `iconePequeno`=18 (ícones dentro de carimbos, campos, avisos e botões), `dialogo`=480 (diálogo de confirmação em médio/largo).
 - `AppSize` (proposto, para a feature 001): `larguraFormulario`=400 (coluna de Entrar, recuperar/definir/criar palavra-passe, link expirado; largura máxima do separador de pasta em médio/largo), `textoMinimo`=240 (largura mínima da zona de texto de uma linha antes de passar ao layout seguinte, mais empilhado), `linhaTabela`=72 (altura mínima de linha de tabela), `colunaEstado`=152 (revisto de 140: o carimbo "PENDENTE"/"RECUSADO" mede ~150 com a fonte real), `colunaData`=248 (também a coluna Estado + data da tabela em médio; revisto de 200 nos renders da tarefa 4b: "Recusado a 20 nov 2026, 09:12" em `registo` mede 238), `colunaAcao`=160.
 - `AppSize` (proposto, 002): `colunaEtapa`=200 (coluna Pedidos em Clientes e Etapa na ficha do cliente, largo), `segmentoEtapa`=16 (largura de cada um dos 4 segmentos do trilho), `colunaNatureza`=120 ("Documento" / "Dado" com ícone à esquerda de cada item de pedido), `campoMensagem`=128 (altura mínima do campo de mensagem, 4 linhas), `marcaNaoLida`=8 (quadrado a `tinta` das notificações por ler). O contador do sino não tem token próprio: altura e largura mínima `iconePequeno`, texto `AppType.carimbo`.
@@ -132,6 +132,7 @@ A criar em `lib/core/widgets/` na feature 001:
 - Geometria da linha do separador (tarefa 9): a linha tem a altura do alvo de "Sair" (`alvoMinimo` 48), o separador (`separadorAltura` 40) começa a 4 do topo dela e a régua (`fino` 1) fica a 44. Os 3 que sobram por baixo da régua (48 − 4 − 40 − 1) contam para o espaço até ao título: o título fica a `s32` da régua, não a `s32` + 3. O `PageFrame` compensa isto (expõe o espaço já gasto, ou o conteúdo começa a `s32` − 3), em vez de cada ecrã somar `s32` por conta própria.
 - `StatusStamp` (carimbo: ativo, pendente, recusado, retirado e, proposto na 002, `acessoRetirado` "ACESSO RETIRADO" com `Icons.undo` em `estadoInativo`; ícone + palavra, nunca só cor).
 - Propostos na 002 (detalhe em `docs/features/002-novo-pedido/03-design.md`): `StageTrack` (trilho de 4 segmentos + palavra), `StageStrip` (faixa de 4 etapas com réguas, como as contagens do admin), `CheckRow` (lista de verificação com réguas e caixa própria de `icone` 24; nunca `CheckboxListTile` por defeito), `TagLabel` (etiqueta neutra: contorno `reguaForte` 1, `rotulo` `tintaMedia`, sem maiúsculas, para "Condições particulares" e "Origem"), `NotificationBell` (ícone + palavra + contador retangular a `tinta` ao lado, nunca `Badge` sobreposto; oculto a 0, "9+" acima de 9).
+- Propostos na 003 (detalhe em `docs/features/003-responde-pedido/03-design.md`, sem tokens novos): `ItemProgress` (um segmento por item, `AppStroke.etapa` 4, sempre com "n de N" escrito), `ResponseItem` (estado com ícone 24 + palavra, resposta no sítio), `FileRow` (caixa `folha` de ficheiros; barra de bytes em vez de spinner), `UploadControls` (dois `SecondaryButton` iguais com câmara; zona de largar tracejada no desktop), `ArchiveSuggestion`. O tracejado (`reguaForte` 1) continua a ser exceção e só marca um lugar vazio onde algo vai aparecer: a folha do Novo pedido e a zona de largar ficheiros.
 - `PrimaryButton` (cheio a tinta, spinner só aqui dentro), `SecondaryButton` (contorno `reguaForte` 1.5), `DestructiveButton` (cheio a `erro`), `TextAction` (sublinhado, para ações de linha).
 - `LabeledField` (rótulo por cima, nunca só placeholder; erro por baixo com ícone).
 - `RuledList` / `RuledRow` (lista com réguas), `SkeletonRows`.
@@ -150,6 +151,24 @@ Decisão do Henrique (2026-11-26), entre três propostas (as outras duas estão 
 - **Altura da janela:** quando o conteúdo é curto, o colofão encosta ao fundo da janela; quando é longo, só aparece no fim do scroll. Nunca fixo, nunca sobreposto ao conteúdo.
 - **Estados:** a carregar (cliente e mediador), só o wordmark até o perfil chegar, e a linha entra em `base` / `entrar` (nunca skeleton no colofão); erro, vazio e offline não mudam o colofão (a `OfflineBar` fica no topo).
 - **Fora da app:** emails transacionais acabam com o mesmo colofão em texto (wordmark em serifa com alternativa Georgia, a frase sem sessão e "Enviado a {data, hora}"); o ecrã de arranque (enquanto a sessão é lida) é `papel` vazio com o colofão sem sessão no fundo, sem nada ao centro e sem animação.
+
+## Hierarquia e separação (proposta da 003, regra geral)
+
+Origem: gate 2 da 003 (2026-11-29), o Henrique rejeitou páginas em que título, mensagem, avisos, cabeçalhos e informação de apoio estavam no mesmo papel e com o mesmo peso. Vale para todos os ecrãs; os da 001/002 adaptam-se quando forem tocados (antes/depois em `docs/features/003-responde-pedido/renders/antes-depois/`).
+
+Cada página lê-se em cinco níveis, e cada nível tem um tratamento que nenhum outro usa:
+
+1. **Cabeça da página:** título (`titulo`), identificação por baixo em `corpo` `tintaMedia` (a quem/de quem é, email), quem e quando numa linha (`corpoPequeno` `tintaMedia` + `registo`), estado (trilho ou carimbo) a `s16`. A identificação nunca em `corpoForte`: não compete com o título nem com as linhas.
+2. **Mensagens e avisos** (logo a seguir à cabeça, a `s32`):
+   - *Mensagem de uma pessoa* (mediador para cliente; nas features seguintes, cliente para mediador): `MessageNote`, com fundo `folha`, barra à esquerda de `AppStroke.etapa` 4 a `cartolina`, rótulo "Mensagem de {nome}" + data em `registo` e texto em `corpo`. É a voz do escritório; nunca leva ícone.
+   - *Aviso do sistema* (`InlineNotice`): fundo `realce` (ou `folha` com contorno `erro`), ícone 24, o que aconteceu em `corpoForte` e o que fazer em `corpoPequeno`, ações dentro da caixa. Nunca usado para palavras de uma pessoa.
+3. **Secção:** régua de secção `AppStroke.seccao` 2 a `tinta` à largura da coluna, título `subtitulo` a `s16` dela (contagem em `registo` ao lado), conteúdo a `s24`, `s48` antes da régua. É o único separador forte; as réguas `fino` ficam para linhas e grupos.
+4. **Grupo** (dentro de uma secção): `rotulo` `tintaMedia` + contagem, régua `fino` por baixo, `s32` entre grupos.
+5. **Linha:** nome em `corpoForte` (nunca `subtitulo`: a serifa fica para título e secções), apoio por baixo.
+
+- **Área de trabalho:** o que o utilizador preenche ou onde decide (responder a um pedido, pedidos por responder) vive numa folha: `folha`, régua `fino`, raio `superficie`, sem sombra, padding `s24`. Em compacto sangra até às bordas do ecrã (sem raio nem contorno lateral). O que só se lê fica no `papel`. Dentro da folha, caixas internas (ficheiros, condições particulares) são `papel` com régua: nunca folha sobre folha.
+- **Informação de apoio** (notas, limites, quem vê): bloco `corpoPequeno` `tintaMedia` com `s8` entre notas, logo por baixo do título da secção a que diz respeito.
+- **Ação principal:** uma por ecrã, cheia a `tinta`; quando está numa barra fixa ou margem lateral, essa zona tem fundo `folha` e régua, para se distinguir do conteúdo.
 
 ## Responsividade (web)
 
@@ -189,6 +208,8 @@ Decisão de 2026-11-26: a app é usada no navegador. Regras para todos os ecrãs
 - O alvo de 48 não soma ao espaço da linha: quando o alvo é o elemento mais alto da linha (ex.: item da folha com "Tirar"), o padding vertical é `s4` (o alvo já dá o ar); quando a linha já passa os 48 por outros motivos (carimbo + data + trilho), fica o padding normal. Numa tabela, todas as linhas têm o mesmo padding, com ou sem ligação. Ligações de nome em tabelas usam o bloco nome + email como alvo, em vez de acrescentar altura entre os dois.
 - As ações de um aviso (`InlineNotice`) vivem dentro da caixa do aviso, recuadas como o texto; nunca soltas em `papel` por baixo dele.
 - Elementos pequenos dentro de um alvo maior (contador do sino, carimbos) têm altura própria e nunca esticam com o alvo nem atravessam réguas.
+- A sombra nunca pinta a superfície (polimento da 003, 2026-11-30): `AppShadow.superficie` fica por fora do recorte da folha ou do diálogo, e o fundo visível é sempre `folha` puro.
+- Elementos fixos (margem lateral, barras) funcionam em todas as plataformas do navegador: num PC o Flutter não liga o `PrimaryScrollController` ao scroll, por isso o comportamento fixo nunca depende dele. Os goldens de desktop correm com plataforma de desktop.
 - Entrada: um só formulário (email + palavra-passe) para todos os perfis; o link mágico é alternativa do cliente, com `SecondaryButton` à largura da coluna e "Só para clientes." escrito, nunca um link pequeno. Convites opcionais (ex.: criar palavra-passe) têm "Agora não" como `SecondaryButton` do mesmo tamanho, e nunca aparecem antes de uma decisão de consentimento.
 
 ## Referências
@@ -209,6 +230,7 @@ Decisão de 2026-11-26: a app é usada no navegador. Regras para todos os ecrãs
 | 2026-11-26 | Marca como "selo de registo": carimbo a tinta, contorno duplo e inclinado, com "PRODOSSIER" e a data, nos momentos registados (link enviado, consentimento, acesso retirado) | Proposta de marca não escolhida (o Henrique escolheu o colofão); não usar selos de marca nos avisos |
 | 2026-11-26 | Vazio entre a linha do topo (marca + conta) e o separador de pasta: 24 + 16 nos ecrãs de lista e mais 32 / 48 / 72 nos formulários de entrada | Demasiado espaço vertical; o separador tem de ficar colado ao cabeçalho, como uma pasta |
 | 2026-11-27 | Aviso ao cliente com promessa de data ("O envio pela app chega em breve") enquanto uma funcionalidade não existe | A app não promete prazos: diz o que se pode fazer agora ("Combine o envio com o escritório.") |
+| 2026-11-29 | Hierarquia plana nas referências da 003: título, mensagem do mediador, avisos, cabeçalhos de grupo, cartões de item, metadados e etapas no mesmo papel e com o mesmo peso | Não se percebe de relance o que é título, mensagem, ação e apoio; nasce a regra "Hierarquia e separação" |
 | 2026-11-27 | "Com quem partilho" como ecrã inicial do cliente quando já há pedidos, ou uma página única com pedidos e partilha | O cliente aterra em "Os meus pedidos"; a partilha tem ecrã próprio, ligado a partir do fim dessa página |
 
 (Só rejeições do Henrique em gates. As direções descartadas pelo designer ficam no `03-design.md` de cada feature.)

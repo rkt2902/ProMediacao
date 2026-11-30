@@ -94,18 +94,18 @@ class RuledRow extends StatelessWidget {
   }
 }
 
-/// Linhas-esqueleto para listas a carregar. Opacidade 1.0 a 0.55 (ida e
-/// volta), nunca shimmer. Com "reduzir movimento" fica estático.
-class SkeletonRows extends StatefulWidget {
-  const SkeletonRows({super.key, this.count = 3});
+/// Pulsar dos esqueletos: opacidade 1.0 a 0.55 (ida e volta), nunca shimmer.
+/// Com "reduzir movimento" fica estático. Leitura de ecrã: "A carregar".
+class LoadingPulse extends StatefulWidget {
+  const LoadingPulse({super.key, required this.child});
 
-  final int count;
+  final Widget child;
 
   @override
-  State<SkeletonRows> createState() => _SkeletonRowsState();
+  State<LoadingPulse> createState() => _LoadingPulseState();
 }
 
-class _SkeletonRowsState extends State<SkeletonRows>
+class _LoadingPulseState extends State<LoadingPulse>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
@@ -143,47 +143,71 @@ class _SkeletonRowsState extends State<SkeletonRows>
       label: 'A carregar',
       liveRegion: true,
       child: ExcludeSemantics(
-        child: FadeTransition(
-          opacity: opacity,
-          child: RuledList(
-            children: [
-              for (var i = 0; i < widget.count; i++)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: AppSpace.s16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _Block(widthFactor: 0.6, height: AppSpace.s24),
-                      SizedBox(height: AppSpace.s12),
-                      _Block(widthFactor: 0.35, height: AppSpace.s16),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-        ),
+        child: FadeTransition(opacity: opacity, child: widget.child),
       ),
     );
   }
 }
 
-class _Block extends StatelessWidget {
-  const _Block({required this.widthFactor, required this.height});
+/// Linhas-esqueleto para listas a carregar (ver [LoadingPulse]).
+class SkeletonRows extends StatelessWidget {
+  const SkeletonRows({super.key, this.count = 3});
 
-  final double widthFactor;
-  final double height;
+  final int count;
 
   @override
   Widget build(BuildContext context) {
+    return LoadingPulse(
+      child: RuledList(
+        children: [
+          for (var i = 0; i < count; i++)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: AppSpace.s16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  LoadingBlock(widthFactor: 0.6, height: AppSpace.s24),
+                  SizedBox(height: AppSpace.s12),
+                  LoadingBlock(widthFactor: 0.35, height: AppSpace.s16),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Bloco `esqueleto` com [widthFactor] da largura (ou [width] fixa).
+class LoadingBlock extends StatelessWidget {
+  const LoadingBlock({
+    super.key,
+    this.widthFactor = 1,
+    this.width,
+    required this.height,
+    this.alignment = Alignment.center,
+  });
+
+  final double widthFactor;
+  final double? width;
+  final double height;
+  final AlignmentGeometry alignment;
+
+  @override
+  Widget build(BuildContext context) {
+    final block = Container(
+      width: width,
+      height: height,
+      decoration: const BoxDecoration(
+        color: AppColors.esqueleto,
+        borderRadius: AppRadius.carimboBorda,
+      ),
+    );
+    if (width != null) return block;
     return FractionallySizedBox(
       widthFactor: widthFactor,
-      child: Container(
-        height: height,
-        decoration: const BoxDecoration(
-          color: AppColors.esqueleto,
-          borderRadius: AppRadius.carimboBorda,
-        ),
-      ),
+      alignment: alignment,
+      child: block,
     );
   }
 }

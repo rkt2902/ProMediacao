@@ -1,4 +1,5 @@
 import '../../../core/format/dates.dart';
+import '../../../core/format/sizes.dart';
 import '../../requests/application/new_request_controller.dart';
 import '../../requests/domain/request_models.dart';
 
@@ -301,4 +302,66 @@ abstract final class RequestCopy {
       'Só leitura: um pedido não se altera depois de criado.';
   static const String requestError =
       'Não foi possível abrir este pedido. Tente de novo.';
+
+  // ---- 003: respostas do cliente (etapa 2+) e rascunho (etapa 1) -------------
+
+  static const String ownMessage = 'A sua mensagem';
+  static const String responses = 'Respostas';
+  static const String documentsGroup = 'Documentos';
+  static const String dataGroup = 'Dados';
+  static const String noResponses = 'Ainda sem respostas';
+  static const String noResponsesDetail =
+      'O cliente ainda não respondeu a nenhum item. Os ficheiros e as '
+      'respostas aparecem aqui depois do envio.';
+  static const String notSent = 'Ainda não enviado';
+  static String notSentDetail(int done, int total) =>
+      '$done de $total ${total == 1 ? 'item respondido' : 'itens respondidos'}. '
+      'Os ficheiros e as respostas aparecem aqui depois do envio; até lá são '
+      'rascunho e não se mostram.';
+  static const String policyUsed =
+      'Enviou as condições particulares: os documentos ficam cobertos.';
+  static const String policyNotUsed =
+      'Não usou as condições particulares: enviou os documentos um a um.';
+  static const String linkNote =
+      '«Abrir» e «Descarregar» preparam uma ligação que vale 60 segundos.';
+  static const String responsesError =
+      'Não foi possível abrir as respostas. Tente de novo.';
+  static const String responsesFooter =
+      'Só leitura: as respostas não se alteram depois de enviadas.';
+  static String sentOn(DateTime d) => 'Enviado a ${AppDates.dateTime(d)}';
+  static const String conditionsTitle =
+      'Condições particulares da apólice atual';
+  static const String conditionsNature = 'Documento · Opcional';
+
+  /// "4 documentos (8 ficheiros, 6,6 MB) · 2 dados".
+  static String responseCounts(
+    int documents,
+    int data, {
+    int? files,
+    int? bytes,
+  }) {
+    final docs = plural(documents, 'documento', 'documentos');
+    final extra = files == null || bytes == null
+        ? ''
+        : ' (${plural(files, 'ficheiro', 'ficheiros')}, '
+              '${AppSizes.bytes(bytes)})';
+    return '$docs$extra · ${plural(data, 'dado', 'dados')}';
+  }
+
+  // ---- Ficheiros (Abrir / Descarregar) ---------------------------------------
+
+  static const String open = 'Abrir';
+  static const String openAgain = 'Abrir de novo';
+  static const String download = 'Descarregar';
+  static const String preparing = 'A preparar…';
+  static const String linkExpired = 'A ligação expirou.';
+  static const String noConnection = 'Sem ligação.';
+  static const String prepareFailed =
+      'Não foi possível preparar o ficheiro. Tente de novo.';
+  static const String fileUnavailable =
+      'Este documento já não está disponível.';
+  static const String removedFile = 'Ficheiro apagado pelo cliente';
+  static String removedAt(DateTime? d) => d == null
+      ? 'O ficheiro já não existe.'
+      : 'A ${AppDates.dateTime(d)}. O ficheiro já não existe.';
 }

@@ -295,6 +295,11 @@ GoRouter buildRouter(
             fadePage(c, s, Builder(builder: builders.notifications)),
       ),
       GoRoute(
+        path: AppRoutes.mediatorNotifications,
+        pageBuilder: (c, s) =>
+            fadePage(c, s, Builder(builder: builders.mediatorNotifications)),
+      ),
+      GoRoute(
         path: AppRoutes.admin,
         pageBuilder: (c, s) =>
             fadePage(c, s, Builder(builder: builders.adminHome)),

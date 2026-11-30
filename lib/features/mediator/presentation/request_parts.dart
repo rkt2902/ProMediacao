@@ -1,7 +1,6 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/design/motion.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/typography.dart';
 import '../../../core/widgets/widgets.dart';
@@ -80,35 +79,6 @@ class NameLink extends StatelessWidget {
           ),
         );
       },
-    );
-  }
-}
-
-/// Entra com opacidade e altura (`lento` / `entrar`) ao ser criado.
-class Entering extends StatelessWidget {
-  const Entering({super.key, required this.child, this.enabled = true});
-
-  final bool enabled;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    if (!enabled) return child;
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: AppMotion.resolve(context, AppMotion.lento),
-      curve: AppMotion.entrar,
-      builder: (context, t, child) => Opacity(
-        opacity: t,
-        child: ClipRect(
-          child: Align(
-            alignment: Alignment.topCenter,
-            heightFactor: t,
-            child: child,
-          ),
-        ),
-      ),
-      child: child,
     );
   }
 }
