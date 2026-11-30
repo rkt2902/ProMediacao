@@ -42,3 +42,5 @@ supabase/.temp/
 
 # Node (spikes)
 node_modules/
+spike/**/assets_tmp/
+*.traineddata

@@ -18,7 +18,7 @@ Pressupostos (gate 1, 30/11): 004a e 004b separadas; **sem modelos de IA nem cha
 - **Coberturas**: tabela dentro da ficha (nome, capital, franquia), com nome canónico por tipo quando reconhecido, ou "Não reconhecida" (guarda o texto lido) até o mediador a associar.
 - **Etapa**: 2 para 3 e 3 para 4 por ação do mediador, só por servidor.
 - **Exportação**: gerada no cliente; auditoria (quem, quando, formato), sem conteúdo.
-- **Métrica**: por pedido, contagens (campos preenchidos automaticamente, confirmados sem alteração, corrigidos, por tipo de documento), sem valores nem dados pessoais.
+- **Métrica**: por pedido, contagens (campos preenchidos automaticamente, confirmados sem alteração, corrigidos, por tipo de documento), sem valores nem dados pessoais. Verificação no envio: avisos mostrados por tipo de aviso, "Carregar outro" vs "Enviar mesmo assim", e itens pedidos de novo pelo mediador (deve baixar), só contagens.
 
 ## User stories
 
@@ -29,12 +29,22 @@ Pressupostos (gate 1, 30/11): 004a e 004b separadas; **sem modelos de IA nem cha
    - 1.4 Dado um pedido na etapa 1, Então não há revisão nem ficha: vejo só o progresso (003 6.5).
    - 1.5 Dado "Aceitar tudo", Então aceita só os itens "Por rever" com resposta, com confirmação ("Aceitar n itens?").
 
-2. Como cliente, quero saber o que tenho de enviar de novo e porquê, para corrigir depressa.
+2. Como cliente, quero ser avisado logo ao carregar um documento se não se lê ou não é o pedido, e saber o que tenho de enviar de novo e porquê, para acertar à primeira e corrigir depressa.
    - 2.1 Dado itens "Pedido de novo", Quando o mediador confirma, Então o cliente recebe 1 notificação no sino ("<Escritório> pediu de novo n itens"), sem a nota nem dados de saúde no texto.
    - 2.2 Dado o pedido do cliente, Então só os itens pedidos de novo voltam a ser editáveis, com a nota do mediador visível e o estado "Por enviar de novo"; os restantes ficam em leitura.
    - 2.3 Dado o cliente que volta a responder e carrega "Enviar ao escritório", Então valida-se que todos os itens reabertos têm resposta nova; o item volta a "Por rever", o mediador recebe 1 notificação e a nota anterior fica no histórico.
    - 2.4 Dado a nova resposta, Então a anterior deixa de ser acessível ao mediador (regras da 003 de apagar do Storage); a nota fica.
    - 2.5 Dado itens reabertos, Então a etapa continua "Documentos enviados" (decisão 2) e o cliente vê "O escritório pediu de novo n itens".
+   - 2.6 **Verificação no envio (altera o upload da 003, etapa 1 e itens reabertos).** Dado um ficheiro escolhido num item Documento, Então a app verifica-o no navegador do cliente, com o mesmo motor de leitura da revisão (4.x), antes de o enviar; mostra "A verificar…" no ficheiro sem bloquear o resto do ecrã; nada sai do navegador e não se guarda o resultado, só o aviso (e a marca de 2.12).
+   - 2.7 Dado uma imagem, Então verifica-se **antes da compressão da 003** (por ordem de custo): resolução mínima (lado maior ≥ 1000 px), desfocada (variância do Laplaciano abaixo de um limiar), muito escura ou muito clara (luminância média fora de intervalo) e, se detetável sem custo, documento cortado. Limiares fixados no spike com fotos de telemóvel; avisos: "A foto está desfocada", "A foto está escura", "A foto é muito pequena", "O documento parece cortado".
+   - 2.8 Dado um PDF, Então verifica-se: protegido por palavra-passe, corrompido, páginas em branco ("O PDF tem páginas em branco") e sem camada de texto (só informa: "PDF digitalizado: confirme que se lê bem"; não é erro).
+   - 2.9 Dado um PDF com texto, Então o tipo do documento reconhece-se pelo texto (4.24) e compara-se com o item; se reconhece outro tipo com confiança, aviso "Isto não parece ser <documento pedido>". Em tipos sem reconhecimento fiável, **nunca** há aviso de "não parece".
+   - 2.10 Dado uma imagem do CC (item CC ou CC do tomador), Então deteta-se a MRZ (verso) ou o texto típico da frente; verifica-se a validade pela MRZ ("O Cartão de Cidadão está fora de validade"); se só chegou um lado, "Falta o verso" ou "Falta a frente" (frente e verso podem vir num ficheiro ou em dois, 4.18).
+   - 2.11 Dado uma verificação com aviso, Então o ficheiro mostra o aviso em PT-PT simples, com "Carregar outro" como ação principal e "Enviar mesmo assim" como secundária; **não bloqueia** (decisão 16): sem avisos, o envio segue como na 003.
+   - 2.12 Dado "Enviar mesmo assim", Então o item fica marcado "Enviado com aviso" (tipo de aviso, sem valores nem texto lido); o mediador vê no item "Enviado com aviso: pode não ser o documento pedido" (ou o aviso respetivo) e a marca desaparece se o cliente substituir o ficheiro.
+   - 2.13 Dado um telemóvel, Então as verificações de imagem e de PDF (2.7, 2.8) ficam prontas em menos de 2 s; o reconhecimento por OCR (2.9 e 2.10 em imagens) só corre se o spike medir menos de ~8 s num CPU de telemóvel emulado; senão, nas imagens ficam só 2.7 e a deteção do lado do CC pela MRZ, quando for rápida (< 3 s), e o resto não é verificado nem avisado.
+   - 2.14 Dado uma verificação que falha, expira ou demora mais de 15 s, Então cancela-se em silêncio, o ficheiro segue sem aviso e nunca bloqueia o envio.
+   - 2.15 Dado o conjunto de teste (imagens e PDFs sintéticos: desfocados, escuros, pequenos, protegidos, em branco, CC sem verso, documento errado, e bons), Então cada caso dá o aviso esperado, e nos bons **0 avisos** (falsos positivos), medido no teste automático e no spike; meta: ≥ 90% dos defeitos detetados e 0 falsos positivos nos bons.
 
 3. Como mediador, quero ver e completar a ficha, saber de onde vem cada valor e o que falta, para a exportar com confiança.
    - 3.1 Dado um pedido na etapa 2 ou 3, Então vejo a ficha com os campos genéricos e os do tipo, cada campo com o valor, a origem ("Lido de <documento>", "Escrito pelo cliente", "Editado pelo mediador") e o estado "A confirmar" ou "Confirmado".
