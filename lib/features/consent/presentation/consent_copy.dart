@@ -73,7 +73,8 @@ abstract final class ConsentCopy {
   };
   static const withAccess = 'Com acesso';
   static const withoutAccess = 'Sem acesso';
-  static String requestedOn(DateTime d) => 'Pedido a ${AppDates.dateTime(d)}';
+  static String requestedOn(DateTime d) =>
+      'Pedido a ${AppDates.dateTimeUnbroken(d)}';
   static String since(DateTime d) => 'Desde ${AppDates.dateTime(d)}';
   static String withdrawnOn(DateTime d) => 'Retirado a ${AppDates.dateTime(d)}';
   static const withdraw = 'Retirar acesso';

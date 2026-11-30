@@ -183,7 +183,7 @@ class _AdminHomePageState extends State<AdminHomePage> {
       children: [
         SectionHeader(
           title: AdminCopy.offices,
-          count: loading ? null : '${c.offices.length}',
+          count: loading || empty ? null : '${c.offices.length}',
           action: empty ? null : createButton,
         ),
         if (!online) ...[
@@ -212,7 +212,7 @@ class _AdminHomePageState extends State<AdminHomePage> {
         const SizedBox(height: AppSpace.s8),
         Text(
           AdminCopy.emptyBody,
-          style: AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia),
+          style: AppType.corpo.copyWith(color: AppColors.tintaMedia),
         ),
         const SizedBox(height: AppSpace.s24),
         Align(

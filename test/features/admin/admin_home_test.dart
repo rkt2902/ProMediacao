@@ -116,7 +116,7 @@ void main() {
       expect(find.text('Ainda não há escritórios.'), findsOneWidget);
       expect(find.textContaining('Crie o primeiro escritório'), findsOneWidget);
       expect(find.text('Criar escritório'), findsOneWidget);
-      expect(find.text('0'), findsNWidgets(5)); // contagens + cabeça da secção
+      expect(find.text('0'), findsNWidgets(4)); // só as contagens (sem contagem na cabeça vazia)
       expect(tester.takeException(), isNull);
     });
 

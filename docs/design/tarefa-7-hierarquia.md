@@ -238,3 +238,51 @@ flutter test --update-goldens --tags design-review \
 Não regenerar: `002_novo_pedido/client_review_test.dart` (Os meus pedidos, pedido do cliente e notificações não mudam; as fixtures não têm consentimento pendente) e `003_responde_pedido/` (nenhum golden mostra o `PendingConsentBlock`).
 
 Na confirmação, o designer acrescenta um golden que hoje falta: Os meus pedidos com um consentimento pendente por cima do título (`meus-pedidos-acesso-pendente-telemovel` e `-desktop`, em `test/design_review/003_responde_pedido/client_review_test.dart`), para ver a P1b no outro sítio onde aparece.
+
+---
+
+## 5. Confirmação (designer, 2026-11-30, 1.º ciclo sobre o commit `49001ae`)
+
+Goldens regenerados: os sete ficheiros da secção 4 e o novo `meus-pedidos-acesso-pendente-{telemovel,desktop}` (003). `clientes-*` e `pedido-mediador-*` da 002 ficaram iguais, como previsto.
+
+### O que bate com a lista
+
+- **Com quem partilho** (`com-quem-partilho-desktop`, `-telemovel`, `-320-1.3`): a frase-resumo está na cabeça a `s8`, em `corpo` `tintaMedia`. O pedido pendente é um aviso com o ícone de 24, "À espera da sua resposta" em `corpoForte` e a explicação em `corpoPequeno`; a régua e as linhas estão recuadas como o texto (`icone` + `s12`), a régua a `s16` da explicação e o nome a `s24` da régua. "Com acesso 1", "Sem acesso" e "A sua conta" têm régua de secção, e o nome do escritório nas linhas está em `corpoForte`. A 320 com escala 1.3 nada corta.
+- **Os meus pedidos com pedido de acesso pendente** (`meus-pedidos-acesso-pendente-*`, golden novo): o bloco fica igual ao de Com quem partilho (mesmo recuo e mesmos espaços), por cima do título, como decidido na 002.
+- **Consentimento** (`consentimento-desktop`, `-320-1.3`): "pede acesso aos seus dados" em `corpo` `tintaMedia` a `s8` do nome, quem e quando numa linha, "Texto completo" como secção com régua.
+- **Ficha** (`ficha-pedidos-criados-desktop`): email em `corpo` `tintaMedia`, carimbo a `s16`, aviso a `s32`, "Pedidos deste escritório" com régua e contagem "5 em curso", cabeçalho de colunas a `s24`.
+- **Novo pedido** (`novo-pedido-completo-desktop`, `novo-pedido-telemovel`): as réguas da secção 1 e de "O cliente vai receber" ficam à mesma altura em largo. O número (`subtitulo` `tintaTenue`, caixa de 28) fica alinhado pela base com o título e o corpo continua recuado por baixo do título. Há `s48` entre secções. "Vida" e "Automóvel" nas folhas estão em `corpoForte`, por isso já não competem com as secções.
+- **Admin** (`admin-desktop`, `admin-telemovel`): "Escritórios 3" com régua e "Criar escritório" na mesma linha; em compacto o botão desce a `s16`, à largura toda. A nota de privacidade está a `tintaMedia`.
+- **Criar cliente, Recuperar, Link expirado, Clientes vazio**: como pedido (F1, R1, L1, K1).
+
+### Correções feitas pelo designer neste ciclo (só apresentação)
+
+| Ficheiro | O que estava | O que ficou |
+| --- | --- | --- |
+| `lib/features/consent/presentation/client_home_page.dart` (`_summaryGrants`) | A frase-resumo desaparecia sempre que a lista era relida (ao fechar qualquer folha ou ao voltar do pedido), e a cabeça saltava (a linha de 26 + `s8` entrava e saía) | Mantém a última frase confirmada durante a releitura. Só desaparece se a leitura falhar ou a lista vier vazia |
+| `lib/features/consent/presentation/consent_copy.dart` (`requestedOn`) | A 320 com escala 1.3 a data partia a meio ("…2026," / "15:04") | Data e hora com espaços não separáveis (`AppDates.dateTimeUnbroken`, como na 003): parte depois de "Pedido a" |
+| `lib/features/mediator/presentation/client_file_page.dart` (H1) | "0 em curso" ao lado do título com a ficha vazia | Sem contagem quando não há pedidos (o vazio já o diz). Com pedidos todos fechados, continua "0 em curso" |
+| `lib/features/admin/presentation/admin_home_page.dart` (`_emptyBlock`) | Explicação do vazio em `corpoPequeno` | `corpo` `tintaMedia` (convenção 5) |
+| `test/design_review/001_fundacao/client_review_test.dart` | `acesso-retirado-telemovel` era tirado a 400 ms, com a folha ainda a sair e a lista a meio da releitura | Tira-se depois de ~2,4 s (8 × 300 ms), com a lista já relida |
+
+### Decisões deste ciclo
+
+- **Frase-resumo com 0 escritórios:** não há "0 escritórios". Com 0 concessões ativas (só pendentes, recusadas ou retiradas) a frase é a que já existe, "Neste momento não partilha os seus dados com nenhum escritório." (`ConsentCopy.summary(0)`), e é útil: diz o estado a quem acabou de retirar ou ainda não respondeu (ver `acesso-retirado-telemovel`). Com a lista vazia, não há frase (o vazio tem título próprio).
+- **Contagem "0" numa secção vazia:** não se mostra. A secção vazia tem o seu título de vazio, e o "0" ao lado do título repetia-o. Feito na ficha. **No admin fica para o flutter-dev:** em `admin_home_page.dart`, `count: loading ? null : …` passa a `count: loading || empty ? null : …`. Em `test/features/admin/admin_home_test.dart`, nos testes "vazio em …" (l. ~119), `findsNWidgets(5)` para o texto "0" passa a `4`. Não o fiz porque o teste não é meu; experimentei a mudança e esses três testes falham sem o ajuste.
+
+### Ressalvas (para o gate, não bloqueiam)
+
+1. **Dois avisos parecidos em Os meus pedidos** (`meus-pedidos-acesso-pendente-*`): quando há um pedido de acesso **e** pedidos por responder, aparecem duas caixas `realce` com o mesmo ícone, e as duas dizem "à espera da sua resposta". A ordem e os níveis estão certos, mas lê-se como repetição. Proposta de copy para o Henrique: `ConsentCopy.pendingTitle` passa a "Pedido de acesso aos seus dados" e mantém a explicação "Este escritório pede acesso… Nada é partilhado até responder.". Fica fora desta tarefa por ser copy.
+2. A nota "Retirar é imediato…" fica sob "Sem acesso" quando não há nenhuma concessão ativa (`acesso-retirado-telemovel`). Continua verdadeira (fala também do registo das respostas). Não se mexe.
+
+### Veredicto
+
+**Aprovado com ressalvas.** Todas as P1 e P2 estão aplicadas e batem com a lista. As três correções de apresentação deste ciclo estão feitas e os goldens regenerados. Fica para o flutter-dev a contagem "0" do admin (código + teste, duas linhas), e para o gate as duas ressalvas acima. Não é preciso um 2.º ciclo de design.
+
+## 6. Convenções novas propostas para o `DESIGN.md` (levar ao Henrique)
+
+A aplicar à secção "Hierarquia e separação" se o Henrique aprovar. Até lá valem só como interpretação desta tarefa.
+
+1. **Folha só quando a página mistura leitura e trabalho.** Uma página que é só um formulário (Entrar, palavra-passe, Novo pedido) já é a área de trabalho: os campos são `folha` e a barra fixa tem `folha` + régua. Não se embrulha numa `WorkSheet` (seria folha sobre folha). A `WorkSheet` separa o que se preenche do que só se lê na mesma página (Responder, Por responder).
+2. **Espaço até ao conteúdo de uma secção.** Quando o conteúdo começa por uma lista com régua de topo, a régua fica a `s16` do título (o padding da linha completa os `s24`). Quando começa por texto ou por um cabeçalho de colunas, fica a `s24`. Nota de apoio a `s12` do título. Secção vazia: sem régua fina por baixo da régua de secção e sem contagem "0".
+3. **Avisos de uma só frase ficam em `corpo`.** O `corpoForte` + `corpoPequeno` é para avisos com duas partes ("o que aconteceu" + "o que fazer"). Um aviso de uma frase ("Acesso retirado. O escritório … já não vê os seus dados.") não se parte em duas só para ganhar negrito.

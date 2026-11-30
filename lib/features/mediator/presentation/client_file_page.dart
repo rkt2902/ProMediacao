@@ -312,7 +312,8 @@ class _ClientFilePageState extends State<ClientFilePage> {
   Widget _requestsSection(BuildContext context, bool online, bool compact) {
     final heading = SectionHeader(
       title: RequestCopy.requestsOfOffice,
-      count: c.listLoad == RequestsLoad.ready
+      // Sem pedidos não há contagem: o vazio já o diz.
+      count: c.listLoad == RequestsLoad.ready && c.requests.isNotEmpty
           ? RequestCopy.inProgress(c.openCount)
           : null,
     );

@@ -262,10 +262,13 @@ class _ClientHomePageState extends State<ClientHomePage> {
   }
 
   /// Concessões ativas, só quando a lista carregou e não está vazia (a frase
-  /// resumo da cabeça).
+  /// resumo da cabeça). Ao reler a lista (ao voltar de uma folha ou do
+  /// pedido) fica a última frase confirmada, para a cabeça não saltar; só
+  /// desaparece se a leitura falhar ou a lista vier vazia. Com 0 ativas a
+  /// frase é outra ("Neste momento não partilha…"), nunca "0 escritórios".
   List<ConsentGrant>? get _summaryGrants {
     final grants = _grants;
-    if (_loading || _loadFailed || grants == null || grants.isEmpty) {
+    if (_loadFailed || grants == null || grants.isEmpty) {
       return null;
     }
     return [

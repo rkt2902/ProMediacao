@@ -149,6 +149,7 @@ Future<AppServices> _pump(
   FakeFileStorage? storage,
   FakeImageCodec? codec,
   AppConnectivity? connectivity,
+  FakeConsentRepository? consent,
   bool settle = true,
 }) async {
   await loadReviewFonts();
@@ -162,7 +163,7 @@ Future<AppServices> _pump(
     tester,
     requests: requests ?? _requests(),
     notifications: _notes(),
-    consent: _consent(),
+    consent: consent ?? _consent(),
     size: size,
     location: location,
     responses: responses ?? _responses('meio'),
@@ -269,6 +270,25 @@ void main() {
       );
       await growToFullPage(tester);
       await shoot(tester, 'meus-pedidos-completo-$k');
+    }, skip: skipReview);
+  }
+
+  // Pedido de acesso pendente por cima do título (tarefa 7, P1b).
+  for (final k in ['telemovel', 'desktop']) {
+    testWidgets('meus-pedidos-acesso-pendente-$k', (tester) async {
+      await _pump(
+        tester,
+        reviewSizes[k]!,
+        location: '/cliente',
+        responses: _listResponses(),
+        consent: FakeConsentRepository(
+          grants: [
+            pendingGrant(),
+            activeGrant(id: 'g-vale', office: _vale),
+          ],
+        ),
+      );
+      await shoot(tester, 'meus-pedidos-acesso-pendente-$k');
     }, skip: skipReview);
   }
 
