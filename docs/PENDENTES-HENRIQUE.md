@@ -15,6 +15,7 @@ Atualizado: 2026-11-30
   1. Recomendado: Brevo, plano gratuito (300 emails/dia).
   2. Precisa de um domínio próprio (para SPF/DKIM). Liga-se ao ponto da marca e dos domínios, mais abaixo.
   3. Dar ao lead a **chave da API** do Brevo (não a SMTP) pelo formulário seguro; o lead define `NOTICE_EMAIL_*` e aplica os templates.
+- [ ] **Juntar condições particulares reais, anonimizadas, para a 004a** (sem nome, NIF, morada nem contactos; podes riscar ou tapar e voltar a gerar o PDF): 4 a 5 seguradoras diferentes por tipo (Automóvel, Multirriscos Habitação, Vida), em PDF com texto (não digitalizado). Pôr em `docs/reference/condicoes-particulares/` ou dar ao lead. Servem para construir o dicionário de rótulos e os testes da leitura automática.
 
 ## 2. Quando a app estiver online
 
