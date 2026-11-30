@@ -5,7 +5,7 @@ const here = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
 const srv = await serve(); const b = await chromium.launch(); const ctx = await b.newContext(throttle > 1 ? { ...devices['Pixel 5'] } : {}); const page = await ctx.newPage();
 await page.goto('http://localhost:8765/web/ocrtest.html'); await page.waitForFunction(() => window.ready);
 if (throttle > 1) { const c = await ctx.newCDPSession(page); await c.send('Emulation.setCPUThrottlingRate', { rate: throttle }); }
-await page.evaluate(() => window.initWorker('por', 'none'));
+await page.evaluate(ms => { window.__MS = ms; return window.initWorker('por', 'none'); }, process.env.MAXSIDE || 1600);
 const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
 const WORDS = ['CARTAO DE CIDADAO', 'REPUBLICA PORTUGUESA', 'NACIONALIDADE', 'APELIDO', 'NOME', 'DATA DE NASCIMENTO', 'VALIDADE', 'SEXO', 'DOCUMENTO'];
 function sides(r) { const t = norm(r.textRaw || ''); const hits = WORDS.filter(w => t.includes(w.replace(/ /g, ' '))).length;
@@ -15,8 +15,8 @@ function cross(r, truthFront) { if (!r.mrz || !r.mrz.fields || !r.textRaw) retur
   const [y, m, d] = r.mrz.fields.dob.split('-'); const dobOk = t.includes(`${d} ${m} ${y}`) || t.includes(`${d}${m}${y}`) || t.includes(`${d}.${m}.${y}`) || t.includes(`${d} ${m}${y}`);
   return { nameOk, dobOk }; }
 const truth = JSON.parse(fs.readFileSync(path.join(here, 'data/cc2/truth.json'))); const rows = [];
-for (const m of truth) {
-  const r = await page.evaluate(u => window.getBlob(u).then(b => window.readCC(b, { only180: true, withText: true, keepText: true })), `/data/cc2/${m.file}`);
+for (const m of truth.filter(m => !process.env.ONLY || m.kind.match(process.env.ONLY))) {
+  const r = await page.evaluate(u => window.getBlob(u).then(b => window.readCC(b, { only180: true, withText: true, keepText: true, maxSide: Number(window.__MS || 1600) })), `/data/cc2/${m.file}`);
   const s = sides(r); const x = cross(r); const q = r.q;
   const blank = q.std < 8 && (r.ori.nPts < 300); const lowRes = Math.max(q.srcW, q.srcH) < 700 || Math.min(q.srcW, q.srcH) < 480;
   const expired = r.valid && r.mrz.expired; const row = { file: m.file, kind: m.kind, valid: r.valid, ...s, cross: x, expired, blank, lowRes, q, T: r.T, nif: r.nif && r.nif.nif, nifOk: r.nif ? r.nif.nif === m.nif : null, fieldsOk: r.mrz && m.mrz ? r.mrz.l[0].slice(5, 14) === m.mrz[0].slice(5, 14) && r.mrz.l[1].slice(0, 6) === m.mrz[1].slice(0, 6) && r.mrz.l[1].slice(8, 14) === m.mrz[1].slice(8, 14) : null };
