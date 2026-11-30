@@ -141,7 +141,7 @@ class _MediatorHomePageState extends State<MediatorHomePage> {
       children: [
         _header(online, showSummary: ready),
         if (notice != null) ...[
-          const SizedBox(height: AppSpace.s24),
+          const SizedBox(height: AppSpace.s32),
           InlineNotice(
             key: ValueKey(notice.id),
             message: notice.message,
@@ -301,13 +301,13 @@ class _MediatorHomePageState extends State<MediatorHomePage> {
       children: [
         _title(),
         if (notice != null) ...[
-          const SizedBox(height: AppSpace.s24),
+          const SizedBox(height: AppSpace.s32),
           InlineNotice(key: ValueKey(notice.id), message: notice.message),
         ],
         const SizedBox(height: AppSpace.s32),
         Semantics(
           header: true,
-          child: Text(MediatorCopy.emptyTitle, style: AppType.subtitulo),
+          child: Text(MediatorCopy.emptyTitle, style: AppType.corpoForte),
         ),
         const SizedBox(height: AppSpace.s8),
         Text(

@@ -221,8 +221,15 @@ class _ClientHomePageState extends State<ClientHomePage> {
                     style: AppType.tituloPara(bp),
                   ),
                 ),
+                if (_summaryGrants != null) ...[
+                  const SizedBox(height: AppSpace.s8),
+                  Text(
+                    ConsentCopy.summary(_summaryGrants!.length),
+                    style: AppType.corpo.copyWith(color: AppColors.tintaMedia),
+                  ),
+                ],
                 if (_notice != null) ...[
-                  const SizedBox(height: AppSpace.s24),
+                  const SizedBox(height: AppSpace.s32),
                   Focus(
                     focusNode: _noticeFocus,
                     child: InlineNotice(
@@ -252,6 +259,22 @@ class _ClientHomePageState extends State<ClientHomePage> {
         );
       },
     );
+  }
+
+  /// Concessões ativas, só quando a lista carregou e não está vazia (a frase
+  /// resumo da cabeça). Ao reler a lista (ao voltar de uma folha ou do
+  /// pedido) fica a última frase confirmada, para a cabeça não saltar; só
+  /// desaparece se a leitura falhar ou a lista vier vazia. Com 0 ativas a
+  /// frase é outra ("Neste momento não partilha…"), nunca "0 escritórios".
+  List<ConsentGrant>? get _summaryGrants {
+    final grants = _grants;
+    if (_loadFailed || grants == null || grants.isEmpty) {
+      return null;
+    }
+    return [
+      for (final g in grants)
+        if (g.status == GrantStatus.ativa) g,
+    ];
   }
 
   Widget _body(BuildContext context, bool online) {
@@ -311,7 +334,7 @@ class _ClientHomePageState extends State<ClientHomePage> {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (pending.isNotEmpty) ...[
-          const SizedBox(height: AppSpace.s24),
+          SizedBox(height: _notice != null ? AppSpace.s16 : AppSpace.s32),
           Focus(
             focusNode: _pendingFocus,
             child: PendingConsentBlock(
@@ -322,12 +345,11 @@ class _ClientHomePageState extends State<ClientHomePage> {
             ),
           ),
         ],
-        SizedBox(height: pending.isNotEmpty ? AppSpace.s48 : AppSpace.s24),
-        Text(ConsentCopy.summary(active.length), style: AppType.corpoForte),
         if (active.isNotEmpty) ...[
-          const SizedBox(height: AppSpace.s32),
+          const SizedBox(height: AppSpace.s48),
           _Group(
             title: ConsentCopy.withAccess,
+            help: ConsentCopy.footer,
             children: [
               for (final g in active)
                 _GrantRow(
@@ -342,9 +364,10 @@ class _ClientHomePageState extends State<ClientHomePage> {
           ),
         ],
         if (inactive.isNotEmpty) ...[
-          const SizedBox(height: AppSpace.s32),
+          const SizedBox(height: AppSpace.s48),
           _Group(
             title: ConsentCopy.withoutAccess,
+            help: active.isEmpty ? ConsentCopy.footer : null,
             children: [
               for (final g in inactive)
                 _GrantRow(
@@ -356,19 +379,13 @@ class _ClientHomePageState extends State<ClientHomePage> {
             ],
           ),
         ],
-        if (active.isNotEmpty || inactive.isNotEmpty) ...[
-          const SizedBox(height: AppSpace.s48),
-          Text(
-            ConsentCopy.footer,
-            style: AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia),
-          ),
-        ],
       ],
     );
   }
 }
 
-/// Bloco "À espera da sua resposta": a única superfície de cor do ecrã.
+/// Bloco "Pedido de acesso aos seus dados": um aviso com as linhas e "Responder"
+/// dentro da caixa.
 /// Também aparece no topo de "Os meus pedidos" (002).
 class PendingConsentBlock extends StatelessWidget {
   const PendingConsentBlock({
@@ -384,46 +401,36 @@ class PendingConsentBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final compact = AppBreakpoints.fromContext(context) == Breakpoint.compacto;
-    return Semantics(
-      container: true,
-      liveRegion: true,
-      label: ConsentCopy.pendingAnnounce(grants.length),
-      child: Container(
-        padding: EdgeInsets.all(compact ? AppSpace.s16 : AppSpace.s24),
-        decoration: const BoxDecoration(
-          color: AppColors.realce,
-          borderRadius: AppRadius.superficieBorda,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Semantics(
-              header: true,
-              child: Text(ConsentCopy.pendingTitle, style: AppType.subtitulo),
-            ),
-            const SizedBox(height: AppSpace.s8),
-            Text(ConsentCopy.pendingHelp(grants.length), style: AppType.corpo),
-            const SizedBox(height: AppSpace.s16),
-            RuledList(
-              bottomRule: false,
-              children: [
-                for (var i = 0; i < grants.length; i++)
-                  RuledRow(
-                    padding: EdgeInsets.only(
-                      top: AppSpace.s24,
-                      bottom: i < grants.length - 1 ? AppSpace.s24 : 0,
-                    ),
-                    child: _PendingRow(
-                      grant: grants[i],
-                      online: online,
-                      onRespond: () => onRespond(grants[i]),
-                    ),
+    return InlineNotice(
+      semanticsLabel: ConsentCopy.pendingAnnounce(grants.length),
+      messageIsHeader: true,
+      kind: NoticeKind.info,
+      message: ConsentCopy.pendingTitle,
+      detail: ConsentCopy.pendingHelp(grants.length),
+      actions: Padding(
+        padding: const EdgeInsets.only(top: AppSpace.s16 - AppSpace.s4),
+        // Fronteira semântica: o botão "Responder" fica num nó próprio e não
+        // se junta ao da caixa (que não é um botão).
+        child: Semantics(
+          container: true,
+          explicitChildNodes: true,
+          child: RuledList(
+            bottomRule: false,
+            children: [
+              for (var i = 0; i < grants.length; i++)
+                RuledRow(
+                  padding: EdgeInsets.only(
+                    top: AppSpace.s24,
+                    bottom: i < grants.length - 1 ? AppSpace.s24 : 0,
                   ),
-              ],
-            ),
-          ],
+                  child: _PendingRow(
+                    grant: grants[i],
+                    online: online,
+                    onRespond: () => onRespond(grants[i]),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -479,10 +486,11 @@ class _PendingRow extends StatelessWidget {
 }
 
 class _Group extends StatelessWidget {
-  const _Group({required this.title, required this.children});
+  const _Group({required this.title, required this.children, this.help});
 
   final String title;
   final List<Widget> children;
+  final String? help;
 
   @override
   Widget build(BuildContext context) {
@@ -490,14 +498,15 @@ class _Group extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Semantics(
-          header: true,
-          child: Text(
-            title,
-            style: AppType.rotulo.copyWith(color: AppColors.tintaMedia),
+        SectionHeader(title: title, count: '${children.length}'),
+        if (help != null) ...[
+          const SizedBox(height: AppSpace.s12),
+          Text(
+            help!,
+            style: AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia),
           ),
-        ),
-        const SizedBox(height: AppSpace.s8),
+        ],
+        const SizedBox(height: AppSpace.s16),
         RuledList(children: children),
       ],
     );
@@ -554,7 +563,7 @@ class _GrantRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        _OfficeName(name: grant.officeName, style: AppType.subtitulo),
+        _OfficeName(name: grant.officeName, style: AppType.corpoForte),
         const SizedBox(height: AppSpace.s8),
         StampWithDate(
           stamp: StatusStamp(status: stamp, semanticsDetail: spoken),

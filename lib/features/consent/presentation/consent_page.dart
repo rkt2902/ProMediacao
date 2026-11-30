@@ -275,7 +275,11 @@ class _ConsentPageState extends State<ConsentPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(grant.officeName, style: AppType.tituloPara(bp)),
-          Text(ConsentCopy.requestsAccess, style: AppType.corpoForte),
+          const SizedBox(height: AppSpace.s8),
+          Text(
+            ConsentCopy.requestsAccess,
+            style: AppType.corpo.copyWith(color: AppColors.tintaMedia),
+          ),
         ],
       ),
     );
@@ -286,10 +290,20 @@ class _ConsentPageState extends State<ConsentPage> {
       children: [
         // Foco inicial no título em médio/largo (anuncia quem pede).
         Focus(autofocus: bp != Breakpoint.compacto, child: title),
-        if (grant.mediatorName != null) ...[
-          const SizedBox(height: AppSpace.s8),
-          Text(ConsentCopy.sentBy(grant.mediatorName!), style: mutedSmall),
-        ],
+        const SizedBox(height: AppSpace.s4),
+        Wrap(
+          spacing: AppSpace.s12,
+          runSpacing: AppSpace.s4,
+          crossAxisAlignment: WrapCrossAlignment.end,
+          children: [
+            if (grant.mediatorName != null)
+              Text(ConsentCopy.sentBy(grant.mediatorName!), style: mutedSmall),
+            Text(
+              ConsentCopy.requestedOn(grant.createdAt),
+              style: AppType.registo,
+            ),
+          ],
+        ),
         const SizedBox(height: AppSpace.s32),
         const RuledList(
           children: [
@@ -309,11 +323,8 @@ class _ConsentPageState extends State<ConsentPage> {
           ),
         ],
         const SizedBox(height: AppSpace.s48),
-        Semantics(
-          header: true,
-          child: Text(ConsentCopy.fullText, style: AppType.rotulo),
-        ),
-        const SizedBox(height: AppSpace.s16),
+        const SectionHeader(title: ConsentCopy.fullText),
+        const SizedBox(height: AppSpace.s24),
         ConsentTextView(
           text: text,
           officeName: grant.officeName,

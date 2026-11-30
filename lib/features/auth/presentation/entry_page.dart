@@ -140,7 +140,7 @@ class _EntryPageState extends State<EntryPage> {
           builder: (context, _) {
             if (!services.session.sessionEnded) return const SizedBox.shrink();
             return const Padding(
-              padding: EdgeInsets.only(top: AppSpace.s24),
+              padding: EdgeInsets.only(top: AppSpace.s32),
               child: InlineNotice(
                 kind: NoticeKind.aviso,
                 message: AuthCopy.sessionEnded,

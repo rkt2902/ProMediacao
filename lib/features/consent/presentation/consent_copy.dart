@@ -56,7 +56,7 @@ abstract final class ConsentCopy {
 
   // Com quem partilho (ecrã 4)
   static const homeTitle = 'Com quem partilho';
-  static const pendingTitle = 'À espera da sua resposta';
+  static const pendingTitle = 'Pedido de acesso aos seus dados';
   static String pendingHelp(int n) => n == 1
       ? 'Este escritório pede acesso aos seus dados. Nada é partilhado até '
             'responder.'
@@ -73,7 +73,8 @@ abstract final class ConsentCopy {
   };
   static const withAccess = 'Com acesso';
   static const withoutAccess = 'Sem acesso';
-  static String requestedOn(DateTime d) => 'Pedido a ${AppDates.dateTime(d)}';
+  static String requestedOn(DateTime d) =>
+      'Pedido a ${AppDates.dateTimeUnbroken(d)}';
   static String since(DateTime d) => 'Desde ${AppDates.dateTime(d)}';
   static String withdrawnOn(DateTime d) => 'Retirado a ${AppDates.dateTime(d)}';
   static const withdraw = 'Retirar acesso';

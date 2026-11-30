@@ -20,6 +20,8 @@ class InlineNotice extends StatelessWidget {
     this.onAction,
     this.icon,
     this.actions,
+    this.semanticsLabel,
+    this.messageIsHeader = false,
   });
 
   final String message;
@@ -34,6 +36,12 @@ class InlineNotice extends StatelessWidget {
 
   /// Ações livres dentro da caixa, recuadas como o texto (`icone` + `s12`).
   final Widget? actions;
+
+  /// Resumo lido na região viva (no mesmo nó do conteúdo); sem ele, o texto.
+  final String? semanticsLabel;
+
+  /// A mensagem é um cabeçalho semântico.
+  final bool messageIsHeader;
 
   @override
   Widget build(BuildContext context) {
@@ -61,6 +69,7 @@ class InlineNotice extends StatelessWidget {
       child: Semantics(
         container: true,
         liveRegion: true,
+        label: semanticsLabel,
         child: Container(
           width: double.infinity,
           padding: const EdgeInsets.all(AppSpace.s16),
@@ -87,11 +96,14 @@ class InlineNotice extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          message,
-                          style: detail == null
-                              ? AppType.corpo
-                              : AppType.corpoForte,
+                        Semantics(
+                          header: messageIsHeader ? true : null,
+                          child: Text(
+                            message,
+                            style: detail == null
+                                ? AppType.corpo
+                                : AppType.corpoForte,
+                          ),
                         ),
                         if (detail != null) ...[
                           const SizedBox(height: AppSpace.s4),

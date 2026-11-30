@@ -68,7 +68,7 @@ class RequestSheet extends StatelessWidget {
             children: [
               Semantics(
                 header: true,
-                child: Text(title!, style: AppType.subtitulo),
+                child: Text(title!, style: AppType.corpoForte),
               ),
               if (indexLabel != null)
                 Text(

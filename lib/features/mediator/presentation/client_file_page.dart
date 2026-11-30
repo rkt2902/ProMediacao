@@ -177,15 +177,13 @@ class _ClientFilePageState extends State<ClientFilePage> {
                 ),
               ),
               if (h.email != null) ...[
-                const SizedBox(height: AppSpace.s4),
+                const SizedBox(height: AppSpace.s8),
                 Text(
                   h.email!,
-                  style: AppType.corpoPequeno.copyWith(
-                    color: AppColors.tintaMedia,
-                  ),
+                  style: AppType.corpo.copyWith(color: AppColors.tintaMedia),
                 ),
               ],
-              const SizedBox(height: AppSpace.s12),
+              const SizedBox(height: AppSpace.s16),
               Wrap(
                 spacing: AppSpace.s12,
                 runSpacing: AppSpace.s8,
@@ -259,7 +257,7 @@ class _ClientFilePageState extends State<ClientFilePage> {
       case BatchEmailStatus.resent:
         notice = _emailNotice(b.count, email);
     }
-    return [const SizedBox(height: AppSpace.s24), notice];
+    return [const SizedBox(height: AppSpace.s32), notice];
   }
 
   Widget _emailNotice(int count, BatchEmailController email) {
@@ -312,9 +310,10 @@ class _ClientFilePageState extends State<ClientFilePage> {
   // ---- Pedidos --------------------------------------------------------------
 
   Widget _requestsSection(BuildContext context, bool online, bool compact) {
-    final heading = SectionTitle(
-      RequestCopy.requestsOfOffice,
-      trailing: c.listLoad == RequestsLoad.ready
+    final heading = SectionHeader(
+      title: RequestCopy.requestsOfOffice,
+      // Sem pedidos não há contagem: o vazio já o diz.
+      count: c.listLoad == RequestsLoad.ready && c.requests.isNotEmpty
           ? RequestCopy.inProgress(c.openCount)
           : null,
     );
@@ -334,7 +333,7 @@ class _ClientFilePageState extends State<ClientFilePage> {
       mainAxisSize: MainAxisSize.min,
       children: [
         heading,
-        const SizedBox(height: AppSpace.s16),
+        const SizedBox(height: AppSpace.s24),
         body,
       ],
     );
@@ -345,15 +344,13 @@ class _ClientFilePageState extends State<ClientFilePage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        const AppRule(),
-        const SizedBox(height: AppSpace.s24),
         Text(RequestCopy.noRequestsTitle, style: AppType.corpoForte),
         const SizedBox(height: AppSpace.s8),
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: AppSize.larguraLeitura),
           child: Text(
             RequestCopy.noRequestsBody,
-            style: AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia),
+            style: AppType.corpo.copyWith(color: AppColors.tintaMedia),
           ),
         ),
         const SizedBox(height: AppSpace.s24),

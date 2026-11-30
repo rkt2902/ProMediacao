@@ -81,7 +81,11 @@ void main() {
     await tester.tap(find.text(ConsentCopy.withdraw).first);
     await tester.pumpAndSettle();
     await tester.tap(find.text(ConsentCopy.withdraw).last);
-    await tester.pump(const Duration(milliseconds: 400));
+    // Espera a folha sair e a lista ser relida (sem pumpAndSettle: o
+    // skeleton pulsa).
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 300));
+    }
     await shoot(tester, 'acesso-retirado-telemovel');
   }, skip: skipReview);
 

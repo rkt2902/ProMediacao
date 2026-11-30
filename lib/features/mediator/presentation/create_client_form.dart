@@ -318,6 +318,11 @@ class _CreateClientViewState extends State<CreateClientView> {
           MediatorCopy.sheetIntro,
           style: AppType.corpo.copyWith(color: AppColors.tintaMedia),
         ),
+        const SizedBox(height: AppSpace.s8),
+        Text(
+          MediatorCopy.sheetNote,
+          style: AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia),
+        ),
         const SizedBox(height: AppSpace.s24),
         LabeledField(
           label: MediatorCopy.fieldName,
@@ -348,8 +353,6 @@ class _CreateClientViewState extends State<CreateClientView> {
           },
           onSubmitted: (_) => _submit(),
         ),
-        const SizedBox(height: AppSpace.s24),
-        const InlineNotice(message: MediatorCopy.sheetNote),
         if (_formError != null) ...[
           const SizedBox(height: AppSpace.s16),
           InlineNotice(message: _formError!, kind: NoticeKind.erro),

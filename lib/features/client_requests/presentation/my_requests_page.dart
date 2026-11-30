@@ -21,7 +21,7 @@ import 'respond_copy.dart';
 
 /// Ecrã 4 (03-design.md): "Os meus pedidos", o ecrã inicial do cliente.
 ///
-/// De cima para baixo: o bloco "À espera da sua resposta" da 001 (se houver
+/// De cima para baixo: o bloco "Pedido de acesso aos seus dados" da 001 (se houver
 /// pedidos de acesso por responder), o título e o resumo, o aviso interino,
 /// os pedidos "Em curso" (4 etapas) e "Com o acesso retirado", e a passagem
 /// para "Com quem partilho". Só leitura.

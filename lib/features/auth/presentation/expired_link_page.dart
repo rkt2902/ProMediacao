@@ -69,8 +69,11 @@ class _ExpiredLinkPageState extends State<ExpiredLinkPage> {
         offlineMessage: AuthCopy.offlineLink,
         children: [
           const AuthTitle(AuthCopy.linkInvalidTitle, focus: true),
-          const SizedBox(height: AppSpace.s16),
-          Text(AuthCopy.linkInvalidPassword, style: AppType.corpo),
+          const SizedBox(height: AppSpace.s8),
+          Text(
+            AuthCopy.linkInvalidPassword,
+            style: AppType.corpo.copyWith(color: AppColors.tintaMedia),
+          ),
           const SizedBox(height: AppSpace.s24),
           PrimaryButton(
             label: AuthCopy.recoverTitle,
@@ -97,8 +100,11 @@ class _ExpiredLinkPageState extends State<ExpiredLinkPage> {
       offlineMessage: AuthCopy.offlineLink,
       children: [
         const AuthTitle(AuthCopy.linkInvalidTitle, focus: true),
-        const SizedBox(height: AppSpace.s16),
-        Text(AuthCopy.linkInvalidClient, style: AppType.corpo),
+        const SizedBox(height: AppSpace.s8),
+        Text(
+          AuthCopy.linkInvalidClient,
+          style: AppType.corpo.copyWith(color: AppColors.tintaMedia),
+        ),
         const SizedBox(height: AppSpace.s24),
         ListenableBuilder(
           listenable: Listenable.merge([link, services.connectivity]),
