@@ -80,8 +80,8 @@ Famílias: **Source Serif 4** (títulos, nomes, números), **Atkinson Hyperlegib
 | --- | --- | --- | --- | --- |
 | `numero` | Serif | 56 / 60 | 500 | Contagens do admin |
 | `titulo` | Serif | 30 / 36 (compacto: 26 / 32) | 600 | Título do ecrã, nome do escritório no consentimento |
-| `subtitulo` | Serif | 21 / 28 | 600 | Nome do escritório numa linha de lista, título de diálogo |
-| `corpoForte` | Sans | 17 / 26 | 600 | Nome do cliente na lista, frase-chave |
+| `subtitulo` | Serif | 21 / 28 | 600 | Título de secção (com a régua `seccao`, ver "Hierarquia e separação"), título de diálogo e de folha lateral. Nunca nomes em linhas de lista (revisto na tarefa 7, 2026-11-30) |
+| `corpoForte` | Sans | 17 / 26 | 600 | Nome em qualquer linha de lista (cliente, escritório, tipo de seguro, folha de pedido), frase-chave, 1.ª linha de um aviso |
 | `corpo` | Sans | 17 / 26 | 400 | Texto corrido, campos |
 | `corpoPequeno` | Sans | 15 / 22 | 400 | Emails, explicações secundárias |
 | `rotulo` | Sans | 14 / 20 | 600, +0.2 de espaçamento | Rótulos de campo, cabeçalhos de coluna e de grupo, texto de botão secundário |
