@@ -16,7 +16,7 @@ Entradas comuns a todas as tarefas: `CLAUDE.md`, `docs/decisions.md` (gates 1 e 
 ## Ordem e paralelismo
 
 - **1** feito (escrito). **2** começa já, contra o contrato. **GATE 3** logo que o lead puder: resumo ao Henrique, aplicar pela API de gestão, correr `supabase/tests/003_isolation_matrix.sql` ao vivo (44 PASS esperado) e as matrizes 001/002 (regressão), registar em `docs/decisions.md`.
-- **1b** só se D1 = B, em paralelo com **2**.
+- **1b** só se D1 = B, em paralelo com **2**. D1 = B aprovada: 1b escrita a 30/11 (migração 003b NÃO aplicada, função NÃO publicada; contrato no bloco "URL assinada" abaixo).
 - **3** depois do **2**; **4** depois do **3** (usa widgets de `lib/core` que só o 3 toca). Se o 3 já tiver publicado os widgets partilhados, o 4 pode correr em paralelo com o resto do 3.
 - **5** depois do gate 3, **3** e **4**; **6** no fim; **7** depois do **6** e antes de abrir a 004.
 
@@ -31,7 +31,7 @@ Entradas comuns a todas as tarefas: `CLAUDE.md`, `docs/decisions.md` (gates 1 e 
 
 Detalhe completo (retornos e erros) no cabeçalho da migração. Regras da 002 mantêm-se: identidade só por `auth.uid()`, a app decide pelo `message` do erro (código estável), leituras sem acesso = 0 linhas.
 
-**Storage**: bucket `request-files` (privado, 10 MiB, PDF/JPEG/PNG). Carregar: `uploadBinary(path, bytes, contentType, upsert: false)` e depois `attach_new_file`; só a resposta da RPC dá "Carregado". Se a RPC falhar com erro de limite, a app apaga o objeto (`remove([path])`). Abrir/Descarregar: `createSignedUrl(path, 60)` (o `storage_path` vem em `get_request_responses.files`). Apagar objeto: só o `path` devolvido por `remove_request_file` / `delete_my_file`, ou listado por `my_pending_file_deletions()`. Recusa da política no upload (403 da Storage API) = quota ou limite de uploads por registar: "Não foi possível guardar o ficheiro agora…".
+**Storage**: bucket `request-files` (privado, 10 MiB, PDF/JPEG/PNG). Carregar: `uploadBinary(path, bytes, contentType, upsert: false)` e depois `attach_new_file`; só a resposta da RPC dá "Carregado". Se a RPC falhar com erro de limite, a app apaga o objeto (`remove([path])`). Abrir/Descarregar (tarefa 1b, D1 = B): função `sign-file-url`, ver o bloco "URL assinada" abaixo; **não** usar `createSignedUrl` (para o mediador é recusado depois da 003b). Apagar objeto: só o `path` devolvido por `remove_request_file` / `delete_my_file`, ou listado por `my_pending_file_deletions()`. Recusa da política no upload (403 da Storage API) = quota ou limite de uploads por registar: "Não foi possível guardar o ficheiro agora…".
 
 **RPCs do cliente**
 
@@ -56,6 +56,17 @@ Detalhe completo (retornos e erros) no cabeçalho da migração. Regras da 002 m
 | `get_requests_progress(p_request_ids uuid[])` (máx. 200) -> `request_id, stage, documents_sent_at, item_count, required_count, answered_count, covered, file_count, byte_count` | "n de N", barra, margem, "Os meus pedidos" (passar os ids da página), "Enviado a {data}". Mediador na etapa 1: `file_count`/`byte_count` null |
 
 **Mediador**: sino com as RPCs da 002 sem mudanças (`list_my_notifications`, `my_unread_notification_count`, `set_notification_read`); kind novo `pedido_enviado`, título "{cliente} enviou o pedido de {tipo}", `object_type 'request'`. "Documentos enviados" em Clientes: `office_requests_summary.max_open_stage = 2` (002).
+
+**URL assinada (tarefa 1b, D1 = B; migração `20261130120000_003b_sign_url.sql` + função `sign-file-url`)**: cliente e mediador usam a mesma chamada para "Abrir" e "Descarregar"; os 60 s são fixos no servidor.
+
+| | |
+| --- | --- |
+| Nome | `functions.invoke('sign-file-url', body: {...})` com a sessão (JWT obrigatório) |
+| Entrada | `{ "file_id": <files[].file_id de get_request_responses>, "download": true \| false }` (`download` opcional: `true` = "Descarregar" com o nome original; omitido = "Abrir"). Nunca o `storage_path`, nunca a duração |
+| Saída (200) | `{ "ok": true, "signed_url": "...", "expires_in": 60, "expires_at": "<ISO>" }`. Abrir logo; não guardar; expirada = "Abrir de novo" chama outra vez ("A preparar" enquanto espera) |
+| Erros | `401 unauthenticated` (sem sessão) · `403 forbidden` (admin) · `400 invalid_input` (`file_id` não UUID, `download` não booleano) · `404 not_found` (sem acesso, inexistente, apagado do dossiê, concessão retirada, objeto em falta: não distingue; mediador: "Este documento já não está disponível.") · `500 server_error` (genérico + "Tentar novamente") |
+
+A função valida com a sessão (`public.file_for_signed_url`, SECURITY INVOKER: cliente titular ou mediador com concessão ativa, pedido na etapa 2+ e ficheiro enviado) e só depois assina com service role. Depois da 003b o mediador não lê objetos diretamente (`createSignedUrl`/`download` recusados). Detalhe no `supabase/functions/README.md`.
 
 **Admin**: `admin_storage_counts()` -> `file_count, byte_count, submitted_count, submitted_file_count, submitted_byte_count` (só agregados; a 4.ª contagem da 002 não muda).
 
