@@ -332,7 +332,8 @@ class RespondController extends ChangeNotifier {
     return created;
   }
 
-  /// "Substituir" (2.11): carrega o novo e só depois remove o antigo.
+  /// "Substituir" (2.11): carrega o novo e troca-o pelo antigo no servidor
+  /// (`replace_request_file`, atómico).
   UploadTask? replaceFile(ResponseFile old, PickedDocument file) {
     final row = _rows.where((r) => r.files.any((f) => f.linkId == old.linkId));
     if (row.isEmpty) return null;
@@ -426,28 +427,36 @@ class RespondController extends ChangeNotifier {
         ..phase = UploadPhase.attaching
         ..progress = 1;
       _emit();
-      // Substituir com o item cheio: o servidor conta as ligações antes de
-      // inserir (too_many_files), por isso o antigo sai já, com o novo
-      // objeto no Storage (o que mais falha, rede e tipo, já passou).
       final replaced = t.replacesLinkId;
-      if (replaced != null && !t.replacedRemoved && _itemIsFull(t)) {
-        final failure = await _removeLink(replaced, silent: true);
-        if (failure != null) throw failure;
-        t.replacedRemoved = true;
-        if (t.cancelRequested) {
-          await _removeObjects([path]);
-          return;
-        }
-      }
       final AttachedFile attached;
       try {
-        attached = await _responses.attachNewFile(
-          requestId: requestId,
-          requestItemId: t.requestItemId,
-          objectName: path,
-          originalName: t.name,
-        );
+        if (replaced != null) {
+          // Troca atómica no servidor: o antigo só sai se o novo entrar.
+          final r = await _responses.replaceRequestFile(
+            linkId: replaced,
+            objectName: path,
+            originalName: t.name,
+          );
+          attached = r.attached;
+          final old = r.deleteObjectPath;
+          if (old != null) await _removeObjects([old]);
+        } else {
+          attached = await _responses.attachNewFile(
+            requestId: requestId,
+            requestItemId: t.requestItemId,
+            objectName: path,
+            originalName: t.name,
+          );
+        }
       } on ResponseFailure catch (f) {
+        if (f.kind == ResponseFailureKind.linkNotFound && replaced != null) {
+          // Já substituída (resposta perdida numa repetição) ou já não é
+          // sua: recarregar; o objeto novo pode estar registado, fica.
+          t.phase = UploadPhase.done;
+          _tasks.remove(t);
+          await refresh();
+          return;
+        }
         if (f.kind == ResponseFailureKind.fileNotFound) {
           // O objeto não está lá (apagado ou upload por terminar): a nova
           // tentativa carrega de novo no mesmo caminho.
@@ -461,17 +470,14 @@ class RespondController extends ChangeNotifier {
       }
       _connectivity.reportReachable();
       t.attached = attached;
-      if (t.cancelRequested) {
-        // Cancelado enquanto o servidor registava: desfaz a ligação.
+      if (t.cancelRequested && replaced == null) {
+        // Cancelado enquanto o servidor registava: desfaz a ligação (numa
+        // substituição o antigo já saiu, o novo fica).
         await _undoAttach(attached);
         return;
       }
       t.phase = UploadPhase.done;
       _tasks.remove(t);
-      final old = t.replacesLinkId;
-      if (old != null && !t.replacedRemoved) {
-        await _removeLink(old, silent: true);
-      }
       await _afterChange();
     } on ResponseFailure catch (f) {
       if (t.cancelRequested) return;
@@ -481,15 +487,6 @@ class RespondController extends ChangeNotifier {
       _report(f);
       _emit();
     }
-  }
-
-  /// Com o novo ficheiro, o item passaria do limite se o antigo ficasse.
-  bool _itemIsFull(UploadTask t) {
-    final visible = rowFor(t.requestItemId)?.visibleFiles.length ?? 0;
-    final others = tasksFor(
-      t.requestItemId,
-    ).where((o) => o != t && o.holdsSlot).length;
-    return visible + others >= filesPerItem;
   }
 
   /// Uma tarefa "Falhou" cujo objeto o servidor já tem registado (resposta

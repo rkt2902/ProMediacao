@@ -422,6 +422,31 @@ class AttachedFile {
   }
 }
 
+/// Resposta de `replace_request_file`: a ligação nova mais o que saiu.
+class ReplacedFile {
+  const ReplacedFile({
+    required this.attached,
+    required this.replacedLinkId,
+    required this.oldFileDeleted,
+    this.deleteObjectPath,
+  });
+
+  /// A ligação nova (mesmos campos de `attach_new_file`).
+  final AttachedFile attached;
+  final String replacedLinkId;
+  final bool oldFileDeleted;
+
+  /// Objeto antigo a apagar no Storage; nulo se continua usado noutro lado.
+  final String? deleteObjectPath;
+
+  factory ReplacedFile.fromRow(Map<String, dynamic> row) => ReplacedFile(
+    attached: AttachedFile.fromRow(row),
+    replacedLinkId: '${row['replaced_link_id'] ?? ''}',
+    oldFileDeleted: row['old_file_deleted'] == true,
+    deleteObjectPath: _text(row['delete_object_path']),
+  );
+}
+
 /// Resposta de `remove_request_file`.
 class RemovedLink {
   const RemovedLink({

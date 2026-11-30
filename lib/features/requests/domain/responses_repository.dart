@@ -40,6 +40,15 @@ abstract interface class ResponsesRepository {
     required String fileId,
   });
 
+  /// "Substituir" (`replace_request_file`): desliga a ligação antiga e liga
+  /// o objeto novo na mesma transação. `link_not_found` = já substituída
+  /// ou não é sua (recarregar).
+  Future<ReplacedFile> replaceRequestFile({
+    required String linkId,
+    required String objectName,
+    required String originalName,
+  });
+
   /// "Remover" na etapa 1 (`remove_request_file`).
   Future<RemovedLink> removeRequestFile(String linkId);
 

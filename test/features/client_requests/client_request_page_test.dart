@@ -4,8 +4,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:promediacao/app/app_scope.dart';
 import 'package:promediacao/app/connectivity.dart';
 import 'package:promediacao/core/widgets/widgets.dart';
+import 'package:promediacao/features/auth/application/session_controller.dart';
+import 'package:promediacao/features/notifications/presentation/notifications_copy.dart';
 import 'package:promediacao/features/client_requests/presentation/client_requests_copy.dart';
 import 'package:promediacao/features/client_requests/presentation/file_row.dart';
 import 'package:promediacao/features/client_requests/presentation/respond_bar.dart';
@@ -843,6 +846,87 @@ void main() {
       await tester.tap(find.text(RespondCopy.backToRequests));
       await tester.pumpAndSettle();
       expect(find.text(RespondCopy.waitingTitle(1)), findsOneWidget);
+    });
+
+    group('aviso de saída com uploads em curso', () {
+      /// Pedido com um upload parado (o "Carregado" só chega com o gate).
+      Future<(AppServices, Completer<void>, FakeFileStorage)> start(
+        WidgetTester tester,
+      ) async {
+        final gate = Completer<void>();
+        final storage = FakeFileStorage()..uploadGate = gate;
+        final picker = FakeDocumentPicker()
+          ..next = [PickedDocument.bytes('cc.jpg', jpegBytes())];
+        final services = await pumpClient(
+          tester,
+          requests: _with(_detail())..mine.add(myRequest(_id)),
+          location: _route,
+          storage: storage,
+          picker: picker,
+          size: const Size(390, 844),
+        );
+        await _tap(tester, find.text(RespondCopy.chooseFile).first);
+        await tester.pump();
+        await tester.pump();
+        expect(find.textContaining('A enviar ·'), findsOneWidget);
+        return (services, gate, storage);
+      }
+
+      Future<void> settleSheet(WidgetTester tester) async {
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+      }
+
+      /// "Ficar" mantém o upload; depois o ponto de saída é repetido e
+      /// "Sair" segue.
+      Future<void> run(
+        WidgetTester tester,
+        Future<void> Function() exit,
+        void Function(AppServices s) expectLeft,
+      ) async {
+        final (services, gate, storage) = await start(tester);
+        await exit();
+        await settleSheet(tester);
+        expect(find.text(RespondCopy.leaveTitle), findsOneWidget);
+        await tester.tap(find.text(RespondCopy.leaveStay));
+        await settleSheet(tester);
+        expect(find.text(RespondCopy.leaveTitle), findsNothing);
+        expect(find.text(RespondCopy.cancel), findsOneWidget);
+        expect(services.session.status, SessionStatus.signedIn);
+
+        await exit();
+        await settleSheet(tester);
+        await tester.tap(find.text(RespondCopy.leaveConfirm));
+        await tester.pumpAndSettle();
+        expectLeft(services);
+        if (!gate.isCompleted) gate.complete();
+        await tester.pumpAndSettle();
+        expect(storage.objects, isEmpty);
+      }
+
+      testWidgets('"Os meus pedidos"', (tester) async {
+        await run(
+          tester,
+          () => tester.tap(find.text(RespondCopy.backToRequests)),
+          (_) => expect(find.text(RespondCopy.waitingTitle(1)), findsOneWidget),
+        );
+      });
+
+      testWidgets('sino', (tester) async {
+        await run(
+          tester,
+          () => tester.tap(find.byType(NotificationBell)),
+          (_) => expect(find.text(NotificationsCopy.title), findsWidgets),
+        );
+      });
+
+      testWidgets('"Sair" da conta', (tester) async {
+        await run(
+          tester,
+          () => tester.tap(find.text('Sair').first),
+          (s) => expect(s.session.status, isNot(SessionStatus.signedIn)),
+        );
+      });
     });
 
     testWidgets('limite de 5: texto em vez de acrescentar', (tester) async {

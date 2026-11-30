@@ -261,6 +261,44 @@ class FakeResponsesRepository implements ResponsesRepository {
     );
   }
 
+  /// Objetos já trocados (idempotência do servidor: repetir = linkNotFound).
+  @override
+  Future<ReplacedFile> replaceRequestFile({
+    required String linkId,
+    required String objectName,
+    required String originalName,
+  }) async {
+    await _step('replaceRequestFile');
+    ResponseRow? row;
+    ResponseFile? old;
+    for (final r in rows) {
+      for (final f in r.files) {
+        if (f.linkId == linkId) {
+          row = r;
+          old = f;
+        }
+      }
+    }
+    if (row == null || old == null) {
+      throw const ResponseFailure(ResponseFailureKind.linkNotFound);
+    }
+    _replaceRow(row, _withFiles(row, [...row.files]..remove(old)));
+    final attached = _link(
+      row.requestItemId,
+      fileId: 'f${_seq++}',
+      name: originalName,
+      path: objectName,
+      fromArchive: false,
+      key: objectName,
+    );
+    return ReplacedFile(
+      attached: attached,
+      replacedLinkId: linkId,
+      oldFileDeleted: true,
+      deleteObjectPath: old.storagePath,
+    );
+  }
+
   @override
   Future<RemovedLink> removeRequestFile(String linkId) async {
     await _step('removeRequestFile');

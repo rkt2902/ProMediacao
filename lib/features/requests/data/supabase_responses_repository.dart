@@ -84,6 +84,20 @@ class SupabaseResponsesRepository implements ResponsesRepository {
   });
 
   @override
+  Future<ReplacedFile> replaceRequestFile({
+    required String linkId,
+    required String objectName,
+    required String originalName,
+  }) => _guard(() async {
+    final row = await _one('replace_request_file', {
+      'p_link_id': linkId,
+      'p_object_name': objectName,
+      'p_original_name': originalName,
+    });
+    return ReplacedFile.fromRow(row);
+  });
+
+  @override
   Future<RemovedLink> removeRequestFile(String linkId) => _guard(() async {
     final row = await _one('remove_request_file', {'p_link_id': linkId});
     return RemovedLink.fromRow(row);

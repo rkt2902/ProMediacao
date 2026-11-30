@@ -45,13 +45,8 @@ class UploadTask {
   final String? requestItemId;
   final PickedDocument picked;
 
-  /// "Substituir": ligação a remover quando esta ficar carregada.
+  /// "Substituir": ligação trocada por esta, atomicamente, no servidor.
   final String? replacesLinkId;
-
-  /// O antigo já saiu (item cheio: sai antes do registo do novo, porque o
-  /// servidor conta as ligações antes de inserir). Evita remover duas vezes
-  /// numa nova tentativa.
-  bool replacedRemoved = false;
 
   /// Nome mostrado (o original; passa a `.jpg` quando a imagem é convertida).
   String name;

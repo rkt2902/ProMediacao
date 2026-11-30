@@ -360,6 +360,65 @@ void main() {
       expect(c.missingCount, 3);
     });
 
+    test(
+      'substituir: uma só chamada atómica e o objeto antigo sai do Storage',
+      () async {
+        env = _Env();
+        await env.start();
+        final c = env.controller;
+        c.addFiles(_cc, [_photo('antigo.jpg')]);
+        await pumpEventQueue();
+        final old = c.rowFor(_cc)!.files.single;
+        c.replaceFile(old, _photo('novo.jpg'));
+        await pumpEventQueue();
+        expect(env.responses.count('replaceRequestFile'), 1);
+        expect(env.responses.count('removeRequestFile'), 0);
+        expect(env.storage.objects, isNot(contains(old.storagePath)));
+        expect(env.storage.objects, hasLength(1));
+      },
+    );
+
+    test(
+      'substituir recusado: o antigo fica e o objeto novo é apagado',
+      () async {
+        env = _Env();
+        await env.start();
+        final c = env.controller;
+        c.addFiles(_cc, [_photo('antigo.jpg')]);
+        await pumpEventQueue();
+        final old = c.rowFor(_cc)!.files.single;
+        env.responses.failNext['replaceRequestFile'] = const ResponseFailure(
+          ResponseFailureKind.requestQuotaExceeded,
+        );
+        final t = c.replaceFile(old, _photo('novo.jpg'))!;
+        await pumpEventQueue();
+        expect(t.phase, UploadPhase.failed);
+        expect([for (final f in c.rowFor(_cc)!.files) f.name], ['antigo.jpg']);
+        expect(env.storage.objects, [old.storagePath]);
+      },
+    );
+
+    test(
+      'substituir com link_not_found: recarrega e não apaga o novo',
+      () async {
+        env = _Env();
+        await env.start();
+        final c = env.controller;
+        c.addFiles(_cc, [_photo('antigo.jpg')]);
+        await pumpEventQueue();
+        final old = c.rowFor(_cc)!.files.single;
+        env.responses.failNext['replaceRequestFile'] = const ResponseFailure(
+          ResponseFailureKind.linkNotFound,
+        );
+        final loads = env.responses.count('responses');
+        final t = c.replaceFile(old, _photo('novo.jpg'))!;
+        await pumpEventQueue();
+        expect(c.tasksFor(_cc), isNot(contains(t)));
+        expect(env.responses.count('responses'), greaterThan(loads));
+        expect(env.storage.objects, hasLength(2));
+      },
+    );
+
     test('substituir: carrega o novo e só depois remove o antigo', () async {
       env = _Env();
       await env.start();

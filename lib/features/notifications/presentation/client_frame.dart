@@ -42,7 +42,7 @@ class ClientFrame extends StatefulWidget {
   /// Barra fixa em baixo (003: resumo + Enviar ao escritório).
   final Widget? bottom;
 
-  /// Chamada antes de seguir a ligação de regresso: `false` fica no ecrã.
+  /// Chamada antes de sair do ecrã (regresso, sino, "Sair"): `false` fica.
   final Future<bool> Function()? canLeave;
 
   @override
@@ -62,7 +62,19 @@ class _ClientFrameState extends State<ClientFrame> {
     AppScope.of(context).notifications.refreshCount();
   }
 
+  /// `false` = ficar no ecrã (o aviso de saída foi recusado).
+  Future<bool> _mayLeave() async {
+    final guard = widget.canLeave;
+    return guard == null || await guard();
+  }
+
+  Future<void> _signOut() async {
+    if (!await _mayLeave()) return;
+    await AppScope.of(context).session.signOut();
+  }
+
   Future<void> _bell() async {
+    if (!await _mayLeave() || !mounted) return;
     if (widget.notificationsScreen) {
       context.go(widget.backTo ?? AppRoutes.client);
       return;
@@ -89,7 +101,7 @@ class _ClientFrameState extends State<ClientFrame> {
       builder: (context, _) => PageFrame(
         tabLabel: 'Os meus dados',
         maxWidth: widget.maxWidth,
-        onSignOut: services.session.signOut,
+        onSignOut: _signOut,
         onNotifications: _bell,
         unreadNotifications: services.notifications.unread,
         notificationsOpen: _panelOpen || widget.notificationsScreen,
@@ -97,8 +109,7 @@ class _ClientFrameState extends State<ClientFrame> {
         onBack: back == null
             ? null
             : () async {
-                final guard = widget.canLeave;
-                if (guard != null && !await guard()) return;
+                if (!await _mayLeave()) return;
                 if (context.mounted) context.go(back);
               },
         banner: OfflineBar(visible: !services.connectivity.online),
