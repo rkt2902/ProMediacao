@@ -76,4 +76,14 @@ abstract final class AppRoutes {
 
   static String mediatorRequest(String clientId, String requestId) =>
       '${mediatorClient(clientId)}/pedidos/${Uri.encodeComponent(requestId)}';
+
+  // ---- 003 Responder ao pedido ---------------------------------------------
+  // "Responder ao pedido" usa a rota do pedido do cliente
+  // ([clientRequestPattern]): o mesmo ecrã passa a responder na etapa 1.
+
+  /// Notificações do mediador em ecrã inteiro (compacto; em médio/largo o
+  /// sino abre a folha lateral sobre o ecrã atual). Abrir uma notificação
+  /// `pedido_enviado` leva a [mediatorRequest] (o cliente vem de
+  /// `get_request`).
+  static const mediatorNotifications = '/mediador/notificacoes';
 }

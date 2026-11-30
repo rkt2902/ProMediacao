@@ -37,6 +37,7 @@ class RouteBuilders {
     this.mediatorRequest = _mediatorRequest,
     this.clientRequest = _clientRequest,
     this.notifications = _notifications,
+    this.mediatorNotifications = _notifications,
   });
 
   final WidgetBuilder adminHome;
@@ -55,6 +56,10 @@ class RouteBuilders {
   mediatorRequest;
   final Widget Function(BuildContext context, String requestId) clientRequest;
   final WidgetBuilder notifications;
+
+  /// Notificações do mediador (`/mediador/notificacoes`, 003). Até a
+  /// tarefa 4 ter o ecrã do mediador, usa o mesmo ecrã das notificações.
+  final WidgetBuilder mediatorNotifications;
 
   static Widget _admin(BuildContext c) => const AdminHomePage();
   static Widget _mediator(BuildContext c) => const MediatorHomePage();

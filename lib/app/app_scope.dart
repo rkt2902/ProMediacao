@@ -9,10 +9,17 @@ import '../features/notifications/application/notifications_controller.dart';
 import '../features/notifications/data/supabase_notifications_repository.dart';
 import '../features/notifications/domain/notifications_repository.dart';
 import '../features/requests/application/created_batch.dart';
+import '../features/requests/application/file_preparation.dart';
+import '../features/requests/data/document_picker.dart';
+import '../features/requests/data/supabase_file_storage.dart';
 import '../features/requests/data/supabase_request_email_sender.dart';
 import '../features/requests/data/supabase_requests_repository.dart';
+import '../features/requests/data/supabase_responses_repository.dart';
+import '../features/requests/domain/file_storage.dart';
 import '../features/requests/domain/request_email_sender.dart';
 import '../features/requests/domain/requests_repository.dart';
+import '../features/requests/domain/response_models.dart';
+import '../features/requests/domain/responses_repository.dart';
 import 'connectivity.dart';
 
 /// Serviços partilhados da app, acessíveis por `AppScope.of(context)`.
@@ -27,6 +34,12 @@ class AppServices {
     this._requests,
     this._requestEmail,
     NotificationsRepository? notifications,
+    this._responses,
+    this._fileStorage,
+    this._ownFileUrls,
+    this._mediatorFileUrls,
+    this._filePreparer,
+    this._documentPicker,
   }) : connectivity = connectivity ?? AppConnectivity(probe: auth.isReachable),
        session = session ?? SessionController(auth, prompts: prompts),
        _notificationsRepo = notifications {
@@ -77,6 +90,39 @@ class AppServices {
             SupabaseNotificationsRepository(Supabase.instance.client),
         connectivity,
       );
+
+  // ---- 003: respostas e ficheiros ------------------------------------------
+
+  ResponsesRepository? _responses;
+  RequestFileStorage? _fileStorage;
+  SignedFileUrls? _ownFileUrls;
+  SignedFileUrls? _mediatorFileUrls;
+  FilePreparer? _filePreparer;
+  DocumentPicker? _documentPicker;
+
+  /// Respostas, progresso, envio e arquivo (RPC da 003).
+  ResponsesRepository get responses =>
+      _responses ??= SupabaseResponsesRepository(Supabase.instance.client);
+
+  /// Objetos do bucket `request-files` (carregar e apagar).
+  RequestFileStorage get fileStorage =>
+      _fileStorage ??= SupabaseRequestFileStorage(Supabase.instance.client);
+
+  /// URL de 60 s dos ficheiros do próprio cliente.
+  SignedFileUrls get ownFileUrls =>
+      _ownFileUrls ??= SupabaseOwnFileUrls(Supabase.instance.client);
+
+  /// URL de 60 s para o mediador: vem da função `sign-file-url` (tarefa 1b,
+  /// por ligar aqui). Até lá recusa sempre.
+  SignedFileUrls get mediatorFileUrls => _mediatorFileUrls ??=
+      const UnavailableFileUrls(ResponseFailure(ResponseFailureKind.unknown));
+
+  /// Validação e compressão das imagens no aparelho.
+  FilePreparer get filePreparer => _filePreparer ??= FilePreparer();
+
+  /// "Escolher ficheiro" e "Tirar foto".
+  DocumentPicker get documentPicker =>
+      _documentPicker ??= PlatformDocumentPicker();
 
   void _onSession() {
     final id = session.status == SessionStatus.signedIn
