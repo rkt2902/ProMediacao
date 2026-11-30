@@ -147,6 +147,7 @@ Os outros 10 tipos: só os genéricos mais "Dados do pedido" (um campo por item 
 ## Fora de âmbito
 
 - IA, LLM, sugestões "inteligentes", análise por IA, qualquer chamada a terceiros (004b).
+- Verificação de autenticidade, fraude, adulteração ou identidade (a verificação no envio só avalia legibilidade e tipo); bloquear o envio por aviso (decisão 16); verificação no servidor.
 - Comparar propostas ou apólices (006; a tabela de coberturas canónica prepara-o); perfis partilhados entre escritórios (decisão 12);
 - OCR geral de imagens e digitalizações (o OCR do CC é a exceção, 4.18); filiação do CC; leitura de carta de condução, recibos, plantas, exames; interpretar texto livre do cliente.
 - Templates por escritório ou da plataforma, mapeamento por seguradora (fase 2); catálogo do admin.
@@ -159,9 +160,9 @@ Os outros 10 tipos: só os genéricos mais "Dados do pedido" (um campo por item 
 | Estado | Comportamento |
 | --- | --- |
 | Vazio | Pedido sem respostas: "Ainda sem respostas"; ficha sem valores: campos vazios "Em falta"; "O que falta" vazio: "Ficha completa"; documento sem campos lidos: "Lido (0 campos)". |
-| A carregar | Skeleton nos itens e na ficha; por documento "A ler"; "A gerar PDF/Excel" com botão bloqueado; "A preparar" ao abrir ficheiro; botões de etapa com indicador. |
-| Erro | PT-PT formal, "Tentar novamente", sem perder o escrito: falha ao guardar ("Não guardado"), ao exportar, ao pedir de novo (nada muda), conflito de etapa (6.6), URL expirada ("Abrir de novo"), leitura falhada (4.5, nunca bloqueia). |
-| Offline | Aviso visível; ficha editável com "Por guardar" que grava ao voltar a ligação; extração de ficheiros já descarregados pode terminar, mas gravar, aceitar, pedir de novo, exportar e mudar etapa ficam bloqueados; nunca mostrar guardado o que o servidor não confirmou. |
+| A carregar | Skeleton nos itens e na ficha; cliente: "A verificar…" por ficheiro, sem bloquear o ecrã; por documento "A ler"; "A gerar PDF/Excel" com botão bloqueado; "A preparar" ao abrir ficheiro; botões de etapa com indicador. |
+| Erro | PT-PT formal, "Tentar novamente", sem perder o escrito: falha ao guardar ("Não guardado"), ao exportar, ao pedir de novo (nada muda), conflito de etapa (6.6), URL expirada ("Abrir de novo"), leitura falhada (4.5, nunca bloqueia); verificação do cliente falhada ou lenta: sem aviso e envio livre (2.14). |
+| Offline | Aviso visível; ficha editável com "Por guardar" que grava ao voltar a ligação; extração de ficheiros já descarregados pode terminar, mas gravar, aceitar, pedir de novo, exportar e mudar etapa ficam bloqueados; nunca mostrar guardado o que o servidor não confirmou; cliente offline: a verificação funciona (é local), o envio segue as regras da 003. |
 | Sem permissão | Outro escritório ou concessão retirada: "Sem acesso", sem revelar existência nem motivo (D1 da 002); admin e anónimo: 0 linhas; cliente: sem ficha; etapa 1: sem revisão nem ficha. |
 | Conteúdo longo | Nomes de ficheiro truncados; notas e observações com quebra de linha; ficha longa com scroll e "O que falta" sempre acessível; PDF e Excel sem cortar texto. |
 | Responsivo | Telemóvel, tablet e desktop: revisão e ficha em ecrãs sequenciais no telemóvel, documento ao lado da ficha no desktop; a extração funciona nos três (mais lenta no telemóvel, nunca bloqueante). |
@@ -179,6 +180,7 @@ Os outros 10 tipos: só os genéricos mais "Dados do pedido" (um campo por item 
 | Exportação (quem, quando, formato, pendentes) | Mediadores do escritório | Só servidor | Só INSERT; sem conteúdo | Novo |
 | Ficheiro gerado (PDF/Excel) | O mediador que exporta | Gerado a pedido no navegador, não guardado | Sem Storage nem URL pública | Novo |
 | Etapa (2 para 3, 3 para 4) | Cliente e mediadores | Só função de servidor, com transições válidas | Cliente não altera a etapa | Alteração |
+| Marca "Enviado com aviso" (tipo de aviso) e contagens de verificação | Cliente (o seu item); mediadores do escritório (só da etapa 2+); admin só agregado | Cliente, junto da resposta do item, na etapa 1 ou item reaberto (aviso informativo, não é prova: o servidor não o usa para decidir) | Mesma regra da resposta da 003; sem texto lido nem valores | Alteração |
 | Notificações ao cliente | Só o cliente destinatário | Só servidor | 0 linhas para outros; sem dados de saúde | Alteração |
 | Auditoria (revisão, etapa, exportação) | Mediadores do escritório; cliente o que lhe diz respeito | Só servidor | Só INSERT | Alteração |
 
