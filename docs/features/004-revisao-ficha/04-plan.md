@@ -16,13 +16,15 @@ Entradas comuns a todas as tarefas: `CLAUDE.md`, `docs/decisions.md` (gates 1 e 
 | 6 | **Ecrãs do cliente**: avisos e bloqueios no envio ("Fale com o seu mediador" com o telefone e o email), formatos do CC, Word convertido, .doc recusado, itens pedidos de novo com o motivo, "Enviar ao escritório" desativado com bloqueios | flutter-dev (sonnet) | `lib/features/client_requests/**`, `test/features/client_requests/**` | 3, 4 (widgets de `lib/core`) | Igual aos renders nos três tamanhos; widget tests |
 | 7 | **QA**: matriz 004a ao vivo (o lead corre os scripts); critérios da spec; leitura com os ficheiros de teste e com as amostras do Henrique, se existirem; 0 pedidos a terceiros (registo de rede); verificação do cliente no telemóvel; regressão 001 a 003; `flutter analyze` e `flutter test`. Veredicto em `05-qa.md` | qa (opus) | `docs/features/004-revisao-ficha/05-qa.md`, `supabase/tests/**` (novos), `test/**` (só testes novos) | gate 3, 4, 5, 6 | Veredicto PASSA/FALHA; 0 divergências de isolamento |
 | 8 | **Polimento e goldens** | designer (opus) | `test/design_review/004_revisao_ficha/**`, `docs/design/DESIGN.md` | 7 | Goldens lidos; correções vão ao dono do ficheiro (máx. 2 ciclos) |
+| 9 | **Regra "Feedback e estados" para toda a app** (pedido do Henrique, 30/11): no `DESIGN.md`, a regra única de feedback. Define quando usar o estado no próprio elemento (por omissão), quando usar uma barra/aviso inline, quando um toast (só para confirmar algo que saiu do ecrã visível ou terminou em segundo plano; um de cada vez; nunca para erros que pedem ação) e o vocabulário (a preparar, a enviar, a verificar, verificado, guardado, por guardar). Inclui renders novos da sequência upload → verificação → visto/aviso/bloqueio no cliente (2.6, 2.11, 2.18), atualiza os da 004a que mudam e faz a lista de ecrãs da 001 a 003 que não cumprem a regra (para uma tarefa de correção, como a tarefa 7) | designer (opus) | `docs/design/DESIGN.md`, `docs/features/004-revisao-ficha/03-design.md`, `docs/features/004-revisao-ficha/renders/**`, `docs/design/feedback-auditoria.md` | gate 2 | Regra aprovada pelo Henrique com os renders novos (mini-gate); lista de ecrãs a corrigir |
 
 ## Ordem e paralelismo
 
 - **0** já em curso. **1** pode começar já, em paralelo.
 - **GATE 3** quando a 1 estiver escrita: resumo ao Henrique, o lead aplica pela API de gestão, corre a matriz ao vivo e regista.
 - **2a** e **2b** depois do relatório do spike, em paralelo (ficheiros separados; a 2b publica a interface `extraction.dart` primeiro).
-- **3** depois do contrato da 1 e da interface da 2b. **4** e **5** depois da 3, em paralelo. **6** depois da 4.
+- **9** (regra de feedback, designer) logo no início da janela seguinte, antes da 4 e da 6: o Henrique vê os renders novos do upload e da verificação.
+- **3** depois do contrato da 1 e da interface da 2b. **4** e **5** depois da 3 e da 9, em paralelo. **6** depois da 4. A 4 e a 6 seguem a regra de feedback; a 4 cria o componente de toast em `lib/core` se ainda não existir.
 - **7** depois do gate 3 e das tarefas 4, 5 e 6. **8** no fim.
 
 ## Decisões do lead (fora dos gates)
