@@ -208,6 +208,8 @@ Decisão de 2026-11-26: a app é usada no navegador. Regras para todos os ecrãs
 - O alvo de 48 não soma ao espaço da linha: quando o alvo é o elemento mais alto da linha (ex.: item da folha com "Tirar"), o padding vertical é `s4` (o alvo já dá o ar); quando a linha já passa os 48 por outros motivos (carimbo + data + trilho), fica o padding normal. Numa tabela, todas as linhas têm o mesmo padding, com ou sem ligação. Ligações de nome em tabelas usam o bloco nome + email como alvo, em vez de acrescentar altura entre os dois.
 - As ações de um aviso (`InlineNotice`) vivem dentro da caixa do aviso, recuadas como o texto; nunca soltas em `papel` por baixo dele.
 - Elementos pequenos dentro de um alvo maior (contador do sino, carimbos) têm altura própria e nunca esticam com o alvo nem atravessam réguas.
+- A sombra nunca pinta a superfície (polimento da 003, 2026-11-30): `AppShadow.superficie` fica por fora do recorte da folha ou do diálogo, e o fundo visível é sempre `folha` puro.
+- Elementos fixos (margem lateral, barras) funcionam em todas as plataformas do navegador: num PC o Flutter não liga o `PrimaryScrollController` ao scroll, por isso o comportamento fixo nunca depende dele. Os goldens de desktop correm com plataforma de desktop.
 - Entrada: um só formulário (email + palavra-passe) para todos os perfis; o link mágico é alternativa do cliente, com `SecondaryButton` à largura da coluna e "Só para clientes." escrito, nunca um link pequeno. Convites opcionais (ex.: criar palavra-passe) têm "Agora não" como `SecondaryButton` do mesmo tamanho, e nunca aparecem antes de uma decisão de consentimento.
 
 ## Referências
