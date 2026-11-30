@@ -250,6 +250,7 @@ class RespondController extends ChangeNotifier {
     final before = _progress?.stage ?? _detail?.stage;
     _rows = results[0]! as List<ResponseRow>;
     _progress = (results[1]! as Map<String, RequestProgress>)[requestId];
+    _reconcileTasks();
     if (withExtras) {
       final suggestions = results[2] as List<ArchiveSuggestion>?;
       if (suggestions != null) {
@@ -425,6 +426,19 @@ class RespondController extends ChangeNotifier {
         ..phase = UploadPhase.attaching
         ..progress = 1;
       _emit();
+      // Substituir com o item cheio: o servidor conta as ligações antes de
+      // inserir (too_many_files), por isso o antigo sai já, com o novo
+      // objeto no Storage (o que mais falha, rede e tipo, já passou).
+      final replaced = t.replacesLinkId;
+      if (replaced != null && !t.replacedRemoved && _itemIsFull(t)) {
+        final failure = await _removeLink(replaced, silent: true);
+        if (failure != null) throw failure;
+        t.replacedRemoved = true;
+        if (t.cancelRequested) {
+          await _removeObjects([path]);
+          return;
+        }
+      }
       final AttachedFile attached;
       try {
         attached = await _responses.attachNewFile(
@@ -455,7 +469,9 @@ class RespondController extends ChangeNotifier {
       t.phase = UploadPhase.done;
       _tasks.remove(t);
       final old = t.replacesLinkId;
-      if (old != null) await _removeLink(old, silent: true);
+      if (old != null && !t.replacedRemoved) {
+        await _removeLink(old, silent: true);
+      }
       await _afterChange();
     } on ResponseFailure catch (f) {
       if (t.cancelRequested) return;
@@ -465,6 +481,31 @@ class RespondController extends ChangeNotifier {
       _report(f);
       _emit();
     }
+  }
+
+  /// Com o novo ficheiro, o item passaria do limite se o antigo ficasse.
+  bool _itemIsFull(UploadTask t) {
+    final visible = rowFor(t.requestItemId)?.visibleFiles.length ?? 0;
+    final others = tasksFor(
+      t.requestItemId,
+    ).where((o) => o != t && o.holdsSlot).length;
+    return visible + others >= filesPerItem;
+  }
+
+  /// Uma tarefa "Falhou" cujo objeto o servidor já tem registado (resposta
+  /// perdida) é o mesmo ficheiro que "Carregado": sai da lista de tarefas.
+  void _reconcileTasks() {
+    final registered = {
+      for (final r in _rows)
+        for (final f in r.files)
+          if (f.storagePath != null) f.storagePath!,
+    };
+    _tasks.removeWhere(
+      (t) =>
+          t.phase == UploadPhase.failed &&
+          t.objectPath != null &&
+          registered.contains(t.objectPath),
+    );
   }
 
   void _reject(UploadTask t, FileRejection reason) {
@@ -674,6 +715,7 @@ class RespondController extends ChangeNotifier {
       final p = await _responses.progress([requestId]);
       _progress = p[requestId] ?? _progress;
       _rows = await _responses.responses(requestId);
+      _reconcileTasks();
     } on ResponseFailure catch (f) {
       _report(f);
     }

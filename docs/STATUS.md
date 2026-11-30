@@ -1,26 +1,15 @@
 # Estado do projeto
 
-Atualizado: 2026-11-28 (**feature 002 Novo pedido fechada**: PR #4 com merge no `main`; polimento e goldens feitos, PR do polimento por fazer merge)
+Atualizado: 2026-11-30 (**feature 002 Novo pedido fechada**: PR #4 com merge no `main`; polimento e goldens feitos, PR do polimento por fazer merge)
 
 ## Agora
 
-- **002 Novo pedido + clientes com o estado dos pedidos: PASSA COM RESSALVAS** (`docs/features/002-novo-pedido/05-qa.md`). Gates 1 a 4 aprovados (27 e 28/11). PR https://github.com/rkt2902/ProMediacao/pull/4 com merge no `main`. Polimento visual e goldens (`test/design_review/002_novo_pedido/`) feitos a 28/11, num PR à parte.
-  - Mediador: Novo pedido (cliente com concessão ativa, N tipos, lista editável, condições particulares, mensagem, aviso de repetido), Clientes com a coluna "Pedidos" e "Novo pedido" como ação principal, ficha do cliente, pedido em só leitura; admin com a 4.ª contagem.
-  - Cliente: "Os meus pedidos" é o ecrã inicial (4 etapas, "Acesso retirado"), detalhe só leitura, sino e notificações; "Com quem partilho" em `/cliente/partilhas`.
-  - Supabase ao vivo: migração `20261127120000_002_requests.sql` aplicada (matriz 002 35/0, casos-limite 002b 13/0, regressão 001 66/0/1 RISCO, 001de 15/0); função `send-request-email` publicada (401 sem sessão; 503 `email_unavailable` sem fornecedor).
-  - `flutter analyze` limpo; `flutter test --exclude-tags design-review` 482 a passar; goldens 001 e 002 regenerados (133).
-- **001 Fundação:** no `main` (PR #3). Roadmap dos pedidos 002 a 007 em `docs/business/roadmap.md`.
-- Regras do Henrique no `CLAUDE.md`, incluindo a nova regra de uso: perguntar a % em cada paragem, registar em `docs/usage-log.md`, parar perto dos 90%.
-
-## Como retomar (chat novo)
-
-1. Lê `CLAUDE.md`, este ficheiro, `docs/PENDENTES-HENRIQUE.md`, `docs/decisions.md`, `docs/usage-log.md` e `docs/business/roadmap.md`. Se o Flutter faltar: `bash docs/cloud/setup-flutter.sh`. Pergunta ao Henrique a % de uso antes de lançar trabalho Opus.
-2. Se o PR do polimento da 002 (https://github.com/rkt2902/ProMediacao/pull/5) ainda não tiver merge, lembra o Henrique.
-3. Pendente menor do polimento: a animação de saída (`ExitingList`) não aparece em nenhum golden (o teste `tirar-meio` tira um item fora da janela); rever com a 003.
-4. **Publicar a app no Cloudflare Pages** (adiado a 27/11 até o Henrique criar a conta). Token: My Profile > API Tokens > Custom Token com só Account > Cloudflare Pages > Edit, pedido por `request_credential` para `api.cloudflare.com`. Projeto `promediacao` criado pelo lead (upload direto). Chave publishable: API de gestão, `GET /v1/projects/aboducqavmsmlzslrseu/api-keys`. Depois: `flutter build web` com `SUPABASE_URL`, `SUPABASE_ANON_KEY` (publishable) e `AUTH_REDIRECT_URL`; trocar `ALLOWED_ORIGINS`, `AUTH_REDIRECT_URL` e `APP_URL` (segredos das funções), `site_url` e Redirect URLs do Auth pelo endereço `*.pages.dev`.
-5. **Fornecedor de email (Brevo recomendado) + domínio:** sem ele o email do pedido não sai (o cliente vê o pedido na app e no sino). Segredos `NOTICE_EMAIL_API_KEY`, `NOTICE_EMAIL_FROM`, `NOTICE_EMAIL_API_URL` (Brevo); detalhe em `supabase/functions/README.md`.
-6. Com a app online: checklists manuais do Henrique, a da 001 (`docs/features/001-fundacao/05-qa.md`) e a da 002 (8 passos em `docs/features/002-novo-pedido/05-qa.md`). Testar o email com sessão real quando houver fornecedor.
-7. **Próxima feature (003):** "O cliente responde: carrega documentos ou condições particulares, com progresso" (`docs/business/roadmap.md`). Correr `/feature` com bizdev e pm; design primeiro com renders.
+- **003 O cliente responde ao pedido: EM CURSO (a fechar).** Gates 1 e 2 aprovados (29/11), gate 3 (migração 003 e 003b, função `sign-file-url`) aplicado e verificado ao vivo a 30/11. Pacote em `docs/features/003-responde-pedido/` (01 a 05 + renders). Branch `claude/eloquent-cannon-g46uwz`, tudo em commit e push.
+  - Feito: backend (migração 003, 003b, função `sign-file-url`; matrizes 003 44/0 e 003b 11/0; regressão 001 66/0/1 RISCO, 001de 15, 002 35, 002b 13), compressão e upload (tarefa 2), ecrãs do cliente (3), vista do mediador e sino (4), QA (5: PASSA COM RESSALVAS, `05-qa.md`), bugs 1 a 4 corrigidos (`flutter analyze` limpo, 638 testes a passar).
+  - Falta para fechar a 003: **bug 5** (backend, `delete_my_file` regista `file_removed` sem o ficheiro ter seguido; supabase-dev opus, migração 003c); **tarefa 6** polimento e goldens (designer opus, `test/design_review/003_responde_pedido/`); revisão rápida do qa aos bugs 1 a 4 e teste de widget do aviso de saída; checklist manual do Henrique (iPhone/HEIC, 5 fotos reais, Abrir/Descarregar no navegador, arrastar ficheiros, câmara) em `05-qa.md`; depois o fecho do marco.
+  - **Tarefa 7 (antes da 004):** adoção da regra "Hierarquia e separação" (DESIGN.md) na 001/002: designer lista as mudanças por ecrã (a partir de `renders/antes-depois/`), flutter-dev aplica.
+- **002** e **001** no `main`.
+- Uso (`docs/usage-log.md`): 51% às ~10.º registo; o QA e os bugs custaram ~15%. Pendente de registar nova % no próximo gate.
 
 ## Bugs e riscos em aberto
 

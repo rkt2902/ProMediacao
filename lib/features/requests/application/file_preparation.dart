@@ -114,8 +114,9 @@ class FilePreparer {
       throw const FileRejectedException(FileRejection.inputTooLarge);
     }
     final bytes = await doc.read();
-    // Os bytes mandam: um ".heic" que já é JPEG segue como JPEG.
-    final format = formatFromBytes(bytes) ?? byName;
+    // Os bytes mandam: um ".heic" que já é JPEG segue como JPEG, e um GIF ou
+    // WebP com extensão ".png" é recusado (o nome não vale sem assinatura).
+    final format = formatFromBytes(bytes);
     switch (format) {
       case null:
         throw const FileRejectedException(FileRejection.unsupportedFormat);

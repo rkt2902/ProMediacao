@@ -232,6 +232,13 @@ abstract final class RespondCopy {
   static const confirmSending = 'A enviar…';
   static const review = 'Rever antes';
 
+  static const leaveTitle = 'Sair e cancelar o envio dos ficheiros?';
+  static const leaveBody =
+      'Ainda há ficheiros a carregar. Se sair agora, o envio é cancelado e '
+      'tem de os escolher de novo.';
+  static const leaveConfirm = 'Sair';
+  static const leaveStay = 'Ficar';
+
   static const submitFailed =
       'Não foi possível enviar. Nada mudou e as respostas estão guardadas. '
       'Tente de novo.';

@@ -211,7 +211,6 @@ void main() {
           ),
         );
       },
-      skip: 'Bug 3 do 05-qa.md: formato desconhecido nos bytes cai no nome',
     );
   });
 
@@ -270,28 +269,20 @@ void main() {
       },
     );
 
-    test(
-      'substituir num item com 5 ficheiros fica com 5 (o novo no lugar do '
-      'antigo)',
-      () async {
-        env = _Env();
-        await env.controller.start();
-        await fill(5);
-        final old = env.controller.rowFor(_cc)!.files.first;
-        final t = env.controller.replaceFile(old, _photo('novo.jpg'))!;
-        await pumpEventQueue();
-        expect(t.phase, isNot(UploadPhase.failed));
-        final names = [
-          for (final f in env.controller.rowFor(_cc)!.files) f.name,
-        ];
-        expect(names, hasLength(5));
-        expect(names, contains('novo.jpg'));
-        expect(names, isNot(contains(old.name)));
-      },
-      skip:
-          'Bug 1 do 05-qa.md: o servidor recusa (too_many_files) porque o '
-          'antigo só sai depois do registo do novo',
-    );
+    test('substituir num item com 5 ficheiros fica com 5 (o novo no lugar do '
+        'antigo)', () async {
+      env = _Env();
+      await env.controller.start();
+      await fill(5);
+      final old = env.controller.rowFor(_cc)!.files.first;
+      final t = env.controller.replaceFile(old, _photo('novo.jpg'))!;
+      await pumpEventQueue();
+      expect(t.phase, isNot(UploadPhase.failed));
+      final names = [for (final f in env.controller.rowFor(_cc)!.files) f.name];
+      expect(names, hasLength(5));
+      expect(names, contains('novo.jpg'));
+      expect(names, isNot(contains(old.name)));
+    });
   });
 
   group('duplo toque', () {
@@ -379,28 +370,22 @@ void main() {
       expect(env.storage.uploads, hasLength(1));
     });
 
-    test(
-      'registo feito mas resposta perdida, e o ecrã recarrega: o ficheiro '
-      'não aparece duas vezes (Carregado e Falhou)',
-      () async {
-        env = _Env();
-        await env.controller.start();
-        env.responses.commitThenLoseResponse = true;
-        env.controller.addFiles(_cc, [_photo()]);
-        await pumpEventQueue();
-        env.connectivity.reportReachable();
-        await env.controller.refresh();
-        final loaded = env.controller.rowFor(_cc)!.files.length;
-        final failed = env.controller
-            .tasksFor(_cc)
-            .where((t) => t.phase == UploadPhase.failed)
-            .length;
-        expect(loaded + failed, 1);
-      },
-      skip:
-          'Bug 4 do 05-qa.md: a tarefa falhada não é reconciliada com as '
-          'linhas do servidor',
-    );
+    test('registo feito mas resposta perdida, e o ecrã recarrega: o ficheiro '
+        'não aparece duas vezes (Carregado e Falhou)', () async {
+      env = _Env();
+      await env.controller.start();
+      env.responses.commitThenLoseResponse = true;
+      env.controller.addFiles(_cc, [_photo()]);
+      await pumpEventQueue();
+      env.connectivity.reportReachable();
+      await env.controller.refresh();
+      final loaded = env.controller.rowFor(_cc)!.files.length;
+      final failed = env.controller
+          .tasksFor(_cc)
+          .where((t) => t.phase == UploadPhase.failed)
+          .length;
+      expect(loaded + failed, 1);
+    });
 
     test('offline: remover, usar do arquivo e apagar do dossiê ficam '
         'bloqueados sem chamar o servidor', () async {

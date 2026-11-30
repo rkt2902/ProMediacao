@@ -25,6 +25,7 @@ class ClientFrame extends StatefulWidget {
     this.notificationsScreen = false,
     this.maxWidth = AppSize.larguraLeitura,
     this.bottom,
+    this.canLeave,
   });
 
   final Widget child;
@@ -40,6 +41,9 @@ class ClientFrame extends StatefulWidget {
 
   /// Barra fixa em baixo (003: resumo + Enviar ao escritório).
   final Widget? bottom;
+
+  /// Chamada antes de seguir a ligação de regresso: `false` fica no ecrã.
+  final Future<bool> Function()? canLeave;
 
   @override
   State<ClientFrame> createState() => _ClientFrameState();
@@ -90,7 +94,13 @@ class _ClientFrameState extends State<ClientFrame> {
         unreadNotifications: services.notifications.unread,
         notificationsOpen: _panelOpen || widget.notificationsScreen,
         backLabel: widget.backLabel,
-        onBack: back == null ? null : () => context.go(back),
+        onBack: back == null
+            ? null
+            : () async {
+                final guard = widget.canLeave;
+                if (guard != null && !await guard()) return;
+                if (context.mounted) context.go(back);
+              },
         banner: OfflineBar(visible: !services.connectivity.online),
         colophon: widget.colophon ? const SessionColophon() : null,
         bottom: widget.bottom,

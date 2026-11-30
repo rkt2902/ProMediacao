@@ -2,7 +2,7 @@
 
 Lista única e sempre atualizada das tarefas que só o Henrique pode fazer (contas, pagamentos, decisões externas, testes com email e telemóvel reais). O lead atualiza este ficheiro no fim de cada feature e sempre que aparece ou fica feita uma tarefa. As concluídas passam para o fim, em "Feito".
 
-Atualizado: 2026-11-29
+Atualizado: 2026-11-30
 
 ## 1. Agora (desbloqueia o próximo trabalho)
 
@@ -53,3 +53,7 @@ Atualizado: 2026-11-29
 - [x] Auth: palavra-passe forte e registo público desativado (26/11).
 - [x] Merge do PR #3 (001) e do PR #4 (002) (27 e 28/11).
 - [x] Gates 1 a 4 da 002 (27 e 28/11).
+
+## 3. Testes manuais da 003 (quando a app estiver online)
+
+- [ ] Checklist em `docs/features/003-responde-pedido/05-qa.md`: HEIC num iPhone real, 5 fotos reais (tamanho e legibilidade), Abrir e Descarregar no navegador, arrastar ficheiros no desktop, câmara.

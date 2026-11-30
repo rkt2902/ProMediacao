@@ -43,6 +43,24 @@ class _ClientRequestPageState extends State<ClientRequestPage> {
     );
   }
 
+  /// Uploads em curso: sair cancela-os, por isso pergunta (bug 2 do QA).
+  Future<bool> _confirmLeave() async {
+    final c = _controller;
+    if (c == null || !c.hasActiveUploads) return true;
+    final leave = await showConfirmSheet<bool>(
+      context,
+      builder: (ctx) => ConfirmSheet(
+        title: RespondCopy.leaveTitle,
+        body: Text(RespondCopy.leaveBody, style: AppType.corpo),
+        confirmLabel: RespondCopy.leaveConfirm,
+        cancelLabel: RespondCopy.leaveStay,
+        onConfirm: () => Navigator.of(ctx).pop(true),
+        onCancel: () => Navigator.of(ctx).pop(false),
+      ),
+    );
+    return leave ?? false;
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -82,26 +100,36 @@ class _ClientRequestPageState extends State<ClientRequestPage> {
               AppBreakpoints.fromContext(context) == Breakpoint.largo &&
               controller.load == RespondLoad.ready &&
               controller.canEdit;
-          return ClientFrame(
-            backLabel: RespondCopy.backToRequests,
-            backTo: AppRoutes.client,
-            maxWidth: wide ? AppSize.larguraLista : AppSize.larguraLeitura,
-            bottom: controller.load == RespondLoad.ready
-                ? RespondView.bottomBar(context, controller)
-                : null,
-            child: Padding(
-              padding: const EdgeInsets.only(top: AppSpace.s32),
-              child: switch (controller.load) {
-                RespondLoad.loading => const SkeletonRows(count: 6),
-                RespondLoad.error => InlineNotice(
-                  kind: NoticeKind.erro,
-                  message: RespondCopy.loadFailed,
-                  actionLabel: RespondCopy.loadRetry,
-                  onAction: controller.start,
-                ),
-                RespondLoad.notFound => const _NotFound(),
-                RespondLoad.ready => RespondView(controller: controller),
-              },
+          return PopScope(
+            canPop: !controller.hasActiveUploads,
+            onPopInvokedWithResult: (didPop, _) async {
+              if (didPop) return;
+              if (await _confirmLeave() && context.mounted) {
+                context.go(AppRoutes.client);
+              }
+            },
+            child: ClientFrame(
+              canLeave: _confirmLeave,
+              backLabel: RespondCopy.backToRequests,
+              backTo: AppRoutes.client,
+              maxWidth: wide ? AppSize.larguraLista : AppSize.larguraLeitura,
+              bottom: controller.load == RespondLoad.ready
+                  ? RespondView.bottomBar(context, controller)
+                  : null,
+              child: Padding(
+                padding: const EdgeInsets.only(top: AppSpace.s32),
+                child: switch (controller.load) {
+                  RespondLoad.loading => const SkeletonRows(count: 6),
+                  RespondLoad.error => InlineNotice(
+                    kind: NoticeKind.erro,
+                    message: RespondCopy.loadFailed,
+                    actionLabel: RespondCopy.loadRetry,
+                    onAction: controller.start,
+                  ),
+                  RespondLoad.notFound => const _NotFound(),
+                  RespondLoad.ready => RespondView(controller: controller),
+                },
+              ),
             ),
           );
         },
