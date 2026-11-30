@@ -22,3 +22,4 @@ Regra no `CLAUDE.md` (secção "Limite de uso"): o lead pergunta a % ao Henrique
 | 2026-11-30 (8.º, gate 3 da 003) | ~0% (janela reiniciada) | sim | Desde o 7.º: supabase-dev (opus, ~314k, ~19 min): de 36% para ≥ 50% estimado, depois reset |
 | 2026-11-30 (9.º) | 27% | não (janela do reset) | Desde o 8.º: 1b supabase-dev (opus, ~152k) e tarefa 2 flutter-dev (opus, ~255k, ~18 min); em curso tarefa 3 (sonnet) |
 | 2026-11-30 (10.º) | 51% | não | Desde o 9.º: tarefas 3 (sonnet, ~384k) e 4 (sonnet, ~259k): de 27% para 51% (~24% em 2 sonnet grandes, ~12% cada). Decisão: só o QA (opus) nesta janela; o polimento fica para depois |
+| 2026-11-30 (11.º) | 64% | não | Desde o 10.º: QA (opus, ~250k) e correção dos bugs 1 a 4 (sonnet, ~111k): de 51% para 64% (~13%). Próximo: 003c (opus) e a parte Flutter (sonnet); parar perto dos 85-90% |
