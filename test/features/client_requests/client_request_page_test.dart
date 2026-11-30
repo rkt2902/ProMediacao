@@ -896,7 +896,12 @@ void main() {
 
         await exit();
         await settleSheet(tester);
-        await tester.tap(find.text(RespondCopy.leaveConfirm));
+        await tester.tap(
+          find.descendant(
+            of: find.byType(ConfirmSheet),
+            matching: find.text(RespondCopy.leaveConfirm),
+          ),
+        );
         await tester.pumpAndSettle();
         expectLeft(services);
         if (!gate.isCompleted) gate.complete();
@@ -907,7 +912,7 @@ void main() {
       testWidgets('"Os meus pedidos"', (tester) async {
         await run(
           tester,
-          () => tester.tap(find.text(RespondCopy.backToRequests)),
+          () => _tap(tester, find.text(RespondCopy.backToRequests)),
           (_) => expect(find.text(RespondCopy.waitingTitle(1)), findsOneWidget),
         );
       });
@@ -915,7 +920,7 @@ void main() {
       testWidgets('sino', (tester) async {
         await run(
           tester,
-          () => tester.tap(find.byType(NotificationBell)),
+          () => _tap(tester, find.byType(NotificationBell)),
           (_) => expect(find.text(NotificationsCopy.title), findsWidgets),
         );
       });
@@ -923,7 +928,7 @@ void main() {
       testWidgets('"Sair" da conta', (tester) async {
         await run(
           tester,
-          () => tester.tap(find.text('Sair').first),
+          () => _tap(tester, find.text('Sair').first),
           (s) => expect(s.session.status, isNot(SessionStatus.signedIn)),
         );
       });

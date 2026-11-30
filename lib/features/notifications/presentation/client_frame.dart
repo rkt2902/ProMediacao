@@ -69,8 +69,9 @@ class _ClientFrameState extends State<ClientFrame> {
   }
 
   Future<void> _signOut() async {
+    final session = AppScope.of(context).session;
     if (!await _mayLeave()) return;
-    await AppScope.of(context).session.signOut();
+    await session.signOut();
   }
 
   Future<void> _bell() async {

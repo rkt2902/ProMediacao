@@ -394,7 +394,7 @@ void main() {
         await pumpEventQueue();
         expect(t.phase, UploadPhase.failed);
         expect([for (final f in c.rowFor(_cc)!.files) f.name], ['antigo.jpg']);
-        expect(env.storage.objects, [old.storagePath]);
+        expect(env.storage.objects.keys, [old.storagePath]);
       },
     );
 
