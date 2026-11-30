@@ -143,7 +143,7 @@ Fora das CP, capitais, coberturas, franquias, profissão, prazo e saúde **não*
 Genéricos (todos os tipos): **Tomador**: nome completo*, sexo, nacionalidade, NIF*, data de nascimento*, morada*, n.º do documento de identificação, validade, n.º de Segurança Social, n.º de utente de saúde, email, telefone. **Seguro**: tipo, data de início pretendida, apólice atual (seguradora, n.º, início, fim, prémio), tabela de coberturas (nome, capital, franquia), observações. (* obrigatório)
 
 Específicos:
-- **Automóvel**: matrícula*, marca e modelo*, data da matrícula*, n.º e data da carta de condução* (e data da 1.ª emissão da categoria B), anos sem sinistros e sinistros com culpa (da declaração da seguradora anterior), coberturas pretendidas*, franquias (danos próprios), condutor diferente do tomador (sim/não; nome, data de nascimento, n.º de carta).
+- **Automóvel**: matrícula*, VIN (17 caracteres), marca e modelo*, data da matrícula*, n.º e data da carta de condução* (e data da 1.ª emissão da categoria B), anos sem sinistros e sinistros com culpa (da declaração da seguradora anterior), coberturas pretendidas*, franquias (danos próprios), condutor diferente do tomador (sim/não; nome, data de nascimento, n.º de carta).
 - **Multirriscos Habitação**: morada do risco* (se diferente), área em m²*, n.º de assoalhadas, n.º de WC, ano de construção*, ano das obras, capital do edifício*, capital do recheio*.
 - **Vida**: capital seguro ou em dívida*, profissão*, prazo (anos)*, fumador (sim/não), nota de saúde (só texto do mediador, não obrigatória).
 
