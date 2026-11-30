@@ -1,0 +1,119 @@
+{
+ "loadMs": 1165,
+ "rows": [
+  {
+   "k": "blank_01_white",
+   "ms": 5549,
+   "passes": 2,
+   "valid": false
+  },
+  {
+   "k": "both_01_stack_scan",
+   "ms": 6054,
+   "passes": 1,
+   "valid": true
+  },
+  {
+   "k": "both_02_stack_scan_rot3",
+   "ms": 5891,
+   "passes": 1,
+   "valid": true
+  },
+  {
+   "k": "both_03_photo",
+   "ms": 3528,
+   "passes": 1,
+   "valid": true
+  },
+  {
+   "k": "both_04_photo_rot8",
+   "ms": 3735,
+   "passes": 1,
+   "valid": true
+  },
+  {
+   "k": "both_05_photo_blur1",
+   "ms": 3683,
+   "passes": 1,
+   "valid": true
+  },
+  {
+   "k": "both_06_stack_jpeg30",
+   "ms": 9426,
+   "passes": 2,
+   "valid": false
+  },
+  {
+   "k": "bright_01",
+   "ms": 2494,
+   "passes": 1,
+   "valid": true
+  },
+  {
+   "k": "dark_01",
+   "ms": 7572,
+   "passes": 2,
+   "valid": false
+  },
+  {
+   "k": "expired_01",
+   "ms": 3063,
+   "passes": 1,
+   "valid": true
+  },
+  {
+   "k": "expired_02",
+   "ms": 2936,
+   "passes": 1,
+   "valid": true
+  },
+  {
+   "k": "expired_03",
+   "ms": 2856,
+   "passes": 1,
+   "valid": true
+  },
+  {
+   "k": "expiring_01",
+   "ms": 2964,
+   "passes": 1,
+   "valid": true
+  },
+  {
+   "k": "front_01",
+   "ms": 4118,
+   "passes": 2,
+   "valid": false
+  },
+  {
+   "k": "front_02",
+   "ms": 3548,
+   "passes": 2,
+   "valid": false
+  },
+  {
+   "k": "front_03_scan",
+   "ms": 4216,
+   "passes": 2,
+   "valid": false
+  },
+  {
+   "k": "other_02_carta",
+   "ms": 5212,
+   "passes": 2,
+   "valid": false
+  },
+  {
+   "k": "verso_01",
+   "ms": 2808,
+   "passes": 1,
+   "valid": true
+  },
+  {
+   "k": "verso_02_scan",
+   "ms": 3248,
+   "passes": 1,
+   "valid": true
+  }
+ ]
+}
