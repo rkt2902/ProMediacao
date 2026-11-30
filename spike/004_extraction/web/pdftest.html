@@ -1,0 +1,77 @@
+<!doctype html><meta charset="utf-8"><title>pdf spike</title>
+<script type="module">
+import * as pdfjs from './vendor/pdfjs/pdf.min.mjs';
+pdfjs.GlobalWorkerOptions.workerSrc = './vendor/pdfjs/pdf.worker.min.mjs';
+
+// dicionario minimo rotulo -> campo (versao do 4.12)
+const DICT = {
+  morada: ['morada do risco', 'morada'], area: ['área bruta de construção'], ano: ['ano de construção'],
+  artigo: ['artigo matricial'], apolice: ['apólice n.º'], inicio: ['data de início'], fim: ['data de fim'],
+  capEdificio: ['capital edifício', 'capital do imóvel', 'valor do edifício'], capRecheio: ['capital recheio'],
+  premio: ['prémio total', 'prémio anual'], franquia: ['franquia (danos por água)'], tomador: ['tomador do seguro'],
+};
+const eur = s => { const m = s.replace(/[€\s]/g, '').match(/^[\d.]+,\d{2}$/); return m ? Number(m[0].replace(/\./g, '').replace(',', '.')) : null; };
+
+function groupLines(items) {            // agrupa itens do pdf.js por linha (y) e ordena por x
+  const rows = [];
+  for (const it of items) {
+    if (!it.str.trim()) continue;
+    const x = it.transform[4], y = it.transform[5];
+    let r = rows.find(r => Math.abs(r.y - y) < 3);
+    if (!r) rows.push(r = { y, items: [] });
+    r.items.push({ str: it.str, x, y, w: it.width, h: it.height });
+  }
+  rows.forEach(r => r.items.sort((a, b) => a.x - b.x));
+  return rows.sort((a, b) => b.y - a.y);
+}
+
+window.runPdf = async (url, opts = {}) => {
+  const out = { url };
+  // deteta bloqueios da thread principal (long tasks) e maior intervalo entre frames
+  let maxLong = 0; const po = new PerformanceObserver(l => l.getEntries().forEach(e => maxLong = Math.max(maxLong, e.duration)));
+  try { po.observe({ entryTypes: ['longtask'] }); } catch {}
+  let maxGap = 0, last = performance.now(), run = true;
+  (function tick() { const n = performance.now(); maxGap = Math.max(maxGap, n - last); last = n; if (run) requestAnimationFrame(tick); })();
+
+  const t0 = performance.now();
+  const buf = await (await fetch(url)).arrayBuffer();
+  const t1 = performance.now(); const nbytes = buf.byteLength;
+  const doc = await pdfjs.getDocument({ data: buf, isEvalSupported: false }).promise;
+  const t2 = performance.now();
+  const fields = {}; let boxes = {}; let nItems = 0; const pages = opts.maxPages ?? doc.numPages;
+  let allText = '';
+  for (let p = 1; p <= Math.min(pages, doc.numPages); p++) {
+    const page = await doc.getPage(p);
+    const tc = await page.getTextContent();
+    nItems += tc.items.length;
+    for (const row of groupLines(tc.items)) {
+      const lineTxt = row.items.map(i => i.str).join(' ');
+      allText += lineTxt + '\n';
+      for (const [f, labels] of Object.entries(DICT)) {
+        if (fields[f]) continue;
+        for (const lb of labels) {
+          const idx = row.items.findIndex(i => i.str.toLowerCase().trim() === lb);
+          if (idx >= 0 && row.items[idx + 1]) {
+            const v = row.items[idx + 1];
+            fields[f] = v.str; boxes[f] = { page: p, x: +v.x.toFixed(1), y: +v.y.toFixed(1), w: +v.w.toFixed(1), h: +v.h.toFixed(1) };
+            break;
+          }
+        }
+      }
+    }
+    page.cleanup();
+  }
+  const t3 = performance.now();
+  const mem = performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1e6) : null;
+  await doc.destroy();
+  run = false; po.disconnect();
+  Object.assign(out, {
+    bytes: nbytes, pages: doc.numPages, fetchMs: Math.round(t1 - t0), openMs: Math.round(t2 - t1), textMs: Math.round(t3 - t2),
+    totalMs: Math.round(t3 - t1), nItems, maxLongTaskMs: Math.round(maxLong), maxFrameGapMs: Math.round(maxGap), heapMB: mem,
+    fields, boxes, euro: { capEdificio: fields.capEdificio && eur(fields.capEdificio), premio: fields.premio && eur(fields.premio) },
+    hasAccents: /Condições|Premio|Prémio|€/.test(allText),
+  });
+  return out;
+};
+window.ready = true;
+</script>

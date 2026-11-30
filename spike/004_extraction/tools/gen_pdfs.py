@@ -70,7 +70,7 @@ def make(name, title, fields, filler_pages=0, noise_pages=0):
         c.showPage()
     from reportlab.lib.utils import ImageReader
     for p in range(noise_pages):
-        c.drawImage(ImageReader(noise_png(1500, 1500, p)), 20, 20, 550, 550)
+        c.drawImage(ImageReader(noise_png(1750, 1750, p)), 20, 20, 550, 550)
         c.setFont("LS", 9); c.drawString(50, 800, f"Anexo digitalizado {p+1} - Prémio (€) 1.234,56")
         c.showPage()
     c.save()
@@ -78,6 +78,6 @@ def make(name, title, fields, filler_pages=0, noise_pages=0):
 
 make("caderneta.pdf", "Caderneta Predial Urbana (SINTÉTICA)", CADERNETA)
 make("cp_small.pdf", "Condições Particulares - Multirriscos Habitação (SINTÉTICA)", CP)
-make("cp_1mb.pdf", "Condições Particulares - Multirriscos Habitação (SINTÉTICA)", CP, filler_pages=40, noise_pages=0)
-make("cp_10mb.pdf", "Condições Particulares - Multirriscos Habitação (SINTÉTICA)", CP, filler_pages=60, noise_pages=2)
+make("cp_1mb.pdf", "Condições Particulares - Multirriscos Habitação (SINTÉTICA)", CP, filler_pages=95, noise_pages=0)
+make("cp_10mb.pdf", "Condições Particulares - Multirriscos Habitação (SINTÉTICA)", CP, filler_pages=60, noise_pages=1)
 json.dump({"caderneta": CADERNETA, "cp": CP}, open(os.path.join(OUT, "expected.json"), "w"), ensure_ascii=False, indent=1)
