@@ -15,7 +15,11 @@ Atualizado: 2026-11-30
   1. Recomendado: Brevo, plano gratuito (300 emails/dia).
   2. Precisa de um domínio próprio (para SPF/DKIM). Liga-se ao ponto da marca e dos domínios, mais abaixo.
   3. Dar ao lead a **chave da API** do Brevo (não a SMTP) pelo formulário seguro; o lead define `NOTICE_EMAIL_*` e aplica os templates.
-- [ ] **Juntar condições particulares reais, anonimizadas, para a 004a** (sem nome, NIF, morada nem contactos; podes riscar ou tapar e voltar a gerar o PDF): 4 a 5 seguradoras diferentes por tipo (Automóvel, Multirriscos Habitação, Vida), em PDF com texto (não digitalizado). Pôr em `docs/reference/condicoes-particulares/` ou dar ao lead. Servem para construir o dicionário de rótulos e os testes da leitura automática.
+- [ ] **Juntar documentos reais anonimizados para a 004a** (tapar nome, NIF, morada, contactos e matrículas e voltar a gerar o PDF; em PDF com texto, não digitalizado). Pôr em `docs/reference/amostras-004/` ou dar ao lead. Servem para construir as regras de leitura e os testes; sem eles a leitura só fica provada com ficheiros inventados:
+  1. Condições particulares de 4 a 5 seguradoras diferentes por tipo (Automóvel, Multirriscos Habitação, Vida).
+  2. 2 a 3 declarações de sinistralidade/tempo de seguro de seguradoras diferentes.
+  3. 2 cadernetas prediais, 2 DUA/certificados de matrícula em PDF e 2 certidões de domicílio fiscal.
+  (O Cartão de Cidadão testa-se só com imagens de espécime ou inventadas, nunca com cartões reais.)
 
 ## 2. Quando a app estiver online
 
