@@ -45,3 +45,4 @@ node_modules/
 spike/**/assets_tmp/
 *.traineddata
 spike/**/web/vendor/
+__pycache__/
