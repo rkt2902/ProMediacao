@@ -24,6 +24,7 @@ class ClientFrame extends StatefulWidget {
     this.colophon = true,
     this.notificationsScreen = false,
     this.maxWidth = AppSize.larguraLeitura,
+    this.bottom,
   });
 
   final Widget child;
@@ -36,6 +37,9 @@ class ClientFrame extends StatefulWidget {
   /// Este é o ecrã de notificações: o sino aparece aberto e fecha-o.
   final bool notificationsScreen;
   final double maxWidth;
+
+  /// Barra fixa em baixo (003: resumo + Enviar ao escritório).
+  final Widget? bottom;
 
   @override
   State<ClientFrame> createState() => _ClientFrameState();
@@ -89,6 +93,7 @@ class _ClientFrameState extends State<ClientFrame> {
         onBack: back == null ? null : () => context.go(back),
         banner: OfflineBar(visible: !services.connectivity.online),
         colophon: widget.colophon ? const SessionColophon() : null,
+        bottom: widget.bottom,
         child: widget.child,
       ),
     );

@@ -26,4 +26,11 @@ abstract final class AppDates {
     String two(int v) => v.toString().padLeft(2, '0');
     return '${date(l)}, ${two(l.hour)}:${two(l.minute)}';
   }
+
+  /// "10:42" (hora local).
+  static String time(DateTime d) {
+    final l = d.toLocal();
+    String two(int v) => v.toString().padLeft(2, '0');
+    return '${two(l.hour)}:${two(l.minute)}';
+  }
 }

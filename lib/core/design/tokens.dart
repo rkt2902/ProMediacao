@@ -80,6 +80,10 @@ abstract final class AppStroke {
   /// etapas (002).
   static const double etapa = 4;
 
+  /// Régua de secção a `tinta` (hierarquia e separação, 003): o único
+  /// separador forte; as réguas `fino` ficam para linhas e grupos.
+  static const double seccao = 2;
+
   /// Afastamento do anel de foco (2, ver DESIGN.md).
   static const double focoAfastamento = 2;
 }

@@ -15,7 +15,9 @@ import '../../notifications/presentation/client_frame.dart';
 import '../../requests/application/my_requests_controller.dart';
 import '../../requests/application/requests_load.dart';
 import '../../requests/domain/request_models.dart';
+import '../../requests/domain/response_models.dart';
 import 'client_requests_copy.dart';
+import 'respond_copy.dart';
 
 /// Ecrã 4 (03-design.md): "Os meus pedidos", o ecrã inicial do cliente.
 ///
@@ -61,6 +63,7 @@ class _MyRequestsPageState extends State<MyRequestsPage> {
     _controller ??= MyRequestsController(
       services.requests,
       services.connectivity,
+      responses: services.responses,
     );
     final controller = _controller!;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -145,8 +148,6 @@ class _MyRequestsPageState extends State<MyRequestsPage> {
                 ),
                 if (controller != null) _body(context, controller),
                 const SizedBox(height: AppSpace.s48),
-                const AppRule(),
-                const SizedBox(height: AppSpace.s32),
                 _SharingSection(activeCount: activeGrants?.length),
                 const SizedBox(height: AppSpace.s48),
               ],
@@ -196,6 +197,14 @@ class _MyRequestsPageState extends State<MyRequestsPage> {
     }
 
     final active = c.active;
+    final toAnswer = [
+      for (final r in active)
+        if (r.stage == RequestStage.created) r,
+    ];
+    final sent = [
+      for (final r in active)
+        if (r.stage != RequestStage.created) r,
+    ];
     final withdrawn = c.withdrawn;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -203,21 +212,52 @@ class _MyRequestsPageState extends State<MyRequestsPage> {
       children: [
         const SizedBox(height: AppSpace.s8),
         Text(
-          ClientRequestsCopy.openSummary(c.openCount),
-          style: AppType.corpoForte,
+          RespondCopy.myRequestsIntro,
+          style: AppType.corpo.copyWith(color: AppColors.tintaMedia),
         ),
-        const SizedBox(height: AppSpace.s24),
-        const InlineNotice(message: ClientRequestsCopy.interimNotice),
-        if (active.isNotEmpty) ...[
+        if (toAnswer.isNotEmpty) ...[
           const SizedBox(height: AppSpace.s32),
-          _Group(title: ClientRequestsCopy.groupOpen, requests: active),
+          InlineNotice(
+            message: RespondCopy.waitingTitle(toAnswer.length),
+            detail: RespondCopy.waitingDetail,
+          ),
+          const SizedBox(height: AppSpace.s48),
+          SectionHeader(
+            title: RespondCopy.groupToAnswer,
+            count: '${toAnswer.length}',
+          ),
+          const SizedBox(height: AppSpace.s24),
+          WorkSheet(
+            vertical: AppSpace.s8,
+            child: RuledList(
+              topRule: false,
+              bottomRule: false,
+              children: [
+                for (final r in toAnswer)
+                  _RequestRow(
+                    key: ValueKey(r.id),
+                    request: r,
+                    progress: c.progressFor(r.id),
+                  ),
+              ],
+            ),
+          ),
+        ],
+        if (sent.isNotEmpty) ...[
+          const SizedBox(height: AppSpace.s48),
+          _Group(
+            title: RespondCopy.groupSent,
+            requests: sent,
+            progress: c.progressFor,
+          ),
         ],
         if (withdrawn.isNotEmpty) ...[
-          const SizedBox(height: AppSpace.s32),
+          const SizedBox(height: AppSpace.s48),
           _Group(
-            title: ClientRequestsCopy.groupWithdrawn,
+            title: RespondCopy.groupWithdrawn,
             help: ClientRequestsCopy.withdrawnHelp,
             requests: withdrawn,
+            progress: c.progressFor,
           ),
         ],
         if (c.loadMoreFailed) ...[
@@ -245,13 +285,20 @@ class _MyRequestsPageState extends State<MyRequestsPage> {
   }
 }
 
-/// Grupo de pedidos: cabeçalho `rotulo`, apoio opcional e linhas com régua.
+/// Secção de pedidos: régua de secção, título com a contagem e linhas com
+/// régua (no papel).
 class _Group extends StatelessWidget {
-  const _Group({required this.title, required this.requests, this.help});
+  const _Group({
+    required this.title,
+    required this.requests,
+    required this.progress,
+    this.help,
+  });
 
   final String title;
   final String? help;
   final List<MyRequest> requests;
+  final RequestProgress? Function(String id) progress;
 
   @override
   Widget build(BuildContext context) {
@@ -259,25 +306,23 @@ class _Group extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Semantics(
-          header: true,
-          child: Text(
-            title,
-            style: AppType.rotulo.copyWith(color: AppColors.tintaMedia),
-          ),
-        ),
+        SectionHeader(title: title, count: '${requests.length}'),
         if (help != null) ...[
-          const SizedBox(height: AppSpace.s8),
+          const SizedBox(height: AppSpace.s12),
           Text(
             help!,
             style: AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia),
           ),
         ],
-        const SizedBox(height: AppSpace.s8),
+        const SizedBox(height: AppSpace.s16),
         RuledList(
           children: [
             for (final r in requests)
-              _RequestRow(key: ValueKey(r.id), request: r),
+              _RequestRow(
+                key: ValueKey(r.id),
+                request: r,
+                progress: progress(r.id),
+              ),
           ],
         ),
       ],
@@ -286,14 +331,91 @@ class _Group extends StatelessWidget {
 }
 
 class _RequestRow extends StatelessWidget {
-  const _RequestRow({super.key, required this.request});
+  const _RequestRow({super.key, required this.request, this.progress});
 
   final MyRequest request;
+  final RequestProgress? progress;
 
   @override
   Widget build(BuildContext context) {
     final r = request;
+    final p = progress;
     final compact = AppBreakpoints.fromContext(context) == Breakpoint.compacto;
+    final toAnswer = r.stage == RequestStage.created && !r.accessWithdrawn;
+    final muted = AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia);
+    final dateStyle = AppType.registo.copyWith(color: AppColors.tintaMedia);
+    final answered = p?.answeredCount ?? 0;
+
+    final Widget status;
+    if (r.accessWithdrawn) {
+      status = Wrap(
+        spacing: AppSpace.s12,
+        runSpacing: AppSpace.s4,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          StatusStamp(
+            status: StampStatus.acessoRetirado,
+            semanticsDetail: r.accessWithdrawnAt == null
+                ? null
+                : 'a ${AppDates.dateTime(r.accessWithdrawnAt!)}',
+          ),
+          Text(ClientRequestsCopy.createdOn(r.createdAt), style: dateStyle),
+        ],
+      );
+    } else if (toAnswer) {
+      status = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Wrap(
+            spacing: AppSpace.s12,
+            runSpacing: AppSpace.s4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (p != null)
+                Text(
+                  answered == 0
+                      ? RespondCopy.notAnswered(p.requiredCount)
+                      : RespondCopy.answeredOf(answered, p.requiredCount),
+                  style: AppType.corpoPequeno,
+                ),
+              Text(RespondCopy.requestedOn(r.createdAt), style: dateStyle),
+            ],
+          ),
+          if (p != null) ...[
+            const SizedBox(height: AppSpace.s8),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: ItemProgress(
+                total: p.requiredCount,
+                done: answered,
+                width: compact ? null : AppSize.colunaEtapa,
+              ),
+            ),
+          ],
+        ],
+      );
+    } else {
+      final sentAt = p?.documentsSentAt;
+      status = Wrap(
+        spacing: AppSpace.s12,
+        runSpacing: AppSpace.s4,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          StageTrack(
+            stage: r.stage.number,
+            label: ClientRequestsCopy.stageLine(r.stage),
+            semanticsLabel: ClientRequestsCopy.stageLine(r.stage),
+          ),
+          Text(
+            sentAt == null
+                ? RespondCopy.requestedOn(r.createdAt)
+                : RespondCopy.sentOn(sentAt),
+            style: dateStyle,
+          ),
+        ],
+      );
+    }
 
     final text = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -301,7 +423,7 @@ class _RequestRow extends StatelessWidget {
       children: [
         Semantics(
           header: true,
-          child: Text(r.typeName, style: AppType.subtitulo),
+          child: Text(r.typeName, style: AppType.corpoForte),
         ),
         const SizedBox(height: AppSpace.s4),
         Tooltip(
@@ -309,58 +431,29 @@ class _RequestRow extends StatelessWidget {
           excludeFromSemantics: true,
           child: Text(
             ClientRequestsCopy.fromOffice(r.officeName),
-            style: AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia),
+            style: muted,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             semanticsLabel: ClientRequestsCopy.fromOffice(r.officeName),
           ),
         ),
         const SizedBox(height: AppSpace.s8),
-        if (r.accessWithdrawn)
-          Wrap(
-            spacing: AppSpace.s12,
-            runSpacing: AppSpace.s4,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              StatusStamp(
-                status: StampStatus.acessoRetirado,
-                semanticsDetail: r.accessWithdrawnAt == null
-                    ? null
-                    : 'a ${AppDates.dateTime(r.accessWithdrawnAt!)}',
-              ),
-              Text(
-                ClientRequestsCopy.createdOn(r.createdAt),
-                style: AppType.registo.copyWith(color: AppColors.tintaMedia),
-              ),
-            ],
-          )
-        else
-          Wrap(
-            spacing: AppSpace.s12,
-            runSpacing: AppSpace.s4,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              StageTrack(
-                stage: r.stage.number,
-                label: ClientRequestsCopy.stageLine(r.stage),
-                semanticsLabel: ClientRequestsCopy.stageLine(r.stage),
-              ),
-              Text(
-                AppDates.dateTime(r.createdAt),
-                style: AppType.registo.copyWith(color: AppColors.tintaMedia),
-              ),
-            ],
+        status,
+        if (!toAnswer && p == null) ...[
+          const SizedBox(height: AppSpace.s8),
+          Text(
+            ClientRequestsCopy.requested(r.documentCount, r.dataCount),
+            style: AppType.corpoPequeno,
           ),
-        const SizedBox(height: AppSpace.s8),
-        Text(
-          ClientRequestsCopy.requested(r.documentCount, r.dataCount),
-          style: AppType.corpoPequeno,
-        ),
+        ],
       ],
     );
 
+    final label = !toAnswer
+        ? RespondCopy.viewRequest
+        : (answered == 0 ? RespondCopy.respond : RespondCopy.keepGoing);
     Widget button(bool expand) => SecondaryButton(
-      label: ClientRequestsCopy.viewRequest,
+      label: label,
       expand: expand,
       onPressed: () => context.go(AppRoutes.clientRequest(r.id)),
     );
@@ -411,17 +504,16 @@ class _SharingSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Semantics(
-          header: true,
-          child: Text(
-            ClientRequestsCopy.sharingTitle,
-            style: AppType.subtitulo,
-          ),
-        ),
+        const SectionHeader(title: ClientRequestsCopy.sharingTitle),
+        const SizedBox(height: AppSpace.s16),
         if (activeCount != null) ...[
-          const SizedBox(height: AppSpace.s8),
           Text(ConsentCopy.summary(activeCount!), style: AppType.corpo),
+          const SizedBox(height: AppSpace.s8),
         ],
+        Text(
+          RespondCopy.sharingDossier,
+          style: AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia),
+        ),
         const SizedBox(height: AppSpace.s16),
         Align(
           alignment: AlignmentDirectional.centerStart,

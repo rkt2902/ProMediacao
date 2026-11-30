@@ -7,11 +7,6 @@ abstract final class ClientRequestsCopy {
   static const title = 'Os meus pedidos';
   static const retry = 'Tentar de novo';
 
-  /// Aviso interino (sai com a 003). Sem promessa de data.
-  static const interimNotice =
-      'Para já, aqui só pode ver o que lhe pedem. Combine o envio com o '
-      'escritório.';
-
   static String openSummary(int n) => switch (n) {
     0 => 'Não tem pedidos em curso.',
     1 => 'Tem 1 pedido em curso.',
