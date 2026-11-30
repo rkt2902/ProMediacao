@@ -6,7 +6,7 @@ Atualizado: 2026-11-30
 
 ## 1. Agora (desbloqueia o próximo trabalho)
 
-- [ ] **Abrir e fazer o merge do PR da 003** (branch `claude/eloquent-cannon-g46uwz` para o `main`; diz ao lead se queres que o abra). O PR do polimento da 002 (https://github.com/rkt2902/ProMediacao/pull/5) já tem merge.
+- [x] PR da 003 com merge (30/11, pull/6).
 - [ ] **Criar a conta no Cloudflare e o token** (para publicar a app; sem isto os links dos emails apontam para `localhost`):
   1. Criar a conta em dash.cloudflare.com (plano gratuito).
   2. My Profile → API Tokens → Create Token → Create Custom Token.
