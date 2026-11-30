@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pedido do mediador com revisão · referência 004a</title>
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/base.css">
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/pedidos.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/respostas.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/hierarquia.css">
+<link rel="stylesheet" href="revisao.css">
+
+</head>
+<!-- Estados (?estado=): normal, pedir-de-novo, motivo-vazio, ilegivel, avisar, pedido-de-novo, aceitar-tudo, pronto, em-analise,
+     exportado, confirmar-enviado, etapa4, conflito, offline, a-carregar, erro, sem-acesso -->
+<body data-colofao="mediador">
+<div id="offline"></div>
+<main class="frame"><div class="in" id="pagina"></div></main>
+<div id="barra"></div>
+<div id="dialogo"></div>
+<script src="../../../002-novo-pedido/renders/src/catalogo.js"></script>
+<script src="../../../003-responde-pedido/renders/src/respostas.js"></script>
+<script src="revisao.js"></script>
+<script src="../../../002-novo-pedido/renders/src/estado.js"></script>
+<script>
+(function () {
+  const e = document.body.dataset.estado;
+  const I = ITENS;
+  const P = document.getElementById('pagina');
+  const off = e === 'offline';
+  if (off) document.getElementById('offline').innerHTML = F.offline('Sem ligação à internet. Pode ver o pedido e continuar a escrever na ficha; aceitar, pedir de novo e mudar de etapa ficam disponíveis quando a ligação voltar.');
+  const voltar = M.voltar('Maria do Carmo Figueiredo');
+
+  if (e === 'sem-acesso') {
+    P.innerHTML = M.voltar('Clientes') + M.pasta(0) + `<section class="col-leitura"><h1 class="titulo mt32">Sem acesso</h1>
+      <p class="corpo mt8">Este pedido não existe ou o cliente não partilha dados com este escritório. A revisão e a ficha deixam de abrir; o que não estava guardado não fica.</p>
+      ${btn('Voltar a Clientes', 'contorno mt24')}</section>`;
+    return;
+  }
+  if (e === 'a-carregar') {
+    P.innerHTML = voltar + M.pasta(0) + `<div class="resp"><div class="col-leitura" aria-busy="true" aria-label="A carregar o pedido"><div class="esq l-titulo w40 mt32"></div><div class="esq l-corpo w60 mt8"></div><div class="esq l-peq w50 mt8"></div><div class="esq l-peq w70 mt16"></div>
+      <div class="esq l-titulo w50 mt48"></div><div class="esq l-corpo w40 mt16"></div>${M.esqueleto(4)}</div>
+      <aside class="lateral so-largo"><div class="esq l-peq w30"></div><div class="esq l-titulo w50 mt8"></div><div class="esq mt12" style="height:var(--s4)"></div><div class="esq mt24" style="height:var(--alvoPrincipal)"></div></aside></div>`;
+    return;
+  }
+  if (e === 'erro') {
+    P.innerHTML = voltar + M.pasta(0) + `<div class="col-leitura"><h1 class="titulo mt32">Automóvel</h1>${R.aviso(IC.erro, '<p class="corpo">Não foi possível abrir este pedido. Tente de novo.</p>', btn('Tentar de novo'), 'erro mt24')}</div>`;
+    return;
+  }
+
+  // ---------- Etapa e estado de cada item ----------
+  const etapa = ['em-analise', 'exportado', 'confirmar-enviado', 'conflito'].includes(e) ? 3 : e === 'etapa4' ? 4 : 2;
+  const fich = (rows) => R.fich(rows);
+  const fotos = (leit) => fich(FX4.fotos.map((x) => fm(x, leit, { off })));
+  const textoFotos = 'A fotografia da traseira está desfocada e não se lê a matrícula. Pode tirar outra, com o carro inteiro e a matrícula legível?';
+  const vaiPara = (c) => `<p class="registo tenue">Vai para a ficha: ${c}</p>`;
+  const rever = (zona) => zona + (etapa === 4 ? '' : revBotoes(off));
+  const aceite = (zona) => zona + (etapa === 4 ? '' : `<div class="acoes-it">${ta(IC.retirado, 'Voltar a rever', off ? 'off' : '')}</div>`);
+  const S = {
+    cc: ['por', 'Por rever · 2 ficheiros', rever(fich([fm(FX4.ccFrente, 'ok:5', { off }), fm(FX4.ccVerso, 'ok:9', { off })]))],
+    carta: ['aceite', 'Aceite · 1 ficheiro', aceite(fich([fm(FX4.carta, '', { off })]))],
+    dua: ['por', 'Por rever · 1 ficheiro', rever(fich([fm(FX4.dua, 'a-ler', { off })]))],
+    fotos: ['por', 'Por rever · 4 ficheiros', rever(marcaAviso('a foto pode estar desfocada (Traseira.jpg).', 'Foi enviada com «Enviar assim» a 29 nov 2026, 10:53.') + fotos(''))],
+    morada: ['aceite', 'Aceite', aceite(`<p class="corpo texto-resp">${FX.morada}</p>${vaiPara('Morada')}`)],
+    coberturas: ['por', 'Por rever', rever(`<p class="corpo texto-resp">${FX.coberturas}</p>${vaiPara('Coberturas pretendidas')}`)],
+  };
+  const areaMotivo = (txt, erro = false, sugerido = false) => `<div class="campo${erro ? ' erro' : ''}"><label class="rotulo">Motivo para o cliente</label>
+    <div class="area-motivo corpo"${erro ? ' style="border-color:var(--erro)"' : ''}>${txt || '&nbsp;'}</div>
+    ${erro ? `<p class="msg-erro" role="alert"><span class="ic">${IC.erro}</span><span>Escreva o motivo para o cliente.</span></p>` : ''}
+    <p class="corpoPequeno media">${sugerido ? 'Motivo sugerido pela app a partir da leitura; pode alterá-lo. ' : ''}O cliente vê este texto no pedido. Não escreva dados de saúde.</p></div>
+    <div class="acoes-it">${btn('Guardar motivo')}${ta(IC.tirar, 'Cancelar')}</div>`;
+  if (e === 'pedir-de-novo' || e === 'motivo-vazio') S.fotos = ['por', 'Por rever · 4 ficheiros', marcaAviso('a foto pode estar desfocada (Traseira.jpg).', 'Foi enviada com «Enviar assim» a 29 nov 2026, 10:53.') + fotos('') + areaMotivo(e === 'motivo-vazio' ? '' : textoFotos, e === 'motivo-vazio')];
+  if (e === 'ilegivel') S.cc = ['por', 'Por rever · 2 ficheiros', fich([fm(FX4.ccFrente, 'ok:5'), fm(FX4.ccVerso, 'ilegivel')]) + areaMotivo('Não conseguimos ler a foto do verso do Cartão de Cidadão. Pode tirar outra, de frente para o cartão, com boa luz e sem reflexos?', false, true)];
+  const staged = e === 'avisar';
+  if (staged || e === 'aceitar-tudo') {
+    S.fotos = ['staged', 'Pedir de novo · por enviar ao cliente', fotos('') + motivo('O seu motivo', 'Por enviar', textoFotos, ta(IC.editar, 'Editar') + ta(IC.tirar, 'Não pedir'))];
+    if (e === 'aceitar-tudo') S.fotos = ['por', 'Por rever · 4 ficheiros', rever(fotos(''))];
+  }
+  if (e === 'pedido-de-novo') S.fotos = ['novo', 'Pedido de novo · à espera do cliente', motivo('O seu motivo', '30 nov 2026, 15:10', textoFotos) + fotos('')];
+  if (['pronto', 'em-analise', 'exportado', 'confirmar-enviado', 'etapa4', 'conflito'].includes(e)) {
+    S.cc = ['aceite', 'Aceite · 2 ficheiros', aceite(fich([fm(FX4.ccFrente, 'ok:5'), fm(FX4.ccVerso, 'ok:9')]))];
+    S.dua = ['aceite', 'Aceite · 1 ficheiro', aceite(fich([fm(FX4.dua, 'ok:3')]))];
+    S.fotos = ['aceite', 'Aceite · 4 ficheiros', aceite(fotos(''))];
+    S.coberturas = ['aceite', 'Aceite', aceite(`<p class="corpo texto-resp">${FX.coberturas}</p>${vaiPara('Coberturas pretendidas')}`)];
+  }
+  const ks = ['cc', 'carta', 'dua', 'fotos', 'morada', 'coberturas'];
+  const nAceites = ks.filter((k) => S[k][0] === 'aceite').length;
+  const porRever = ks.filter((k) => S[k][0] === 'por');
+  const nStaged = ks.filter((k) => S[k][0] === 'staged').length;
+  const nNovo = ks.filter((k) => S[k][0] === 'novo').length;
+
+  // ---------- 1. Cabeça ----------
+  const trilhos = { 2: 'Etapa 2 de 4: Documentos enviados', 3: 'Etapa 3 de 4: Em análise pelo mediador', 4: 'Etapa 4 de 4: Enviado às seguradoras' };
+  const quando = { 2: 'Enviado a 29 nov 2026, 11:05', 3: 'Em análise desde 30 nov 2026, 15:20', 4: 'Enviado às seguradoras a 30 nov 2026, 16:05' };
+  const cabeca = `<header class="cabeca-pag"><h1 class="titulo mt32">Automóvel</h1>
+    <p class="corpo ident mt4">Para Maria do Carmo Figueiredo</p>
+    <div class="meta quem"><span class="corpoPequeno media">Criado por Ana Martins</span><span class="registo tenue">27 nov 2026, 10:14</span><span class="etiqueta">Condições particulares</span></div>
+    <div class="meta mt16">${F.trilho(etapa, trilhos[etapa])}<span class="registo tenue">${quando[etapa]}</span></div>
+    ${['exportado', 'confirmar-enviado', 'etapa4'].includes(e) ? `<p class="registo tenue mt8">Exportado em 30 nov 2026, 15:42 · PDF e Excel</p>` : ''}</header>`;
+
+  // ---------- 2. Avisos ----------
+  let aviso = '';
+  if (e === 'pedido-de-novo') aviso = R.aviso(IC.deNovo, '<p class="corpoForte">Pediu de novo 1 item a 30 nov 2026, 15:10.</p><p class="corpoPequeno mt4">O cliente foi avisado. Quando voltar a enviar, o item passa a «Por rever» e recebe uma notificação.</p>', '', 'mt32');
+  if (e === 'em-analise') aviso = R.aviso(IC.ok, '<p class="corpoForte">O pedido passou a «Em análise» a 30 nov 2026, 15:20.</p><p class="corpoPequeno mt4">O cliente foi avisado. Complete a ficha e exporte-a para a enviar às seguradoras.</p>', '', 'mt32');
+  if (e === 'etapa4') aviso = R.aviso(IC.ok, '<p class="corpoForte">Marcado como enviado às seguradoras a 30 nov 2026, 16:05.</p><p class="corpoPequeno mt4">O cliente foi avisado. A revisão e a ficha ficam só de leitura; pode continuar a exportar.</p>', '', 'mt32');
+  if (e === 'conflito') aviso = R.aviso(IC.info, '<p class="corpoForte">O pedido já mudou de estado.</p><p class="corpoPequeno mt4">Outro mediador do escritório passou-o a «Em análise» às 15:21. A vista foi atualizada e nada do que fez se perdeu.</p>', '', 'mt32');
+
+  const mensagem = `<section class="mensagem mt32"><div class="de"><h2 class="rotulo media">A sua mensagem</h2><span class="registo tenue">27 nov 2026, 10:14</span></div><p class="corpo txt-msg">Bom dia, D. Maria. Para a renovação do seguro automóvel, preciso destes elementos até ao fim do mês. Qualquer dúvida, ligue-me.</p></section>`;
+
+  // ---------- 3. Revisão dos documentos ----------
+  const linha = (k) => RI(I[k], S[k][0], S[k][1], S[k][2], k);
+  const frase = etapa === 4 ? '' : porRever.length === 0 && nStaged === 0 && nNovo === 0 ? 'Todos os itens estão aceites.' : `${porRever.length === 1 ? 'Falta 1' : `Faltam ${porRever.length}`} de 6 itens por rever.${nNovo ? ' 1 item à espera do cliente.' : ''}`;
+  const acaoTudo = porRever.length > 1 && etapa < 4 ? ta(IC.tudo, `Aceitar os ${porRever.length} por rever`, off ? 'off' : '') : '';
+  const revisao = M.seccao('Revisão dos documentos', '4 documentos (9 ficheiros) · 2 dados', `
+    ${frase ? `<div class="frase-acao mt8"><p class="corpoForte">${frase}</p>${acaoTudo}</div>` : ''}
+    <div class="apoio mt16">
+      ${M.nota(IC.ler, 'A app lê no seu navegador o Cartão de Cidadão, o certificado de matrícula em PDF, a caderneta predial e as condições particulares. Nada é enviado a outros serviços. Os outros documentos leem-se à mão.')}
+      ${M.nota(IC.info, 'Aceitar um documento não confirma os campos lidos dele: esses confirmam-se na ficha, na revisão final. «Abrir» e «Descarregar» preparam uma ligação que vale 60 segundos.')}
+    </div>
+    <div class="seccao-corpo${etapa < 4 ? ' trabalho' : ''}">
+      ${M.grupo('Documentos', 4, ['cc', 'carta', 'dua', 'fotos'].map(linha).join(''), 'documentos')}
+      ${M.grupo('Dados', 2, ['morada', 'coberturas'].map(linha).join(''), 'dados')}
+    </div>`, '', 'revisao');
+
+  // ---------- Ficha (resumo): na margem em largo, secção própria em compacto e médio ----------
+  const fichaPronta = ['exportado', 'confirmar-enviado', 'etapa4'].includes(e);
+  const fichaFrase = fichaPronta ? 'Ficha completa' : '3 de 12 campos obrigatórios confirmados';
+  const fichaReg = fichaPronta ? 'Exportada em 30 nov 2026, 15:42' : e === 'normal' ? 'A ler 1 documento… · 9 pontos por resolver' : '9 pontos por resolver';
+  const fichaPrincipal = etapa === 3 && !fichaPronta;
+  const botaoFicha = (cls = '') => btn(etapa === 4 ? 'Abrir a ficha (só leitura)' : 'Abrir a ficha', `${fichaPrincipal ? 'cheio principal' : 'contorno'} ${cls}`, IC.seta);
+  const secFicha = `<div class="nao-largo">${M.seccao('Ficha', '', `<div class="seccao-corpo"><p class="corpoForte">${fichaFrase}</p><p class="registo tenue mt4">${fichaReg}</p><div class="mt16">${botaoFicha()}</div></div>`)}</div>`;
+
+  // ---------- Etapas ----------
+  const et = (n, nome, d) => `<div class="et${d ? ' feita' : ''}" role="listitem"><span class="n">${n}</span><div><p class="nome">${nome}</p>${d ? `<p class="quando"><span class="ic">${IC.feito}</span><span class="registo tenue">${d}</span></p>` : '<p class="quando registo tenue">Por fazer</p>'}</div></div>`;
+  const etapas = M.seccao('Etapas', '', `<div class="seccao-corpo"><div class="etapas" role="list">${et(1, 'Pedido criado', '27 nov 2026')}${et(2, 'Documentos enviados', '29 nov 2026')}${et(3, 'Em análise pelo mediador', etapa >= 3 ? '30 nov 2026' : '')}${et(4, 'Enviado às seguradoras', etapa >= 4 ? '30 nov 2026' : '')}</div></div>`);
+
+  // ---------- Ação principal: margem (largo) e barra fixa (compacto e médio) ----------
+  let principal = '';
+  let razao = '';
+  let notaAcao = '';
+  if (etapa === 2) {
+    if (nStaged) { principal = btn(`Pedir de novo ao cliente (${nStaged})`, 'cheio principal', IC.deNovo); notaAcao = 'O cliente recebe uma notificação e só este item volta a ficar aberto. A etapa continua em «Documentos enviados».'; }
+    else if (porRever.length || nNovo) { principal = btn('Passar a em análise', 'desativado principal'); razao = off ? 'Sem ligação. Pode mudar de etapa quando a ligação voltar.' : porRever.length ? `Faltam ${porRever.length} itens por rever.` : '1 item à espera do cliente.'; }
+    else { principal = btn('Passar a em análise', 'cheio principal'); notaAcao = 'O cliente recebe uma notificação: «O seu pedido de Automóvel está em análise».'; }
+  } else if (etapa === 3) {
+    principal = fichaPronta ? btn('Marcar como enviado às seguradoras', 'cheio principal') : btn('Marcar como enviado às seguradoras', 'desativado principal');
+    if (!fichaPronta) razao = 'Exporte a ficha primeiro.';
+  }
+  const listaPor = porRever.slice(0, 3).map((k) => `<li>${ta(IC.seguir, I[k].x)}</li>`).join('');
+  const lateral = `<aside class="lateral so-largo" aria-label="Revisão e etapa">
+    ${etapa === 2 ? `<div class="bloco"><p class="rotulo media">Revisão</p><p class="mt8"><span class="conta-n">${nAceites} de 6</span></p><p class="corpo media">itens aceites</p><div class="mt12">${R.prog(nAceites, 6)}</div>
+      ${porRever.length ? `<p class="rotulo media mt24">Por rever</p><ul class="falta mt4">${listaPor}</ul>${porRever.length > 3 ? `<p class="corpoPequeno media">e mais ${porRever.length - 3}</p>` : ''}` : ''}
+      <div class="mt24">${principal.replace('principal', 'principal largo')}</div>${razao ? `<p class="razao mt4">${razao}</p>` : ''}${notaAcao ? `<p class="corpoPequeno media mt12">${notaAcao}</p>` : ''}</div>` : ''}
+    <div class="bloco"><p class="rotulo media">Ficha</p><p class="corpoForte mt8">${fichaFrase}</p><p class="registo tenue mt4">${fichaReg}</p><div class="mt16">${botaoFicha('largo')}</div></div>
+    ${etapa === 3 ? `<div class="bloco"><p class="rotulo media">Etapa</p><div class="mt12">${principal.replace('principal', 'principal largo')}</div>${razao ? `<p class="razao mt4">${razao}</p>` : ''}<p class="corpoPequeno media mt12">O cliente é avisado. Depois disto, a revisão e a ficha ficam só de leitura.</p></div>` : ''}
+  </aside>`;
+
+  const article = `<article>${cabeca}${aviso}${mensagem}${revisao}${secFicha}${etapas}</article>`;
+  P.innerHTML = voltar + M.pasta(e === 'normal' ? 1 : 0) + `<div class="resp">${article}${lateral}</div>`;
+
+  if (etapa < 4) {
+    const resumo = etapa === 2 ? `<div class="resumo"><p class="corpoForte">${nAceites} de 6 aceites</p>${R.prog(nAceites, 6, 'curto')}</div>` : `<div class="resumo"><p class="corpoForte">${fichaFrase}</p><p class="registo tenue">${fichaReg}</p></div>`;
+    document.getElementById('barra').outerHTML = `<div class="barra-fixa nao-largo" role="region" aria-label="Ação do pedido"><div class="frame"><div class="in" style="max-width:var(--larguraLeitura);margin:0">
+      ${resumo}<div class="lado">${principal}${razao ? `<p class="razao">${razao}</p>` : ''}</div></div></div></div>`;
+  }
+
+  // ---------- Diálogos ----------
+  if (e === 'avisar') document.getElementById('dialogo').innerHTML = M.dlg(`<h2 class="subtitulo">Pedir de novo 1 item a Maria do Carmo Figueiredo?</h2>
+      <ul class="usado mt16"><li><p class="corpoForte">Fotografias do veículo (frente, traseira e lados)</p><p class="corpoPequeno media mt4">${textoFotos}</p></li></ul>
+      <p class="corpo mt16">Recebe uma notificação: «Ribeira Seguros pediu de novo 1 item». O motivo só aparece dentro do pedido.</p>
+      <div class="par-dlg mt24">${btn('Pedir de novo', 'cheio principal')}${btn('Voltar', 'contorno principal')}</div>`);
+  if (e === 'aceitar-tudo') document.getElementById('dialogo').innerHTML = M.dlg(`<h2 class="subtitulo">Aceitar 4 itens?</h2>
+      <p class="corpo mt12">Dados do tomador (Cartão de Cidadão), Documento Único Automóvel, Fotografias do veículo e Coberturas pretendidas passam a «Aceite». Pode voltar a rever cada um até o pedido ser enviado às seguradoras.</p>
+      <p class="corpo mt8">Os campos lidos destes documentos continuam por confirmar na ficha.</p>
+      <div class="par-dlg mt24">${btn('Aceitar 4 itens', 'cheio principal')}${btn('Cancelar', 'contorno principal')}</div>`);
+  if (e === 'confirmar-enviado') document.getElementById('dialogo').innerHTML = M.dlg(`<h2 class="subtitulo">Marcar como enviado às seguradoras?</h2>
+      <p class="corpo mt12">O cliente recebe uma notificação: «O seu pedido de Automóvel foi enviado às seguradoras».</p>
+      <p class="corpo mt8">A revisão e a ficha ficam só de leitura; pode continuar a exportar. A etapa não volta atrás.</p>
+      <div class="par-dlg mt24">${btn('Marcar como enviado', 'cheio principal')}${btn('Cancelar', 'contorno principal')}</div>`);
+})();
+</script>
+<script src="../../../002-novo-pedido/renders/src/colofao.js"></script>
+</body>
+</html>

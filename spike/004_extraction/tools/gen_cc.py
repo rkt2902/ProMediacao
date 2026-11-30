@@ -108,16 +108,20 @@ add("18_baixa_res_480", "muito baixa res 480x360", lambda: place(c(1), (480, 360
 add("19_combo_persp", "rot 10 + persp + desfoque 2 + JPEG q50", lambda: perspective(place(c(2), PHONE, .55, 10, seed=19)).filter(ImageFilter.GaussianBlur(2)))
 add("20_combo_180_sombra", "rot 188 + ruido 15 + sombra", lambda: shadow(noise(place(c(3), PHONE, .55, 188, seed=20), 15)))
 
-JPQ = {"15_jpeg_q40": 40, "16_jpeg_q15_pequeno": 15, "19_combo_persp": 50}
-meta = []
-for i, (name, desc, fn) in enumerate(specs):
-    im = fn(); person_i = {1: 0, 2: 1}.get(i, i % 4)
-    # pessoa usada: reconstruir por indice conforme add (ver c(n)); guardamos no JSON a partir do nome
-    path = os.path.join(OUT, name + ".jpg"); im.save(path, "JPEG", quality=JPQ.get(name, 88))
-    meta.append(dict(file=name + ".jpg", desc=desc, size=im.size, bytes=os.path.getsize(path)))
-    print(name, im.size, os.path.getsize(path) // 1024, "KB")
-# qual pessoa em cada imagem (ordem de add)
-who = [0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3]
-for m, w in zip(meta, who):
-    p = person(w); m["mrz"] = p["lines"]; m["nif"] = p["nif"]
-json.dump(meta, open(os.path.join(OUT, "truth.json"), "w"), indent=1)
+def main():
+    JPQ = {"15_jpeg_q40": 40, "16_jpeg_q15_pequeno": 15, "19_combo_persp": 50}
+    meta = []
+    for i, (name, desc, fn) in enumerate(specs):
+        im = fn(); person_i = {1: 0, 2: 1}.get(i, i % 4)
+        # pessoa usada: reconstruir por indice conforme add (ver c(n)); guardamos no JSON a partir do nome
+        path = os.path.join(OUT, name + ".jpg"); im.save(path, "JPEG", quality=JPQ.get(name, 88))
+        meta.append(dict(file=name + ".jpg", desc=desc, size=im.size, bytes=os.path.getsize(path)))
+        print(name, im.size, os.path.getsize(path) // 1024, "KB")
+    # qual pessoa em cada imagem (ordem de add)
+    who = [0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3]
+    for m, w in zip(meta, who):
+        p = person(w); m["mrz"] = p["lines"]; m["nif"] = p["nif"]
+    json.dump(meta, open(os.path.join(OUT, "truth.json"), "w"), indent=1)
+
+if __name__ == '__main__':
+    main()

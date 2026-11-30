@@ -1,0 +1,191 @@
+/* Referência visual da feature 004a (revisão, ficha, revisão final, exportação; verificação no envio do cliente).
+   Por cima de base.css (001/002), pedidos.css (002), respostas.css e hierarquia.css (003).
+   Só tokens de docs/design/DESIGN.md. Nenhum token novo: ver 03-design.md, "Tokens". */
+
+/* Subconjunto de ícones da 004 (inclui os da 002 e 003): mesma família, declarado depois, ganha. */
+@font-face {
+  font-family: "MaterialIcons";
+  src: url("fonts/MaterialIcons-subset.otf") format("opentype");
+}
+
+/* ---------- Pedido do mediador: item em revisão (ReviewItem) ---------- */
+.it .linha-estado b.av { color: var(--tinta); }
+.it.novo > .ic.g { color: var(--tinta); }
+.par-rev { display: flex; flex-wrap: wrap; gap: var(--s12); }
+.par-rev > .btn { flex: 0 1 auto; }
+@media (max-width: 639px) { .par-rev > .btn { flex: 1 1 0; padding: 0 var(--s12); } }
+.acoes-it { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s16); }
+
+/* Linha de leitura por ficheiro (dentro do FileRow): ícone 18 + palavra; nunca spinner */
+.leitura { display: flex; align-items: flex-start; gap: var(--s4); margin-top: var(--s4); }
+.leitura .ic { margin-top: 2px; color: var(--tintaMedia); }
+.leitura { flex-wrap: wrap; column-gap: var(--s4); }
+.leitura .acao { margin: calc(-1 * var(--s12)) 0 calc(-1 * var(--s12)) var(--s12); color: var(--tinta); font-weight: 600; }
+.leitura .acao .ic { color: var(--tinta); }
+.frase-acao { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: var(--s16); }
+.leitura.ok { color: var(--tinta); }
+.leitura.ok .ic { color: var(--tinta); }
+.leitura.falhou .ic { color: var(--tintaMedia); }
+.leitura.ilegivel { color: var(--erro); font-weight: 600; }
+.leitura.ilegivel .ic { color: var(--erro); }
+
+/* Marca "Enviado com aviso" no item do mediador: ocre de aviso, ícone + palavra */
+.marca-aviso { display: flex; gap: var(--s8); align-items: flex-start; }
+.marca-aviso .ic { color: var(--estadoPendente); margin-top: 2px; }
+
+/* Motivo do pedido de novo: é a voz do mediador, por isso tem o desenho da MessageNote (barra cartolina).
+   Dentro da folha de trabalho fica em papel (nunca folha sobre folha). */
+.motivo { background: var(--folha); border-left: var(--alturaEtapa) solid var(--cartolina); border-radius: 0 var(--r-controlo) var(--r-controlo) 0; padding: var(--s12) var(--s16); }
+.trabalho .motivo { background: var(--papel); }
+.motivo .de { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--s12); row-gap: var(--s4); }
+.motivo .txt-msg { margin-top: var(--s4); white-space: pre-line; }
+.area-motivo { min-height: var(--campoMensagem); background: var(--folha); border: var(--controlo) solid var(--tinta); border-radius: var(--r-controlo); padding: var(--s12) var(--s16); white-space: pre-line; }
+
+/* Margem lateral do mediador (largo): reaproveita .lateral da 003 */
+.lateral .bloco + .bloco { margin-top: var(--s24); padding-top: var(--s24); border-top: var(--fino) solid var(--regua); }
+.lateral .falta .acao { font-weight: 600; }
+
+/* ---------- Ficha: a mesa (ficha à esquerda, margem de 440 à direita em largo) ---------- */
+.mesa { display: grid; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1101px) { .mesa { grid-template-columns: minmax(0, 1fr) var(--folhaLateral); column-gap: var(--s48); } }
+.mesa > article { min-width: 0; }
+.margem { position: sticky; top: var(--s24); align-self: start; margin-top: var(--s32); height: calc(100vh - 3 * var(--s48)); background: var(--folha); border: var(--fino) solid var(--regua); border-radius: var(--r-superficie); display: flex; flex-direction: column; overflow: hidden; }
+.margem .corpo-m { flex: 1; overflow: auto; padding: var(--s24); }
+.margem .pe-m { border-top: var(--fino) solid var(--regua); padding: var(--s16) var(--s24) var(--s24); }
+.margem .conta-n { font-family: var(--serif); font-size: 30px; line-height: 36px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.margem .falta { list-style: none; }
+.margem .falta li { min-height: var(--alvoMinimo); display: flex; align-items: center; border-bottom: var(--fino) solid var(--regua); }
+.margem .falta .acao { padding-left: 0; white-space: normal; text-align: left; }
+.margem .falta .acao .q { font-weight: 400; color: var(--tintaMedia); }
+.par-exp { display: flex; gap: var(--s12); }
+.par-exp > .btn { flex: 1 1 0; min-width: 0; padding: 0 var(--s12); }
+@media (max-width: 639px) { .par-exp { flex-direction: column; } }
+
+/* Linha de campo da ficha (FieldRow): estado (ícone 24) | rótulo 160 | valor + origem */
+.campos { border-top: var(--fino) solid var(--regua); }
+.cp-l { display: grid; grid-template-columns: var(--icone) var(--colunaEstado) minmax(0, 1fr); column-gap: var(--s12); padding: var(--s16) 0; border-bottom: var(--fino) solid var(--regua); align-items: start; }
+@media (min-width: 640px) { .cp-l { grid-template-columns: var(--icone) var(--colunaEstado) minmax(0, 1fr); } }
+.cp-l > .ic.g { margin-top: var(--s12); color: var(--tintaMedia); }
+.cp-l.confirmado > .ic.g { color: var(--tinta); }
+.cp-l.conflito > .ic.g { color: var(--estadoPendente); }
+.cp-l .rot { padding-top: var(--s12); }
+.cp-l .rot .ob { display: block; margin-top: var(--s4); }
+@media (max-width: 639px) {
+  .cp-l { grid-template-columns: var(--icone) minmax(0, 1fr); }
+  .cp-l > .ic.g { margin-top: 0; }
+  .cp-l .rot { padding-top: 0; }
+  .cp-l .rot .ob { display: inline; margin: 0 0 0 var(--s8); }
+  .cp-l .val { grid-column: 2; margin-top: var(--s8); }
+}
+.vcaixa { min-height: var(--campo); background: var(--folha); border: var(--controlo) solid var(--reguaForte); border-radius: var(--r-controlo); padding: var(--s12) var(--s16); white-space: pre-line; overflow-wrap: anywhere; }
+.vcaixa.lido { background: var(--realce); }
+.vcaixa.foco-campo { border-color: var(--tinta); }
+.vcaixa.erro { border-color: var(--erro); }
+.vcaixa.leitura-so { background: transparent; border: 0; padding: var(--s12) 0 0; min-height: 0; }
+.origem { display: block; margin-top: var(--s4); color: var(--tintaMedia); }
+.origem > span + span, .origem > span + .acao { margin-left: var(--s8); }
+.origem b { color: var(--tinta); font-weight: 600; }
+.origem .acao { margin-top: calc(-1 * var(--s12)); margin-bottom: calc(-1 * var(--s12)); vertical-align: middle; }
+.origem .guardado { display: inline-flex; }
+.candidato { margin-top: var(--s8); }
+.candidato .msg-erro { margin-top: var(--s4); }
+.ensinar { margin-top: var(--s8); padding: var(--s8) var(--s12); border: var(--fino) solid var(--regua); border-radius: var(--r-controlo); background: var(--folha); }
+.ensinar .linha { display: flex; gap: var(--s8); align-items: flex-start; }
+.ensinar .ic { color: var(--tintaMedia); margin-top: 2px; }
+
+/* Conflito: escolha entre valores, contorno ocre (aviso), cada opção com a origem */
+.conflito-cx { background: var(--folha); border: var(--controlo) solid var(--estadoPendente); border-radius: var(--r-controlo); }
+.conflito-cx .cab-c { display: flex; gap: var(--s8); align-items: flex-start; padding: var(--s12) var(--s16); border-bottom: var(--fino) solid var(--regua); }
+.conflito-cx .cab-c .ic { color: var(--estadoPendente); margin-top: 2px; }
+.op-c { display: grid; grid-template-columns: var(--iconePequeno) minmax(0, 1fr); column-gap: var(--s12); padding: var(--s12) var(--s16); min-height: var(--alvoMinimo); align-items: start; }
+.op-c + .op-c { border-top: var(--fino) solid var(--regua); }
+.op-c > .ic { margin-top: 4px; color: var(--tintaMedia); }
+.op-c.on > .ic { color: var(--tinta); }
+
+/* Tabela de coberturas */
+.cob .lin { grid-template-columns: var(--icone) minmax(0, 1fr) var(--colunaEstado) var(--colunaNatureza); column-gap: var(--s12); min-height: 0; padding: var(--s12) 0; align-items: start; }
+.cob .lin > .ic.g { color: var(--tintaMedia); }
+.cob .lin.confirmado > .ic.g { color: var(--tinta); }
+.cob .cab { padding-bottom: var(--s8); }
+.cob .num { text-align: right; font-variant-numeric: tabular-nums; }
+.cob .nr .acoes-it { margin-top: var(--s4); }
+@media (max-width: 639px) {
+  .cob .lin { grid-template-columns: var(--icone) minmax(0, 1fr); }
+  .cob .cab { display: none !important; }
+  .cob .num { grid-column: 2; text-align: left; }
+  .cob .num::before { content: attr(data-r) " "; color: var(--tintaMedia); font-size: 15px; }
+}
+.nao-rec { color: var(--tintaMedia); }
+
+/* Lista de escolha (associar uma cobertura): a da 002 (.opcoes) */
+.opcoes .op .ic { vertical-align: -3px; margin-right: var(--s8); color: var(--tintaMedia); }
+
+/* Margem em modo documento: recorte + página com o resto velado */
+.doc-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s12); }
+.doc-cab .nm { min-width: 0; }
+.doc-cab .nome-f { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.campo-ref { background: var(--papel); border: var(--fino) solid var(--regua); border-radius: var(--r-controlo); padding: var(--s12) var(--s16); }
+.paginas { display: flex; align-items: center; justify-content: space-between; gap: var(--s8); }
+
+/* ---------- Revisão final ---------- */
+.rf { display: grid; grid-template-columns: var(--icone) minmax(0, 1fr) var(--larguraFormulario) var(--colunaAcao); column-gap: var(--s16); padding: var(--s24) 0; border-bottom: var(--fino) solid var(--regua); align-items: start; }
+.rf:last-child { border-bottom: 0; }
+.rf > .ic.g { color: var(--tintaMedia); margin-top: calc(var(--s16) + var(--s8)); }
+.rf.confirmado > .ic.g { color: var(--tinta); }
+.rf.conflito > .ic.g { color: var(--estadoPendente); }
+.rf .valor-rf { margin-top: var(--s4); display: inline-block; background: var(--realce); padding: 0 var(--s8); margin-left: calc(-1 * var(--s8)); border-radius: var(--r-carimbo); }
+.rf.confirmado .valor-rf { background: transparent; }
+.rf .acoes-rf { display: flex; flex-direction: column; align-items: stretch; gap: var(--s4); }
+@media (max-width: 1100px) { .rf { grid-template-columns: var(--icone) minmax(0, 1fr) var(--colunaData); } .rf .acoes-rf { grid-column: 2 / -1; flex-direction: row; margin-top: var(--s12); } }
+@media (max-width: 639px) {
+  .rf { grid-template-columns: var(--icone) minmax(0, 1fr); }
+  .rf .recorte-w { grid-column: 2; margin-top: var(--s12); }
+  .rf .acoes-rf { grid-column: 2; }
+  .rf .acoes-rf .btn { flex: 1 1 0; }
+}
+
+/* ---------- Imagens fictícias de documentos (fixtures) ----------
+   Não são interface: representam a foto ou o PDF que o cliente enviou. Por isso usam as cores do próprio documento
+   e não tokens da app. O que é da app por cima delas (caixa do campo e véu) usa tokens: tinta, AppStroke.foco, veu. */
+.recorte { position: relative; overflow: hidden; border-radius: var(--r-controlo); border: var(--fino) solid var(--regua); height: calc(2 * var(--alvoMinimo)); }
+.recorte.alto { height: calc(var(--s72) + var(--s48)); }
+.doc-img { background: #E4E8E3; color: #2B2F2C; }
+.doc-img.cc { background: linear-gradient(#E3E8EC, #DCE3E1); }
+.doc-img.pdf { background: #FFFFFF; color: #222; font-family: "Liberation Serif", "Times New Roman", serif; }
+.mrz { font-family: "OCR-B", var(--mono); font-size: 22px; line-height: 30px; letter-spacing: 3px; color: #1F2421; white-space: nowrap; }
+.recorte .conteudo { position: absolute; inset: 0; padding: var(--s12) var(--s16); display: flex; flex-direction: column; justify-content: center; }
+.recorte .alvo { font-style: normal; outline: var(--focoW) solid var(--tinta); outline-offset: var(--s4); border-radius: var(--r-carimbo); }
+.caixa-campo { position: absolute; border: var(--focoW) solid var(--tinta); border-radius: var(--r-carimbo); }
+.velado { box-shadow: 0 0 0 9999px var(--veu); }
+.pagina-doc { position: relative; border: var(--fino) solid var(--regua); overflow: hidden; }
+.pagina-doc .folha-a4 { width: 100%; aspect-ratio: 210 / 297; padding: 7%; font-size: 9px; line-height: 13px; }
+.pagina-doc .cc-img { width: 100%; aspect-ratio: 85.6 / 54; padding: 5%; position: relative; }
+.legenda { color: var(--tintaTenue); }
+
+/* ---------- Cliente: verificação no envio (dentro do FileRow da 003) ---------- */
+.verif { padding: 0 var(--s16) var(--s12) calc(var(--s12) + var(--iconePequeno) + var(--s12)); }
+.verif .msg-v { display: flex; gap: var(--s8); align-items: flex-start; }
+.verif .msg-v .ic { margin-top: 2px; }
+.verif.bloq .msg-v { color: var(--erro); font-weight: 600; }
+.verif.bloq .msg-v .ic { color: var(--erro); }
+.verif.duv .msg-v { font-weight: 600; }
+.verif.duv .msg-v .ic { color: var(--estadoPendente); }
+.verif.info .msg-v .ic { color: var(--tintaMedia); }
+.verif .exp { margin-top: var(--s4); color: var(--tintaMedia); }
+.verif .acoes-v { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s16); row-gap: var(--s8); margin-top: var(--s12); }
+.verif .contacto { margin-top: var(--s12); padding-top: var(--s8); border-top: var(--fino) solid var(--regua); color: var(--tintaMedia); }
+.verif .contacto .acao { margin: calc(-1 * var(--s8)) 0; }
+@media (max-width: 639px) { .verif { padding-left: var(--s12); } .verif .acoes-v .btn { width: 100%; } }
+.fich .f.bloq > .ic { color: var(--erro); }
+.fich .f.bloq .nome-f, .fich .f.duv .nome-f { font-weight: 600; }
+.fich .sub { padding: 0 var(--s16) var(--s8) calc(var(--s12) + var(--iconePequeno) + var(--s12)); }
+.fich .sub li { list-style: none; display: flex; gap: var(--s8); align-items: center; min-height: var(--s32); }
+.fich .sub .ic { color: var(--tintaMedia); }
+
+/* Folha de amostra (componentes): título do estado por cima de cada exemplo */
+.amostra { border-top: var(--fino) solid var(--regua); padding: var(--s16) 0 var(--s24); }
+.amostra > .rotulo { color: var(--tintaMedia); display: block; margin-bottom: var(--s12); }
+.grelha2 { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: var(--s48); }
+@media (min-width: 1101px) { .grelha2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.recorte .conteudo > p + p { margin-top: var(--s8); }
+.recorte .mrz { font-size: 18px; line-height: 26px; letter-spacing: 2px; }

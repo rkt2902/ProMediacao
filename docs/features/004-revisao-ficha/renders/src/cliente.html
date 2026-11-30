@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pedido do cliente (004a): pedido de novo e verificação no envio · referência</title>
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/base.css">
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/pedidos.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/respostas.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/hierarquia.css">
+<link rel="stylesheet" href="revisao.css">
+</head>
+<!-- Estados (?estado=): reaberto, verificar, bloqueado-verso, bloqueado-tipo, duvida, ok -->
+<body data-colofao="cliente">
+<main class="frame"><div class="in" id="pagina"></div></main>
+<div id="barra"></div>
+<script src="../../../002-novo-pedido/renders/src/catalogo.js"></script>
+<script src="../../../003-responde-pedido/renders/src/respostas.js"></script>
+<script src="revisao.js"></script>
+<script src="../../../002-novo-pedido/renders/src/estado.js"></script>
+<script>
+(function () {
+  const e = document.body.dataset.estado;
+  const I = ITENS;
+  const P = document.getElementById('pagina');
+  const reaberto = e === 'reaberto';
+  const fOk = (x) => R.f({ ...x, e: 'ok' });
+  const mais = (n) => `<div class="mais nao-largo">${ta(IC.camara, 'Tirar foto')}${ta(IC.carregar, 'Escolher ficheiro')}<span class="registo tenue">${n} de 5</span></div>
+    <div class="mais so-largo">${ta(IC.carregar, 'Escolher ficheiro')}<span class="registo tenue">${n} de 5 · também pode arrastar para aqui</span></div>`;
+  const contacto = `<p class="corpoPequeno contacto">Acha que está correto? Fale com a sua mediadora, Ana Martins: ${ta(IC.telefone, '912 345 678')} ${ta(IC.email, 'ana.martins@ribeira.exemplo.pt')}</p>`;
+  // Linha de ficheiro com verificação. v: verificar | ok | bloq | duv
+  const vf = (o) => {
+    const ic = o.v === 'bloq' ? IC.erro : o.pdf ? IC.pdf : IC.imagem;
+    let meta = '';
+    let acoes = '';
+    let bloco = '';
+    if (o.v === 'verificar') { meta = `<p class="registo tenue">A verificar se se lê bem…</p>`; acoes = ta(IC.tirar, 'Cancelar'); }
+    if (o.v === 'ok') { meta = `<p class="registo tenue msg-f">${o.meta} · <span style="white-space:nowrap"><span class="ic">${IC.feito}</span>Carregado</span></p>`; acoes = ta(IC.substituir, 'Substituir') + ta(IC.apagar, 'Remover'); }
+    if (o.v === 'bloq') {
+      meta = `<p class="registo tenue">${o.meta} · não carregado</p>`;
+      acoes = ta(IC.apagar, 'Remover');
+      bloco = `<div class="verif bloq" role="alert"><p class="corpoPequeno msg-v"><span class="ic">${o.icv}</span><span>${o.t}</span></p><p class="corpoPequeno exp">${o.exp}</p>
+        <div class="acoes-v">${btn(o.acao || 'Carregar outro', 'contorno', IC.carregar)}</div>${contacto}</div>`;
+    }
+    if (o.v === 'duv') {
+      meta = `<p class="registo tenue">${o.meta} · à espera da sua escolha</p>`;
+      bloco = `<div class="verif duv" role="status"><p class="corpoPequeno msg-v"><span class="ic">${o.icv}</span><span>${o.t}</span></p><p class="corpoPequeno exp">${o.exp}</p>
+        <div class="acoes-v">${btn('Carregar outra', 'contorno', IC.carregar)}${ta(IC.enviar, 'Enviar assim')}</div></div>`;
+    }
+    return `<div class="f ${o.v}"><span class="ic">${ic}</span><div class="nm"><p class="corpo nome-f" title="${o.nome}">${o.nome}</p>${meta}</div>${acoes ? `<div class="acoes-f">${acoes}</div>` : ''}</div>${bloco}`;
+  };
+
+  const voltar = M.voltar('Os meus pedidos');
+  const pasta = M.pastaCliente(reaberto ? 1 : 0);
+  const cabeca = `<header class="cabeca-pag"><h1 class="titulo mt32">Automóvel</h1><p class="corpo ident mt4">Pedido do escritório Ribeira Seguros</p>
+    <div class="meta quem"><span class="corpoPequeno media">Ana Martins, mediadora</span><span class="registo tenue">27 nov 2026, 10:14</span></div>
+    <div class="mt16">${reaberto ? F.trilho(2, 'Etapa 2 de 4: Documentos enviados') : F.trilho(1, 'Etapa 1 de 4: Pedido criado')}</div></header>`;
+  const mensagem = `<section class="mensagem mt32"><div class="de"><h2 class="rotulo media">Mensagem de Ana Martins</h2><span class="registo tenue">27 nov 2026, 10:14</span></div><p class="corpo txt-msg">Bom dia, D. Maria. Para a renovação do seguro automóvel, preciso destes elementos até ao fim do mês. Qualquer dúvida, ligue-me.</p></section>`;
+  let corpo = '';
+  let feitos = 0;
+  let total = 6;
+  let razao = '';
+
+  if (reaberto) {
+    const motCC = 'Não conseguimos ler a foto do verso do Cartão de Cidadão. Pode tirar outra, de frente para o cartão, com boa luz e sem reflexos?';
+    const motFotos = 'A fotografia da traseira está desfocada e não se lê a matrícula. Pode tirar outra, com o carro inteiro e a matrícula legível?';
+    const antes = (n) => `<p class="registo tenue">Enviado antes: ${n} · é substituído quando enviar o novo.</p>`;
+    const item = (k, mot, ant) => R.it(I[k], 'por', 'Por enviar de novo', motivo('Motivo de Ana Martins', '30 nov 2026, 15:10', mot) + antes(ant) + R.up(), k);
+    const lido = (k, p) => R.it(I[k], 'ok', p, '');
+    corpo = R.aviso(IC.deNovo, '<p class="corpoForte">O escritório Ribeira Seguros pediu de novo 2 itens.</p><p class="corpoPequeno mt4">Os outros itens já foram enviados e ficam como estão. Quando tiver os novos, carregue em «Enviar ao escritório».</p>', '', 'mt32')
+      + mensagem
+      + `<section class="seccao" id="lista"><div class="seccao-cab"><h2 class="subtitulo">Pedido de novo</h2></div><p class="corpoForte mt8">Faltam os 2 itens.</p>
+        <div class="apoio mt16"><p class="corpoPequeno media">Cada item diz porque foi pedido de novo. As respostas guardam-se sozinhas.</p></div>
+        <div class="seccao-corpo trabalho">${item('cc', motCC, 'CC verso.jpg, 29 nov 2026')}${item('fotos', motFotos, 'Traseira.jpg e outras 3 fotos, 29 nov 2026')}</div></section>
+        <section class="seccao"><div class="seccao-cab"><h2 class="subtitulo">Já enviado</h2><span class="registo tenue">4 itens · 29 nov 2026, 11:05</span></div>
+        <div class="seccao-corpo">${lido('carta', 'Enviado · 1 ficheiro')}${lido('dua', 'Enviado · 1 ficheiro')}${lido('morada', 'Enviado')}${lido('coberturas', 'Enviado')}</div></section>`;
+    feitos = 0; total = 2; razao = 'Faltam 2 itens.';
+  } else {
+    const S = {
+      cc: ['por', 'Por responder', R.up()],
+      carta: ['ok', 'Respondido · 1 ficheiro', R.fich([fOk(FX.carta)]) + mais(1)],
+      dua: ['ok', 'Respondido · 1 ficheiro', R.fich([fOk({ nome: 'Certificado de matrícula AA-12-BC.pdf', pdf: true, meta: 'PDF · 310 KB' })]) + mais(1)],
+      fotos: ['ok', 'Respondido · 4 ficheiros', R.fich(FX.fotos.map(fOk)) + mais(4)],
+      morada: ['ok', 'Respondido', R.campo(FX.morada, 'guardado')],
+      coberturas: ['ok', 'Respondido', R.campo(FX.coberturas, 'guardado')],
+    };
+    if (e === 'verificar') {
+      S.cc = ['por', 'A carregar 1 ficheiro', R.fich([vf({ nome: 'IMG_3301.jpg', v: 'verificar' })])];
+      S.dua = ['por', 'A carregar 1 ficheiro', R.fich([R.f({ nome: 'Certificado de matrícula AA-12-BC.pdf', pdf: true, e: 'enviar', pct: 45 })])];
+      razao = 'Espere que os ficheiros acabem de carregar.';
+    }
+    if (e === 'bloqueado-verso') {
+      S.cc = ['por', 'Por responder · falta o verso', R.fich([vf({ nome: 'CC frente.jpg', v: 'ok', meta: 'JPG · 1,1 MB · frente' }),
+        `<div class="verif bloq" role="alert" style="padding-top:var(--s12);border-top:var(--fino) solid var(--regua)"><p class="corpoPequeno msg-v"><span class="ic">${IC.verso}</span><span>Falta o verso do Cartão de Cidadão.</span></p>
+          <p class="corpoPequeno exp">A frente está boa. Falta o outro lado, o que tem as linhas de letras e números em baixo.</p><div class="acoes-v">${btn('Carregar o verso', 'contorno', IC.carregar)}</div>${contacto}</div>`])];
+      razao = 'Falta o verso do Cartão de Cidadão.';
+    }
+    if (e === 'bloqueado-tipo') {
+      S.cc = ['por', 'Por responder', R.fich([vf({ nome: 'Caderneta_predial_2024.pdf', pdf: true, v: 'bloq', meta: 'PDF · 410 KB', icv: IC.naoParece, t: 'Isto é uma caderneta predial, não o Cartão de Cidadão.', exp: 'Pode ter escolhido o ficheiro errado. Carregue o Cartão de Cidadão, frente e verso.' })])];
+      razao = 'O Cartão de Cidadão precisa de outro ficheiro.';
+    }
+    if (e === 'duvida') {
+      S.fotos = ['ok', 'Respondido · 3 ficheiros', R.fich([fOk(FX.fotos[0]), vf({ nome: 'Traseira.jpg', v: 'duv', meta: 'JPG · 3,2 MB', icv: IC.desfocada, t: 'A foto parece desfocada.', exp: 'Quer carregar uma foto melhor? Se a matrícula se lê bem, pode enviar assim.' }), fOk(FX.fotos[2]), fOk(FX.fotos[3])])];
+      razao = 'Escolha o que fazer com Traseira.jpg.';
+    }
+    if (e === 'ok') S.cc = ['ok', 'Respondido · 2 ficheiros', R.fich([vf({ nome: 'CC frente.jpg', v: 'ok', meta: 'JPG · 1,1 MB · frente' }), vf({ nome: 'CC verso.jpg', v: 'ok', meta: 'JPG · 1,0 MB · verso' })]) + mais(2)];
+    const ks = Object.keys(S);
+    feitos = ks.filter((k) => S[k][0] === 'ok').length;
+    const linha = (k) => R.it(I[k], S[k][0], S[k][1], S[k][2], k);
+    corpo = mensagem + `<section class="seccao" id="lista"><div class="seccao-cab"><h2 class="subtitulo">O que lhe pedem</h2></div>
+      <p class="corpoForte mt8">${feitos === 6 ? 'Tem tudo respondido. Reveja e envie ao escritório.' : `Falta 1 de 6 itens.`}</p>
+      <div class="apoio mt16">${M.nota(IC.ler, 'Ao carregar, a app verifica no seu aparelho se o documento se lê bem e se é o pedido. Nada sai do aparelho para isso.')}
+        ${M.nota(IC.carregar, 'PDF, JPG, PNG, HEIC ou Word (.docx), até 5 ficheiros por item. Do Word, a app usa as imagens do documento.')}</div>
+      <div class="seccao-corpo trabalho">${M.grupo('Documentos', 4, ['cc', 'carta', 'dua', 'fotos'].map(linha).join(''), 'documentos')}${M.grupo('Dados a preencher', 2, ['morada', 'coberturas'].map(linha).join(''))}</div></section>`;
+    total = 6;
+    if (!razao && feitos < 6) razao = 'Falta 1 item.';
+  }
+  const tudo = feitos === total && !razao;
+  const botao = (cls = '') => tudo ? btn('Enviar ao escritório', `cheio principal ${cls}`, IC.enviar) : btn('Enviar ao escritório', `desativado principal ${cls}`);
+  const lateral = `<aside class="lateral so-largo" aria-label="O seu progresso"><p class="rotulo media">O seu progresso</p>
+    <p class="mt8"><span class="conta-n">${feitos} de ${total}</span></p><p class="corpo media">${reaberto ? 'itens enviados de novo' : 'itens respondidos'}</p><div class="mt12">${R.prog(feitos, total)}</div>
+    <div class="mt24">${botao('largo')}</div>${razao ? `<p class="razao mt4">${razao}</p>` : ''}</aside>`;
+  P.innerHTML = voltar + pasta + `<div class="resp"><article>${cabeca}${corpo}</article>${lateral}</div>`;
+  document.getElementById('barra').outerHTML = `<div class="barra-fixa nao-largo"><div class="frame"><div class="in" style="max-width:var(--larguraLeitura);margin:0">
+    <div class="resumo"><p class="corpoForte">${feitos} de ${total} ${reaberto ? 'enviados de novo' : 'respondidos'}</p>${R.prog(feitos, total, 'curto')}</div><div class="lado">${botao()}${razao ? `<p class="razao">${razao}</p>` : ''}</div></div></div></div>`;
+})();
+</script>
+<script src="../../../002-novo-pedido/renders/src/colofao.js"></script>
+</body>
+</html>
