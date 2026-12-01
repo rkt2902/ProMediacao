@@ -104,7 +104,7 @@ class FileCheck {
   final HeavyKind? heavy;
 
   /// Tipo reconhecido pelo texto quando bloqueia por `outroDocumento`
-  /// ("Isto parece ser <outro documento>").
+  /// ("Isto parece ser ..." com o nome do outro documento).
   final DocFamily? recognized;
 
   /// Leitura em memória, só com valores (CC: `ccEvidence` para
@@ -264,7 +264,7 @@ class ExtractionLimits {
     this.mediatorRead = const Duration(seconds: 20),
     this.clientScannedPages = 2,
     this.mediatorScannedPages = 6,
-    this.maxPdfPages = 300,
+    this.maxTextPages = 12,
   });
 
   /// Verificação pesada no cliente (2.6, 2.14), tempo de trabalho próprio.
@@ -278,5 +278,10 @@ class ExtractionLimits {
   final Duration mediatorRead;
   final int clientScannedPages;
   final int mediatorScannedPages;
-  final int maxPdfPages;
+
+  /// Páginas de um PDF com texto passadas às regras. As regras (tarefa 2a)
+  /// correm na thread da interface: 96 páginas levaram 640 ms e 20 páginas
+  /// 100 a 140 ms (medido na 2b). As condições particulares vêm nas
+  /// primeiras páginas; as que ficam de fora dão o aviso `paginas_nao_lidas`.
+  final int maxTextPages;
 }

@@ -164,19 +164,17 @@ export async function pdfOpen(bytes) {
   const lib = await pdfLib();
   const data = copyOf(bytes);
   // Sem cMapUrl, standardFontDataUrl nem wasmUrl: o pdf.js não vai à rede.
-  // Sem onPassword: um PDF protegido rejeita com PasswordException (recusa-se).
+  // Sem onPassword: um PDF protegido rejeita com PasswordException.
   const task = lib.getDocument({ data, isEvalSupported: false, enableXfa: false });
   try {
     const doc = await task.promise;
     const id = pdfNext++;
     pdfs.set(id, doc);
-    return { id, pages: doc.numPages };
+    return { id, pages: doc.numPages, failure: '' };
   } catch (e) {
+    try { await task.destroy(); } catch (_) { /* ignorar */ }
     const n = (e && e.name) || '';
-    const err = new Error(n);
-    err.name = n === 'PasswordException' || /password/i.test(String(e && e.message)) ? 'protected'
-      : 'invalid';
-    throw err;
+    return { id: 0, pages: 0, failure: n === 'PasswordException' ? 'protected' : 'invalid' };
   }
 }
 

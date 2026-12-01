@@ -36,11 +36,7 @@ List<TextLine> ocrToTextLines(List<OcrLine> lines, ViewGeometry g) => [
 ];
 
 /// Itens de texto do pdf.js (caixas já em fração da página) para uma página.
-PageText pdfItemsToPage(
-  int number,
-  List<String> strings,
-  List<double> boxes,
-) {
+PageText pdfItemsToPage(int number, List<String> strings, List<double> boxes) {
   final items = <TextItem>[];
   for (var i = 0; i < strings.length; i++) {
     final o = i * 4;
@@ -109,7 +105,11 @@ ReadingResult mapResultBoxes(
 /// Campos-chave por tipo: a carta e o DUA em foto repetem o OCR com outra
 /// segmentação até os terem todos (spike, secção 5).
 const Map<String, List<String>> keyFieldsByDocType = {
-  'dua': ['veiculo.matricula', 'veiculo.marca_modelo', 'veiculo.data_matricula'],
+  'dua': [
+    'veiculo.matricula',
+    'veiculo.marca_modelo',
+    'veiculo.data_matricula',
+  ],
   'carta_frente': [
     'tomador.nome_completo',
     'tomador.data_nascimento',
@@ -139,29 +139,39 @@ bool hasAllKeyFields(ReadingResult r) {
 }
 
 /// Junta as leituras de várias passagens do OCR do mesmo ficheiro (carta e
-/// DUA em foto): campo igual em todas fica; leituras diferentes da mesma
-/// chave ficam vazias (errado é pior do que vazio) com o aviso
-/// `leitura_incerta:<chave>`. O motor nunca escolhe.
+/// DUA em foto): campo igual em todas fica; leituras válidas diferentes da
+/// mesma chave ficam vazias (errado é pior do que vazio) com o aviso
+/// `leitura_incerta:<chave>`. O motor nunca escolhe entre valores válidos.
 ReadingResult mergeOcrPasses(List<ReadingResult> passes) {
   final read = passes.where((p) => p.fields.isNotEmpty).toList();
   if (read.isEmpty) {
     return passes.isEmpty ? ReadingResult.empty('desconhecido') : passes.first;
   }
-  final values = <String, Set<String>>{};
-  final first = <String, ExtractedField>{};
+  // Por chave: valores válidos e inválidos (falharam o formato ou o
+  // checksum), pela ordem em que apareceram.
+  final valid = <String, Map<String, ExtractedField>>{};
+  final invalid = <String, Map<String, ExtractedField>>{};
   final order = <String>[];
   for (final p in read) {
     for (final f in p.fields) {
-      if (!values.containsKey(f.key)) order.add(f.key);
-      (values[f.key] ??= <String>{}).add(f.value);
-      first.putIfAbsent(f.key, () => f);
+      if (!valid.containsKey(f.key)) {
+        order.add(f.key);
+        valid[f.key] = {};
+        invalid[f.key] = {};
+      }
+      (f.valid ? valid : invalid)[f.key]!.putIfAbsent(f.value, () => f);
     }
   }
   final fields = <ExtractedField>[];
   final warnings = <String>{for (final p in read) ...p.warnings};
   for (final k in order) {
-    if (values[k]!.length == 1) {
-      fields.add(first[k]!);
+    final v = valid[k]!;
+    final x = invalid[k]!;
+    if (v.length == 1) {
+      // Um só valor válido: uma leitura inválida noutra passagem não o anula.
+      fields.add(v.values.first);
+    } else if (v.isEmpty && x.length == 1) {
+      fields.add(x.values.first);
     } else {
       warnings.add('leitura_incerta:$k');
     }
