@@ -1,22 +1,23 @@
 # Estado do projeto
 
-Atualizado: 2026-11-30 (**feature 004a em curso**: gates 1 e 2 aprovados; ponto de retoma abaixo)
+Atualizado: 2026-12-01 (**004a: gates 1, 2 e 3 aprovados; migração por aplicar**; ponto de retoma abaixo)
 
 ## Agora
 
-- **Feature 004 partida em 004a e 004b** (gate 1, 30/11). **004a** = revisão do mediador + ficha com **leitura automática sem IA** (texto de PDFs, regras por documento, validações, OCR local do CC e, se o spike passar, carta e DUA em foto; perfis de seguradora ensinados pelo mediador nas condições particulares) + confirmação final humana + exportação PDF/Excel + **verificação no envio do cliente** (bloqueia defeitos certos, avisa nas dúvidas; .docx convertido). **004b** (IA) adiada, prioridades em `docs/decisions.md`.
-- Pacote: `docs/features/004-revisao-ficha/` (01-business, 02-spec, 03-design, 04-plan, renders/ com 176 PNG). **Gate 2 aprovado** com o pedido: no desktop, esquerda em scroll e painel da direita fixo.
-- Em curso (agentes): **tarefa 0** spike (flutter-dev sonnet, `spike/004_extraction/` e `spike-extracao.md`) e **tarefa 1** migração (supabase-dev opus, `supabase/migrations/20261201120000_004a_review_sheet.sql` + `supabase/tests/004a_isolation_matrix.sql`).
-- 001, 002, 003 e tarefa 7 no `main`. Branch de trabalho: `ccr-5571d44a-bungwk`.
-- Uso: último registo 66% (19.º); ver `docs/usage-log.md`.
+- **Feature 004 partida em 004a e 004b** (gate 1, 30/11). **004a** = revisão do mediador + ficha com **leitura automática sem IA** (texto de PDFs, regras por documento, validações, OCR local do CC, carta e DUA em foto; perfis de seguradora ensinados pelo mediador) + confirmação final humana + exportação PDF/Excel + **verificação no envio do cliente** (upload primeiro, depois verificação; bloqueia defeitos certos, avisa nas dúvidas; confirmação antes de enviar com a lista dos documentos com flag; .docx convertido). **004b** (IA) adiada, prioridades em `docs/decisions.md`.
+- Pacote: `docs/features/004-revisao-ficha/` (01 a 04, `spike-extracao.md`, `renders/` com 176 PNG). Gate 2 aprovado com: desktop com a esquerda em scroll e o painel da direita fixo.
+- **Feito:** tarefa 0 (spike: CC 90%, carta e DUA passam, "falta um lado" só avisa) e tarefa 1 (migração `supabase/migrations/20261201120000_004a_review_sheet.sql` + `supabase/tests/004a_isolation_matrix.sql`, validada localmente 61/0). **Gate 3 aprovado a 01/12, mas a migração NÃO está aplicada.**
+- **Todo o trabalho da 004a está no branch `ccr-5571d44a-bungwk`** (não no `main`).
+- Uso: último registo menos de 20% (21.º); ver `docs/usage-log.md`.
 
 ## Como retomar (chat novo)
 
-1. Lê `CLAUDE.md`, este ficheiro, `docs/PENDENTES-HENRIQUE.md`, `docs/decisions.md` e `docs/usage-log.md`. Se o Flutter faltar: `bash docs/cloud/setup-flutter.sh`. Pergunta a % de uso antes de lançar trabalho Opus.
-2. Confirma se existem `spike-extracao.md` (veredictos) e a migração 004a. Se faltarem ou estiverem a meio, relança a tarefa correspondente do `04-plan.md`.
-3. **Gate 3:** resumo da migração ao Henrique, aplicar pela API de gestão, correr a matriz 004a e as regressões ao vivo, registar em `docs/decisions.md`.
-4. Seguir o `04-plan.md`: 2a e 2b (motor) depois do spike; 3 (dados, opus); 4, 5 e 6; 7 qa; 8 polimento.
-5. Pendentes de sempre: Cloudflare Pages, Brevo + domínio, checklists manuais (ver `docs/PENDENTES-HENRIQUE.md`).
+1. **Sessão nova no ambiente cloud "Default" antigo** (o que tem o segredo "Supabase access token (ProMediacao, novo)" para `api.supabase.com`, a ligação MCP e o script do Flutter). Trabalhar no branch `ccr-5571d44a-bungwk`: `git fetch origin ccr-5571d44a-bungwk && git checkout ccr-5571d44a-bungwk` (ou um branch novo a partir dele).
+2. Lê `CLAUDE.md`, este ficheiro, `docs/PENDENTES-HENRIQUE.md`, `docs/decisions.md` e `docs/usage-log.md`. Pergunta a % de uso antes de lançar trabalho Opus.
+3. **Aplicar a migração 004a (gate 3 já aprovado):** confirmar ao vivo que a 003c está aplicada e que nada da 004a existe (`to_regclass('public.form_fields')` nulo); aplicar o ficheiro pela API de gestão (`POST /v1/projects/aboducqavmsmlzslrseu/database/query`); correr ao vivo `supabase/tests/004a_isolation_matrix.sql` (esperado 61 PASS / 0 FAIL) e as regressões 001, 001de, 002, 002b, 003, 003b e 003c; verificar `relrowsecurity` nas 11 tabelas novas, as políticas (`request_files` e `request_item_reviews` com 2, `upload_check_counts` com 0, as restantes com 1) e 1 overload por RPC; registar em `docs/decisions.md`.
+4. **Tarefa 9** (designer opus): regra "Feedback e estados" no `DESIGN.md`, renders do upload → verificação → visto/aviso/bloqueio e da confirmação antes de enviar; mostrar ao Henrique.
+5. Seguir o `04-plan.md`: 2a (sonnet) e 2b (opus) do motor; 3 (dados, opus); 4, 5 e 6; 7 qa; 8 polimento. Contrato de dados no cabeçalho da migração.
+6. Pendentes de sempre: Cloudflare Pages, Brevo + domínio, amostras anonimizadas, checklists manuais (ver `docs/PENDENTES-HENRIQUE.md`).
 
 ## Bugs e riscos em aberto
 
