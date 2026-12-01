@@ -10,9 +10,9 @@
 --            lidos por confirmar e auditoria sem conteúdo; etapas 2->3 e 3->4;
 --            telefone do mediador; métricas só com contagens e agregado do admin.
 -- Data     : 2026-12-01
--- Estado   : NÃO APLICADA (o lead aplica pela API de gestão depois de mostrar o
---            resumo ao Henrique; atualizar esta linha depois de aplicar).
---            Aplicar DEPOIS da 001 a 001e, 002, 003, 003b e 003c.
+-- Estado   : APLICADA a 2026-12-01 pelo lead (API de gestão), verificada ao
+--            vivo: matriz 004a 61/0 e regressões 001 a 003c sem falhas.
+--            Aplicada DEPOIS da 001 a 001e, 002, 003, 003b e 003c.
 -- Spec     : docs/features/004-revisao-ficha/02-spec.md (US 1 a 6, 2.6 a 2.18,
 --            4.25, métricas, Dados e permissões); 03-design.md (D6, D7, D8)
 -- Testes   : supabase/tests/004a_isolation_matrix.sql (DO único, termina em erro
