@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../domain/reopen_models.dart';
 import '../domain/response_models.dart';
 import '../domain/responses_repository.dart';
 
@@ -8,9 +9,17 @@ import '../domain/responses_repository.dart';
 /// servidor chegam com um código estável em `message`; são traduzidos para
 /// [ResponseFailure] e a `message` nunca chega à UI.
 class SupabaseResponsesRepository implements ResponsesRepository {
-  SupabaseResponsesRepository(this._client);
+  SupabaseResponsesRepository(this._client) : _rpcOverride = null;
 
-  final SupabaseClient _client;
+  /// Para testes: as RPC passam por [rpc] em vez do cliente do Supabase.
+  SupabaseResponsesRepository.withRpc(
+    Future<Object?> Function(String fn, Map<String, dynamic>? params) rpc,
+  ) : _client = null,
+      _rpcOverride = rpc;
+
+  final SupabaseClient? _client;
+  final Future<Object?> Function(String fn, Map<String, dynamic>? params)?
+  _rpcOverride;
 
   /// Máximo de ids por chamada a `get_requests_progress`.
   static const progressBatch = 200;
@@ -147,10 +156,66 @@ class SupabaseResponsesRepository implements ResponsesRepository {
     ];
   });
 
+  @override
+  Future<List<ReopenedItem>> reopenedItems(String requestId) =>
+      _guard(() async {
+        final rows = await _rpc('get_my_reopened_items', {
+          'p_request_id': requestId,
+        });
+        return [for (final r in rows) ReopenedItem.fromRow(r)]
+          ..sort((a, b) => a.position.compareTo(b.position));
+      });
+
+  @override
+  Future<ResubmitResult> resubmit(String requestId) => _guard(() async {
+    final row = await _one('resubmit_request', {'p_request_id': requestId});
+    return ResubmitResult.fromRow(row);
+  });
+
+  @override
+  Future<FileCheckMark> setFileCheck(String linkId, String? checkKind) =>
+      _guard(() async {
+        final row = await _one('set_file_check', {
+          'p_link_id': linkId,
+          'p_check_kind': checkKind,
+        });
+        return FileCheckMark.fromRow(row);
+      });
+
+  @override
+  Future<bool> recordUploadCheck(
+    String requestId,
+    UploadCheckOutcome outcome,
+    String reason,
+    UploadCheckChoice choice,
+  ) => _guard(() async {
+    final v = await _call('record_upload_check', {
+      'p_request_id': requestId,
+      'p_outcome': outcome.code,
+      'p_reason': reason,
+      'p_choice': choice.code,
+    });
+    return v == true || (v is List && v.isNotEmpty && v.first == true);
+  });
+
+  @override
+  Future<RequestContacts?> requestContacts(String requestId) =>
+      _guard(() async {
+        final rows = await _rpc('get_request_contacts', {
+          'p_request_id': requestId,
+        });
+        return rows.isEmpty ? null : RequestContacts.fromRow(rows.first);
+      });
+
+  Future<Object?> _call(String fn, Map<String, dynamic>? params) =>
+      _rpcOverride != null
+      ? _rpcOverride(fn, params)
+      : _client!.rpc<dynamic>(fn, params: params);
+
   Future<List<Map<String, dynamic>>> _rpc(
     String fn,
     Map<String, dynamic>? params,
-  ) async => _rows(await _client.rpc<dynamic>(fn, params: params));
+  ) async => _rows(await _call(fn, params));
 
   /// RPC de escrita: uma linha. Sem linhas não se sabe o que aconteceu.
   Future<Map<String, dynamic>> _one(
@@ -220,6 +285,18 @@ class SupabaseResponsesRepository implements ResponsesRepository {
         'file_missing' => ResponseFailure(
           ResponseFailureKind.fileMissing,
           itemIds: _ids(details),
+        ),
+        'file_already_sent' => const ResponseFailure(
+          ResponseFailureKind.fileAlreadySent,
+        ),
+        'nothing_to_resubmit' => const ResponseFailure(
+          ResponseFailureKind.nothingToResubmit,
+        ),
+        'invalid_check_kind' => const ResponseFailure(
+          ResponseFailureKind.invalidCheckKind,
+        ),
+        'invalid_input' => const ResponseFailure(
+          ResponseFailureKind.invalidInput,
         ),
         'already_submitted' => ResponseFailure(
           ResponseFailureKind.alreadySubmitted,

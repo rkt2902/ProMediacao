@@ -39,6 +39,10 @@ class RouteBuilders {
     this.clientRequest = _clientRequest,
     this.notifications = _notifications,
     this.mediatorNotifications = _mediatorNotifications,
+    this.mediatorForm = _pendingRequestScreen,
+    this.mediatorFinalReview = _pendingRequestScreen,
+    this.mediatorFormDocument = _pendingDocument,
+    this.readingRules = _pending,
   });
 
   final WidgetBuilder adminHome;
@@ -61,6 +65,24 @@ class RouteBuilders {
   /// Notificações do mediador (`/mediador/notificacoes`, 003).
   final WidgetBuilder mediatorNotifications;
 
+  // 004a: os ecrãs são da tarefa 4 (`lib/features/mediator/presentation`);
+  // até lá as rotas existem com um ecrã vazio.
+
+  /// Ficha do pedido (`…/pedidos/:requestId/ficha`).
+  final Widget Function(BuildContext context, String clientId, String requestId)
+  mediatorForm;
+
+  /// Revisão final (`…/ficha/revisao-final`).
+  final Widget Function(BuildContext context, String clientId, String requestId)
+  mediatorFinalReview;
+
+  /// Documento ao lado em ecrã seguinte (`…/ficha/documento/:fileId`).
+  final Widget Function(BuildContext context, FormDocumentArgs args)
+  mediatorFormDocument;
+
+  /// Regras de leitura do escritório (`/mediador/regras-de-leitura`).
+  final WidgetBuilder readingRules;
+
   static Widget _admin(BuildContext c) => const AdminHomePage();
   static Widget _mediator(BuildContext c) => const MediatorHomePage();
   static Widget _consent(BuildContext c, String id) => ConsentPage(grantId: id);
@@ -78,4 +100,34 @@ class RouteBuilders {
   static Widget _notifications(BuildContext c) => const NotificationsPage();
   static Widget _mediatorNotifications(BuildContext c) =>
       const MediatorNotificationsPage();
+
+  static Widget _pending(BuildContext c) => const _PendingScreen();
+  static Widget _pendingRequestScreen(BuildContext c, String cid, String rid) =>
+      const _PendingScreen();
+  static Widget _pendingDocument(BuildContext c, FormDocumentArgs a) =>
+      const _PendingScreen();
+}
+
+/// Documento ao lado da ficha (telemóvel): pedido, ficheiro e o campo de
+/// onde se veio (`?campo=`).
+class FormDocumentArgs {
+  const FormDocumentArgs({
+    required this.clientId,
+    required this.requestId,
+    required this.fileId,
+    this.fieldKey,
+  });
+
+  final String clientId;
+  final String requestId;
+  final String fileId;
+  final String? fieldKey;
+}
+
+/// Lugar dos ecrãs da 004a até a tarefa 4 os ligar.
+class _PendingScreen extends StatelessWidget {
+  const _PendingScreen();
+
+  @override
+  Widget build(BuildContext context) => const Scaffold(body: SizedBox.shrink());
 }

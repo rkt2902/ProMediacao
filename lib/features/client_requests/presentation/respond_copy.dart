@@ -150,6 +150,13 @@ abstract final class RespondCopy {
               'como JPG.',
         FileRejection.offline =>
           '$name: sem ligação. Tente de novo quando a ligação voltar.',
+        // 004a (2.16); a tarefa 6 dá-lhes o desenho "Não carregado".
+        FileRejection.legacyWord =>
+          '$name: os ficheiros .doc antigos não se abrem aqui. Guarde como '
+              'PDF ou .docx e volte a carregar.',
+        FileRejection.wordWithoutImages =>
+          '$name: este documento Word não tem imagens. Guarde como PDF e '
+              'carregue de novo.',
       };
 
   /// Falha de um ficheiro já a caminho do servidor.

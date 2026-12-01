@@ -86,4 +86,45 @@ abstract final class AppRoutes {
   /// `pedido_enviado` leva a [mediatorRequest] (o cliente vem de
   /// `get_request`).
   static const mediatorNotifications = '/mediador/notificacoes';
+
+  // ---- 004a Revisão, ficha e exportação -------------------------------------
+
+  /// Ficha do pedido (mediador). Regresso: "{tipo} · {cliente}" (o pedido).
+  static const mediatorFormPattern =
+      '/mediador/clientes/:clientId/pedidos/:requestId/ficha';
+
+  static String mediatorForm(String clientId, String requestId) =>
+      '${mediatorRequest(clientId, requestId)}/ficha';
+
+  /// Revisão final obrigatória (4.19). Regresso: "Ficha de {tipo}".
+  static const mediatorFinalReviewPattern =
+      '/mediador/clientes/:clientId/pedidos/:requestId/ficha/revisao-final';
+
+  static String mediatorFinalReview(String clientId, String requestId) =>
+      '${mediatorForm(clientId, requestId)}/revisao-final';
+
+  /// Documento ao lado da ficha em ecrã seguinte (telemóvel, 3.4), com
+  /// `?campo={chave}` (o campo de onde se veio). No tablet e no desktop é a
+  /// folha lateral / a margem, sem rota.
+  static const mediatorFormDocumentPattern =
+      '/mediador/clientes/:clientId/pedidos/:requestId/ficha/documento/:fileId';
+
+  static String mediatorFormDocument(
+    String clientId,
+    String requestId,
+    String fileId, {
+    String? fieldKey,
+  }) {
+    final base =
+        '${mediatorForm(clientId, requestId)}/documento/'
+        '${Uri.encodeComponent(fileId)}';
+    return fieldKey == null
+        ? base
+        : '$base?campo=${Uri.encodeQueryComponent(fieldKey)}';
+  }
+
+  /// "Regras de leitura" do escritório (D9), a partir de "Ver regras" na
+  /// ficha e do fim de Clientes. Fica debaixo de /mediador (só o mediador
+  /// a abre).
+  static const mediatorReadingRules = '/mediador/regras-de-leitura';
 }

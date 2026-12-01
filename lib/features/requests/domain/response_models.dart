@@ -64,6 +64,8 @@ class ResponseFile {
     this.sizeBytes,
     this.storagePath,
     this.removedAt,
+    this.checkKind,
+    this.checkedAt,
   });
 
   final String linkId;
@@ -83,6 +85,11 @@ class ResponseFile {
   /// Segue (ou seguiu) para o escritório. Na etapa 1 é sempre `false`.
   final bool sent;
   final DateTime? removedAt;
+
+  /// Marca "Enviado com aviso" (004a, `check_kind`: `desfocada`,
+  /// `cc_falta_verso`...). Vive na ligação; substituir o ficheiro tira-a.
+  final String? checkKind;
+  final DateTime? checkedAt;
 
   bool get removed => removedAt != null || storagePath == null;
   bool get isPdf => mimeType == FileMime.pdf;
@@ -105,6 +112,8 @@ class ResponseFile {
       storagePath: _text(j['storage_path']),
       sent: j['sent'] == true,
       removedAt: _date(j['removed_at']),
+      checkKind: _text(j['check_kind']),
+      checkedAt: _date(j['checked_at']),
     );
   }
 }
@@ -586,6 +595,18 @@ enum ResponseFailureKind {
 
   /// O pedido já tinha sido enviado. [ResponseFailure.sentAt] = quando.
   alreadySubmitted,
+
+  /// 004a: ligar a um item reaberto um ficheiro que já seguiu nesse item.
+  fileAlreadySent,
+
+  /// 004a: "Enviar ao escritório" na etapa 2 sem itens à espera do cliente.
+  nothingToResubmit,
+
+  /// 004a: `set_file_check` com um tipo de aviso fora da lista.
+  invalidCheckKind,
+
+  /// 004a: parâmetros recusados (`record_upload_check`).
+  invalidInput,
 
   /// Qualquer outra falha. Nunca mostrar texto técnico.
   unknown;

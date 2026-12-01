@@ -7,9 +7,16 @@ import '../features/auth/data/password_prompt_store.dart';
 import '../features/auth/domain/auth_repository.dart';
 import '../features/notifications/application/notifications_controller.dart';
 import '../features/notifications/data/supabase_notifications_repository.dart';
+import '../features/extraction/extraction.dart';
+import '../features/mediator/application/reading_session.dart';
+import '../features/mediator/data/db_gateway.dart';
+import '../features/mediator/data/supabase_review_repositories.dart';
+import '../features/mediator/domain/review_repository.dart';
 import '../features/notifications/domain/notifications_repository.dart';
 import '../features/requests/application/created_batch.dart';
 import '../features/requests/application/file_preparation.dart';
+import '../features/requests/application/upload_verification.dart';
+import '../features/requests/data/file_bytes_loader.dart';
 import '../features/requests/data/document_picker.dart';
 import '../features/requests/data/supabase_file_storage.dart';
 import '../features/requests/data/supabase_request_email_sender.dart';
@@ -40,7 +47,15 @@ class AppServices {
     this._mediatorFileUrls,
     this._filePreparer,
     this._documentPicker,
-  }) : connectivity = connectivity ?? AppConnectivity(probe: auth.isReachable),
+    this._review,
+    this._form,
+    this._insurerRules,
+    this._mediatorProfile,
+    this._uploadVerifier,
+    this._readingHub,
+    ExtractionEngine Function()? engineFactory,
+  }) : _engineFactory = engineFactory ?? ExtractionEngine.new,
+       connectivity = connectivity ?? AppConnectivity(probe: auth.isReachable),
        session = session ?? SessionController(auth, prompts: prompts),
        _notificationsRepo = notifications {
     this.clientLink =
@@ -124,6 +139,57 @@ class AppServices {
   DocumentPicker get documentPicker =>
       _documentPicker ??= PlatformDocumentPicker();
 
+  // ---- 004a: revisão, ficha, leitura e verificação no envio ----------------
+
+  final ExtractionEngine Function() _engineFactory;
+  DbGateway? _db;
+  ReviewRepository? _review;
+  FormRepository? _form;
+  InsurerRulesRepository? _insurerRules;
+  MediatorProfileRepository? _mediatorProfile;
+  ClientUploadVerifier? _uploadVerifier;
+  ReadingHub? _readingHub;
+
+  DbGateway get _gateway => _db ??= SupabaseDbGateway(Supabase.instance.client);
+
+  /// Revisão por item, pedidos de novo e etapas (mediador).
+  ReviewRepository get review => _review ??= SupabaseReviewRepository(_gateway);
+
+  /// Ficha, leituras, coberturas, exportação e métricas (mediador).
+  FormRepository get form => _form ??= SupabaseFormRepository(_gateway);
+
+  /// Regras de leitura do escritório (mediador).
+  InsurerRulesRepository get insurerRules =>
+      _insurerRules ??= SupabaseInsurerRulesRepository(_gateway);
+
+  /// Telefone do mediador (D6).
+  MediatorProfileRepository get mediatorProfile =>
+      _mediatorProfile ??= SupabaseMediatorProfileRepository(_gateway);
+
+  /// Verificação no envio do cliente (motor no aparelho + fila de 2 + bytes
+  /// dos ficheiros já carregados). Passa-se ao `RespondController`.
+  ClientUploadVerifier get uploadVerifier =>
+      _uploadVerifier ??= ClientUploadVerifier(
+        engine: _engineFactory(),
+        loader: SignedUrlBytesLoader(ownFileUrls),
+      );
+
+  /// Leitura no navegador do mediador: uma sessão por pedido aberto,
+  /// partilhada pelo pedido, a ficha e a revisão final
+  /// (`acquire` / `release`).
+  ReadingHub get readingHub => _readingHub ??= ReadingHub(
+    (requestId) => ReadingSession(
+      requestId: requestId,
+      requests: requests,
+      responses: responses,
+      form: form,
+      rules: insurerRules,
+      loader: SignedUrlBytesLoader(mediatorFileUrls),
+      engine: _engineFactory(),
+      connectivity: connectivity,
+    ),
+  );
+
   void _onSession() {
     final id = session.status == SessionStatus.signedIn
         ? session.session?.userId
@@ -132,9 +198,13 @@ class AppServices {
     _userId = id;
     _notifications?.reset();
     requestsHandoff.clear();
+    // Outra pessoa: nada do que foi lido fica em memória (4.22).
+    _readingHub?.dispose();
+    _readingHub = null;
   }
 
   void dispose() {
+    _readingHub?.dispose();
     session.removeListener(_onSession);
     _notifications?.dispose();
     clientLink.dispose();

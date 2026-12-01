@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:promediacao/features/requests/data/image_codec.dart';
 import 'package:promediacao/features/requests/domain/file_storage.dart';
+import 'package:promediacao/features/requests/domain/reopen_models.dart';
 import 'package:promediacao/features/requests/domain/request_models.dart';
 import 'package:promediacao/features/requests/domain/response_models.dart';
 import 'package:promediacao/features/requests/domain/responses_repository.dart';
@@ -82,6 +83,17 @@ class FakeResponsesRepository implements ResponsesRepository {
   /// `attach_new_file` por objeto (repetir devolve a mesma ligação).
   final Map<String, AttachedFile> attachedByObject = {};
   final Map<String, String> savedText = {};
+
+  // 004a
+  List<ReopenedItem> reopened = const [];
+  List<String> resubmitDeletePaths = const [];
+  RequestContacts? contacts;
+
+  /// `set_file_check`: ligação → tipo (null limpa).
+  final Map<String, String?> checkMarks = {};
+
+  /// `record_upload_check`: 'outcome/reason/choice'.
+  final List<String> recordedChecks = [];
   int _seq = 0;
   DateTime clock = DateTime.utc(2026, 11, 30, 10, 42);
 
@@ -343,6 +355,71 @@ class FakeResponsesRepository implements ResponsesRepository {
       sentRequestCount: 0,
       draftRequestCount: 1,
     );
+  }
+
+  // ---- 004a ---------------------------------------------------------------
+
+  @override
+  Future<List<ReopenedItem>> reopenedItems(String requestId) async {
+    await _step('reopenedItems');
+    return reopened;
+  }
+
+  @override
+  Future<ResubmitResult> resubmit(String requestId) async {
+    await _step('resubmit');
+    if (reopened.isEmpty) {
+      throw const ResponseFailure(ResponseFailureKind.nothingToResubmit);
+    }
+    final missing = [
+      for (final r in reopened)
+        if (!r.ready) r.requestItemId,
+    ];
+    if (missing.isNotEmpty) {
+      throw ResponseFailure(ResponseFailureKind.incomplete, itemIds: missing);
+    }
+    final n = reopened.length;
+    reopened = const [];
+    return ResubmitResult(
+      requestId: requestId,
+      itemCount: n,
+      notifiedCount: 1,
+      deleteObjectPaths: resubmitDeletePaths,
+    );
+  }
+
+  @override
+  Future<FileCheckMark> setFileCheck(String linkId, String? checkKind) async {
+    await _step('setFileCheck');
+    var found = false;
+    for (final r in rows) {
+      if (r.files.any((f) => f.linkId == linkId)) found = true;
+    }
+    if (!found) throw const ResponseFailure(ResponseFailureKind.linkNotFound);
+    checkMarks[linkId] = checkKind;
+    return FileCheckMark(
+      linkId: linkId,
+      checkKind: checkKind,
+      checkedAt: checkKind == null ? null : clock,
+    );
+  }
+
+  @override
+  Future<bool> recordUploadCheck(
+    String requestId,
+    UploadCheckOutcome outcome,
+    String reason,
+    UploadCheckChoice choice,
+  ) async {
+    await _step('recordUploadCheck');
+    recordedChecks.add('${outcome.code}/$reason/${choice.code}');
+    return true;
+  }
+
+  @override
+  Future<RequestContacts?> requestContacts(String requestId) async {
+    await _step('requestContacts');
+    return contacts;
   }
 
   @override
