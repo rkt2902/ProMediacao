@@ -13,7 +13,7 @@
 --            parciais). A regra antiga só fica mais larga: os dados existentes
 --            cumprem sempre a nova. Não apaga nem altera dados.
 -- Data     : 2026-12-01
--- Estado   : NÃO APLICADA. Aplicar DEPOIS da 20261201120000_004a_review_sheet.
+-- Estado   : APLICADA a 2026-12-01 pelo lead (depois da 004a); verificada ao vivo.
 -- Spec     : docs/features/004-revisao-ficha/02-spec.md (3.8 conflitos, 4.25)
 -- Testes   : supabase/tests/004a2_reading_fixes.sql (DO único, termina em erro
 --            propositado = ROLLBACK); a matriz 004a continua válida (61/0).

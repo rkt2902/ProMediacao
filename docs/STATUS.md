@@ -15,7 +15,7 @@ Atualizado: 2026-12-01 (**004a: gates 1, 2 e 3 aprovados; migração aplicada e 
 1. **Sessão nova no ambiente cloud "Default" antigo** (o que tem o segredo "Supabase access token (ProMediacao, novo)" para `api.supabase.com`, a ligação MCP e o script do Flutter). Trabalhar no branch `ccr-5571d44a-bungwk`: `git fetch origin ccr-5571d44a-bungwk && git checkout ccr-5571d44a-bungwk` (ou um branch novo a partir dele).
 2. Lê `CLAUDE.md`, este ficheiro, `docs/PENDENTES-HENRIQUE.md`, `docs/decisions.md` e `docs/usage-log.md`. Pergunta a % de uso antes de lançar trabalho Opus.
 3. ~~Aplicar a migração 004a~~ (feito a 01/12, ver `docs/decisions.md`).
-4. ~~Tarefa 9~~ (feita e aprovada a 01/12, D11 a D14 em A). ~~Tarefa 2a~~ (feita, 181 testes). **Em curso:** 2b (flutter-dev opus) e migração `004a2` (supabase-dev opus: acentos em `norm_value` e chaves repetidas numa leitura; o lead mostra o resumo ao Henrique e aplica).
+4. ~~Tarefa 9~~ (feita e aprovada a 01/12, D11 a D14 em A). ~~Tarefa 2a~~ (feita, 181 testes). Migração `004a2` aplicada e verificada ao vivo a 01/12. **Em curso:** 2b (flutter-dev opus) e 9b (designer opus: coberturas pretendidas com opções e ideias; mini-gate com o Henrique).
 5. Seguir o `04-plan.md`: 2a (sonnet) e 2b (opus) do motor; 3 (dados, opus); 4, 5 e 6; 7 qa; 8 polimento. Contrato de dados no cabeçalho da migração.
 6. Pendentes de sempre: Cloudflare Pages, Brevo + domínio, amostras anonimizadas, checklists manuais (ver `docs/PENDENTES-HENRIQUE.md`).
 
