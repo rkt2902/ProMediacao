@@ -48,7 +48,8 @@
 -- coverage status: 'a_confirmar' | 'confirmado' | 'ignorada'
 -- check_kind (marca "Enviado com aviso", lista fechada): 'desfocada' |
 --                 'escura' | 'clara' | 'cortada' | 'tipo_incerto' |
---                 'lado_incerto' | 'mrz_ilegivel'
+--                 'lado_incerto' | 'mrz_ilegivel' | 'cc_falta_verso' |
+--                 'cc_falta_frente' | 'campos_em_falta' | 'verificacao_nao_correu'
 -- reading status: 'lido' | 'falhou' | 'ilegivel' | 'saude' | 'sem_leitura'
 -- export format : 'pdf' | 'xlsx'
 -- Formatos canónicos dos valores (validados no servidor, campo `validator`):
@@ -140,7 +141,9 @@
 -- record_upload_check(p_request_id uuid, p_outcome text, p_reason text,
 --                     p_choice text)
 --   Métrica da verificação no envio (2.17/2.18), só contagens.
---   p_outcome 'aviso' | 'bloqueio'; p_reason: avisos = os check_kind acima;
+--   p_outcome 'aviso' | 'bloqueio' | 'confirmacao'; p_reason: avisos = os
+--   check_kind acima; confirmação antes de enviar = 'antes_de_enviar' com
+--   p_choice 'rever_documentos' | 'enviar_assim' (1 chamada por vez mostrada);
 --   bloqueios = 'corrompido' | 'protegido' | 'em_branco' | 'resolucao' |
 --   'cc_fora_validade' | 'cc_falta_verso' | 'cc_falta_frente' |
 --   'outro_documento' | 'doc_antigo' | 'docx_sem_imagens';
@@ -376,7 +379,9 @@ begin
     alter table public.request_files add constraint request_files_check_kind_check
       check ((check_kind is null) = (checked_at is null)
              and (check_kind is null or check_kind in ('desfocada', 'escura', 'clara', 'cortada',
-                                                       'tipo_incerto', 'lado_incerto', 'mrz_ilegivel')));
+                                                       'tipo_incerto', 'lado_incerto', 'mrz_ilegivel',
+                                                       'cc_falta_verso', 'cc_falta_frente', 'campos_em_falta',
+                                                       'verificacao_nao_correu')));
   end if;
 end;
 $$;
@@ -435,9 +440,10 @@ create index if not exists request_item_answer_drafts_request_idx on public.requ
 -- 2.4 Métrica da verificação no envio (só contagens; sem leitura direta)
 create table if not exists public.upload_check_counts (
   request_id  uuid not null references public.requests (id) on delete restrict,
-  outcome     text not null check (outcome in ('aviso', 'bloqueio')),
+  outcome     text not null check (outcome in ('aviso', 'bloqueio', 'confirmacao')),
   reason      text not null check (reason ~ '^[a-z][a-z0-9_]{1,49}$'),
-  choice      text not null check (choice in ('carregar_outra', 'manter', 'falar_mediador')),
+  choice      text not null check (choice in ('carregar_outra', 'manter', 'falar_mediador',
+                                              'rever_documentos', 'enviar_assim')),
   count       integer not null default 0 check (count between 0 and 1000),
   updated_at  timestamptz not null default now(),
   primary key (request_id, outcome, reason, choice)
@@ -1790,7 +1796,9 @@ begin
     raise exception 'request_locked' using errcode = 'P0001';
   end if;
   if p_check_kind is not null and p_check_kind not in ('desfocada', 'escura', 'clara', 'cortada',
-                                                       'tipo_incerto', 'lado_incerto', 'mrz_ilegivel') then
+                                                       'tipo_incerto', 'lado_incerto', 'mrz_ilegivel',
+                                                       'cc_falta_verso', 'cc_falta_frente', 'campos_em_falta',
+                                                       'verificacao_nao_correu') then
     raise exception 'invalid_check_kind' using errcode = '22023';
   end if;
   update public.request_files l
@@ -1815,8 +1823,11 @@ begin
   perform private.lock_editable_request(p_request_id);
   if p_outcome is null or p_reason is null or p_choice is null
      or not ((p_outcome = 'aviso' and p_reason in ('desfocada', 'escura', 'clara', 'cortada', 'tipo_incerto',
-                                                   'lado_incerto', 'mrz_ilegivel')
+                                                   'lado_incerto', 'mrz_ilegivel', 'cc_falta_verso', 'cc_falta_frente',
+                                                   'campos_em_falta', 'verificacao_nao_correu')
               and p_choice in ('carregar_outra', 'manter', 'falar_mediador'))
+          or (p_outcome = 'confirmacao' and p_reason = 'antes_de_enviar'
+              and p_choice in ('rever_documentos', 'enviar_assim'))
           or (p_outcome = 'bloqueio' and p_reason in ('corrompido', 'protegido', 'em_branco', 'resolucao',
                                                       'cc_fora_validade', 'cc_falta_verso', 'cc_falta_frente',
                                                       'outro_documento', 'doc_antigo', 'docx_sem_imagens')
