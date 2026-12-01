@@ -12,9 +12,9 @@ Atualizado: 2026-12-01 (**004a: gates 1, 2 e 3 aprovados; migrações 004a e 004
 
 ## Como retomar (chat novo)
 
-1. **Sessão nova no ambiente cloud "Default" antigo** (o que tem o segredo "Supabase access token (ProMediacao, novo)" para `api.supabase.com`, a ligação MCP e o script do Flutter). Trabalhar no branch `ccr-5571d44a-bungwk`: `git fetch origin ccr-5571d44a-bungwk && git checkout ccr-5571d44a-bungwk` (ou um branch novo a partir dele).
+1. **Sessão nova no ambiente cloud "Default" antigo** (o que tem o segredo "Supabase access token (ProMediacao, novo)" para `api.supabase.com`, a ligação MCP e o script do Flutter). Trabalhar a partir do branch `ccr-bb0cf544-23uqpe`: `git fetch origin ccr-bb0cf544-23uqpe && git checkout -B <branch da sessão> FETCH_HEAD`.
 2. Lê `CLAUDE.md`, este ficheiro, `docs/PENDENTES-HENRIQUE.md`, `docs/decisions.md` e `docs/usage-log.md`. Pergunta a % de uso antes de lançar trabalho Opus.
-3. ~~Aplicar a migração 004a~~ (feito a 01/12, ver `docs/decisions.md`).
+3. Migrações 004a e 004a2 já aplicadas e verificadas ao vivo (ver `docs/decisions.md`).
 4. Feitas a 01/12: tarefa 9 (regra de feedback, D11 a D14 em A), 9b (coberturas pretendidas, D15 e D16 em A), 2a (regras, 181 testes), 2b (plataforma, 892 testes no total), migração `004a2` aplicada ao vivo. Decisões em `docs/decisions.md`.
 5. **Próximo: tarefa 3** (flutter-dev opus, numa janela com folga: é a mais pesada) seguindo o `04-plan.md`; entradas: contrato nos cabeçalhos das migrações 004a e 004a2, `lib/features/extraction/extraction.dart` e `platform/README.md`, decisões 2a/2b (E: `checkCcSides` só com `sidesReliable`). Depois 4 e 5 em paralelo (sonnet; a 4 cria o `StatusToast`), 6 (inclui o `CoverageWishField` da secção 9 do `03-design.md`), 7 qa (opus), 8 polimento; e uma tarefa de correção a partir de `docs/design/feedback-auditoria.md`. Deploy: `flutter build web --no-web-resources-cdn`.
 6. Pendentes de sempre: Cloudflare Pages, Brevo + domínio, amostras anonimizadas, checklists manuais (ver `docs/PENDENTES-HENRIQUE.md`).
