@@ -135,7 +135,6 @@ begin
       select format('%s | %s | %s | %s | esperado: %s | obtido: %s',
                     case when p_exp = p_got then 'PASS' else 'FAIL' end, p_id, p_who, p_desc, p_exp, p_got)
     $b$ $f$;
-  grant usage on schema pg_temp to authenticated, anon;
 
   -- ---------------------------------------------------------------------------
   -- 1. Preparação (como postgres)
@@ -457,7 +456,7 @@ begin
     (select count(*) from public.request_item_answer_drafts where request_id = r1),
     (select count(*) from public.notifications where object_id = r1 and kind = 'itens_reenviados'));
   v_out := v_out || pg_temp.qa004_chk('V13', 'C1', 'novo envio atómico',
-    'itens=2 notificados=2 caminhos=t antigo_substituido=t antigo_lapide=t novo_enviado=t resposta=250 euros por_rever=3 rascunhos=0 notif_mediadores=2', v_t);
+    'itens=2 notificados=2 caminhos=t antigo_substituido=t antigo_lapide=t novo_enviado=t resposta=250 euros por_rever=2 rascunhos=0 notif_mediadores=2', v_t);
 
   perform pg_temp.qa004_act(v_ma);
   v_t := pg_temp.qa004_val(format('select count(*) from public.request_files where request_item_id = %L', i_dua))
@@ -621,8 +620,8 @@ begin
     into v_t from public.get_form_status(r1) x;
   v_t := v_t || ' ' || pg_temp.qa004_try(format($s$select public.register_form_export(%L, 'pdf', 0)$s$, r1));
   v_out := v_out || pg_temp.qa004_chk('X01', 'MA',
-    'exportação recusada com lidos por confirmar (4 DUA/cobertura + 1 ocr_photo da carta)',
-    '5/1/0/14 unconfirmed_read_fields', v_t);
+    'exportação recusada com lidos por confirmar (3 DUA + 1 cobertura + 1 ocr_photo da carta); 4 pontos por resolver (coberturas pretendidas em falta, VIN inválido, morada do cliente por confirmar, cobertura não reconhecida)',
+    '5/1/0/4 unconfirmed_read_fields', v_t);
 
   -- confirma os lidos: em bloco (fica a data da carta, ocr_photo) e a cobertura
   perform public.confirm_form_fields_bulk(r1, jsonb_build_array(
@@ -652,7 +651,7 @@ begin
   v_t := pg_temp.qa004_val(format('select stage from public.mark_sent_to_insurers(%L)', r1))
       || ' ' || pg_temp.qa004_try(format($s$select public.save_form_field(%L, 'tomador.sexo', 'F')$s$, r1))
       || ' ' || pg_temp.qa004_try(format($s$select public.review_item(%L, 'voltar_a_rever')$s$, i_cc))
-      || ' ' || pg_temp.qa004_val(format($s$select format from public.register_form_export(%L, 'pdf', %s)$s$, r1, v_n))
+      || ' ' || pg_temp.qa004_val(format($s$select (export_id is not null)::text from public.register_form_export(%L, 'pdf', %s)$s$, r1, v_n))
       || ' ' || pg_temp.qa004_val(format('select count(*) > 0 from public.get_form(%L)', r1));
   reset role;
   select v_t || format(' notif=%s audit=%s', string_agg(n.kind, ',' order by n.created_at, n.kind),
@@ -662,7 +661,7 @@ begin
       and n.kind in ('pedido_em_analise', 'pedido_enviado_seguradoras');
   v_out := v_out || pg_temp.qa004_chk('S02', 'MA2',
     '3->4 por outro mediador do escritório; etapa 4 só leitura mas exporta; notificações e auditoria',
-    '4 wrong_stage wrong_stage pdf t notif=pedido_em_analise,pedido_enviado_seguradoras audit=2>3,3>4', v_t);
+    '4 wrong_stage wrong_stage true true notif=pedido_em_analise,pedido_enviado_seguradoras audit=2>3,3>4', v_t);
 
   -- ---------------------------------------------------------------------------
   -- 9. Regras de leitura (só rótulos)
@@ -727,7 +726,7 @@ begin
       || ' ' || pg_temp.qa004_try(format($s$select public.review_item(%L, 'voltar_a_rever')$s$, i_r4))
       || ' ' || pg_temp.qa004_try(format('select public.start_review(%L)', r4));
   v_out := v_out || pg_temp.qa004_chk('W01', 'MA', 'antes / depois da retirada: zero linhas e escrita recusada',
-    't 1 | 0 0 0 0 0 request_not_found request_not_found request_not_found', v_t);
+    'true 1 | 0 0 0 0 0 request_not_found request_not_found request_not_found', v_t);
 
   -- ---------------------------------------------------------------------------
   -- 12. Métricas

@@ -331,8 +331,13 @@
 -- =============================================================================
 -- Notas de desenho
 -- =============================================================================
---  * Validada num Postgres 16 local descartável (stub de auth e storage igual
---    ao das features anteriores): ver handoff. NÃO aplicada no projeto.
+--  * Validada a 01/12 num Postgres 16 local descartável (stub de auth e
+--    storage igual ao das features anteriores): 001 a 003c + esta, esta duas
+--    vezes sem erro; 004a_isolation_matrix 61 PASS / 0 FAIL; regressão 001
+--    66 PASS / 1 RISCO (o de sempre), 001de 15, 002 35, 002b 13, 003 44,
+--    003b 11, 003c 15 PASS. NÃO aplicada no projeto. O estado ao vivo NÃO foi
+--    lido (MCP do Supabase sem ligação nesta sessão): o lead confirma antes de
+--    aplicar que 003c está aplicada e que nada da 004a existe.
 --  * Idempotente e numa só transação. Nada destrutivo: colunas novas nullable
 --    (profiles.phone; request_files.check_kind/checked_at/superseded_at;
 --    request_audit.from_stage/to_stage/item_count); CHECK de
@@ -2798,6 +2803,10 @@ begin
                                      where g.office_id = v_office and g.status = 'ativa') then
     raise exception 'not_authorized' using errcode = '42501';
   end if;
+  -- forma de valor primeiro: o motivo certo mesmo quando o "rótulo" é só um número
+  if private.label_looks_like_value(v_label) then
+    raise exception 'label_looks_like_value' using errcode = '22023';
+  end if;
   if p_insurer_key is null or p_insurer_key !~ '^[a-z][a-z0-9_]{1,49}$'
      or not exists (select 1 from public.insurance_types t where t.code = p_insurance_type_code)
      or p_target_kind is null or p_target_kind not in ('campo', 'cobertura')
@@ -2808,9 +2817,6 @@ begin
      or (p_target_kind = 'cobertura' and coalesce(p_target_key, '') !~ '^[a-z][a-z0-9_]{1,59}$')
      or char_length(v_label) not between 2 and 100 or v_label ~ '[[:cntrl:]<>]' or v_label !~ '[[:alpha:]]' then
     raise exception 'invalid_input' using errcode = '22023';
-  end if;
-  if private.label_looks_like_value(v_label) then
-    raise exception 'label_looks_like_value' using errcode = '22023';
   end if;
   insert into public.insurer_rules as r (office_id, insurer_key, insurance_type_code, source_label, target_kind,
                                          target_key, created_by)
