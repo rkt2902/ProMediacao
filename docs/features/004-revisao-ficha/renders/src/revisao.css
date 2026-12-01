@@ -176,8 +176,7 @@
 .verif .contacto { margin-top: var(--s12); padding-top: var(--s8); border-top: var(--fino) solid var(--regua); color: var(--tintaMedia); }
 .verif .contacto .acao { margin: calc(-1 * var(--s8)) 0; }
 @media (max-width: 639px) { .verif { padding-left: var(--s12); } .verif .acoes-v .btn { width: 100%; } }
-.fich .f.bloq > .ic { color: var(--erro); }
-.fich .f.bloq .nome-f, .fich .f.duv .nome-f { font-weight: 600; }
+.fich .f.duv .nome-f { font-weight: 600; }
 .fich .sub { padding: 0 var(--s16) var(--s8) calc(var(--s12) + var(--iconePequeno) + var(--s12)); }
 .fich .sub li { list-style: none; display: flex; gap: var(--s8); align-items: center; min-height: var(--s32); }
 .fich .sub .ic { color: var(--tintaMedia); }
@@ -194,3 +193,51 @@
 @media (max-width: 639px) { .cp-l .rot .rotulo { display: inline; } .seccao-cab .acao { margin-left: calc(-1 * var(--s4)); } }
 .pagina-doc.com-alvo .alvo-nif { position: relative; z-index: 1; outline: var(--focoW) solid var(--tinta); outline-offset: var(--s4); border-radius: var(--r-carimbo); box-shadow: 0 0 0 9999px var(--veu); }
 .doc-lateral .corpo-folha { padding-top: var(--s24); }
+
+/* ---------- Tarefa 9: feedback e estados (upload → verificação; aviso do item; confirmação; toast) ---------- */
+/* Passo do ficheiro: ícone 16 + palavra, dentro do metadado (registo). Só "Verificado" e "Retirado" mudam de cor. */
+.fich .f .passo { white-space: nowrap; }
+.fich .f .passo .ic { vertical-align: -3px; margin-right: var(--s4); font-size: 16px; width: 16px; height: 16px; }
+.fich .f .passo.feito { color: var(--tinta); }
+.fich .f .passo.av .ic { color: var(--estadoPendente); }
+.fich .f .passo.retirado { color: var(--erro); font-weight: 600; }
+.fich .f.bloq .nome-f, .fich .f.recusado .nome-f { color: var(--tintaMedia); text-decoration: line-through; text-decoration-thickness: 1px; }
+.verif.mantido { padding-bottom: var(--s12); }
+.verif.mantido .msg-v { color: var(--tintaMedia); font-weight: 400; }
+/* Aviso destacado do item (flag importante): contorno ocre 1.5, fundo folha, por baixo da caixa de ficheiros */
+.flag-item { margin-top: var(--s12); padding: var(--s16); background: var(--folha); border: var(--controlo) solid var(--estadoPendente); border-radius: var(--r-controlo); }
+.flag-item .msg-v { display: flex; gap: var(--s8); align-items: flex-start; font-weight: 600; }
+.flag-item .msg-v .ic { color: var(--estadoPendente); margin-top: 2px; }
+.flag-item .exp { margin-top: var(--s4); color: var(--tintaMedia); }
+.flag-item .acoes-v { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s16); row-gap: var(--s8); margin-top: var(--s12); }
+@media (max-width: 639px) { .flag-item .acoes-v .btn { width: 100%; } }
+/* Resumo do item durante o envio: "A verificar · 1 de 2 verificados" */
+.linha-estado .passo-it { white-space: nowrap; }
+/* Confirmação antes de enviar: lista nominal com o motivo e "Rever" por linha */
+.flags { list-style: none; border-top: var(--fino) solid var(--regua); }
+.flags li { display: grid; grid-template-columns: var(--iconePequeno) minmax(0, 1fr) auto; column-gap: var(--s12); align-items: start; padding: var(--s12) 0; border-bottom: var(--fino) solid var(--regua); }
+.flags li > .ic { color: var(--estadoPendente); margin-top: 4px; }
+.flags li .acao { margin: calc(-1 * var(--s12)) 0; }
+.flags .motivo-f { color: var(--tintaMedia); }
+.dialogo.largo-lista { width: min(var(--dialogo), calc(100vw - 2 * var(--margem))); }
+/* Toast: tinta cheia, texto papel; em compacto e médio por cima da barra fixa; em largo no canto inferior esquerdo da coluna */
+.toast { position: fixed; z-index: 12; display: flex; align-items: center; gap: var(--s12); min-height: var(--alvoMinimo); padding: var(--s4) var(--s8) var(--s4) var(--s16);
+  background: var(--tinta); color: var(--sobreTinta); border-radius: var(--r-controlo); max-width: var(--dialogo); }
+.toast > .ic { color: var(--sobreTinta); font-size: 18px; width: 18px; height: 18px; flex: none; }
+.toast > p { flex: 1 1 auto; }
+.toast .acao { color: var(--sobreTinta); flex: none; }
+.toast.estatico { position: static; }
+@media (max-width: 1100px) { .toast:not(.estatico) { left: var(--margem); right: var(--margem); bottom: calc(var(--barraAltura, 168px) + var(--s16)); max-width: none; } }
+@media (min-width: 1101px) { .toast:not(.estatico) { left: max(var(--margem), calc((100vw - var(--larguraLista)) / 2)); bottom: var(--s24); width: max-content; } }
+.toast.estatico { width: max-content; max-width: 100%; }
+
+/* Folha "Feedback e estados" */
+.linha-cli { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; column-gap: var(--s16); row-gap: var(--s4); padding: var(--s12) var(--s12); border-top: var(--fino) solid var(--regua); border-bottom: var(--fino) solid var(--regua); }
+.linha-cli .dir { display: flex; flex-direction: column; align-items: flex-start; }
+.realce-l { background: var(--realce); }
+.msg-erro-l { display: flex; gap: var(--s8); align-items: flex-start; color: var(--erro); font-weight: 600; }
+.msg-erro-l .ic { margin-top: 2px; }
+.resposta-txt.erro-campo { border-color: var(--erro); }
+.voc { list-style: none; border-top: var(--fino) solid var(--regua); display: grid; grid-template-columns: minmax(0, 1fr); }
+.voc li { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: var(--s4); padding: var(--s12) 0; border-bottom: var(--fino) solid var(--regua); }
+@media (min-width: 640px) { .voc li { grid-template-columns: 260px minmax(0, 1fr) 220px; column-gap: var(--s24); align-items: baseline; } }

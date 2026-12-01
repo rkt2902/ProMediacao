@@ -117,6 +117,7 @@ Princípio: só se move o que mudou de estado, e o movimento mostra de onde vem 
 | `AppMotion.realce` | 1600 ms | Desvanecer do fundo `realce` de uma linha acabada de alterar |
 | `AppMotion.pulsar` | 1200 ms (ida e volta) | Opacidade do skeleton 1.0 a `pulsarMinimo`; nunca shimmer |
 | `AppMotion.pulsarMinimo` | 0.55 | Opacidade mínima do skeleton |
+| `AppMotion.toast` (proposto, 004a tarefa 9) | 6000 ms | Tempo visível do `StatusToast`; pausa com hover e foco (ver "Feedback e estados") |
 | `AppMotion.escalaDialogo` | 0.98 | Escala inicial do diálogo de confirmação (0.98 a 1.0, em `base`) |
 | `AppMotion.entrar` | `Curves.easeOutCubic` | Tudo o que aparece |
 | `AppMotion.sair` | `Curves.easeInCubic` | Tudo o que sai |
@@ -136,6 +137,7 @@ A criar em `lib/core/widgets/` na feature 001:
 - `PrimaryButton` (cheio a tinta, spinner só aqui dentro), `SecondaryButton` (contorno `reguaForte` 1.5), `DestructiveButton` (cheio a `erro`), `TextAction` (sublinhado, para ações de linha).
 - `LabeledField` (rótulo por cima, nunca só placeholder; erro por baixo com ícone).
 - `RuledList` / `RuledRow` (lista com réguas), `SkeletonRows`.
+- Proposto na 004a (tarefa 9): `StatusToast` (um de cada vez, só para o que acabou fora do ecrã visível; desenho e regras em "Feedback e estados"). Criado em `lib/core/widgets/` pela tarefa 4 da 004a, se ainda não existir.
 - `OfflineBar` (faixa a tinta no topo), `InlineNotice` (mensagem dentro do fluxo, com ação), `ConfirmSheet` (folha inferior em compacto, diálogo de `dialogo` 480 em médio/largo; variante só de leitura: folha alta em compacto, diálogo de `larguraLeitura` 640 em médio/largo).
 - `PageFrame` em largo: moldura de `larguraLista` 1040 centrada na janela; a barra fixa de baixo (`bottom`) tem o fundo à largura da janela e o conteúdo alinhado com a coluna do ecrã.
 - `ExitingList` (polimento da 002, `lib/core/widgets/exiting_list.dart`): o padrão de saída. É uma coluna em que o filho tirado de `children` fica no sítio a recolher (opacidade + altura, `base` / `sair`) e só depois sai da árvore; o espaço entre filhos anima em `base` / `mudar`. Cada filho tem `Key` (é pela chave que se sabe quem saiu); `ruled: true` desenha as réguas da `RuledList`, que saem com o filho. A entrada não é dela: os filhos novos vêm envolvidos em `Entering` (`lento` / `entrar`). Com "reduzir movimento", corte seco. Usar sempre que algo sai de uma lista por ação do utilizador (folhas e itens do Novo pedido; nas features seguintes, documentos retirados, notificações apagadas), em vez de remover a seco ou escrever outra animação de saída.
@@ -172,6 +174,54 @@ Cada página lê-se em cinco níveis, e cada nível tem um tratamento que nenhum
 - **Folha só quando a página mistura leitura e trabalho** (aprovado a 2026-11-30, tarefa 7): uma página que é só um formulário (Entrar, palavra-passe, Novo pedido) já é a área de trabalho; os campos são `folha` e a barra fixa tem `folha` + régua, sem `WorkSheet` à volta (seria folha sobre folha). A `WorkSheet` separa o que se preenche do que só se lê na mesma página (Responder, Por responder).
 - **Espaço até ao conteúdo de uma secção** (2026-11-30): conteúdo que começa por uma lista com régua de topo fica a `s16` do título (o padding da linha completa os `s24`); texto ou cabeçalho de colunas a `s24`; nota de apoio a `s12` do título. Secção vazia: sem régua fina por baixo da régua de secção e sem contagem "0".
 - **Aviso de uma só frase fica em `corpo`** (2026-11-30): `corpoForte` + `corpoPequeno` é só para avisos com duas partes (o que aconteceu + o que fazer); uma frase não se parte em duas para ganhar negrito.
+
+## Feedback e estados (proposta da tarefa 9 da 004a, regra geral)
+
+Origem: pedido do Henrique a 2026-11-30 ("feedback bom e consistente em toda a app; toasts só quando o estado não está visível e sem excesso"). Vale para todos os ecrãs; os da 001 a 003 corrigem-se pela lista em `docs/design/feedback-auditoria.md`. Referência visual: `docs/features/004-revisao-ficha/renders/componentes-feedback-*.png`.
+
+**Princípio:** o estado vive no elemento que mudou. Sobe um degrau só quando o de baixo não chega, e nunca aparece em dois degraus ao mesmo tempo (exceto o toast, que só aponta).
+
+| Degrau | Quando | Como |
+| --- | --- | --- |
+| 1. **No próprio elemento** (por omissão) | Qualquer operação sobre uma coisa que está no ecrã: campo, ficheiro, linha, botão | Ícone `iconePequeno` + palavra do vocabulário, no sítio onde a coisa está (metadado em `registo`, linha de estado em `corpoPequeno`, texto do botão). Antes, durante, depois e falha, sempre no mesmo sítio. Erro: frase a 600 `erro` com ícone, e a ação de repetir ao lado ("Tentar de novo") |
+| 2. **Aviso na página** (`InlineNotice`) | Precisa de explicação ou de uma ação que não cabe no elemento; ou toca na página inteira (etapa mudou, não abriu, acesso retirado); ou confirma uma ação feita numa folha que fechou **e** traz o passo seguinte | Na cabeça da página (regra "Hierarquia e separação") ou junto do grupo a que diz respeito, com as ações dentro. Fica até se resolver ou até à próxima ação do utilizador na página; **nunca desaparece por tempo**. Quando aparece fora da janela visível, a página leva-o à vista (`ensureVisible`, `lento` / `mudar`) e dá-lhe foco |
+| 3. **Faixa** (`OfflineBar`) | Só o estado da ligação | Uma por página, no topo. A explicação do que fica parado nesta página vai na mensagem da faixa, não num segundo aviso |
+| 4. **Diálogo** (`ConfirmSheet`) | Só **antes** de uma ação com consequências que o utilizador não vê (irreversível, notifica alguém, envia com avisos) | Nunca para dizer que correu bem. O erro da ação que o diálogo confirma aparece **dentro** do diálogo, que fica aberto com "Tentar de novo" |
+| 5. **Toast** (`StatusToast`) | Só para confirmar algo que (a) terminou em segundo plano com o elemento fora da janela visível (ex.: verificação de mais de 5 s), ou (b) foi feito numa folha ou diálogo que fechou e não deixa rasto no ecrã de trás (ex.: um email enviado) | Um de cada vez (o novo substitui o anterior; nunca empilhados). Nunca para um erro que pede ação, nunca o único sítio da informação (o estado continua no elemento) e nunca para um resultado que o utilizador está a ver. Pode ter **uma** ação, "Ver", que leva ao elemento e lhe dá foco |
+
+**Testes (cada ecrã passa em todos):**
+
+1. Cada operação assíncrona mostra os quatro momentos (antes, a decorrer, feito, falhou) **no elemento**, com ícone + palavra do vocabulário.
+2. Um erro aparece onde se carregou (elemento, ou o diálogo que confirmou a ação), diz o que fazer e tem "Tentar de novo" quando repetir faz sentido. Nunca só num toast, nunca só a cor.
+3. Um resultado que o utilizador vê (linha nova com `realce`, campo "Guardado") não tem aviso nem toast a repeti-lo.
+4. Nunca dois avisos para a mesma coisa (ex.: aviso "por enviar" + aviso de erro do reenvio por baixo): o erro substitui o detalhe dentro da mesma caixa.
+5. Um aviso na página que nasce de uma ação feita lá em baixo é trazido à vista; se não puder ser, o estado fica no elemento.
+6. Toast: no máximo um visível; tem sempre o estado equivalente no elemento; desaparece em `AppMotion.toast`, pausa com hover ou foco, fecha com Esc; leitura de ecrã educada (`liveRegion` polite). Nunca aparece se o elemento está visível no momento em que acaba.
+7. "Feito" só depois de o servidor (ou o trabalho local) confirmar: "Guardado", "Enviado", "Verificado" nunca otimistas.
+8. Indeterminado = texto com "…" (sem spinner fora de botões); bytes = barra; listas a carregar = skeleton.
+
+**Vocabulário fixo** (as mesmas palavras em toda a app; o verbo no gerúndio com "…" enquanto decorre, o particípio quando acaba, "Por …" quando espera por algo, "Não …" quando falhou):
+
+| Palavra | Quando | Ícone |
+| --- | --- | --- |
+| A preparar… | Antes de enviar ou abrir: reduzir uma foto, converter um Word, gerar a ligação de um ficheiro | sem ícone |
+| A enviar · 45 % / A enviar… | Bytes a subir (barra) / num botão (spinner) | barra; spinner no botão |
+| Carregado | O ficheiro está no servidor (sem verificação, ou a verificação não correu) | `check_circle_outline` |
+| Na fila para verificar | À espera de vez para uma verificação demorada | `schedule` |
+| A verificar… / A ler… | Verificação no aparelho do cliente / leitura no navegador do mediador | `document_scanner` |
+| Verificado | Passou a verificação | `check_circle` a `tinta` |
+| Com aviso | O cliente manteve um ficheiro com dúvida | `warning_amber` a `estadoPendente` |
+| Retirado / Não carregado | Bloqueio: a app tirou o ficheiro do servidor / nunca chegou a subir | `block` a `erro` |
+| A guardar… / Guardado às 15:24 | Gravação automática | `check_circle` |
+| Por guardar | Alteração feita sem ligação; guarda-se quando voltar | `cloud_off` |
+| Não guardado | A gravação falhou; o texto continua no campo | `error_outline` a `erro` |
+| A criar… / A gerar PDF… | Ação de um botão em curso | spinner no botão |
+| Enviado a {data} / Exportado a {data} | O servidor confirmou | `check_circle` |
+| Tentar de novo | A única forma de repetir (nunca "Tentar novamente", "Repetir", "Recarregar") | `refresh` |
+
+"Carregar" é a palavra do upload do cliente ("Carregar outro", "Carregado"); não se usa para dados a chegar ("A carregar…" passa a skeleton, ou ao verbo da ação: "A mostrar mais…"). "Guardar", nunca "gravar". Contagens no fim do passo: "1 de 2 verificados", "A enviar 2 ficheiros · a verificar 3 ficheiros…".
+
+**`StatusToast` (proposto, 004a):** fundo `tinta`, texto `corpo` `sobreTinta`, ícone `iconePequeno` `sobreTinta` (`check_circle_outline` para feito, `warning_amber` para "precisa da sua atenção"), ação `TextAction` sublinhada em `sobreTinta`, raio `controlo`, altura mínima `alvoMinimo`, padding `s4` `s8` `s4` `s16`, sem sombra (o contraste com `papel` chega). Posição: em compacto e médio à largura da coluna, a `s16` acima da barra fixa (ou do fundo da janela); em largo, encostado à esquerda da moldura, a `s24` do fundo, largura do conteúdo até `dialogo` 480. Entra e sai só com opacidade (`base` / `entrar`, `base` / `sair`; nada desliza); com "reduzir movimento", corte seco. Token proposto: **`AppMotion.toast` = 6000 ms** (tempo visível).
 
 ## Responsividade (web)
 

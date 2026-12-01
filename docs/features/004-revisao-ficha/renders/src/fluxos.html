@@ -13,10 +13,11 @@
   .passo { flex: none; display: flex; align-items: flex-start; }
   .quadro { display: flex; flex-direction: column; gap: var(--s8); }
   .quadro img, .quadro .email { border: var(--fino) solid var(--reguaForte); border-radius: var(--r-superficie); display: block; background: var(--folha); }
-  .quadro.tel img { width: 220px; max-height: 476px; object-fit: cover; object-position: top; }
+  .quadro.tel img { width: 260px; max-height: 563px; object-fit: cover; object-position: top; }
   .quadro.desk img { width: 400px; max-height: 250px; object-fit: cover; object-position: top; }
   .quadro .n { font-family: var(--mono); font-size: 13px; line-height: 18px; color: var(--tintaTenue); }
   .quadro .nome { font-size: 15px; line-height: 22px; font-weight: 600; max-width: 220px; }
+  .quadro.tel .nome, .quadro.tel .nota { max-width: 260px; }
   .quadro.desk .nome { max-width: 400px; }
   .quadro .nota { font-size: 13px; line-height: 18px; color: var(--tintaMedia); max-width: 220px; }
   .quadro.desk .nota { max-width: 400px; }
@@ -50,7 +51,7 @@ const T = {
   dialogo: 'diálogo: opacidade + escala 0.98→1, 200 ms (base / entrar)',
   margem: 'margem: conteúdo troca em cross-fade 200 ms (base / mudar); nada desliza',
 };
-const f = {
+const f1 = {
   t: '1. Abrir o pedido → ler → confirmar → exportar → enviado às seguradoras',
   d: 'Mediadora no desktop. A leitura corre no navegador e nunca bloqueia; nada fica confirmado sem uma decisão dela; a exportação só abre com todos os campos lidos confirmados.',
   passos: [
@@ -74,6 +75,23 @@ const f = {
     'Telemóvel e tablet: a margem passa a barra fixa (resumo + ação) e «Ver» abre o documento num ecrã seguinte (telemóvel) ou numa folha lateral (tablet): ficha-documento-telemovel.png, -tablet.png.',
   ],
 };
+const f2 = {
+  t: '2. Cliente: carregar → enviar → verificar → aviso → confirmar antes de enviar',
+  d: 'Cliente no telemóvel (tarefa 9). O estado vive em cada ficheiro; o toast só aparece porque a verificação acabou fora do ecrã; a confirmação lista o que tem aviso. Nada bloqueia o resto do ecrã.',
+  passos: [
+    [{ tel: 'cliente-envio-fila-telemovel' }, 'Escolher vários ficheiros', 'O upload começa logo: «A preparar…», «A enviar · 45 %». Verificações rápidas em todos; as demoradas 2 de cada vez («Na fila para verificar»).'],
+    [{ tel: 'cliente-verificar-telemovel' }, 'A verificar', 'Frente «Verificado», verso «A verificar…». O item diz «1 de 2 verificados»; o botão diz porque espera.', 'esperar', 'troca de texto no metadado 120 ms (rapido)'],
+    [{ tel: 'cliente-envio-toast-telemovel' }, 'Acabou fora do ecrã', 'O cliente desceu para os dados. A verificação longa acabou com aviso: um toast, com «Ver».', 'descer e escrever', 'toast: opacidade 200 ms (base / entrar); 6 s; sai 200 ms'],
+    [{ tel: 'cliente-verificar-falta-verso-telemovel' }, 'O aviso no item', 'Não se encontrou o verso pelos campos esperados. Aviso destacado; não bloqueia.', 'Ver', 'scroll 320 ms (lento / mudar) até ao item; foco no aviso'],
+    [{ tel: 'cliente-envio-confirmar-telemovel' }, 'Confirmação antes de enviar', 'Lista nominal do que tem aviso e o motivo; «Rever documentos» é a principal.', 'Enviar ao escritório', 'folha inferior 320 ms (lento / entrar)'],
+  ],
+  ramos: [
+    'Tudo certo → cliente-verificar-ok-* (visto «Verificado» em cada ficheiro, sem mensagem).',
+    'Dúvida → cliente-verificar-duvida-*: o ficheiro fica carregado; «Carregar outra» substitui, «Manter esta» fecha a caixa e deixa «Com aviso» no metadado.',
+    'Bloqueio → cliente-verificar-bloqueado-tipo-*: a app retira o ficheiro («Retirado»), diz o que fazer e dá a saída «Fale com a sua mediadora» (telefone e email). Todos os estados: componentes-verificacao-*; a regra: componentes-feedback-*.',
+  ],
+};
+const f = new URLSearchParams(location.search).get('fluxo') === '2' ? f2 : f1;
 document.getElementById('titulo').textContent = f.t;
 document.getElementById('desc').textContent = f.d;
 const fila = document.getElementById('fila');
@@ -81,8 +99,8 @@ f.passos.forEach((p, i) => {
   const [img, nome, nota, acao, trans] = p;
   const passo = document.createElement('div'); passo.className = 'passo';
   if (i > 0) passo.innerHTML = `<div class="seta"><span class="acao-txt">${acao}</span><div class="linha"></div><span class="trans">${trans}</span></div>`;
-  const tipo = img.desk ? 'desk' : 'a4';
-  passo.innerHTML += `<div class="quadro ${tipo}"><span class="n">${String(i + 1).padStart(2, '0')}</span><img src="../${img.desk || img.a4}.png" alt=""><span class="nome">${nome}</span><span class="nota">${nota}</span></div>`;
+  const tipo = img.desk ? 'desk' : img.tel ? 'tel' : 'a4';
+  passo.innerHTML += `<div class="quadro ${tipo}"><span class="n">${String(i + 1).padStart(2, '0')}</span><img src="../${img.desk || img.tel || img.a4}.png" alt=""><span class="nome">${nome}</span><span class="nota">${nota}</span></div>`;
   fila.appendChild(passo);
 });
 document.getElementById('ramos').innerHTML = f.ramos.map((r) => `<p class="ramo">${r}</p>`).join('');

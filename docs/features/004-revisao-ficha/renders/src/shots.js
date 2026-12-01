@@ -71,15 +71,21 @@ module.exports = [
   ['cliente-reaberto', 'cliente.html?estado=reaberto', ALL],
   ['cliente-reaberto-completo', 'cliente.html?estado=reaberto', TEL, true],
   ['cliente-verificar', 'cliente.html?estado=verificar#documentos', ALL],
-  ['cliente-verificar-bloqueado-verso', 'cliente.html?estado=bloqueado-verso#documentos', ALL],
+  ['cliente-verificar-falta-verso', 'cliente.html?estado=falta-verso#documentos', ALL],
   ['cliente-verificar-bloqueado-tipo', 'cliente.html?estado=bloqueado-tipo#documentos', ALL],
   ['cliente-verificar-duvida', 'cliente.html?estado=duvida#fotos', ALL],
   ['cliente-verificar-ok', 'cliente.html?estado=ok#documentos', ALL],
+  // Tarefa 9: upload → verificação, fila, confirmação antes de enviar e toast
+  ['cliente-envio-fila', 'cliente.html?estado=fila#documentos', ALL],
+  ['cliente-envio-confirmar', 'cliente.html?estado=confirmar#documentos', ALL],
+  ['cliente-envio-toast', 'cliente.html?estado=toast#dados', ALL],
   // Folhas de estados dos componentes
   ['componentes-verificacao', 'componentes.html?estado=verificacao', MED, true],
   ['componentes-formatos-cc', 'componentes.html?estado=formatos', MED, true],
   ['componentes-leitura', 'componentes.html?estado=leitura', MED, true],
   ['componentes-campos', 'componentes.html?estado=campos', MED, true],
+  ['componentes-feedback', 'componentes.html?estado=feedback', MED, true],
   // Storyboard
   ['fluxo-1-revisao-ate-exportar', 'fluxos.html', ['fluxo'], true],
+  ['fluxo-2-envio-cliente', 'fluxos.html?fluxo=2', ['fluxo'], true],
 ];

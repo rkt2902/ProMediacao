@@ -18,8 +18,9 @@ Referências visuais de cada ecrã, **antes** da implementação. HTML estático
 | 5 | `cp-desktop.png`, `cp-coberturas-desktop.png`, `cp-regra-desktop.png` | Condições particulares: seguradora reconhecida, coberturas canónicas, "Não reconhecida", ensinar e a regra guardada |
 | 6 | `revisao-final-completo-desktop.png` | Revisão final: cada valor lido com o recorte ao lado, conflito, NIF à mão |
 | 7 | `exportacao-pdf-pagina-1.png`, `-pagina-2.png` | O PDF da ficha (A4) |
-| 8 | `cliente-verificar-bloqueado-verso-telemovel.png`, `cliente-verificar-duvida-telemovel.png` | Verificação no envio do cliente: bloqueio (sem "Enviar assim") e dúvida |
-| 9 | `componentes-verificacao-telemovel.png`, `componentes-formatos-cc-telemovel.png` | Todos os bloqueios, dúvidas e formatos do CC (foto única, duas fotos, PDF, Word convertido, .doc recusado) |
+| 8 | `fluxo-2-envio-cliente.png`, `cliente-envio-confirmar-telemovel.png` | Envio do cliente (tarefa 9): upload → verificação → aviso → confirmação antes de enviar |
+| 9 | `componentes-verificacao-telemovel.png`, `componentes-formatos-cc-telemovel.png` | Passos de um ficheiro, bloqueios (retirado), dúvidas («Manter esta»), aviso do item, toasts; formatos do CC |
+| 9b | `componentes-feedback-desktop.png` | A regra «Feedback e estados» do `DESIGN.md` (tarefa 9) |
 | 10 | `cliente-reaberto-completo-telemovel.png` | Cliente: itens pedidos de novo com o motivo |
 
 ## Índice
@@ -81,23 +82,27 @@ Referências visuais de cada ecrã, **antes** da implementação. HTML estático
 | `exportacao-pdf-pagina-1`, `-2` | O PDF A4 |
 | `exportacao-excel-ficha`, `-documentos`, `-coberturas` | As folhas do .xlsx (a de coberturas é a proposta D4) |
 
-### 6. Cliente (`src/cliente.html`)
+### 6. Cliente (`src/cliente.html`; storyboard `fluxo-2-envio-cliente.png`)
 | Ficheiros | Estado |
 | --- | --- |
 | `cliente-reaberto-*`, `-completo-telemovel` | Itens pedidos de novo com o motivo; o resto em "Já enviado" |
-| `cliente-verificar-*` | "A verificar se se lê bem…" (o resto do ecrã continua a funcionar) |
-| `cliente-verificar-bloqueado-verso-*` | Falta o verso do CC: frente carregada, item bloqueado, saída "Fale com a sua mediadora" |
-| `cliente-verificar-bloqueado-tipo-*` | "Isto é uma caderneta predial, não o Cartão de Cidadão." |
-| `cliente-verificar-duvida-*` | "A foto parece desfocada." com "Carregar outra" / "Enviar assim" |
-| `cliente-verificar-ok-*` | Tudo bem: discreto, com o lado do CC no metadado |
+| `cliente-envio-fila-*` | Tarefa 9: vários ficheiros; «A preparar…», «A enviar · 45 %», 2 a verificar, «Na fila para verificar»; razão do botão com contagens |
+| `cliente-verificar-*` | Frente «Verificado», verso «A verificar…» (o resto do ecrã continua a funcionar) |
+| `cliente-verificar-ok-*` | Visto «Verificado» em cada ficheiro, com o lado do CC no metadado |
+| `cliente-verificar-duvida-*` | «A foto parece desfocada.»: carregada, «Carregar outra» / «Manter esta»; envio ativo |
+| `cliente-verificar-bloqueado-tipo-*` | «Isto é uma caderneta predial…»: ficheiro «Retirado», «Carregar outro», saída «Fale com a sua mediadora» |
+| `cliente-verificar-falta-verso-*` | Falta o verso pelos campos esperados: aviso destacado no item, não bloqueia (substitui `-bloqueado-verso-`) |
+| `cliente-envio-toast-*` | Verificação longa acabou fora do ecrã: um toast com «Ver» |
+| `cliente-envio-confirmar-*` | «Tem a certeza de que enviou todos os documentos?» com a lista e o motivo; «Rever documentos» / «Enviar assim» |
 
 ### Folhas de estados dos componentes (`src/componentes.html`, telemóvel e desktop, página inteira)
 | Ficheiro | O que mostra |
 | --- | --- |
-| `componentes-verificacao-*` | A verificar, tudo bem, PDF digitalizado; 7 bloqueios; 4 dúvidas |
+| `componentes-verificacao-*` | Passos de um ficheiro; 6 bloqueios (retirado); 4 dúvidas e «Com aviso»; aviso do item; toasts |
 | `componentes-formatos-cc-*` | CC numa foto, duas fotos, PDF, Word convertido (2 imagens), .doc recusado, Word sem imagens |
 | `componentes-leitura-*` | Estados da leitura por ficheiro (mediador) e a marca "Enviado com aviso" |
 | `componentes-campos-*` | Todos os estados do campo da ficha |
+| `componentes-feedback-*` | Regra «Feedback e estados»: no elemento, aviso na página, toast, vocabulário |
 
 ## Não incluído
 

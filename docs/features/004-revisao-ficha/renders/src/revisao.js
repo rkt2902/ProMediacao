@@ -122,7 +122,7 @@ window.CAMPO = (o) => {
     if (o.ensinar) origem += o.ensinar;
     if (est === 'invalido') origem = `<div class="candidato"><p class="msg-erro"><span class="ic">${IC.erro}</span><span>Valor lido: ${o.cand} (inválido). ${o.motivo}</span></p>
       <div class="corpoPequeno origem"><span>Lido de ${o.doc}. O campo fica vazio até escrever o valor certo.</span>${ver}</div></div>`;
-    if (o.erroGuardar) origem = `<p class="msg-erro mt4"><span class="ic">${IC.erro}</span><span>Não guardado: a ligação falhou. O que escreveu continua no campo.</span></p><div class="acoes-it">${ta(IC.tentar, 'Tentar novamente')}</div>`;
+    if (o.erroGuardar) origem = `<p class="msg-erro mt4"><span class="ic">${IC.erro}</span><span>Não guardado: a ligação falhou. O que escreveu continua no campo.</span></p><div class="acoes-it">${ta(IC.tentar, 'Tentar de novo')}</div>`;
   }
   const extra = o.extra || '';
   return `<div class="cp-l ${est}"${o.id ? ` id="${o.id}"` : ''}><span class="ic g">${icons[est]}</span>
@@ -227,33 +227,57 @@ window.FICHA1 = (s = {}) => {
   return { tom, seg, apol, auto };
 };
 
-// ---------- Cliente: ficheiro com verificação no envio. v: verificar | ok | bloq | duv | info ----------
+// ---------- Cliente: ficheiro do upload à verificação (tarefa 9, regra "Feedback e estados") ----------
+// Um ficheiro diz sempre em que passo está, numa só linha de metadado (registo), com ícone + palavra:
+//   preparar → enviar (barra de bytes) → fila → verificar → verificado | carregado (verificação não correu)
+//   | duv (dúvida, carregado, à espera da escolha) → mantido (com aviso) | bloq (retirado) | recusado (nunca subiu) | info
 const contacto = `<div class="contacto"><p class="corpoPequeno">Acha que está correto? Fale com a sua mediadora, Ana Martins.</p><div class="acoes-it">${ta(IC.telefone, '912 345 678')}${ta(IC.email, 'ana.martins@ribeira.exemplo.pt')}</div></div>`;
 window.VF_CONTACTO = contacto;
-  // Linha de ficheiro com verificação. v: verificar | ok | bloq | duv
+const passo = (ic, t, cls = '') => `<span class="passo ${cls}"><span class="ic">${ic}</span>${t}</span>`;
 window.VF = (o) => {
-    const ic = o.pdf ? IC.pdf : IC.imagem;
-    let meta = '';
-    let acoes = '';
-    let bloco = '';
-    if (o.v === 'verificar') { meta = `<p class="registo tenue">A verificar se se lê bem…</p>`; acoes = ta(IC.tirar, 'Cancelar'); }
-    if (o.v === 'info') { meta = `<p class="registo tenue msg-f">${o.meta} · <span style="white-space:nowrap"><span class="ic">${IC.feito}</span>Carregado</span></p>`; acoes = ta(IC.substituir, 'Substituir') + ta(IC.apagar, 'Remover'); bloco = `<div class="verif info"><p class="corpoPequeno msg-v"><span class="ic">${o.icv}</span><span>${o.t}</span></p></div>`; }
-    if (o.v === 'ok') { meta = `<p class="registo tenue msg-f">${o.meta} · <span style="white-space:nowrap"><span class="ic">${IC.feito}</span>Carregado</span></p>`; acoes = ta(IC.substituir, 'Substituir') + ta(IC.apagar, 'Remover'); }
-    if (o.v === 'bloq') {
-      meta = `<p class="registo tenue">${o.meta} · não carregado</p>`;
-      acoes = ta(IC.apagar, 'Remover');
-      bloco = `<div class="verif bloq" role="alert"><p class="corpoPequeno msg-v"><span class="ic">${o.icv}</span><span>${o.t}</span></p><p class="corpoPequeno exp">${o.exp}</p>
-        <div class="acoes-v">${btn(o.acao || 'Carregar outro', 'contorno', IC.carregar)}</div>${o.semContacto ? '' : contacto}</div>`;
-    }
-    if (o.v === 'duv') {
-      meta = `<p class="registo tenue">${o.meta} · à espera da sua escolha</p>`;
-      bloco = `<div class="verif duv" role="status"><p class="corpoPequeno msg-v"><span class="ic">${o.icv}</span><span>${o.t}</span></p><p class="corpoPequeno exp">${o.exp}</p>
-        <div class="acoes-v">${btn('Carregar outra', 'contorno', IC.carregar)}${ta(IC.enviar, 'Enviar assim')}</div></div>`;
-    }
-    return `<div class="f ${o.v}"><span class="ic">${ic}</span><div class="nm"><p class="corpo nome-f" title="${o.nome}">${o.nome}</p>${meta}</div>${acoes ? `<div class="acoes-f">${acoes}</div>` : ''}</div>${bloco}`;
-  };
+  const v = o.v === 'ok' ? 'verificado' : o.v;
+  const ic = o.pdf ? IC.pdf : o.docx ? IC.ficheiro : IC.imagem;
+  const m = o.meta ? `${o.meta} · ` : '';
+  const subst = ta(IC.substituir, 'Substituir') + ta(IC.apagar, 'Remover');
+  let meta = '';
+  let acoes = '';
+  let bloco = '';
+  if (v === 'preparar') { meta = `<p class="registo tenue">${m}A preparar…</p>`; acoes = ta(IC.tirar, 'Cancelar'); }
+  if (v === 'enviar') { meta = `<p class="registo tenue">${m}A enviar · ${o.pct} %</p><div class="barra-up" role="progressbar" aria-valuenow="${o.pct}"><i style="width:${o.pct}%"></i></div>`; acoes = ta(IC.tirar, 'Cancelar'); }
+  if (v === 'fila') { meta = `<p class="registo tenue msg-f">${m}${passo(IC.pendente, 'Na fila para verificar')}</p>`; acoes = ta(IC.apagar, 'Remover'); }
+  if (v === 'verificar') { meta = `<p class="registo tenue msg-f">${m}${passo(IC.ler, 'A verificar…', 'ativo')}</p>`; acoes = ta(IC.apagar, 'Remover'); }
+  if (v === 'verificado') { meta = `<p class="registo tenue msg-f">${m}${passo(IC.feito, 'Verificado', 'feito')}</p>`; acoes = o.semAcoes ? '' : subst; }
+  if (v === 'carregado') { meta = `<p class="registo tenue msg-f">${m}${passo(IC.ok, 'Carregado')}</p>`; acoes = subst; }
+  if (v === 'info') {
+    meta = `<p class="registo tenue msg-f">${m}${passo(IC.feito, 'Verificado', 'feito')}</p>`; acoes = subst;
+    bloco = `<div class="verif info"><p class="corpoPequeno msg-v"><span class="ic">${o.icv}</span><span>${o.t}</span></p></div>`;
+  }
+  if (v === 'mantido') {
+    meta = `<p class="registo tenue msg-f">${m}${passo(IC.aviso, 'Com aviso', 'av')}</p>`; acoes = subst;
+    bloco = `<div class="verif mantido"><p class="corpoPequeno msg-v"><span>${o.t} Manteve ${o.foto === false ? 'este ficheiro' : 'esta foto'}.</span></p></div>`;
+  }
+  if (v === 'bloq') {
+    meta = `<p class="registo tenue msg-f">${m}${passo(IC.bloqueado, 'Retirado', 'retirado')}</p>`;
+    bloco = `<div class="verif bloq" role="alert"><p class="corpoPequeno msg-v"><span class="ic">${o.icv}</span><span>${o.t}</span></p><p class="corpoPequeno exp">${o.exp}</p>
+      <div class="acoes-v">${btn(o.acao || 'Carregar outro', 'contorno', IC.carregar)}</div>${o.semContacto ? '' : contacto}</div>`;
+  }
+  if (v === 'recusado') {
+    meta = `<p class="registo tenue msg-f">${m}${passo(IC.bloqueado, 'Não carregado', 'retirado')}</p>`;
+    bloco = `<div class="verif bloq" role="alert"><p class="corpoPequeno msg-v"><span class="ic">${o.icv}</span><span>${o.t}</span></p><p class="corpoPequeno exp">${o.exp}</p>
+      <div class="acoes-v">${btn(o.acao || 'Carregar outro', 'contorno', IC.carregar)}</div></div>`;
+  }
+  if (v === 'duv') {
+    const foto = o.foto !== false;
+    meta = `<p class="registo tenue msg-f">${m}${passo(IC.ok, 'Carregado')} · à espera da sua escolha</p>`;
+    bloco = `<div class="verif duv" role="status"><p class="corpoPequeno msg-v"><span class="ic">${o.icv}</span><span>${o.t}</span></p><p class="corpoPequeno exp">${o.exp}</p>
+      <div class="acoes-v">${btn(foto ? 'Carregar outra' : 'Carregar outro', 'contorno', IC.carregar)}${ta(IC.check, foto ? 'Manter esta' : 'Manter este')}</div></div>`;
+  }
+  return `<div class="f ${v}"><span class="ic">${ic}</span><div class="nm"><p class="corpo nome-f" title="${o.nome}">${o.nome}</p>${meta}</div>${acoes ? `<div class="acoes-f">${acoes}</div>` : ''}</div>${bloco}`;
+};
 
+// Aviso destacado do item (flag importante, não bloqueia): falta um lado do CC, detetado pelos campos esperados (2.10)
+window.VF_FLAG = (icv, t, exp, acao, manter = 'Manter assim') => `<div class="flag-item" role="status"><p class="corpoPequeno msg-v"><span class="ic">${icv}</span><span>${t}</span></p>
+  <p class="corpoPequeno exp">${exp}</p><div class="acoes-v">${btn(acao, 'contorno', IC.carregar)}${ta(IC.check, manter)}</div></div>`;
 
-// Bloqueio ao nível do item (falta um lado do CC): o lado que chegou bem fica carregado
-window.VF_ITEM = (icv, t, exp, acao) => `<div class="verif bloq" role="alert" style="padding-top:var(--s12);border-top:var(--fino) solid var(--regua)"><p class="corpoPequeno msg-v"><span class="ic">${icv}</span><span>${t}</span></p>
-  <p class="corpoPequeno exp">${exp}</p><div class="acoes-v">${btn(acao, 'contorno', IC.carregar)}</div>${VF_CONTACTO}</div>`;
+// Toast: só para o que terminou fora do ecrã visível; um de cada vez; nunca o único sítio de um erro
+window.TOAST = (ic, t, acao = '') => `<div class="toast" role="status" aria-live="polite"><span class="ic">${ic}</span><p class="corpo">${t}</p>${acao ? `<span class="acao"><span class="t">${acao}</span></span>` : ''}</div>`;
