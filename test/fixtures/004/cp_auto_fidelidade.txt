@@ -1,0 +1,15 @@
+Fidelidade - Companhia de Seguros, S.A.
+CONDIÇÕES PARTICULARES - SEGURO AUTOMÓVEL
+Apólice n.º: 0044556677
+Tomador do Seguro: Rui Miguel Pereira Teste
+Matrícula: 78-12-ZZ
+Marca: PEUGEOT
+Modelo: 208
+Período de Seguro: de 01/04/2026 a 01/04/2027
+Coberturas Contratadas
+Responsabilidade Civil Obrigatória   50.000.000,00 €
+Danos Próprios   25.000,00 €   5% (mín. 150 €)
+Furto ou Roubo   25.000,00 €
+Quebra Isolada de Vidros   600,00 €   Sem franquia
+Assistência em Viagem   Incluída
+Prémio Total: 530,00 €

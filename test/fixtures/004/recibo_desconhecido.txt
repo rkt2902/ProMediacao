@@ -1,0 +1,4 @@
+Recibo de vencimento
+Mês: novembro
+Vencimento base: 1.250,00 €
+Total a receber: 1.100,00 €

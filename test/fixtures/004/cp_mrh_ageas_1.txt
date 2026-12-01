@@ -1,0 +1,17 @@
+Ageas Portugal, Companhia de Seguros S.A.
+CONDIÇÕES PARTICULARES - MULTIRRISCOS HABITAÇÃO
+Número da Apólice: 0012345678
+Nome do Tomador: Maria Fernanda Santos Teste
+Morada do Risco: Rua das Flores 12, 3.º Esq
+1000-001 Lisboa
+Início de Vigência: 01/02/2026
+Fim de Vigência: 01/02/2027
+Valor Seguro do Edifício: 185.000,00 €
+Capital Recheio: 25.000,00 €
+Coberturas e Capitais
+Incêndio, Raio e Explosão   185.000,00 €   Sem franquia
+Tempestades e Inundações   185.000,00 €   150 €
+Danos por Água   185.000,00 €   150 €
+Responsabilidade Civil Familiar   150.000,00 €
+Cobertura Especial Lar Plus   10.000,00 €   10%
+Prémio Total Anual: 412,37 €

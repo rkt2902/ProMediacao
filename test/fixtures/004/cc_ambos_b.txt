@@ -1,0 +1,24 @@
+REPÚBLICA PORTUGUESA
+CARTÃO DE CIDADÃO
+Apelido(s) / Surname
+GONÇALVES
+Nome(s) / Given Name(s)
+ANA
+Sexo / Sex  Nacionalidade  Data de nascimento
+F            PRT            30 07 1995
+Documento n.º   Validade
+23456789 1 ZZ4  15 01 2033
+VERSO (SINTÉTICO - DADOS FICTÍCIOS)
+Número de Identificação Fiscal
+234567899
+Número de Segurança Social
+23456789012
+Número de Utente de Saúde
+234567890
+Filiação
+Fictício Pai e Fictícia Mãe
+Morada
+Rua Exemplo 1, Lisboa
+I<PRT2345678911ZZ4<<<<<<<<<<<<
+9507306F3301155PRT<<<<<<<<<<<2
+GONCALVES<<ANA<<<<<<<<<<<<<<<<

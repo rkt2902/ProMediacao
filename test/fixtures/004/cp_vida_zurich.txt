@@ -1,0 +1,13 @@
+Zurich Insurance
+CONDIÇÕES PARTICULARES - SEGURO DE VIDA
+Apólice n.º: 7788990011
+Tomador do Seguro: Ana Goncalves Teste
+Data de Início: 01/09/2026
+Data de Fim: 01/09/2051
+Capital Seguro: 120.000,00 €
+Prazo: 25 anos
+Coberturas
+Morte   120.000,00 €
+Invalidez Total e Permanente   120.000,00 €
+Doenças Graves   30.000,00 €
+Prémio Total: 310,40 €

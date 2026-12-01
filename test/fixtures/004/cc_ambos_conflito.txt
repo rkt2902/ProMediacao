@@ -1,0 +1,24 @@
+REPÚBLICA PORTUGUESA
+CARTÃO DE CIDADÃO
+Apelido(s) / Surname
+FERNANDES
+Nome(s) / Given Name(s)
+JOÃO PEDRO
+Sexo / Sex  Nacionalidade  Data de nascimento
+M            PRT            01 12 1975
+Documento n.º   Validade
+12345678 1 ZZ4  11 09 2034
+VERSO (SINTÉTICO - DADOS FICTÍCIOS)
+Número de Identificação Fiscal
+123456789
+Número de Segurança Social
+12345678901
+Número de Utente de Saúde
+123456789
+Filiação
+Fictício Pai e Fictícia Mãe
+Morada
+Rua Exemplo 1, Lisboa
+I<PRT1234567819ZZ4<<<<<<<<<<<<
+7512010M3409110PRT<<<<<<<<<<<6
+FERREIRA<<JOAO<PEDRO<<<<<<<<<<

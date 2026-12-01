@@ -1,0 +1,6 @@
+Cartão de Cidadão
+Nome completo: João Pedro Ferreira
+Data de nascimento: 01/12/1975
+Documento n.º: 123456781
+Validade: 11/09/2034
+Número de Identificação Fiscal: 123456789
