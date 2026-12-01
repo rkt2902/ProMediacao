@@ -1,22 +1,22 @@
 # Estado do projeto
 
-Atualizado: 2026-12-01 (**004a: gates 1, 2 e 3 aprovados; migração aplicada e verificada ao vivo**; ponto de retoma abaixo)
+Atualizado: 2026-12-01 (**004a: gates 1, 2 e 3 aprovados; migrações 004a e 004a2 aplicadas; tarefas 0, 1, 2a, 2b, 9 e 9b feitas; próxima: tarefa 3**; ponto de retoma abaixo)
 
 ## Agora
 
 - **Feature 004 partida em 004a e 004b** (gate 1, 30/11). **004a** = revisão do mediador + ficha com **leitura automática sem IA** (texto de PDFs, regras por documento, validações, OCR local do CC, carta e DUA em foto; perfis de seguradora ensinados pelo mediador) + confirmação final humana + exportação PDF/Excel + **verificação no envio do cliente** (upload primeiro, depois verificação; bloqueia defeitos certos, avisa nas dúvidas; confirmação antes de enviar com a lista dos documentos com flag; .docx convertido). **004b** (IA) adiada, prioridades em `docs/decisions.md`.
 - Pacote: `docs/features/004-revisao-ficha/` (01 a 04, `spike-extracao.md`, `renders/` com 176 PNG). Gate 2 aprovado com: desktop com a esquerda em scroll e o painel da direita fixo.
 - **Feito:** tarefa 0 (spike: CC 90%, carta e DUA passam, "falta um lado" só avisa) e tarefa 1 (migração `supabase/migrations/20261201120000_004a_review_sheet.sql` + `supabase/tests/004a_isolation_matrix.sql`, validada localmente 61/0). **Gate 3 aprovado a 01/12; migração aplicada e verificada ao vivo a 01/12** (matriz 004a 61/0, regressões 001 a 003c sem falhas).
-- **Todo o trabalho da 004a está no branch `ccr-5571d44a-bungwk`** (não no `main`).
-- Uso: último registo menos de 30% (22.º); ver `docs/usage-log.md`.
+- **Todo o trabalho da 004a está no branch `ccr-bb0cf544-23uqpe`** (continua o `ccr-5571d44a-bungwk`, que ficou no commit `aa0ee3d`; não está no `main`).
+- Uso: último registo menos de 70% (25.º); ver `docs/usage-log.md`.
 
 ## Como retomar (chat novo)
 
 1. **Sessão nova no ambiente cloud "Default" antigo** (o que tem o segredo "Supabase access token (ProMediacao, novo)" para `api.supabase.com`, a ligação MCP e o script do Flutter). Trabalhar no branch `ccr-5571d44a-bungwk`: `git fetch origin ccr-5571d44a-bungwk && git checkout ccr-5571d44a-bungwk` (ou um branch novo a partir dele).
 2. Lê `CLAUDE.md`, este ficheiro, `docs/PENDENTES-HENRIQUE.md`, `docs/decisions.md` e `docs/usage-log.md`. Pergunta a % de uso antes de lançar trabalho Opus.
 3. ~~Aplicar a migração 004a~~ (feito a 01/12, ver `docs/decisions.md`).
-4. ~~Tarefa 9~~ (feita e aprovada a 01/12, D11 a D14 em A). ~~Tarefa 2a~~ (feita, 181 testes). Migração `004a2` aplicada e verificada ao vivo a 01/12. **Em curso:** 2b (flutter-dev opus) e 9b (designer opus: coberturas pretendidas com opções e ideias; mini-gate com o Henrique).
-5. Seguir o `04-plan.md`: 2a (sonnet) e 2b (opus) do motor; 3 (dados, opus); 4, 5 e 6; 7 qa; 8 polimento. Contrato de dados no cabeçalho da migração.
+4. Feitas a 01/12: tarefa 9 (regra de feedback, D11 a D14 em A), 9b (coberturas pretendidas, D15 e D16 em A), 2a (regras, 181 testes), 2b (plataforma, 892 testes no total), migração `004a2` aplicada ao vivo. Decisões em `docs/decisions.md`.
+5. **Próximo: tarefa 3** (flutter-dev opus, numa janela com folga: é a mais pesada) seguindo o `04-plan.md`; entradas: contrato nos cabeçalhos das migrações 004a e 004a2, `lib/features/extraction/extraction.dart` e `platform/README.md`, decisões 2a/2b (E: `checkCcSides` só com `sidesReliable`). Depois 4 e 5 em paralelo (sonnet; a 4 cria o `StatusToast`), 6 (inclui o `CoverageWishField` da secção 9 do `03-design.md`), 7 qa (opus), 8 polimento; e uma tarefa de correção a partir de `docs/design/feedback-auditoria.md`. Deploy: `flutter build web --no-web-resources-cdn`.
 6. Pendentes de sempre: Cloudflare Pages, Brevo + domínio, amostras anonimizadas, checklists manuais (ver `docs/PENDENTES-HENRIQUE.md`).
 
 ## Bugs e riscos em aberto
