@@ -10,7 +10,8 @@
 <link rel="stylesheet" href="../../../003-responde-pedido/renders/src/hierarquia.css">
 <link rel="stylesheet" href="revisao.css">
 </head>
-<!-- Estados (?estado=): reaberto, verificar, fila, falta-verso, bloqueado-tipo, duvida, ok, confirmar, toast -->
+<!-- Estados (?estado=): reaberto, verificar, fila, falta-verso, bloqueado-tipo, duvida, ok, confirmar, toast;
+     tarefa 9b (coberturas pretendidas): cob-vazio, cob-opcoes, cob-texto, cob-nao-sei, cob-erro -->
 <body data-colofao="cliente">
 <main class="frame"><div class="in" id="pagina"></div></main>
 <div id="barra"></div>
@@ -95,6 +96,24 @@
       S.fotos = ['ok', 'Respondido · 4 ficheiros · 1 com aviso', R.fich([fotosOk[0], vf({ nome: 'Traseira.jpg', v: 'mantido', meta: 'JPG · 3,2 MB', t: 'A foto parece desfocada.' }), fotosOk[2], fotosOk[3]])];
     }
     if (e === 'ok') S.cc = ['ok', 'Respondido · 2 ficheiros', R.fich(ccOk) + mais(2)];
+    // Tarefa 9b: o item «Coberturas pretendidas» com ideias, escolha múltipla, «Não sei…» e texto livre
+    if (e && e.startsWith('cob-')) {
+      S.cc = ['ok', 'Respondido · 2 ficheiros', R.fich(ccOk) + mais(2)];
+      const livre = 'Prefiro pagar menos por mês e mais se tiver um acidente. Quem conduz sou eu.';
+      const C = {
+        vazio: { estado: '' },
+        opcoes: { sel: ['danos_proprios', 'vidros', 'assistencia_viagem'], estado: 'a-guardar', foco: 'assistencia_viagem' },
+        texto: { sel: ['danos_proprios', 'vidros', 'assistencia_viagem'], txt: livre, estado: 'guardado' },
+        'nao-sei': { naoSei: true, txt: 'Uso o carro todos os dias para ir trabalhar.', estado: 'guardado' },
+        erro: { sel: ['danos_proprios', 'vidros', 'assistencia_viagem'], txt: livre, estado: 'erro' },
+      }[e.slice(4)];
+      const tem = (C.sel && C.sel.length) || C.naoSei || C.txt;
+      const palavra = C.estado === 'erro' ? `Respondido</b> · <span class="nao-guardado"><span class="ic">${IC.erro}</span>Não guardado</span><b>` : 'Respondido';
+      S.coberturas = [tem ? 'ok' : 'por', tem ? palavra : 'Por responder', PRET.zona('automovel', C)];
+      S.morada = ['ok', 'Respondido', R.campo(FX.morada, 'guardado')];
+      if (C.estado === 'erro') razao = 'Não guardado: Coberturas pretendidas. Tente de novo no item.';
+      if (C.estado === 'a-guardar') razao = 'Espere que as respostas acabem de guardar.';
+    }
     const ks = Object.keys(S);
     feitos = ks.filter((k) => S[k][0] === 'ok').length;
     const linha = (k) => R.it(I[k], S[k][0], S[k][1], S[k][2], k);

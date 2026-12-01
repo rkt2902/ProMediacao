@@ -241,3 +241,31 @@
 .voc { list-style: none; border-top: var(--fino) solid var(--regua); display: grid; grid-template-columns: minmax(0, 1fr); }
 .voc li { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: var(--s4); padding: var(--s12) 0; border-bottom: var(--fino) solid var(--regua); }
 @media (min-width: 640px) { .voc li { grid-template-columns: 260px minmax(0, 1fr) 220px; column-gap: var(--s24); align-items: baseline; } }
+
+/* ---------- Tarefa 9b: coberturas pretendidas (item Dado do cliente) ---------- */
+/* Ideias (caixa interna papel com régua, como as outras caixas dentro da folha) → lista de escolha múltipla com réguas
+   (a CheckRow da 002) → «ou» → «Não sei…» (exclusiva) → campo de texto livre → um só estado de gravação no fim. */
+.pret > * + * { margin-top: var(--s24); }
+.pret-ideias { background: var(--papel); border: var(--fino) solid var(--regua); border-radius: var(--r-controlo); padding: var(--s12) var(--s16) var(--s16); }
+.pret-ideias .rotulo { color: var(--tinta); }
+.pret-ideias .corpoPequeno { color: var(--tintaMedia); margin-top: var(--s8); }
+.pret-ops > .rotulo { display: block; margin-bottom: var(--s8); }
+.pret-lista { border-top: var(--fino) solid var(--regua); }
+.pret-op { display: flex; gap: var(--s12); align-items: flex-start; min-height: var(--alvoMinimo); padding: var(--s12) 0; border-bottom: var(--fino) solid var(--regua); }
+.pret-op .ck { margin-top: 1px; }
+.pret-op .tx { min-width: 0; flex: 1; }
+.pret-op.on .l { font-weight: 600; }
+.pret-op .d { color: var(--tintaMedia); }
+.pret-op.foco-op .ck { outline: var(--focoW) solid var(--foco); outline-offset: var(--focoAf); }
+.pret-ou { color: var(--tintaMedia); padding: var(--s12) 0 0; }
+.pret-lista.nao-sei-l { border-top: 0; }
+.pret-limpas { margin-top: var(--s8); }
+.pret-txt .rot { display: flex; gap: var(--s8); align-items: baseline; flex-wrap: wrap; }
+.pret-txt .apoio-t { color: var(--tintaMedia); margin-top: var(--s4); }
+.pret-txt .resposta-txt { margin-top: var(--s8); }
+.pret-estado { margin-top: var(--s8); }
+.pret-tentar { margin-left: calc(-1 * var(--s4)); }
+.linha-estado .nao-guardado { color: var(--erro); font-weight: 600; white-space: nowrap; }
+.linha-estado .nao-guardado .ic { vertical-align: -3px; margin-right: var(--s4); font-size: 16px; width: 16px; height: 16px; }
+/* Folha de componentes: o texto guardado, tal como fica */
+.pret-guardado { background: var(--papel); border: var(--fino) solid var(--regua); border-radius: var(--r-controlo); padding: var(--s12) var(--s16); white-space: pre-line; }

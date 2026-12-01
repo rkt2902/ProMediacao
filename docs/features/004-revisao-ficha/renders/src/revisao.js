@@ -281,3 +281,108 @@ window.VF_FLAG = (icv, t, exp, acao, manter = 'Manter assim') => `<div class="fl
 
 // Toast: só para o que terminou fora do ecrã visível; um de cada vez; nunca o único sítio de um erro
 window.TOAST = (ic, t, acao = '') => `<div class="toast" role="status" aria-live="polite"><span class="ic">${ic}</span><p class="corpo">${t}</p>${acao ? `<span class="acao"><span class="t">${acao}</span></span>` : ''}</div>`;
+
+// ---------- Tarefa 9b: coberturas pretendidas com opções e ideias (item Dado do cliente) ----------
+// A resposta continua a ser texto. Formato guardado (o mesmo que PRET.texto compõe):
+//   «Escolhas da lista: A; B; C.» na 1.ª linha (só se houver escolhas, pela ordem da lista)
+//   + texto livre a partir da 2.ª linha (como foi escrito).
+// k = chave canónica de coverages.dart (null = o tipo não tem lista canónica; ver 03-design.md, 9b).
+const NAO_SEI = { id: 'nao_sei', l: 'Não sei, quero que me aconselhem', d: 'O escritório propõe as coberturas e explica-lhe as diferenças antes de avançar.' };
+window.PRET = {
+  NAO_SEI,
+  PREFIXO: 'Escolhas da lista: ',
+  tipos: {
+    automovel: {
+      item: 'Coberturas pretendidas',
+      ideias: [
+        'Se só quer o obrigatório, escolha «Danos a outros» e mais nada.',
+        'Carro recente ou ainda a pagar? Pense em «Danos no seu carro». Num carro antigo, pode não compensar.',
+        'Usa o carro todos os dias? «Assistência em viagem» e «Carro de substituição» evitam ficar sem transporte.',
+      ],
+      apoio: 'Por exemplo: quem conduz o carro, ou se prefere pagar menos por mês e mais se tiver um acidente.',
+      ops: [
+        { id: 'responsabilidade_civil', k: 'responsabilidade_civil', l: 'Danos a outros (obrigatório)', d: 'Os danos que causar a outras pessoas e carros. Vem sempre incluído.' },
+        { id: 'danos_proprios', k: 'danos_proprios', l: 'Danos no seu carro (danos próprios)', d: 'O arranjo do seu carro depois de um acidente, mesmo que a culpa seja sua.' },
+        { id: 'vidros', k: 'vidros', l: 'Vidros partidos', d: 'Para-brisas e os outros vidros do carro.' },
+        { id: 'assistencia_viagem', k: 'assistencia_viagem', l: 'Assistência em viagem', d: 'Reboque e ajuda na estrada, em caso de avaria ou acidente.' },
+        { id: 'veiculo_substituicao', k: 'veiculo_substituicao', l: 'Carro de substituição', d: 'Um carro para usar enquanto o seu está na oficina.' },
+        { id: 'furto_roubo', k: 'furto_roubo', l: 'Furto ou roubo', d: '' },
+        { id: 'incendio', k: 'incendio', l: 'Incêndio', d: 'Se o carro arder, também por raio ou explosão.' },
+        { id: 'fenomenos_naturais', k: 'fenomenos_naturais', l: 'Tempestades e inundações', d: 'Árvores que caem, granizo, cheias.' },
+        { id: 'ocupantes', k: 'ocupantes', l: 'Ferimentos de quem vai no carro', d: 'Inclui o condutor.' },
+        { id: 'protecao_juridica', k: 'protecao_juridica', l: 'Apoio jurídico', d: 'Advogado e custos de tribunal depois de um acidente.' },
+      ],
+    },
+    acidentes_pessoais: {
+      item: 'Coberturas pretendidas',
+      ideias: [
+        'Este seguro paga quando tem um acidente. Não cobre doenças.',
+        'Se alguém depende do que ganha, pense em «Morte por acidente» e «Invalidez permanente».',
+        'Trabalha por conta própria? «Dias sem poder trabalhar» compensa o que deixa de ganhar.',
+      ],
+      apoio: 'Por exemplo: o desporto que pratica, ou o valor que gostaria de receber.',
+      ops: [
+        { id: 'morte_acidente', k: 'morte_acidente', l: 'Morte por acidente', d: 'Um valor para a sua família.' },
+        { id: 'invalidez_permanente', k: null, l: 'Invalidez permanente', d: 'Um valor se o acidente lhe deixar uma limitação para a vida.' },
+        { id: 'despesas_tratamento', k: null, l: 'Despesas de tratamento', d: 'Hospital, médico e medicamentos depois de um acidente.' },
+        { id: 'incapacidade_temporaria', k: 'incapacidade_temporaria', l: 'Dias sem poder trabalhar', d: 'Um valor por cada dia de baixa por acidente.' },
+        { id: 'subsidio_internamento', k: null, l: 'Dias no hospital', d: 'Um valor por cada dia internado por acidente.' },
+        { id: 'despesas_funeral', k: null, l: 'Despesas de funeral', d: '' },
+        { id: 'transporte_repatriamento', k: null, l: 'Transporte e regresso a casa', d: 'Ambulância e regresso a casa, também do estrangeiro.' },
+        { id: 'desporto', k: null, l: 'Acidentes no desporto', d: 'Para quem pratica desporto como amador. Diga qual no texto.' },
+      ],
+    },
+    saude: {
+      item: 'Coberturas e capitais pretendidos',
+      ideias: [
+        'O capital é o máximo que o seguro paga por ano em cada cobertura. Se não sabe que valor pedir, o escritório propõe.',
+        'As despesas maiores costumam ser as de internamento e cirurgia.',
+        'Já tem seguro de saúde há mais de 2 anos? Diga no texto: pode não ter de esperar de novo para usar algumas coberturas.',
+        'Não precisa de dizer que doenças tem nem que tratamentos faz.',
+      ],
+      apoio: 'Por exemplo: o valor que gostaria para internamento, ou se já tem seguro de saúde. Não escreva nada sobre a sua saúde.',
+      ops: [
+        { id: 'internamento', k: null, l: 'Internamento e cirurgia', d: 'Ficar no hospital, incluindo operações.' },
+        { id: 'consultas', k: null, l: 'Consultas', d: 'Médico de família e especialidades.' },
+        { id: 'exames', k: null, l: 'Exames e análises', d: 'Análises, radiografias, ecografias.' },
+        { id: 'urgencias', k: null, l: 'Urgências', d: 'Atendimento urgente num hospital ou clínica privada.' },
+        { id: 'dentista', k: null, l: 'Dentista', d: 'Consultas e tratamentos dentários.' },
+        { id: 'oculos', k: null, l: 'Óculos e lentes de contacto', d: '' },
+        { id: 'medicamentos', k: null, l: 'Medicamentos', d: 'Com receita médica.' },
+        { id: 'medico_casa', k: null, l: 'Médico em casa ou à distância', d: 'Consulta em casa, por telefone ou por vídeo.' },
+      ],
+    },
+  },
+  // Texto guardado a partir das escolhas (ordem da lista) e do texto livre
+  texto(tipo, sel = [], naoSei = false, livre = '') {
+    const T = PRET.tipos[tipo];
+    const nomes = naoSei ? [NAO_SEI.l] : T.ops.filter((o) => sel.includes(o.id)).map((o) => o.l);
+    const linha = nomes.length ? `${PRET.PREFIXO}${nomes.join('; ')}.` : '';
+    return [linha, livre].filter(Boolean).join('\n');
+  },
+  // Zona de resposta do item. o: { sel, naoSei, txt, estado: vazio|a-guardar|guardado|offline|erro, foco, limpas }
+  zona(tipo, o = {}) {
+    const T = PRET.tipos[tipo];
+    const sel = o.sel || [];
+    const ck = (on) => `<span class="ck${on ? ' on' : ''}">${on ? `<span class="ic">${IC.check}</span>` : ''}</span>`;
+    const op = (x, on, cls = '') => `<div class="pret-op${on ? ' on' : ''} ${cls}" id="op-${x.id}" role="checkbox" aria-checked="${on}">${ck(on)}<div class="tx"><p class="corpo l">${x.l}</p>${x.d ? `<p class="corpoPequeno d">${x.d}</p>` : ''}</div></div>`;
+    const ideias = `<div class="pret-ideias"><p class="rotulo">Ideias para decidir</p>${T.ideias.map((t) => `<p class="corpoPequeno">${t}</p>`).join('')}</div>`;
+    const lista = `<div class="pret-ops" id="pret-lista" role="group" aria-label="${T.item}"><p class="rotulo media">Escolha uma ou várias</p>
+      <div class="pret-lista">${T.ops.map((x) => op(x, !o.naoSei && sel.includes(x.id), o.foco === x.id ? 'foco-op' : '')).join('')}</div>
+      <p class="corpoPequeno pret-ou">ou</p>
+      <div class="pret-lista nao-sei-l">${op(NAO_SEI, !!o.naoSei, 'nao-sei')}</div>
+      ${o.limpas ? `<p class="registo tenue pret-limpas">Leitura de ecrã: «Desmarcadas ${o.limpas} opções.»</p>` : ''}</div>`;
+    if (o.so === 'lista') return lista;
+    const st = {
+      'a-guardar': '<p class="registo guardado">A guardar…</p>',
+      guardado: `<p class="registo guardado"><span class="ic">${IC.feito}</span>Guardado às 15:24</p>`,
+      offline: `<p class="registo guardado"><span class="ic">${IC.offline}</span>Por guardar: guarda-se quando a ligação voltar.</p>`,
+      erro: `<p class="corpoPequeno msg-erro-l"><span class="ic">${IC.erro}</span><span>Não guardado: a ligação falhou. As suas escolhas e o texto continuam aqui.</span></p><div class="pret-tentar">${ta(IC.tentar, 'Tentar de novo')}</div>`,
+    }[o.estado] || '';
+    const campo = `<div class="pret-txt"><div class="rot"><span class="rotulo media">Quer acrescentar alguma coisa?</span><span class="registo tenue">opcional</span></div>
+      <p class="corpoPequeno apoio-t">${T.apoio}</p>
+      <div class="resposta-txt corpo${o.focoTxt ? ' foco-campo' : ''}">${o.txt || '&nbsp;'}</div>
+      ${st ? `<div class="pret-estado">${st}</div>` : ''}</div>`;
+    return `<div class="pret">${ideias}${lista}${campo}</div>`;
+  },
+};

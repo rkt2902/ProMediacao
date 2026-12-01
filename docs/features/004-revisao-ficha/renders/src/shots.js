@@ -79,12 +79,20 @@ module.exports = [
   ['cliente-envio-fila', 'cliente.html?estado=fila#documentos', ALL],
   ['cliente-envio-confirmar', 'cliente.html?estado=confirmar#documentos', ALL],
   ['cliente-envio-toast', 'cliente.html?estado=toast#dados', ALL],
+  // Tarefa 9b: coberturas pretendidas (ideias, escolha múltipla, «Não sei…», texto livre; gravação)
+  ['cliente-coberturas-vazio', 'cliente.html?estado=cob-vazio#coberturas', ALL],
+  ['cliente-coberturas-opcoes', 'cliente.html?estado=cob-opcoes#pret-lista', ALL],
+  ['cliente-coberturas-texto', 'cliente.html?estado=cob-texto#op-fenomenos_naturais', ALL],
+  ['cliente-coberturas-nao-sei', 'cliente.html?estado=cob-nao-sei#op-ocupantes', ALL],
+  ['cliente-coberturas-erro', 'cliente.html?estado=cob-erro#op-protecao_juridica', ALL],
+  ['cliente-coberturas-erro-completo', 'cliente.html?estado=cob-erro#coberturas', MED, true],
   // Folhas de estados dos componentes
   ['componentes-verificacao', 'componentes.html?estado=verificacao', MED, true],
   ['componentes-formatos-cc', 'componentes.html?estado=formatos', MED, true],
   ['componentes-leitura', 'componentes.html?estado=leitura', MED, true],
   ['componentes-campos', 'componentes.html?estado=campos', MED, true],
   ['componentes-feedback', 'componentes.html?estado=feedback', MED, true],
+  ['componentes-coberturas', 'componentes.html?estado=coberturas', MED, true],
   // Storyboard
   ['fluxo-1-revisao-ate-exportar', 'fluxos.html', ['fluxo'], true],
   ['fluxo-2-envio-cliente', 'fluxos.html?fluxo=2', ['fluxo'], true],

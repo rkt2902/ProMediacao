@@ -9,9 +9,13 @@
 <link rel="stylesheet" href="../../../003-responde-pedido/renders/src/respostas.css">
 <link rel="stylesheet" href="../../../003-responde-pedido/renders/src/hierarquia.css">
 <link rel="stylesheet" href="revisao.css">
-<style>main.frame { padding-top: var(--s48); } .fich { background: var(--folha); }</style>
+<style>main.frame { padding-top: var(--s48); } .fich { background: var(--folha); }
+.pret-amostra { background: var(--folha); border: var(--fino) solid var(--regua); border-radius: var(--r-superficie); padding: var(--s24); }
+@media (max-width: 639px) { .pret-amostra { padding: var(--s16); } }
+.reabrir { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: var(--s8); }
+.reabrir .res p + p { margin-top: var(--s4); }</style>
 </head>
-<!-- Folhas (?estado=): verificacao, formatos, leitura, campos, feedback -->
+<!-- Folhas (?estado=): verificacao, formatos, leitura, campos, feedback, coberturas (tarefa 9b) -->
 <body>
 <main class="frame"><div class="in" id="pagina"></div></main>
 <script src="../../../002-novo-pedido/renders/src/catalogo.js"></script>
@@ -135,6 +139,39 @@
           ${am('Aponta para o elemento; a mensagem fica lá', TOAST(IC.aviso, '1 documento precisa da sua atenção.', 'Ver').replace('class="toast"', 'class="toast estatico"'))}
           ${am('Nunca: erro com ação, sucesso que se vê no ecrã, dois ao mesmo tempo', `<p class="corpoPequeno media">«Não foi possível guardar» em toast · «Guardado!» depois de escrever num campo à vista · «Enviado» + «Verificado» empilhados.</p>`)}</div></div>`)
       + M.seccao('Vocabulário', 'as mesmas palavras em toda a app', `<div class="seccao-corpo"><ul class="voc">${voc.map(([w, q, i]) => `<li><p class="corpoForte">${w}</p><p class="corpoPequeno media">${q}</p><p class="registo tenue">${i}</p></li>`).join('')}</ul></div>`);
+  }
+  if (e === 'coberturas') {
+    const amF = (t, h) => am(t, `<div class="pret-amostra">${h}</div>`);
+    const livreA = 'Prefiro pagar menos por mês e mais se tiver um acidente. Quem conduz sou eu.';
+    const exA = PRET.texto('automovel', ['danos_proprios', 'vidros', 'assistencia_viagem'], false, livreA);
+    const exAP = PRET.texto('acidentes_pessoais', ['morte_acidente', 'invalidez_permanente', 'incapacidade_temporaria'], false, 'Faço ciclismo ao fim de semana.');
+    const exS = PRET.texto('saude', [], true, '');
+    const guardado = (t) => `<p class="rotulo media">Texto guardado (o que o escritório recebe)</p><div class="pret-guardado corpo mt8">${t}</div>`;
+    const naFicha = (r, t) => `<p class="rotulo media mt24">Na ficha do mediador</p><div class="campos mt8">${CAMPO({ r, ob: true, v: t, est: 'cliente' })}</div>`;
+    const reab = (guard, res) => `<div class="reabrir"><div class="pret-guardado corpo">${guard}</div><div class="res">${res}</div></div>`;
+    const st = (txt, pe, erro = false) => `<div class="resposta-txt corpo${erro ? ' erro-campo' : ''}">${txt}</div><div class="pret-estado">${pe}</div>`;
+    html = cab('Coberturas pretendidas: opções, ideias e o que fica guardado', 'Tarefa 9b. O item de informação ganha ideias para decidir, uma lista de escolha múltipla com nomes que o cliente entende e «Não sei, quero que me aconselhem», que não convive com as outras. A resposta continua a ser um texto: as escolhas entram numa primeira linha fixa, o texto livre a seguir.')
+      + M.seccao('1. As listas por tipo', 'Automóvel nos renders do cliente', `<div class="seccao-corpo grelha2"><div>
+          ${amF('Acidentes Pessoais · «Coberturas pretendidas» · vazio', PRET.zona('acidentes_pessoais', {}))}</div><div>
+          ${amF('Saúde · «Coberturas e capitais pretendidos» · vazio (sem pedir dados de saúde)', PRET.zona('saude', {}))}</div></div>`)
+      + M.seccao('2. «Não sei» não convive com as outras', 'como o «Nenhuma destas» do GOV.UK', `<div class="seccao-corpo grelha2"><div>
+          ${amF('Antes: 3 escolhidas', PRET.zona('automovel', { so: 'lista', sel: ['danos_proprios', 'vidros', 'assistencia_viagem'] }))}</div><div>
+          ${amF('Depois de marcar «Não sei…»: as outras desmarcam-se (e o contrário); o texto livre fica', PRET.zona('automovel', { so: 'lista', naoSei: true, limpas: 3 }))}</div></div>`)
+      + M.seccao('3. O que fica guardado', 'um texto, legível sem a app', `<div class="seccao-corpo grelha2"><div>
+          ${amF('Automóvel: escolhas + texto livre', guardado(exA) + naFicha('Coberturas pretendidas', exA))}
+          ${amF('Saúde: só «Não sei…»', guardado(exS) + naFicha('Coberturas e capitais pretendidos', exS))}</div><div>
+          ${amF('Acidentes Pessoais: escolhas + texto livre', guardado(exAP) + naFicha('Coberturas pretendidas', exAP))}
+          ${amF('Só texto livre (sem escolhas): fica como na 003, sem a primeira linha', guardado('Danos próprios com franquia de 2%, quebra de vidros e assistência em viagem.'))}</div></div>`)
+      + M.seccao('4. Reabrir uma resposta guardada', 'a 1.ª linha volta a ser caixas marcadas', `<div class="seccao-corpo grelha2"><div>
+          ${am('Linha reconhecida: as caixas voltam marcadas, o resto vai para o campo', reab(exA, `<p class="corpoPequeno"><b>Marcadas:</b> Danos no seu carro (danos próprios), Vidros partidos, Assistência em viagem.</p><p class="corpoPequeno"><b>No campo:</b> «${livreA}»</p>`))}
+          ${am('Resposta antiga, sem a linha (003): tudo no campo, nada marcado', reab('Danos próprios com franquia de 2%, quebra de vidros e assistência em viagem.', '<p class="corpoPequeno"><b>Marcadas:</b> nenhuma.</p><p class="corpoPequeno"><b>No campo:</b> o texto todo, sem mudanças.</p>'))}</div><div>
+          ${am('Um nome que a lista já não tem: nada se perde, tudo no campo', reab('Escolhas da lista: Vidros partidos; Quebra isolada de vidros.\nQuem conduz sou eu.', '<p class="corpoPequeno"><b>Marcadas:</b> nenhuma.</p><p class="corpoPequeno"><b>No campo:</b> o texto todo, incluindo a primeira linha. O cliente pode marcar de novo; ao guardar, a linha é refeita.</p>'))}</div></div>`)
+      + M.seccao('5. Gravação: um só estado, no fim da resposta', 'vocabulário «Feedback e estados»', `<div class="seccao-corpo grelha2"><div>
+          ${am('A guardar (1 s depois da última escolha ou tecla)', st(livreA, '<p class="registo guardado">A guardar…</p>'))}
+          ${am('Guardado (o servidor confirmou)', st(livreA, `<p class="registo guardado"><span class="ic">${IC.feito}</span>Guardado às 15:24</p>`))}
+          ${am('Por guardar (sem ligação): as caixas e o campo continuam a funcionar', st(livreA, `<p class="registo guardado"><span class="ic">${IC.offline}</span>Por guardar: guarda-se quando a ligação voltar.</p>`))}</div><div>
+          ${am('Não guardado, com a ação no sítio; o resumo do item repete-o lá em cima', st(livreA, `<p class="corpoPequeno msg-erro-l"><span class="ic">${IC.erro}</span><span>Não guardado: a ligação falhou. As suas escolhas e o texto continuam aqui.</span></p><div class="pret-tentar">${ta(IC.tentar, 'Tentar de novo')}</div>`) + `<p class="corpoPequeno media mt16">Resumo do item: Dado · <b style="color:var(--tinta)">Respondido</b> · <span class="linha-estado"><span class="nao-guardado"><span class="ic">${IC.erro}</span>Não guardado</span></span></p>`)}
+          ${am('Demasiado longo (conta o texto guardado inteiro, com a linha das escolhas)', st(livreA, `<div style="display:flex;justify-content:space-between;gap:var(--s12)"><p class="corpoPequeno msg-erro-l"><span class="ic">${IC.erro}</span><span>Encurte para 1000 caracteres.</span></p><span class="registo" style="color:var(--erro)">1024 / 1000</span></div>`, true))}</div></div>`);
   }
   P.innerHTML = html;
 })();

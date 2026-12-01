@@ -22,6 +22,7 @@ Referências visuais de cada ecrã, **antes** da implementação. HTML estático
 | 9 | `componentes-verificacao-telemovel.png`, `componentes-formatos-cc-telemovel.png` | Passos de um ficheiro, bloqueios (retirado), dúvidas («Manter esta»), aviso do item, toasts; formatos do CC |
 | 9b | `componentes-feedback-desktop.png` | A regra «Feedback e estados» do `DESIGN.md` (tarefa 9) |
 | 10 | `cliente-reaberto-completo-telemovel.png` | Cliente: itens pedidos de novo com o motivo |
+| 11 | `cliente-coberturas-texto-telemovel.png`, `cliente-coberturas-erro-completo-telemovel.png`, `componentes-coberturas-desktop.png` | Tarefa 9b: coberturas pretendidas com ideias, opções e «Não sei…»; o texto guardado |
 
 ## Índice
 
@@ -94,6 +95,7 @@ Referências visuais de cada ecrã, **antes** da implementação. HTML estático
 | `cliente-verificar-falta-verso-*` | Falta o verso pelos campos esperados: aviso destacado no item, não bloqueia (substitui `-bloqueado-verso-`) |
 | `cliente-envio-toast-*` | Verificação longa acabou fora do ecrã: um toast com «Ver» |
 | `cliente-envio-confirmar-*` | «Tem a certeza de que enviou todos os documentos?» com a lista e o motivo; «Rever documentos» / «Enviar assim» |
+| `cliente-coberturas-*` | Tarefa 9b: «Coberturas pretendidas» com ideias, escolha múltipla, «Não sei…» exclusiva e texto livre: vazio, opções (a guardar), opções + texto (guardado), «Não sei…», não guardado (e página inteira). Os renders antigos onde o item aparece como campo simples (`cliente-envio-toast-*`) ficam como estavam |
 
 ### Folhas de estados dos componentes (`src/componentes.html`, telemóvel e desktop, página inteira)
 | Ficheiro | O que mostra |
@@ -103,6 +105,7 @@ Referências visuais de cada ecrã, **antes** da implementação. HTML estático
 | `componentes-leitura-*` | Estados da leitura por ficheiro (mediador) e a marca "Enviado com aviso" |
 | `componentes-campos-*` | Todos os estados do campo da ficha |
 | `componentes-feedback-*` | Regra «Feedback e estados»: no elemento, aviso na página, toast, vocabulário |
+| `componentes-coberturas-*` | Tarefa 9b: listas de Acidentes Pessoais e Saúde, a regra do «Não sei…», o texto guardado e na ficha, reabrir uma resposta, estados de gravação |
 
 ## Não incluído
 

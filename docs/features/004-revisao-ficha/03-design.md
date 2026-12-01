@@ -144,6 +144,137 @@
 - **Sem acesso** (concessão retirada, 3.9): "Sem acesso" + "Esta ficha não existe ou o cliente não partilha dados com este escritório. O que não estava guardado não fica." + "Voltar a Clientes". Sem revelar o motivo.
 - **Mudança de etapa:** 2→3 sem confirmação (é reversível em efeito: a revisão continua aberta), aviso "O pedido passou a «Em análise» a {data, hora}." + "O cliente foi avisado…". 3→4 com confirmação ("Marcar como enviado às seguradoras?" … "A etapa não volta atrás."). Conflito 6.6: aviso informativo "O pedido já mudou de estado." + "Outro mediador do escritório passou-o a «Em análise» às 15:21. A vista foi atualizada e nada do que fez se perdeu." Etapa 4: tudo em leitura, exportar continua.
 
+### 9. Cliente: coberturas pretendidas com opções e ideias [item Dado do responder da 003; **tarefa 9b, 01/12**]
+
+> Pedido do Henrique e decisão do lead de 01/12 (`docs/decisions.md`): nos itens "Coberturas pretendidas" (Automóvel, Acidentes Pessoais) e "Coberturas e capitais pretendidos" (Saúde) o cliente tem ideias para decidir, opções comuns em escolha múltipla (com "Não sei…") e o texto livre. A resposta continua a ser **um texto**. Classificação: **refinamento** de um componente existente (o campo do Dado da 003); nenhum token, cor, ícone ou dependência nova.
+
+- **Tarefa do cliente:** dizer o que quer no seguro, ou que quer conselho, sem saber o vocabulário dos seguros e sem ter de escrever. **O que falha hoje:** um campo vazio com o rótulo "Coberturas pretendidas"; quem não sabe escreve "não sei" ou nada, e quem sabe escreve à sua maneira ("quebra isolada de vidros", "contra todos os riscos").
+- **Direção escolhida: "a lista de verificação com nota de apoio".** Dentro do item, por esta ordem: (1) caixa "Ideias para decidir"; (2) "Escolha uma ou várias" e a lista com réguas de `CheckRow` (a da 002), nome que o cliente entende + uma linha de explicação onde faz falta; (3) "ou" e "Não sei, quero que me aconselhem", exclusiva; (4) o campo de texto livre da 003, agora "Quer acrescentar alguma coisa?" (opcional); (5) um só estado de gravação no fim. Uma coluna em todos os tamanhos (o item vive na coluna 640 da 003).
+- **Descartadas:** (1) *chips do Material por cima do campo* (a mais previsível): o estado escolhido fica só na cor, não há lugar para a explicação de uma linha e os alvos ficam abaixo de 48; (2) *perguntas guiadas* ("O carro tem menos de 5 anos?") que sugerem coberturas: decide pelo cliente o que é trabalho de aconselhamento do mediador, e acrescenta passos.
+
+#### Composição (dentro do `ResponseItem`, a `s12` da linha de estado, alinhada com o texto do item)
+
+- **Ideias para decidir:** caixa interna `papel` com régua `fino` e raio `controlo` (a regra "dentro da folha, caixas internas são `papel`"), padding `s12` `s16` `s16`; título `rotulo` `tinta`; 3 ou 4 frases `corpoPequeno` `tintaMedia`, `s8` entre elas. Sem ícone (nada de lâmpadas). Só texto: nunca links nem ações.
+- **Lista:** a `s24` da caixa; `rotulo` `tintaMedia` "Escolha uma ou várias", `s8`, régua `fino` de topo e uma `CheckRow` por opção (caixa 24, alvo 48 na linha toda, padding `s12`, régua por baixo; nome `corpo`, a 600 quando marcada; explicação `description` em `corpoPequeno` `tintaMedia`). A ordem é a da tabela (do mais pedido ao menos), fixa.
+- **"ou" + "Não sei, quero que me aconselhem":** "ou" em `corpoPequeno` `tintaMedia` a `s12` da última régua, e logo por baixo a `CheckRow` "Não sei…" com a explicação "O escritório propõe as coberturas e explica-lhe as diferenças antes de avançar." e régua por baixo. **Regra (padrão "Nenhuma destas" do GOV.UK):** marcar "Não sei…" desmarca as outras; marcar qualquer outra desmarca "Não sei…". O texto livre nunca se apaga. A leitura de ecrã anuncia em região viva educada "Desmarcadas {n} opções." (ou "Desmarcado «Não sei, quero que me aconselhem»."); visualmente, as caixas vazias dizem-no.
+- **Texto livre:** a `s24` da lista; `rotulo` `tintaMedia` "Quer acrescentar alguma coisa?" + `registo` `tintaTenue` "opcional" na mesma linha; apoio `corpoPequeno` `tintaMedia` com um exemplo por tipo (tabela); o campo da 003 (`folha`, `reguaForte` 1.5, `campo` 52, cresce até 6 linhas, sem placeholder). Rótulo ligado ao campo por `Semantics`.
+- **Estado de gravação:** um só, por baixo do campo, a `s8` (o mesmo `_Status` do `DataAnswerField`): é o fim do elemento "resposta". Escolhas e texto gravam juntos, 1 s depois da última escolha ou tecla.
+
+#### Listas, explicações e chaves
+
+Nome = o que fica guardado (por isso, sem ";" e sem ponto final). Chave = `coverages.dart`; "—" = o tipo não tem lista canónica (a 2a só tem Automóvel, Multirriscos Habitação e Vida): a opção leva um `id` estável no código, que passa a chave se a lista canónica crescer.
+
+**Automóvel** (10; todas com chave canónica)
+
+| Nome no ecrã e no texto | Explicação (uma linha) | Chave |
+| --- | --- | --- |
+| Danos a outros (obrigatório) | Os danos que causar a outras pessoas e carros. Vem sempre incluído. | `responsabilidade_civil` |
+| Danos no seu carro (danos próprios) | O arranjo do seu carro depois de um acidente, mesmo que a culpa seja sua. | `danos_proprios` |
+| Vidros partidos | Para-brisas e os outros vidros do carro. | `vidros` |
+| Assistência em viagem | Reboque e ajuda na estrada, em caso de avaria ou acidente. | `assistencia_viagem` |
+| Carro de substituição | Um carro para usar enquanto o seu está na oficina. | `veiculo_substituicao` |
+| Furto ou roubo | (sem explicação) | `furto_roubo` |
+| Incêndio | Se o carro arder, também por raio ou explosão. | `incendio` |
+| Tempestades e inundações | Árvores que caem, granizo, cheias. | `fenomenos_naturais` |
+| Ferimentos de quem vai no carro | Inclui o condutor. | `ocupantes` |
+| Apoio jurídico | Advogado e custos de tribunal depois de um acidente. | `protecao_juridica` |
+
+Ficam de fora (estão na lista canónica, mas o cliente raramente os pede à parte): Atos de vandalismo, Greves e tumultos. Escritos no texto livre, a ficha lê-os na mesma.
+
+**Acidentes Pessoais** (8)
+
+| Nome | Explicação | Chave |
+| --- | --- | --- |
+| Morte por acidente | Um valor para a sua família. | `morte_acidente` (lista Vida) |
+| Invalidez permanente | Um valor se o acidente lhe deixar uma limitação para a vida. | — (`invalidez_permanente`) |
+| Despesas de tratamento | Hospital, médico e medicamentos depois de um acidente. | — (`despesas_tratamento`) |
+| Dias sem poder trabalhar | Um valor por cada dia de baixa por acidente. | `incapacidade_temporaria` (lista Vida) |
+| Dias no hospital | Um valor por cada dia internado por acidente. | — (`subsidio_internamento`) |
+| Despesas de funeral | (sem explicação) | — (`despesas_funeral`) |
+| Transporte e regresso a casa | Ambulância e regresso a casa, também do estrangeiro. | — (`transporte_repatriamento`) |
+| Acidentes no desporto | Para quem pratica desporto como amador. Diga qual no texto. | — (`desporto`) |
+
+**Saúde** (8; sem dados de saúde)
+
+| Nome | Explicação | Chave |
+| --- | --- | --- |
+| Internamento e cirurgia | Ficar no hospital, incluindo operações. | — (`internamento`) |
+| Consultas | Médico de família e especialidades. | — (`consultas`) |
+| Exames e análises | Análises, radiografias, ecografias. | — (`exames`) |
+| Urgências | Atendimento urgente num hospital ou clínica privada. | — (`urgencias`) |
+| Dentista | Consultas e tratamentos dentários. | — (`dentista`) |
+| Óculos e lentes de contacto | (sem explicação) | — (`oculos`) |
+| Medicamentos | Com receita médica. | — (`medicamentos`) |
+| Médico em casa ou à distância | Consulta em casa, por telefone ou por vídeo. | — (`medico_casa`) |
+
+Na Saúde ficam de fora de propósito as opções que revelam um estado de saúde ou uma intenção (parto, doenças pré-existentes, tratamentos em curso, psicologia): escolhê-las seria dar um dado de saúde. Os capitais vão no texto livre; as ideias explicam o que é o capital e que o escritório propõe valores.
+
+Todas: + "Não sei, quero que me aconselhem" (exclusiva, `id` `nao_sei`, sem chave).
+
+#### Ideias para decidir e exemplo do texto livre
+
+| Tipo | Ideias (pela ordem) | Apoio do texto livre |
+| --- | --- | --- |
+| Automóvel | "Se só quer o obrigatório, escolha «Danos a outros» e mais nada." · "Carro recente ou ainda a pagar? Pense em «Danos no seu carro». Num carro antigo, pode não compensar." · "Usa o carro todos os dias? «Assistência em viagem» e «Carro de substituição» evitam ficar sem transporte." | "Por exemplo: quem conduz o carro, ou se prefere pagar menos por mês e mais se tiver um acidente." (a franquia, sem a palavra) |
+| Acidentes Pessoais | "Este seguro paga quando tem um acidente. Não cobre doenças." · "Se alguém depende do que ganha, pense em «Morte por acidente» e «Invalidez permanente»." · "Trabalha por conta própria? «Dias sem poder trabalhar» compensa o que deixa de ganhar." | "Por exemplo: o desporto que pratica, ou o valor que gostaria de receber." |
+| Saúde | "O capital é o máximo que o seguro paga por ano em cada cobertura. Se não sabe que valor pedir, o escritório propõe." · "As despesas maiores costumam ser as de internamento e cirurgia." · "Já tem seguro de saúde há mais de 2 anos? Diga no texto: pode não ter de esperar de novo para usar algumas coberturas." · "Não precisa de dizer que doenças tem nem que tratamentos faz." | "Por exemplo: o valor que gostaria para internamento, ou se já tem seguro de saúde. Não escreva nada sobre a sua saúde." |
+
+As ideias são pistas, não conselho: o "Não sei…" e a explicação dele dizem que quem aconselha é o escritório.
+
+#### Formato guardado (o texto da resposta) e reconstrução
+
+- **Composição:** se houver escolhas, a 1.ª linha é `Escolhas da lista: ` + os nomes **pela ordem da lista** (não pela ordem dos toques) separados por `; ` + `.`; com "Não sei…", a linha é só `Escolhas da lista: Não sei, quero que me aconselhem.` A seguir, numa linha nova (`\n`), o texto livre tal como foi escrito. Sem escolhas, o texto é só o texto livre (igual à 003). Sem texto livre, só a linha. Exemplo:
+
+  ```
+  Escolhas da lista: Danos no seu carro (danos próprios); Vidros partidos; Assistência em viagem.
+  Prefiro pagar menos por mês e mais se tiver um acidente. Quem conduz sou eu.
+  ```
+- **Leitura:** é texto corrido, legível sem a app: o mediador vê-o assim no pedido ("Vai para a ficha: Coberturas pretendidas"), na ficha (`FieldRow` "A confirmar · Escrito pelo cliente"), no PDF e no Excel; o cliente vê-o assim em "O que enviou". Os nomes com o termo entre parênteses ("danos próprios") dão ao mediador o nome do portal.
+- **Reconstrução ao reabrir:** separa na 1.ª `\n`. Se a 1.ª linha começa por `Escolhas da lista: ` e acaba em `.`, tira o prefixo e o ponto, parte por `; ` e procura cada parte nos nomes da lista **do tipo do pedido** (comparação exata depois de normalizar espaços). Se **todas** as partes existirem: marca-as, e o resto do texto (depois da 1.ª `\n`) vai para o campo. Se alguma faltar (lista mudou entretanto, texto antigo, tipo diferente) ou se não houver prefixo: **nada é marcado e o texto inteiro vai para o campo**, sem mudanças (nada se perde; o cliente pode marcar de novo e, ao guardar, a linha é refeita). "Não sei…" junto com outros nomes (só possível escrito à mão) também cai neste caso.
+- **Limite:** os 1000 caracteres da 003 contam o texto guardado inteiro (linha + texto livre); o contador aparece aos 900 e "Encurte para 1000 caracteres." não grava o excedente. A linha mais comprida (Automóvel, 10 escolhas) tem 249.
+- **Respondido** = texto guardado não vazio (regra da 003), ou seja: pelo menos uma escolha ou algum texto.
+- **Testes para a tarefa 6:** compor → reconstruir devolve as mesmas escolhas e o mesmo texto para cada tipo; nenhum nome contém `;` nem acaba em `.`; texto da 003 sem prefixo fica todo no campo.
+
+#### Estados
+
+| Estado | Linha de estado do item | Por baixo do campo | Barra / margem |
+| --- | --- | --- | --- |
+| Vazio | "Dado · Por responder" | nada | "Falta 1 item." |
+| Com escolhas, a guardar | "Dado · **Respondido**" | `registo` "A guardar…" | "Espere que as respostas acabem de guardar." (cópia atual) |
+| Escolhas + texto, guardado | "Dado · **Respondido**" | `check_circle` "Guardado às 15:24" (só depois de o servidor confirmar) | Enviar ativo |
+| "Não sei…" (+ texto) | "Dado · **Respondido**" | "Guardado às …" | Enviar ativo |
+| Por guardar (sem ligação) | "Dado · **Respondido**" | `cloud_off` "Por guardar: guarda-se quando a ligação voltar." | razão de offline da 003 |
+| Não guardado | "Dado · **Respondido** · `error_outline` **Não guardado**" (a `erro`) | `error_outline` a 600 `erro` "Não guardado: a ligação falhou. As suas escolhas e o texto continuam aqui." + `TextAction` "Tentar de novo" (`refresh`) | razão proposta: "Não guardado: Coberturas pretendidas. Tente de novo no item." |
+| Demasiado longo | como guardado | "Encurte para 1000 caracteres." + "1024 / 1000" a `erro`, campo com contorno `erro` | razão de gravação |
+| Enviado (leitura) | "Dado · **Enviado**" | o texto guardado, selecionável, sem caixas (como a 003) | n/a |
+
+- **Porque o "Não guardado" também está na linha de estado:** o item tem cerca de 1000 de altura no telemóvel; a caixa marcada no topo fica longe da linha de gravação no fim. A linha de estado é o resumo do item, como "A verificar · 1 de 2 verificados" nos ficheiros (secção 7): não é um segundo aviso, não tem ação, e sai quando a gravação resulta. O sucesso não sobe: a caixa marcada já é o resultado visível.
+- **Contorno vermelho só no "Demasiado longo":** no "Não guardado" o que falhou foi a ligação, não o que o cliente escreveu (igual ao `DataAnswerField` atual).
+- **Desativado:** nunca. Sem ligação, as caixas e o campo continuam a funcionar (como o texto na 003).
+
+#### Motion
+
+| Elemento | Gatilho | Duração / curva |
+| --- | --- | --- |
+| Caixa da `CheckRow` (vazia ↔ marcada) e peso do nome | Toque, Espaço | `rapido` / `mudar` (o da `CheckRow`) |
+| Caixas desmarcadas pela regra do "Não sei…" | Marcar "Não sei…" ou outra | As mesmas `rapido` / `mudar`, todas ao mesmo tempo; nada se move de sítio |
+| Linha de gravação | Muda de estado | Cross-fade `rapido` / `mudar` (como hoje) |
+| "Não guardado" na linha de estado | Falha / repetir resultou | Cross-fade `base` |
+
+Com "reduzir movimento", tudo a corte seco.
+
+#### Acessibilidade
+
+- A lista é um grupo com nome ("Coberturas pretendidas, escolha uma ou várias"); cada opção é uma caixa de verificação com nome + explicação lidos de uma vez (`CheckRow`). "ou" é lido. Ordem de Tab: opções pela ordem, "Não sei…", campo, "Tentar de novo". Espaço marca; Enter no campo faz linha nova.
+- A regra exclusiva é anunciada (região viva educada) e nunca só visual; as ideias vêm antes da lista na ordem de leitura e não são focáveis.
+- Contraste: só pares aprovados (`tintaMedia` sobre `papel` e `folha` 8.0; `erro` só em texto a 600). Alvos de 48 na linha inteira de cada opção, também em largo.
+- Escala 1.3: nomes e explicações quebram; a caixa fica alinhada com a 1.ª linha; nada passa para duas colunas.
+
+#### Para a tarefa 6 (flutter-dev)
+
+- Widget novo `CoverageWishField` em `lib/features/client_requests/presentation/` (envolve o `DataAnswerField`: `RuledList` de `CheckRow`, nota de ideias, campo, `_Status`); a lista de opções por tipo numa constante da app (ex.: `coverage_wishes.dart`) com `id`, nome, explicação e chave, ao lado de `coverages.dart`. Usa-se quando o item é "Coberturas pretendidas" ou "Coberturas e capitais pretendidos" e o tipo é um dos três; nos outros tipos o item fica como na 003.
+- Fora do âmbito do designer (lógica): a razão de "Enviar ao escritório" depois de uma gravação falhada (hoje diz "Espere que as respostas acabem de guardar."); proposta acima.
+
 ## Componentes novos e alterados (para o flutter-dev)
 
 | Widget | Onde | Notas |
@@ -163,6 +294,7 @@
 | `DocumentCrop` / `DocumentPage` | `lib/core/widgets/` | Recorte (altura `recorte` 96, contorno `tinta` `AppStroke.foco` 2 à volta da caixa) e página reduzida com `veu` à volta da caixa. Redesenhados a partir da caixa guardada (4.22); nada se grava. |
 | `FinalReviewRow` | `lib/features/form_sheet/presentation/` | Valor + recorte + ações; empilha por `textoMinimo`. |
 | `ItemProgress` | existente | Também para campos obrigatórios (12 segmentos) e confirmados (10). |
+| `CoverageWishField` (tarefa 9b) | `lib/features/client_requests/presentation/` | Item Dado das coberturas pretendidas: ideias, `CheckRow` em `RuledList`, "ou" + "Não sei…" exclusiva, campo da 003, um só estado de gravação; compõe e reconstrói o texto (secção 9). |
 | `InlineNotice`, `ConfirmSheet`, `OfflineBar`, `StageStrip`, `StageTrack` | existentes | Sem mudanças. |
 
 ## Tokens
@@ -238,6 +370,7 @@ Tokens de `AppMotion`; com "reduzir movimento", tudo a 0 e corte seco. Nenhuma i
 - **Revisão final:** "Revisão final", "Campos lidos dos documentos", "Confirmar", "Corrigir", "Sem validação automática: confira dígito a dígito.", "Não entra em «Confirmar todos».", "Confirmar todos os lidos ({n})", "Fica de fora 1 campo em conflito.", "Confirmar {n} campos lidos?", "Os {n} campos lidos estão confirmados."
 - **Exportação:** "Exportar PDF", "Exportar Excel", "A gerar PDF…", "A ficha tem {n} pontos por resolver. Exportar mesmo assim?", "Exportar mesmo assim", "Resolver primeiro", "Exportado a {data, hora}.", "Não foi possível gerar o PDF."
 - **Cliente:** "O escritório {escritório} pediu de novo {n} itens.", "Por enviar de novo", "Motivo de {mediador}", "Enviado antes: {ficheiro}, {data} · é substituído quando enviar o novo.", "Já enviado". Passos: "A preparar…", "A enviar · {n} %", "Na fila para verificar", "A verificar…", "Verificado", "Carregado", "Carregado · à espera da sua escolha", "Com aviso", "Retirado", "Não carregado"; item: "A verificar · {n} de {N} verificados", "A enviar {n} ficheiros", "Respondido · {n} ficheiros · com aviso"; botão: "A enviar {n} ficheiros · a verificar {m} ficheiros…", "A verificar {n} ficheiro(s)…". Ações: "Carregar outro / outra", "Manter este / esta", "Carregar o verso", "Carregar a frente", "Manter assim", "Acha que está correto? Fale com a sua mediadora, {nome}." Bloqueios (frase + "Retirámos este ficheiro." + o que fazer): "Não foi possível abrir este ficheiro.", "Este PDF está protegido por palavra-passe.", "A página {n} do PDF está em branco.", "A foto é demasiado pequena para se ler ({l} × {a}).", "Este Cartão de Cidadão já não é válido: expirou a {data}.", "Isto é {documento reconhecido}, não {documento pedido}."; não carregados: "Os ficheiros .doc antigos não se abrem aqui.", "Este documento Word não tem imagens." Dúvidas: "A foto parece desfocada.", "A foto parece escura.", "O documento parece cortado num dos lados.", "Não conseguimos confirmar que é {documento pedido}." Aviso do item: "Não encontrámos o verso do Cartão de Cidadão.", "Não encontrámos a frente do Cartão de Cidadão." Informativo: "PDF digitalizado: confirme que se lê bem.", "Convertido de Word: {n} imagens". Confirmação: "Tem a certeza de que enviou todos os documentos?", "Há {n} documentos que podem ter problemas. Se enviar assim, o escritório vê estes avisos e pode pedir-lhe de novo.", "Rever", "Rever documentos", "Enviar assim". Toast: "Documentos verificados.", "1 documento precisa da sua atenção." / "{n} documentos precisam da sua atenção.", "Ver".
+- **Coberturas pretendidas (9b):** "Ideias para decidir", "Escolha uma ou várias", "ou", "Não sei, quero que me aconselhem", "O escritório propõe as coberturas e explica-lhe as diferenças antes de avançar.", "Quer acrescentar alguma coisa?", "opcional", "Escolhas da lista: …", "Não guardado: a ligação falhou. As suas escolhas e o texto continuam aqui.", "Desmarcadas {n} opções.", "Não guardado: Coberturas pretendidas. Tente de novo no item."; listas, explicações e ideias na secção 9.
 - **Notificações:** cliente "{escritório} pediu de novo {n} itens", "O seu pedido de {tipo} está em análise", "O seu pedido de {tipo} foi enviado às seguradoras"; mediador "{cliente} enviou de novo {n} itens do pedido de {tipo}".
 
 ## Acessibilidade (verificar na implementação)
@@ -263,6 +396,9 @@ Tokens de `AppMotion`; com "reduzir movimento", tudo a 0 e corte seco. Nenhuma i
 | D9 | Vista de gestão das regras do escritório (a spec só pede ver e apagar no momento) | Página simples "Regras de leitura" (por seguradora e tipo, com Apagar) | Só no momento de criar | n/a | **A.** Pequena, e sem ela uma regra errada só se apaga quando volta a aparecer |
 | D10 | Largura da ficha em largo | Dentro da moldura de 1040: ficha 552 + margem 440 | Página da ficha à largura da janela em largo (ficha 640 + documento até 640), exceção à moldura | n/a | **A.** Mantém a régua e o separador como no resto; o recorte ampliado dá a leitura que a página reduzida não dá. B só se o Henrique achar o documento pequeno no ecrã dele |
 
+| D15 (9b) | Texto da opção de conselho | "Não sei, quero que me aconselhem" (sem género, como o resto da app) | "Não sei, quero ser aconselhado" (as palavras do pedido) | n/a | **A.** A app evita o masculino por defeito ("Enviado com aviso", textos do mediador); a cliente das fixtures é a Maria |
+| D16 (9b) | Chaves das opções de Acidentes Pessoais e Saúde | `id` estável na app, sem lista canónica (os ids da secção 9 ficam prontos para passar a chaves) | Acrescentar já AP e Saúde a `coverages.dart` com sinónimos | n/a | **A.** A 2a só lê condições particulares de Automóvel, MRH e Vida; sinónimos sem CP reais seriam inventados |
+
 Notas para o pm (spec, sem decisão): 2.7 usa "A foto está desfocada"; o desenho usa "parece" nas dúvidas. Tarefa 9: 2.6 diz "A verificar n documentos…"; o desenho conta **ficheiros** ("A verificar 3 ficheiros…"), que é o que o cliente vê na lista. 2.11 diz "Manter este"; o desenho concorda com o ficheiro ("Manter esta" numa foto, ao lado de "Carregar outra"). Os estados da spec e da 003 usam "Tentar novamente"; o vocabulário passa a "Tentar de novo".
 
 ## Renders
@@ -283,6 +419,17 @@ Notas para o pm (spec, sem decisão): 2.7 usa "A foto está desfocada"; o desenh
 | Alterado | `cliente-verificar-ok-*`, `-duvida-*`, `-bloqueado-tipo-*` | Visto «Verificado»; dúvida carregada com «Carregar outra» / «Manter esta» e o envio ativo; bloqueio «Retirado» com a saída para a mediadora |
 | Alterado | `componentes-verificacao-*`, `componentes-formatos-cc-*` | Passos de um ficheiro, bloqueios retirados, dúvidas com «Manter», aviso do item, toasts; formatos com «Verificado» e «Não carregado» |
 | Alterado (só «Tentar de novo») | `ficha-erro-guardar-*`, `componentes-campos-*` | Vocabulário |
+
+**Tarefa 9b (01/12), para o mini-gate:**
+
+| Novo | Ficheiros | O que mostra |
+| --- | --- | --- |
+| Novo | `cliente-coberturas-vazio-{telemovel,tablet,desktop}.png` | Item vazio: ideias e o início da lista |
+| Novo | `cliente-coberturas-opcoes-{telemovel,tablet,desktop}.png` | 3 escolhidas (foco de teclado na 3.ª); "Espere que as respostas acabem de guardar." |
+| Novo | `cliente-coberturas-texto-{telemovel,tablet,desktop}.png` | Fim da lista, "ou", "Não sei…", texto livre e "Guardado às 15:24" |
+| Novo | `cliente-coberturas-nao-sei-{telemovel,tablet,desktop}.png` | "Não sei…" marcada, as outras desmarcadas, texto livre guardado |
+| Novo | `cliente-coberturas-erro-{telemovel,tablet,desktop}.png`, `cliente-coberturas-erro-completo-{telemovel,desktop}.png` | "Não guardado" com "Tentar de novo"; a linha de estado do item e a razão do botão (página inteira) |
+| Novo | `componentes-coberturas-{telemovel,desktop}.png` | Listas de Acidentes Pessoais e Saúde, a regra do "Não sei…", o texto guardado e como aparece na ficha, reabrir, estados de gravação |
 
 ## Teste de cara de IA (renders)
 
