@@ -37,6 +37,9 @@ enum VerificationPhase {
   withdrawing,
 }
 
+/// Lado do Cartão de Cidadão num ficheiro.
+enum CcSide { front, back, both }
+
 /// Estado da verificação de uma ligação (`linkId`). Mutável só pelo
 /// controlador.
 class FileVerification {
@@ -73,6 +76,19 @@ class FileVerification {
 
   /// Tempo da verificação (toast só acima de 5 s, 2.18).
   Duration elapsed = Duration.zero;
+
+  /// Lado do CC que este ficheiro mostra, lido dos campos esperados (só com
+  /// leitura fiável; nulo se não é um CC ou não se sabe). "frente",
+  /// "verso" ou "frente e verso" no metadado.
+  CcSide? get ccSide {
+    final r = reading;
+    if (!sidesReliable || r == null) return null;
+    final v = checkCcSides([r]);
+    if (v.versoPresent && v.frontPresent) return CcSide.both;
+    if (v.versoPresent) return CcSide.back;
+    if (v.frontPresent) return CcSide.front;
+    return null;
+  }
 
   /// Marca confirmada pelo servidor (`set_file_check`).
   String? markedKind;

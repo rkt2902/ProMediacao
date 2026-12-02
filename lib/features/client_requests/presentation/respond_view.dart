@@ -1139,6 +1139,8 @@ class _RespondViewState extends State<RespondView> {
   String _meta(ResponseFile f) => [
     RespondCopy.fileType(f.mimeType, f.name),
     if (f.sizeBytes != null) AppSizes.bytes(f.sizeBytes!),
+    if (c.verificationOf(f.linkId)?.ccSide case final side?)
+      VerifyCopy.ccSide(side),
     if (f.fromArchive) RespondCopy.fromDossier,
   ].join(' · ');
 
@@ -1333,6 +1335,7 @@ class _RespondViewState extends State<RespondView> {
                         group[i].sizeBytes == null
                             ? null
                             : AppSizes.bytes(group[i].sizeBytes!),
+                        side: c.verificationOf(group[i].linkId)?.ccSide,
                       ),
                       style: sub,
                     ),

@@ -32,8 +32,7 @@ abstract final class RespondCopy {
 
   // ---- Cabeça ---------------------------------------------------------------
   static String fromOffice(String office) => 'Pedido do escritório $office';
-  static String mediatorLine(String? author) =>
-      author ?? 'Escritório';
+  static String mediatorLine(String? author) => author ?? 'Escritório';
   static String messageFrom(String? author) =>
       author == null ? 'Mensagem do escritório' : 'Mensagem de $author';
   static const backToRequests = 'Os meus pedidos';

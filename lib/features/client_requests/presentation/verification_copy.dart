@@ -18,8 +18,14 @@ abstract final class VerifyCopy {
   static const notLoaded = 'Não carregado';
   static String wordConverted(int n) =>
       'Convertido de Word: ${n == 1 ? '1 imagem' : '$n imagens'}';
-  static String wordImage(int index, String? size) =>
-      'Imagem ${index + 1}${size == null ? '' : ' · $size'}';
+  static String wordImage(int index, String? size, {CcSide? side}) =>
+      'Imagem ${index + 1}${side == null ? '' : ' · ${ccSide(side)}'}'
+      '${size == null ? '' : ' · $size'}';
+  static String ccSide(CcSide s) => switch (s) {
+    CcSide.front => 'frente',
+    CcSide.back => 'verso',
+    CcSide.both => 'frente e verso',
+  };
   static const scannedPdf = 'PDF digitalizado: confirme que se lê bem.';
 
   // ---- Resumo do item -------------------------------------------------------

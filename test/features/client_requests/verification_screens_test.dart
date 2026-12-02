@@ -392,7 +392,36 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('912 345 678'), findsOneWidget);
+      expect(
+        tester.getSemantics(find.text('912 345 678')).flagsCollection.isLink,
+        isTrue,
+      );
       expect(find.text('ana.martins@ribeira.exemplo.pt'), findsOneWidget);
+    });
+
+    testWidgets('CC: o lado lido aparece no metadado', (tester) async {
+      final engine = FakeExtractionEngine()
+        ..quick['CC frente.jpg'] = FileCheck(
+          sidesReliable: true,
+          reading: ReadingResult(
+            docType: 'cc_frente',
+            status: ReadingStatus.lido,
+            ccEvidence: const CcEvidence(
+              frontName: true,
+              frontBirth: true,
+              frontDocNumber: true,
+              frontWords: 5,
+            ),
+          ),
+        );
+      await _upload(
+        tester,
+        engine: engine,
+        responses: FakeResponsesRepository(),
+        name: 'CC frente.jpg',
+      );
+      expect(find.textContaining('· frente'), findsOneWidget);
+      expect(find.text('Verificado'), findsOneWidget);
     });
 
     testWidgets('.doc antigo: Não carregado, sem subir nada', (tester) async {
