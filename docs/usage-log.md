@@ -39,3 +39,4 @@ Regra no `CLAUDE.md` (secção "Limite de uso"): o lead pergunta a % ao Henrique
 | 2026-12-01 (25.º, mini-gate da 9b) | menos de 70% | não | Desde o 24.º: designer 9b (opus, ~220k, ~10 min) e flutter-dev 2b (opus, longa). Decisão: parar antes da tarefa 3 (opus pesada, ~15-20%), para não repetir o limite do 20.º registo |
 | 2026-12-01 (26.º, antes da tarefa 3) | 62% | não | Desde o 25.º: só commits e STATUS pelo lead. Lançada a tarefa 3 (flutter-dev opus); planeado parar logo a seguir (~80%) |
 | 2026-12-01 (27.º, fim da tarefa 3) | não perguntado (estimado ~80%) | não | Desde o 26.º: tarefa 3 (flutter-dev opus, ~479k, ~31 min: a maior até agora, provavelmente 20-25%). Parado aqui como planeado; a seguir 2c, 4 e 5 numa janela nova |
+| 2026-12-02 (28.º) | não indicado (provável janela nova) | provável | O Henrique pediu para continuar sozinho pelos pontos sem decisões dele. Lançadas 2c e 5 (sonnet) em paralelo; depois a 4 (sonnet) e a 6 (sonnet) |
