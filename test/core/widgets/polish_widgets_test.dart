@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:promediacao/core/design/app_theme.dart';
 import 'package:promediacao/core/design/tokens.dart';
+import 'package:promediacao/core/design/typography.dart';
 import 'package:promediacao/core/widgets/widgets.dart';
 
 Future<void> _pump(WidgetTester tester, Widget child, {double width = 360}) {
@@ -117,6 +118,47 @@ void main() {
         expect(taps, 1);
       },
     );
+  });
+
+  testWidgets('TextAction inline a 1.3: escala aplicada uma só vez', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: const TextScaler.linear(1.3)),
+          child: child!,
+        ),
+        home: const Scaffold(
+          body: Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(text: 'Lido '),
+                WidgetSpan(
+                  alignment: PlaceholderAlignment.baseline,
+                  baseline: TextBaseline.alphabetic,
+                  child: TextAction(
+                    label: 'Ver',
+                    inline: true,
+                    onPressed: null,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    final h = tester.getRect(find.widgetWithText(TextAction, 'Ver')).height;
+    final expected =
+        AppType.corpoPequeno.height! * AppType.corpoPequeno.fontSize! * 1.3;
+    expect(h, closeTo(expected, 1));
   });
 
   testWidgets('DocumentCropMissing: frase e "Ver o documento"', (tester) async {

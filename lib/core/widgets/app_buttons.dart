@@ -470,11 +470,14 @@ class TextAction extends StatelessWidget {
           ),
         );
         if (inline) {
-          return SizedBox(
-            height: MediaQuery.textScalerOf(context).scale(
-              AppType.corpoPequeno.height! * AppType.corpoPequeno.fontSize!,
+          // Dentro de um `WidgetSpan` o parágrafo já escala o filho: sem
+          // escala aqui, para não escalar duas vezes (1,3 x 1,3).
+          return MediaQuery.withNoTextScaling(
+            child: SizedBox(
+              height:
+                  AppType.corpoPequeno.height! * AppType.corpoPequeno.fontSize!,
+              child: body,
             ),
-            child: body,
           );
         }
         return ConstrainedBox(
