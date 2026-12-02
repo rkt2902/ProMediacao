@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/design/motion.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/typography.dart';
+import '../../../core/format/phone.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../requests/application/upload_verification.dart';
 import '../../requests/domain/reopen_models.dart';
@@ -197,7 +198,7 @@ class _BlockBoxState extends State<BlockBox> {
             if (c?.mediatorPhone != null)
               _Contact(
                 icon: Icons.phone_outlined,
-                value: c!.mediatorPhone!,
+                value: formatPhone(c!.mediatorPhone!),
                 uri: Uri(
                   scheme: 'tel',
                   path: c.mediatorPhone!.replaceAll(RegExp(r'\s'), ''),

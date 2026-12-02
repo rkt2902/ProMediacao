@@ -863,7 +863,8 @@ class _FinalReviewRowState extends State<FinalReviewRow> {
             }
           : null,
     );
-    Widget actionsFor({required bool sameLine}) => f.inConflict
+    Widget actionsFor({required bool sameLine, bool fixed = false}) =>
+        f.inConflict
         ? Text(
             f.candidates.any((x) => x.sourceMethod == SourceMethod.ocrPhoto)
                 ? SheetCopy.notInConfirmAllOcr
@@ -876,7 +877,10 @@ class _FinalReviewRowState extends State<FinalReviewRow> {
         ? Row(
             children: [
               if (confirmButton != null) ...[
-                Expanded(child: confirmButton),
+                if (fixed)
+                  SizedBox(width: AppSize.colunaAcao, child: confirmButton)
+                else
+                  Expanded(child: confirmButton),
                 const SizedBox(width: AppSpace.s16),
               ],
               correctAction,
@@ -1013,10 +1017,7 @@ class _FinalReviewRowState extends State<FinalReviewRow> {
                   const SizedBox(height: AppSpace.s12),
                   Align(
                     alignment: AlignmentDirectional.centerStart,
-                    child: SizedBox(
-                      width: AppSize.colunaAcao,
-                      child: actionsFor(sameLine: false),
-                    ),
+                    child: actionsFor(sameLine: true, fixed: true),
                   ),
                 ],
               ),

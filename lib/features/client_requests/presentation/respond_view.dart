@@ -1390,7 +1390,10 @@ class _RespondViewState extends State<RespondView> {
       struck: true,
       phase: FileRowPhase.loaded,
       showTopRule: showRule,
-      meta: RespondCopy.fileType(null, w.name),
+      meta: [
+        RespondCopy.fileType(null, w.name),
+        if (w.sizeBytes != null) AppSizes.bytes(w.sizeBytes!),
+      ].join(' · '),
       loadedLabel: VerifyCopy.withdrawn,
       loadedIcon: Icons.block,
       loadedColor: AppColors.erro,

@@ -73,6 +73,7 @@ class _FormPageState extends State<FormPage> {
   final Map<String, GlobalKey> _rowKeys = {};
   final Map<String, FocusNode> _nodes = {};
   final GlobalKey _coveragesKey = GlobalKey();
+  final FocusNode _coveragesFocus = FocusNode(debugLabel: 'coverages');
   final GlobalKey _noticeKey = GlobalKey();
   final ScrollController _scroll = ScrollController();
   final Map<String, String> _associated = {};
@@ -122,6 +123,7 @@ class _FormPageState extends State<FormPage> {
     _review?.dispose();
     _files?.dispose();
     _scroll.dispose();
+    _coveragesFocus.dispose();
     for (final n in _nodes.values) {
       n.dispose();
     }
@@ -168,6 +170,12 @@ class _FormPageState extends State<FormPage> {
     );
   }
 
+  /// Scroll ao grupo e foco à primeira cobertura por confirmar.
+  Future<void> _toCoverages({required bool focus}) async {
+    await _scrollTo(_coveragesKey);
+    if (focus && mounted) focusFirstUnconfirmedCoverage(_coveragesFocus);
+  }
+
   Future<void> _goToPoint(MissingPoint p) async {
     switch (p.kind) {
       case MissingKind.readToConfirm:
@@ -175,8 +183,9 @@ class _FormPageState extends State<FormPage> {
       case MissingKind.itemNotAccepted:
         _toRequest();
       case MissingKind.coverageUnassociated:
-      case MissingKind.coverageReadToConfirm:
         await _scrollTo(_coveragesKey);
+      case MissingKind.coverageReadToConfirm:
+        await _toCoverages(focus: true);
       default:
         final k = p.fieldKey;
         if (k == null) return;
@@ -852,6 +861,7 @@ class _FormPageState extends State<FormPage> {
             typeCode: d.typeCode,
             ruleBuilder: _coverageRule,
             onView: _view,
+            focusNode: _coveragesFocus,
           ),
         ],
       ),
@@ -1022,7 +1032,7 @@ class _FormPageState extends State<FormPage> {
           form: c,
           principal: true,
           onReview: _toFinalReview,
-          onReviewCoverages: () => _scrollTo(_coveragesKey),
+          onReviewCoverages: () => _toCoverages(focus: true),
           onExport: _export,
           showReason: doc == null,
         ),
@@ -1066,7 +1076,7 @@ class _FormPageState extends State<FormPage> {
       barMode: true,
       showReason: false,
       onReview: _toFinalReview,
-      onReviewCoverages: () => _scrollTo(_coveragesKey),
+      onReviewCoverages: () => _toCoverages(focus: true),
       onExport: _export,
     );
     // Com texto grande, o botão e o resumo não cabem lado a lado: empilha

@@ -49,8 +49,12 @@ class FileVerification {
     required this.name,
     required this.isPhoto,
     this.wordOrigin,
+    this.sizeBytes,
     this.phase = VerificationPhase.verifying,
   });
+
+  /// Tamanho do ficheiro (para a linha do retirado).
+  final int? sizeBytes;
 
   final String linkId;
   final String? requestItemId;
@@ -115,6 +119,7 @@ class WithdrawnFile {
     required this.name,
     required this.issue,
     required this.at,
+    this.sizeBytes,
     this.recognized,
     this.expected,
     this.wordOrigin,
@@ -127,6 +132,9 @@ class WithdrawnFile {
   /// `resolucao`, `cc_fora_validade`, `outro_documento`).
   final CheckIssue issue;
   final DateTime at;
+
+  /// Tamanho do ficheiro que o cliente escolheu (nulo se não se sabe).
+  final int? sizeBytes;
 
   /// `outro_documento`: o que a app reconheceu ("Isto é {documento}…").
   final DocFamily? recognized;

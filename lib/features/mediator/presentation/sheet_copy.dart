@@ -551,6 +551,7 @@ abstract final class SheetCopy {
       'Só os mediadores do escritório${office == null ? '' : ' $office'} veem '
       'e usam estas regras. '
       'Apagar uma regra não muda as fichas já preenchidas.';
+  static const String rulesNone = 'Nenhuma';
   static String rulesCount(int n) => plural(n, 'regra', 'regras');
   static const String rulesEmptyTitle = 'Ainda não há regras';
   static const String rulesEmptyBody =
@@ -635,8 +636,8 @@ abstract final class SheetCopy {
 
   static const String accountGroup = 'A sua conta e o escritório';
   static const String phoneSupport =
-      'Aparece ao cliente quando a app retira um ficheiro que ele acha que '
-      'está certo.';
+      'Mostrado ao cliente quando a app retira um ficheiro, para o caso de '
+      'achar que está certo.';
   static const String phoneUnset = 'Por preencher';
   static const String phoneChange = 'Alterar';
   static const String phoneAdd = 'Acrescentar';

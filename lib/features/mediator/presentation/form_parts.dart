@@ -381,7 +381,7 @@ class ExportActions extends StatelessWidget {
             const SizedBox(height: AppSpace.s12),
           ],
           row
-              ? ButtonPair(first: pdf, second: xlsx)
+              ? ButtonPair(first: pdf, second: xlsx, fill: true)
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [

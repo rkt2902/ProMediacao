@@ -4,6 +4,7 @@ import '../../../app/app_scope.dart';
 import '../../../app/routes.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/typography.dart';
+import '../../../core/format/phone.dart';
 import '../../../core/widgets/widgets.dart';
 import '../application/insurer_rules_controller.dart';
 import '../domain/review_failure.dart';
@@ -91,7 +92,7 @@ class _AccountOfficeGroupState extends State<AccountOfficeGroup> {
                 _AccountRow(
                   title: SheetCopy.phoneAction,
                   support: SheetCopy.phoneSupport,
-                  value: hasPhone ? phone : SheetCopy.phoneUnset,
+                  value: hasPhone ? formatPhone(phone) : SheetCopy.phoneUnset,
                   actionLabel: hasPhone
                       ? SheetCopy.phoneChange
                       : SheetCopy.phoneAdd,
@@ -105,7 +106,9 @@ class _AccountOfficeGroupState extends State<AccountOfficeGroup> {
                   title: SheetCopy.rulesTitle,
                   support: SheetCopy.rulesSupport,
                   value: rules.load == RulesLoad.ready
-                      ? SheetCopy.rulesCount(rules.rules.length)
+                      ? (rules.rules.isEmpty
+                            ? SheetCopy.rulesNone
+                            : SheetCopy.rulesCount(rules.rules.length))
                       : null,
                   actionLabel: SheetCopy.rulesView,
                   actionIcon: Icons.arrow_forward,

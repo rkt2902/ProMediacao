@@ -549,7 +549,12 @@ class ButtonPair extends MultiChildRenderObjectWidget {
     required Widget second,
     this.alignEnd = false,
     this.spread = false,
+    this.fill = false,
   }) : super(children: [first, second]);
+
+  /// Margem e barras: lado a lado com larguras iguais `(maxWidth - s12) / 2`
+  /// quando cada um cabe na metade; senão como sem `fill`.
+  final bool fill;
 
   /// Lado a lado alinhados ao fim (barras em médio).
   final bool alignEnd;
@@ -560,13 +565,14 @@ class ButtonPair extends MultiChildRenderObjectWidget {
 
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderButtonPair(alignEnd, spread);
+      _RenderButtonPair(alignEnd, spread, fill);
 
   @override
   void updateRenderObject(BuildContext context, RenderObject renderObject) =>
       (renderObject as _RenderButtonPair)
         ..alignEnd = alignEnd
-        ..spread = spread;
+        ..spread = spread
+        ..fill = fill;
 }
 
 class _PairParentData extends ContainerBoxParentData<RenderBox> {}
@@ -575,10 +581,27 @@ class _RenderButtonPair extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _PairParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _PairParentData> {
-  _RenderButtonPair(this._alignEnd, this._spread);
+  _RenderButtonPair(this._alignEnd, this._spread, this._fill);
 
   bool _alignEnd;
   bool _spread;
+  bool _fill;
+  set fill(bool v) {
+    if (v == _fill) return;
+    _fill = v;
+    markNeedsLayout();
+  }
+
+  /// Larguras iguais de `fill`, ou null se não se aplica.
+  double? _halfFor(double maxWidth) {
+    if (!_fill || _spread || !maxWidth.isFinite) return null;
+    final half = (maxWidth - AppSpace.s12) / 2;
+    final ok = _kids.every(
+      (k) => k.getMaxIntrinsicWidth(double.infinity) <= half,
+    );
+    return ok ? half : null;
+  }
+
   set spread(bool v) {
     if (v == _spread) return;
     _spread = v;
@@ -638,6 +661,15 @@ class _RenderButtonPair extends RenderBox
   Size computeDryLayout(BoxConstraints constraints) {
     final kids = _kids;
     final w = constraints.maxWidth;
+    final half = _halfFor(w);
+    if (half != null) {
+      var h = 0.0;
+      for (final k in kids) {
+        final s = k.getDryLayout(BoxConstraints.tightFor(width: half));
+        h = s.height > h ? s.height : h;
+      }
+      return constraints.constrain(Size(w, h));
+    }
     if (_fits(w)) {
       var h = 0.0;
       var total = AppSpace.s12;
@@ -664,9 +696,10 @@ class _RenderButtonPair extends RenderBox
   void performLayout() {
     final kids = _kids;
     final w = constraints.maxWidth;
+    final half = _halfFor(w);
     if (_fits(w)) {
       final widths = [
-        for (final k in kids) k.getMaxIntrinsicWidth(double.infinity),
+        for (final k in kids) half ?? k.getMaxIntrinsicWidth(double.infinity),
       ];
       var h = 0.0;
       for (var i = 0; i < kids.length; i++) {
@@ -677,7 +710,9 @@ class _RenderButtonPair extends RenderBox
         h = kids[i].size.height > h ? kids[i].size.height : h;
       }
       final total = widths.fold(0.0, (a, b) => a + b) + AppSpace.s12;
-      size = constraints.constrain(Size(_alignEnd || _spread ? w : total, h));
+      size = constraints.constrain(
+        Size(_alignEnd || _spread || half != null ? w : total, h),
+      );
       var x = _alignEnd ? size.width - total : 0.0;
       for (var i = 0; i < kids.length; i++) {
         final dx = _spread && i == 1 ? size.width - widths[i] : x;

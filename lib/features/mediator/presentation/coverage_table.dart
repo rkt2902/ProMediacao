@@ -214,7 +214,12 @@ class CoverageTable extends StatelessWidget {
     required this.typeCode,
     required this.ruleBuilder,
     this.onView,
+    this.focusNode,
   });
+
+  /// Marcador da tabela: `focusFirstUnconfirmedCoverage` usa-o para dar foco
+  /// ao primeiro controlo da primeira cobertura por confirmar.
+  final FocusNode? focusNode;
 
   final FormController form;
   final String typeCode;
@@ -235,7 +240,7 @@ class CoverageTable extends StatelessWidget {
         AppBreakpoints.fromContext(context) == Breakpoint.compacto ||
         MediaQuery.textScalerOf(context).scale(10) > 11.5;
     final muted = AppType.rotulo.copyWith(color: AppColors.tintaMedia);
-    return Column(
+    final table = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -301,7 +306,29 @@ class CoverageTable extends StatelessWidget {
         _AddCoverage(form: form, typeCode: typeCode),
       ],
     );
+    final node = focusNode;
+    if (node == null) return table;
+    return Focus(
+      focusNode: node,
+      canRequestFocus: false,
+      skipTraversal: true,
+      child: table,
+    );
   }
+}
+
+/// Dá foco ao primeiro controlo da primeira cobertura por confirmar da
+/// tabela marcada por `table`. Falso se não houver nenhuma.
+bool focusFirstUnconfirmedCoverage(FocusNode table) {
+  for (final n in table.traversalDescendants) {
+    if (!n.canRequestFocus) continue;
+    final row = n.context?.findAncestorStateOfType<_CoverageRowState>();
+    if (row != null && row.cov.readUnconfirmed) {
+      n.requestFocus();
+      return true;
+    }
+  }
+  return false;
 }
 
 class _CoverageRow extends StatefulWidget {
@@ -413,7 +440,7 @@ class _CoverageRowState extends State<_CoverageRow> {
     // Valor lido por confirmar: `realce`, como qualquer valor lido; desvanece
     // ao confirmar.
     final highlighted = cov.readUnconfirmed;
-    Widget value(String text, {required bool end}) => Align(
+    Widget value(String text, {required bool end, bool mark = true}) => Align(
       alignment: end
           ? AlignmentDirectional.centerEnd
           : AlignmentDirectional.centerStart,
@@ -425,7 +452,7 @@ class _CoverageRowState extends State<_CoverageRow> {
           vertical: AppSpace.s4,
         ),
         decoration: BoxDecoration(
-          color: highlighted ? AppColors.realce : AppColors.nenhuma,
+          color: highlighted && mark ? AppColors.realce : AppColors.nenhuma,
           borderRadius: AppRadius.carimboBorda,
         ),
         child: Text(
@@ -441,6 +468,7 @@ class _CoverageRowState extends State<_CoverageRow> {
     final franchise = value(
       cov.franchise == null ? '—' : _franchise(cov.franchise!),
       end: true,
+      mark: cov.franchise != null,
     );
 
     final actions = <Widget>[];

@@ -1220,6 +1220,7 @@ class RespondController extends ChangeNotifier {
                 : attached.originalName,
             isPhoto: mime != FileMime.pdf,
             wordOrigin: t.wordOrigin,
+            sizeBytes: bytes.length,
           )
           ..bytes = bytes
           ..mime = mime;
@@ -1324,6 +1325,7 @@ class RespondController extends ChangeNotifier {
         name: v.name,
         issue: issue,
         at: _now(),
+        sizeBytes: v.sizeBytes,
         recognized: recognized,
         expected: _expectedFor(v.requestItemId),
         wordOrigin: v.wordOrigin,
@@ -1402,6 +1404,7 @@ class RespondController extends ChangeNotifier {
           requestItemId: r.requestItemId,
           name: f.name ?? '',
           isPhoto: !f.isPdf,
+          sizeBytes: f.sizeBytes,
           phase: VerificationPhase.queued,
         )..mime = f.mimeType;
         if (f.checkKind != null) {

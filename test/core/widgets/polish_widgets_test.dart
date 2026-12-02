@@ -88,6 +88,23 @@ void main() {
     });
   });
 
+  testWidgets('ButtonPair fill: larguras iguais lado a lado', (tester) async {
+    await _pump(
+      tester,
+      ButtonPair(
+        fill: true,
+        first: const PrimaryButton(label: 'Exportar PDF', onPressed: null),
+        second: const SecondaryButton(label: 'Exportar Excel', onPressed: null),
+      ),
+      width: 700,
+    );
+    final a = tester.getRect(find.byType(PrimaryButton));
+    final b = tester.getRect(find.byType(SecondaryButton));
+    expect(a.width, b.width);
+    expect(b.right, 700);
+    expect(a.top, b.top);
+  });
+
   group('TextAction inline', () {
     testWidgets(
       'altura de layout da linha (não soma ao texto) e toque no centro',

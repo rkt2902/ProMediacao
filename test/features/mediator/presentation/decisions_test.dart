@@ -115,10 +115,10 @@ void main() {
       env.profile.phone = '912345678';
       await pumpGroup(tester, env);
       expect(find.text(SheetCopy.accountGroup), findsOneWidget);
-      expect(find.text('912345678'), findsOneWidget);
+      expect(find.text('912 345 678'), findsOneWidget);
       expect(find.text(SheetCopy.phoneChange), findsOneWidget);
       expect(find.text(SheetCopy.rulesTitle), findsOneWidget);
-      expect(find.text('0 regras'), findsOneWidget);
+      expect(find.text('Nenhuma'), findsOneWidget);
     });
 
     testWidgets('sem telefone: "Por preencher" e "Acrescentar"', (
@@ -151,7 +151,7 @@ void main() {
       await tester.tap(find.text('Guardar'));
       await tester.pumpAndSettle();
       expect(env.profile.phone, '+351912345678');
-      expect(find.text('+351912345678'), findsOneWidget);
+      expect(find.text('+351 912 345 678'), findsOneWidget);
       expect(find.text(SheetCopy.phoneChange), findsOneWidget);
       expect(find.byType(StatusToast), findsNothing);
     });
