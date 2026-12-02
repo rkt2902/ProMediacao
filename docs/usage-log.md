@@ -40,4 +40,4 @@ Regra no `CLAUDE.md` (secção "Limite de uso"): o lead pergunta a % ao Henrique
 | 2026-12-01 (26.º, antes da tarefa 3) | 62% | não | Desde o 25.º: só commits e STATUS pelo lead. Lançada a tarefa 3 (flutter-dev opus); planeado parar logo a seguir (~80%) |
 | 2026-12-01 (27.º, fim da tarefa 3) | não perguntado (estimado ~80%) | não | Desde o 26.º: tarefa 3 (flutter-dev opus, ~479k, ~31 min: a maior até agora, provavelmente 20-25%). Parado aqui como planeado; a seguir 2c, 4 e 5 numa janela nova |
 | 2026-12-02 (28.º) | não indicado (provável janela nova) | provável | O Henrique pediu para continuar sozinho pelos pontos sem decisões dele. Lançadas 2c e 5 (sonnet) em paralelo; depois a 4 (sonnet) e a 6 (sonnet) |
-| 2026-12-02 (29.º) | não indicado | n/d | Desde o 28.º: 2c (sonnet, ~94k), 5 (sonnet, ~236k), 4 (sonnet, ~576k, ~34 min: a maior em sonnet). Em curso: ajustes da 4 (sonnet) |
+| 2026-12-02 (29.º) | 60% | não indicado | Desde o 28.º: 2c (sonnet, ~94k), 5 (sonnet, ~236k), 4 (sonnet, ~576k, ~34 min: a maior em sonnet). Em curso: ajustes da 4 (sonnet). Plano: 6 (sonnet) e parar antes do QA opus se passar dos ~80% |
