@@ -31,7 +31,7 @@ Atualizado: 2026-12-02
 
 ## 2b. Decidir agora (sem pressa)
 
-- [ ] **Juntar a 004a ao `main`:** dizer ao lead "abre o PR da 004a" (branch `ccr-bb0cf544-23uqpe`); depois fazer o merge no GitHub. É o gate 4 da 004a.
+- [ ] Gate 1 da 005 (pedidos do cliente): escolher o âmbito (D1 a D4 em `docs/features/005-pedidos-cliente/01-business.md`).
 
 ## 3. Antes de clientes reais
 
@@ -53,6 +53,7 @@ Atualizado: 2026-12-02
 
 ## Feito
 
+- [x] Juntar a 004a ao `main` (PR #9, 02/12).
 - [x] Aplicar as migrações 001, 001b e 001c (26/11).
 - [x] Criar o utilizador admin e correr `supabase/seed/001_first_admin.sql` (26/11).
 - [x] Decidir o alojamento: Cloudflare Pages (26/11).
