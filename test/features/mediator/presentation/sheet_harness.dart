@@ -310,6 +310,7 @@ class SheetEnv {
   late FakeReviewRepository review;
   late FakeFormRepository form;
   final rules = FakeInsurerRulesRepository();
+  final profile = FakeMediatorProfileRepository();
   final engine = FakeExtractionEngine();
   final urls = FakeSignedFileUrls(DateTime.now);
 }
@@ -357,6 +358,7 @@ Future<SheetHarness> pumpSheet(
     review: env.review,
     form: env.form,
     insurerRules: env.rules,
+    mediatorProfile: env.profile,
     readingHub: ReadingHub(
       (id) => ReadingSession(
         requestId: id,

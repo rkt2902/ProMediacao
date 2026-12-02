@@ -436,8 +436,6 @@ class _FieldRowState extends State<FieldRow> {
                     _pickerOpen = false;
                     _otherInsurer = true;
                   });
-                  _text.clear();
-                  c.edit(f.fieldKey, '');
                   return;
                 }
                 final name = knownInsurers.firstWhere((i) => i.key == key).name;

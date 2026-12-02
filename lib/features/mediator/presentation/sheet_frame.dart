@@ -84,36 +84,23 @@ class _SheetFrameState extends State<SheetFrame> {
     final phone = MediatorPhoneController(s.mediatorProfile, s.connectivity);
     await phone.start();
     if (!mounted) return;
-    final text = TextEditingController(text: phone.phone ?? '');
+    var text = phone.phone ?? '';
     final ok = await showActionSheet(
       context,
       title: SheetCopy.phoneTitle,
       message: SheetCopy.phoneBody,
       confirmLabel: SheetCopy.phoneSave,
       loadingLabel: SheetCopy.saving,
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          FieldLabel(SheetCopy.phoneLabel),
-          const SizedBox(height: AppSpace.s8),
-          AppTextBox(
-            controller: text,
-            semanticsLabel: SheetCopy.phoneLabel,
-            autofocus: true,
-          ),
-        ],
-      ),
+      body: _PhoneField(initial: text, onChanged: (t) => text = t),
       action: () async {
-        if (!SheetCopy.phoneIsValid(text.text)) return SheetCopy.phoneInvalid;
-        final f = await phone.save(text.text);
+        if (!SheetCopy.phoneIsValid(text)) return SheetCopy.phoneInvalid;
+        final f = await phone.save(text);
         if (f == null) return null;
         return f.kind == ReviewFailureKind.invalidPhone
             ? SheetCopy.phoneInvalid
             : SheetCopy.failure(f, fallback: SheetCopy.phoneFailed);
       },
     );
-    text.dispose();
     phone.dispose();
     if (ok && mounted) {
       _toast.show(const StatusToastMessage(message: SheetCopy.phoneSaved));
@@ -241,6 +228,48 @@ class _SheetFrameState extends State<SheetFrame> {
           child: frame,
         );
       },
+    );
+  }
+}
+
+/// Campo do telefone: o controlador vive no estado do campo, que sai com a
+/// folha (nunca antes da animação de saída).
+class _PhoneField extends StatefulWidget {
+  const _PhoneField({required this.initial, required this.onChanged});
+
+  final String initial;
+  final ValueChanged<String> onChanged;
+
+  @override
+  State<_PhoneField> createState() => _PhoneFieldState();
+}
+
+class _PhoneFieldState extends State<_PhoneField> {
+  late final TextEditingController _c = TextEditingController(
+    text: widget.initial,
+  );
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        FieldLabel(SheetCopy.phoneLabel),
+        const SizedBox(height: AppSpace.s8),
+        AppTextBox(
+          controller: _c,
+          semanticsLabel: SheetCopy.phoneLabel,
+          autofocus: true,
+          onChanged: widget.onChanged,
+        ),
+      ],
     );
   }
 }
