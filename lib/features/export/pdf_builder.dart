@@ -461,7 +461,7 @@ class _Render {
                 (wItem, 'Item'),
                 (wFiles, 'Ficheiros'),
                 (wDate, 'Recebido'),
-                (wState, 'Estado'),
+                (wState, content.stateHeader),
               ])
                 cell(
                   flex,

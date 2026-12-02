@@ -215,12 +215,12 @@ String _documentsSheet(ExportContent c) {
     ]);
   }
   return _sheet(
-    headers: const [
+    headers: [
       'Item',
       'Natureza',
       'Ficheiros',
       'Recebido',
-      'Estado',
+      c.stateHeader,
       'Leitura',
     ],
     widths: const [42, 14, 60, 14, 30, 28],

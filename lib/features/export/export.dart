@@ -8,6 +8,18 @@
 //   buildFormXlsx(snapshot)  -> ExportFile (.xlsx)
 //   deliverExport(file)      -> descarga no navegador; "Guardar como" do
 //                               sistema nas outras plataformas.
+// Revisão por item (coluna "Revisão" de "Documentos recebidos" e da folha
+// Documentos): `reviews` = mapa id do item do pedido -> [ExportReview]. A
+// tarefa 4 constrói-o a partir do `ReviewController`:
+//   {for (final i in reviewController.items)
+//     i.requestItemId: switch (i.status) {
+//       ReviewStatus.aceite => ExportReview.accepted,
+//       ReviewStatus.pedidoDeNovo => ExportReview.reopened,
+//       ReviewStatus.porRever => ExportReview.toReview,
+//     }}
+// (a chave é `ReviewItemRow.requestItemId`, igual a `ResponseRow.requestItemId`
+// do snapshot). Sem `reviews` a coluna chama-se "Estado" e mostra o estado da
+// resposta (Respondido, Sem resposta...).
 // Ambas aceitam, em nomeado, `exportedBy` (nome de quem exporta, para o
 // cabeçalho e a nota de pontos por resolver) e `now` (para testes).
 //
@@ -32,6 +44,7 @@ import 'pdf_builder.dart';
 import 'xlsx_builder.dart';
 
 export 'deliver.dart' show deliverExport;
+export 'export_content.dart' show ExportReview;
 export 'export_file.dart' show ExportFile;
 
 const String pdfMimeType = 'application/pdf';
@@ -41,10 +54,11 @@ const String xlsxMimeType =
 Future<ExportFile> buildFormPdf(
   FormSnapshot s, {
   String? exportedBy,
+  Map<String, ExportReview>? reviews,
   DateTime? now,
 }) async {
   final at = now ?? DateTime.now();
-  final content = ExportContent.from(s);
+  final content = ExportContent.from(s, reviews: reviews);
   final name = exportFileName(s.detail, at, 'pdf');
   final bytes = await renderPdf(
     content: content,
@@ -58,10 +72,14 @@ Future<ExportFile> buildFormPdf(
 Future<ExportFile> buildFormXlsx(
   FormSnapshot s, {
   String? exportedBy,
+  Map<String, ExportReview>? reviews,
   DateTime? now,
 }) async {
   final at = now ?? DateTime.now();
-  final Uint8List bytes = buildXlsx(ExportContent.from(s), exportedAt: at);
+  final Uint8List bytes = buildXlsx(
+    ExportContent.from(s, reviews: reviews),
+    exportedAt: at,
+  );
   return ExportFile(
     fileName: exportFileName(s.detail, at, 'xlsx'),
     mimeType: xlsxMimeType,

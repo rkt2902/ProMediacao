@@ -30,6 +30,16 @@ enum ExportState {
   bool get isFlag => this == missing || this == conflict;
 }
 
+/// Decisão de revisão de um item (coluna "Revisão"), vinda do mediador.
+enum ExportReview {
+  accepted('Aceite'),
+  reopened('Pedido de novo'),
+  toReview('Por rever');
+
+  const ExportReview(this.label);
+  final String label;
+}
+
 /// Uma linha da ficha.
 class ExportRow {
   const ExportRow({
@@ -144,6 +154,7 @@ class ExportContent {
     required this.unresolved,
     required this.unresolvedCount,
     required this.coverages,
+    required this.hasReviews,
   });
 
   final String title;
@@ -153,6 +164,11 @@ class ExportContent {
   final List<ExportDocument> documents;
   final List<ExportCoverage> coverages;
 
+  /// Há decisões de revisão: a coluna chama-se "Revisão"; senão, "Estado".
+  final bool hasReviews;
+
+  String get stateHeader => hasReviews ? 'Revisão' : 'Estado';
+
   /// "Data de início pretendida: em falta" por ponto por resolver.
   final List<String> unresolved;
   final int unresolvedCount;
@@ -160,7 +176,10 @@ class ExportContent {
   /// Todas as linhas pela ordem da ficha.
   Iterable<ExportRow> get allRows => sections.expand((s) => s.rows);
 
-  factory ExportContent.from(FormSnapshot s) {
+  factory ExportContent.from(
+    FormSnapshot s, {
+    Map<String, ExportReview>? reviews,
+  }) {
     final d = s.detail;
     final fileNames = <String, String>{
       for (final r in s.documents)
@@ -228,7 +247,8 @@ class ExportContent {
       typeName: d.typeName,
       officeName: d.officeName,
       sections: sections,
-      documents: _documents(s, fields),
+      documents: _documents(s, fields, reviews),
+      hasReviews: reviews != null,
       unresolved: unresolved,
       unresolvedCount: count < unresolved.length ? unresolved.length : count,
       coverages: coverages,
@@ -363,7 +383,11 @@ String _prettyKey(String k) {
   return t.isEmpty ? k : '${t[0].toUpperCase()}${t.substring(1)}';
 }
 
-List<ExportDocument> _documents(FormSnapshot s, List<FormFieldRow> fields) {
+List<ExportDocument> _documents(
+  FormSnapshot s,
+  List<FormFieldRow> fields,
+  Map<String, ExportReview>? reviews,
+) {
   final out = <ExportDocument>[];
   final rows = [...s.documents]
     ..sort((a, b) => a.position.compareTo(b.position));
@@ -406,12 +430,15 @@ List<ExportDocument> _documents(FormSnapshot s, List<FormFieldRow> fields) {
         nature: isData ? 'Dado' : 'Documento',
         files: files,
         received: received,
-        state: switch (r.state) {
-          ItemResponseState.toAnswer => 'Sem resposta',
-          ItemResponseState.answered => 'Respondido',
-          ItemResponseState.covered => 'Coberto pelas condições particulares',
-          ItemResponseState.removedByClient => 'Removido pelo cliente',
-        },
+        state:
+            _reviewState(r, reviews) ??
+            switch (r.state) {
+              ItemResponseState.toAnswer => 'Sem resposta',
+              ItemResponseState.answered => 'Respondido',
+              ItemResponseState.covered =>
+                'Coberto pelas condições particulares',
+              ItemResponseState.removedByClient => 'Removido pelo cliente',
+            },
         reading: reading,
       ),
     );
@@ -471,4 +498,14 @@ String _slug(String s) {
       .toString()
       .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
       .replaceAll(RegExp(r'^-+|-+$'), '');
+}
+
+/// Decisão do mediador para o item; "Coberto..." não se revê.
+String? _reviewState(ResponseRow r, Map<String, ExportReview>? reviews) {
+  if (reviews == null) return null;
+  if (r.state == ItemResponseState.covered) {
+    return 'Coberto pelas condições particulares';
+  }
+  final id = r.requestItemId;
+  return id == null ? null : reviews[id]?.label;
 }

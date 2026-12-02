@@ -368,6 +368,64 @@ void main() {
     });
   });
 
+  group('revisão por item', () {
+    const reviews = {
+      'i1': ExportReview.accepted,
+      'i2': ExportReview.reopened,
+      'i3': ExportReview.toReview,
+    };
+
+    test('com mapa: coluna Revisão no PDF e no Excel', () async {
+      final s = sampleSnapshot();
+      final pdf = await buildFormPdf(s, reviews: reviews, now: exportedAt);
+      final t = extractPdfText(pdf.bytes).flat;
+      expect(t, contains('Item Ficheiros Recebido Revisão'));
+      expect(t, contains('Aceite'));
+      expect(t, contains('Pedido de novo'));
+      expect(t, contains('Por rever'));
+      // O item 'i4' não está no mapa: cai no estado da resposta.
+      expect('Respondido'.allMatches(t).length, 1);
+
+      final x = await buildFormXlsx(s, reviews: reviews, now: exportedAt);
+      final d = readXlsx(x.bytes).sheet('Documentos');
+      expect(d.header[4], 'Revisão');
+      expect(
+        col(
+          d.rowWhere('A', 'Dados do tomador (Cartão de Cidadão)')!,
+          'E',
+        )!.value,
+        'Aceite',
+      );
+      expect(
+        col(d.rowWhere('A', 'Carta de condução')!, 'E')!.value,
+        'Pedido de novo',
+      );
+      expect(
+        col(
+          d.rowWhere('A', 'Documento Único Automóvel (DUA / livrete)')!,
+          'E',
+        )!.value,
+        'Por rever',
+      );
+      // Item sem decisão no mapa: cai no estado da resposta.
+      expect(
+        col(d.rowWhere('A', 'Coberturas pretendidas')!, 'E')!.value,
+        'Respondido',
+      );
+    });
+
+    test('sem mapa: coluna Estado', () async {
+      final s = sampleSnapshot();
+      final pdf = await buildFormPdf(s, now: exportedAt);
+      expect(
+        extractPdfText(pdf.bytes).flat,
+        contains('Item Ficheiros Recebido Estado'),
+      );
+      final x = await buildFormXlsx(s, now: exportedAt);
+      expect(readXlsx(x.bytes).sheet('Documentos').header[4], 'Estado');
+    });
+  });
+
   test('gera exemplos em test/features/export/out/', () async {
     final dir = Directory('test/features/export/out')
       ..createSync(recursive: true);
