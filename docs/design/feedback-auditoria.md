@@ -3,7 +3,29 @@
 > Tarefa 9 da 004a (designer, 01/12). Regra e vocabulário em `docs/design/DESIGN.md`, secção "Feedback e estados"; referência visual `docs/features/004-revisao-ficha/renders/componentes-feedback-*.png`. Lido o código em `lib/` a 01/12 (sem `SnackBar` nem toasts na app: o que falha é o **sítio** do feedback, avisos duplicados e o vocabulário).
 > Para uma tarefa de correção do flutter-dev, como a tarefa 7. Cada linha diz o ficheiro, o que falha (com o teste da regra que não passa) e a correção. Onde a correção mexe em controladores (estado por linha em vez de um aviso da página), a parte de lógica fica indicada: o designer não a faz.
 
-## A corrigir
+## Estado: fechada (02/12, designer)
+
+Corrigida no commit `910acee` (flutter-dev). Revista na passagem final dos goldens (`test/design_review/001_fundacao`, `002_novo_pedido`, `003_responde_pedido`, regenerados a 02/12) e, onde os goldens não têm o estado de erro, no código e nos widget tests do mesmo commit.
+
+| # | Estado | Como foi visto |
+| --- | --- | --- |
+| F1 | Feito | Golden `001_fundacao/clientes-reenviado-app-{desktop,telemovel}`: o resultado fica na linha ("Está à espera na app do cliente", `check_circle`) e não há aviso no topo |
+| F2 | Feito | Código (`respond_dialogs.dart`, `_SendSheet`): a folha só fecha com sucesso; com falha, o erro fica dentro dela e o botão passa a "Tentar de novo"; as falhas que a página explica melhor (item em falta, já enviado, acesso retirado) fecham a folha e levam o item à vista. Sem golden do estado de erro |
+| F3 | Feito | Código (`respond_view.dart`): o aviso de enviado é levado à vista e recebe foco. É movimento: o golden `responder-enviado-*` mostra só o resultado |
+| F4 | Feito | Código (`client_file_page.dart`): um só aviso, que passa a erro com "Reenviar email" dentro. Golden `002_novo_pedido/ficha-email-reenviado-desktop` sem mudanças de fundo |
+| F5 | Feito | Código (`new_request_page.dart`): botão dentro do aviso, resultado no `detail`. Sem golden do estado reenviado |
+| F6 | Feito | Código (`data_answer_field.dart`): `cloud_off` "Por guardar: …", `error_outline` "Não guardado: …" + "Tentar de novo" |
+| F7 | Feito | Código (`notifications_body.dart`, `client_frame.dart`): aviso com "Tentar de novo"; sem ligação, a explicação passa para a `OfflineBar`. Golden `003_responde_pedido/mediador-notificacoes-*` sem mudanças (estado normal) |
+| F8 | Feito | Código (`admin_home_page.dart`): `StatusToast` "Convite enviado."; "Escritório criado…" continua aviso |
+| F9 | Feito | Código (`client_home_page.dart`): `ensureVisible` antes do foco |
+| V1 a V3 | Feitos | "Tentar de novo", "A preparar…" / "A enviar n ficheiros", "A mostrar mais…" em toda a interface. Ficam por atualizar só comentários de código (`file_upload.dart`, `respond_controller.dart`, `response_models.dart`, `file_row.dart` ainda citam "Tentar novamente" e "A reduzir o tamanho" em comentários; sem efeito no ecrã) |
+
+**Por fazer (ressalvas, sem bloquear):**
+- Não há goldens dos estados de erro de F2, F4, F5 e F7 nem do toast de F8. Ficaram vistos no código e nos widget tests; se o Henrique quiser vê-los, acrescentam-se a `test/design_review/003_responde_pedido/` (folha com erro) e `001_fundacao/` (toast).
+- Nos goldens da 001 a 003 há diferenças de 1 px no texto de botões e ligações (`entrar-*`, `consentimento-*`, `criar-palavra-passe-*`, `meus-pedidos-*`). Vêm das mudanças em `app_buttons.dart` (texto numa linha só, `ButtonPair`) e não são diferenças de desenho.
+- O harness de `003_responde_pedido/mediator_review_test.dart` passou a montar os serviços da 004a (revisão, ficha, leitura, telefone, regras) em memória: sem eles, o pedido e Clientes iam ao Supabase e o golden saía com o ecrã de erro (16 PNG). Os `mediador-pedido-enviado-*` mostram agora a revisão da 004a com a fixture da 003.
+
+## A corrigir (lista original, 01/12)
 
 | # | Prioridade | Ecrã / widget | Ficheiro(s) | O que falha | Correção proposta |
 | --- | --- | --- | --- | --- | --- |

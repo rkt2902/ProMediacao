@@ -4,6 +4,23 @@
 >
 > Lidos: os 29 goldens do QA (`test/design_review/004_revisao_ficha/goldens/`) contra os renders (`renders/`), mediador e cliente, três tamanhos e 1.3, e 7 goldens novos (ver "Goldens"). Dono de todas as correções em `lib/`: **flutter-dev** (tarefa 4 para `lib/features/mediator/**` e `lib/core/**`; tarefa 6 para `lib/features/client_requests/**`; tarefa 3 para `lib/features/mediator/application/**`). Máximo 2 ciclos; no fim de cada um o designer regenera os goldens afetados.
 
+## Passagem final (02/12): polimento fechado
+
+Goldens regenerados depois do commit `ccf9c79` (último ciclo) e do `910acee` (auditoria de feedback), numa só passagem, nos 4 diretórios de `test/design_review/`.
+
+| # | Estado final | Nota (golden) |
+| --- | --- | --- |
+| P1.7 | Feito | A 1.3 "Ver" e "Confirmar" inline têm o tamanho do texto da frase (`ficha-desktop-1.3`, `ficha-telemovel-1.3`) |
+| P1.4 | Feito | "3 coberturas lidas por confirmar · coberturas" leva ao grupo e dá foco à primeira por confirmar (`_toCoverages(focus: true)` no `ccf9c79`; o foco visto só no código) |
+| P2.10 | Feito | Ficheiro retirado com o tamanho ("JPG · 14 B · ⊘ Retirado"; 14 B é o tamanho da fixture) |
+| P2.12 | **Em parte (ressalva)** | Lado a lado na margem, os dois botões de exportar enchem a coluna com larguras iguais. **Empilhados continuam com a largura própria**: "Exportar PDF" / "Exportar Excel" a 1.3 (`ficha-desktop-1.3`) e "Aceitar" / "Pedir de novo" a 1.3 (`pedido-completo-telemovel-1.3`). Correção: em `lib/core/widgets/app_buttons.dart`, `_RenderButtonPair.performLayout`, no ramo empilhado e sem `spread`, fazer o layout de cada filho com `BoxConstraints.tightFor(width: constraints.maxWidth)` (hoje `loosen()`) |
+| P2.13 | Feito | "—" sem `realce` na franquia vazia |
+| P3.8 a P3.10 | Feito | "912 345 678", "Nenhuma", copy sem "ele" (`clientes-conta-completo-*`, `003_responde_pedido/mediador-sino-*`) |
+| P3.11 | Feito | "Confirmar" e "Corrigir" lado a lado no tablet (`revisao-final-recortes-tablet`) |
+| Novo (P3) | Ressalva | Na linha de leitura do pedido a 1.3 no telemóvel, "Ler de novo" passa à linha seguinte com um recuo de ~45 em vez de começar no início da linha (`pedido-completo-telemovel-1.3`). Correção: em `lib/features/mediator/presentation/form_parts.dart` (`inlineActionSpan`), trocar o `Padding(start: s8)` à volta da ação por um espaço de texto antes do `WidgetSpan` (`TextSpan(text: ' ')`), para o espaço desaparecer na quebra de linha; e no `TextAction(inline: true)` alinhar o rótulo ao início dentro da largura mínima de 48 (hoje parece centrado) |
+
+Ficam duas ressalvas visuais pequenas (P2.12 empilhado e o recuo do "Ler de novo"), as duas só a 1.3. Não bloqueiam o fecho da 004a.
+
 ## Ciclo 2 (02/12): estado de cada item
 
 Goldens regenerados depois do commit `5a41dc7` (os 3 ficheiros de `test/design_review/004_revisao_ficha/`, 39 PNG, mais 3 de Clientes). **Feito** = visto no golden igual ao pedido; **aceite** = fica como está, com a razão; **por fazer** = vai ao último ciclo (P1) ou fica como ressalva (P2/P3).
