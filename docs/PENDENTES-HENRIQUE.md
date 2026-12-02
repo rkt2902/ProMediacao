@@ -29,10 +29,6 @@ Atualizado: 2026-12-02
 - [ ] **Checklist manual da 004a** (8 passos): `docs/features/004-revisao-ficha/05-qa.md`, secção "Checklist manual" (pedido e ficha com sessão real, verificação num telemóvel real, PDF/Excel exportados).
 - [ ] Dizer ao lead os bugs que aparecerem; são corrigidos antes da feature seguinte.
 
-## 2b. Decidir agora (sem pressa)
-
-- [ ] **Juntar a 004a ao `main`:** dizer ao lead "abre o PR da 004a" (branch `ccr-bb0cf544-23uqpe`); depois fazer o merge no GitHub. É o gate 4 da 004a.
-
 ## 3. Antes de clientes reais
 
 - [ ] **Escolher o jurista** e entregar-lhe `docs/business/research/08-juridico.md` (RGPD e dados de saúde, ASF, X01, apagamento, anúncio aberto da 007). Sem o parecer não entram clientes reais.
@@ -63,6 +59,7 @@ Atualizado: 2026-12-02
 - [x] Merge do PR #3 (001) e do PR #4 (002) (27 e 28/11).
 - [x] Gates 1 a 4 da 002 (27 e 28/11).
 - [x] Merge do PR #6 (003) (30/11).
+- [x] Gate 4 da 004a: PR #9 com merge no `main` (02/12).
 - [x] Gates 1, 2 e 3 da 004a, mini-gates da regra de feedback, das coberturas pretendidas e do polimento (30/11 a 02/12).
 - [x] Merge do PR #7 (tarefa 7) (30/11, feito pelo lead a pedido do Henrique).
 

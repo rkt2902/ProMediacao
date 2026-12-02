@@ -39,4 +39,4 @@ Entradas comuns a todas as tarefas: `CLAUDE.md`, `docs/decisions.md` (gates 1 e 
 - [x] Gate 1: âmbito aprovado (30/11)
 - [x] Gate 2: design aprovado (30/11)
 - [x] Gate 3: migrações 004a e 004a2 aplicadas pelo lead (01/12)
-- [ ] Gate 4: release aprovada
+- [x] Gate 4: merge no `main` pedido pelo Henrique (PR #9, 02/12); publicação fica para quando houver Cloudflare
