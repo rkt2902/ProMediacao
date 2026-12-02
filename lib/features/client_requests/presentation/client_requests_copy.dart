@@ -71,7 +71,7 @@ abstract final class ClientRequestsCopy {
   static const backToRequests = 'Os meus pedidos';
   static String fromOfficeTitle(String office) =>
       'Pedido do escritório $office';
-  static String sentBy(String author) => 'Enviado por $author, mediadora';
+  static String sentBy(String author) => 'Enviado por $author';
   static String messageFrom(String? author) =>
       author == null ? 'Mensagem do escritório' : 'Mensagem de $author';
   static const whatIsAsked = 'O que lhe pedem';

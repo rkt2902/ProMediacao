@@ -187,7 +187,7 @@ abstract final class VerifyCopy {
       };
 
   static String mediatorExit(String? name) =>
-      'Acha que está correto? Fale com a sua mediadora'
+      'Acha que está correto? Fale com o seu mediador'
       '${name == null ? '' : ', $name'}.';
 
   // ---- Aviso do item (lado do CC) -------------------------------------------

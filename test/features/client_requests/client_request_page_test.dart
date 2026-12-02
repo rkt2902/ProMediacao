@@ -116,7 +116,7 @@ void main() {
           find.text('Pedido do escritório Ribeira Seguros'),
           findsOneWidget,
         );
-        expect(find.text('Ana Martins, mediadora'), findsOneWidget);
+        expect(find.text('Ana Martins'), findsOneWidget);
         expect(find.text('Etapa 1 de 4: Pedido criado'), findsOneWidget);
         expect(find.text('Mensagem de Ana Martins'), findsOneWidget);
         expect(find.textContaining('Bom dia, D. Maria'), findsOneWidget);

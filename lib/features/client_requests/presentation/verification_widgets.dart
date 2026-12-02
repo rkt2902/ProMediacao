@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/design/motion.dart';
 import '../../../core/design/tokens.dart';
@@ -191,9 +192,20 @@ class _BlockBoxState extends State<BlockBox> {
             const SizedBox(height: AppSpace.s12),
             Text(VerifyCopy.mediatorExit(c?.mediatorName), style: _muted()),
             if (c?.mediatorPhone != null)
-              _Contact(icon: Icons.phone_outlined, value: c!.mediatorPhone!),
+              _Contact(
+                icon: Icons.phone_outlined,
+                value: c!.mediatorPhone!,
+                uri: Uri(
+                  scheme: 'tel',
+                  path: c.mediatorPhone!.replaceAll(RegExp(r'\s'), ''),
+                ),
+              ),
             if (c?.mediatorEmail != null)
-              _Contact(icon: Icons.mail_outline, value: c!.mediatorEmail!),
+              _Contact(
+                icon: Icons.mail_outline,
+                value: c!.mediatorEmail!,
+                uri: Uri(scheme: 'mailto', path: c.mediatorEmail!),
+              ),
           ],
         ],
       ),
@@ -201,13 +213,22 @@ class _BlockBoxState extends State<BlockBox> {
   }
 }
 
-/// Telefone ou email do mediador: texto selecionável sublinhado (sem
-/// `url_launcher` na app, copia-se).
+/// Telefone ou email do mediador: ligação `tel:` / `mailto:` (semântica de
+/// ligação), com o texto selecionável.
 class _Contact extends StatelessWidget {
-  const _Contact({required this.icon, required this.value});
+  const _Contact({required this.icon, required this.value, required this.uri});
 
   final IconData icon;
   final String value;
+  final Uri uri;
+
+  Future<void> _open() async {
+    try {
+      await launchUrl(uri);
+    } on Object {
+      // Sem aplicação para abrir: o texto continua selecionável.
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -224,11 +245,18 @@ class _Contact extends StatelessWidget {
           ),
           const SizedBox(width: AppSpace.s8),
           Flexible(
-            child: SelectableText(
-              value,
-              style: AppType.corpo.copyWith(
-                fontWeight: FontWeight.w600,
-                decoration: TextDecoration.underline,
+            child: Semantics(
+              link: true,
+              label: value,
+              onTap: _open,
+              excludeSemantics: true,
+              child: SelectableText(
+                value,
+                onTap: _open,
+                style: AppType.corpo.copyWith(
+                  fontWeight: FontWeight.w600,
+                  decoration: TextDecoration.underline,
+                ),
               ),
             ),
           ),

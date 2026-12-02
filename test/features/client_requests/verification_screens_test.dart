@@ -355,7 +355,7 @@ void main() {
       expect(find.text('Carregar outro'), findsOneWidget);
       expect(find.text('Manter esta'), findsNothing);
       // Resolução não depende do documento: sem saída para o mediador.
-      expect(find.textContaining('Fale com a sua mediadora'), findsNothing);
+      expect(find.textContaining('Fale com o seu mediador'), findsNothing);
       expect(find.textContaining('precisa de outro ficheiro'), findsOneWidget);
       final send = tester.widget<PrimaryButton>(
         find.widgetWithText(PrimaryButton, RespondCopy.send),
@@ -387,7 +387,7 @@ void main() {
       );
       expect(
         find.text(
-          'Acha que está correto? Fale com a sua mediadora, Ana Martins.',
+          'Acha que está correto? Fale com o seu mediador, Ana Martins.',
         ),
         findsOneWidget,
       );
