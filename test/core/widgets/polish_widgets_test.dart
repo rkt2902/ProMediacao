@@ -6,6 +6,7 @@ import 'package:promediacao/core/design/app_theme.dart';
 import 'package:promediacao/core/design/tokens.dart';
 import 'package:promediacao/core/design/typography.dart';
 import 'package:promediacao/core/widgets/widgets.dart';
+import 'package:promediacao/features/mediator/presentation/form_parts.dart';
 
 Future<void> _pump(WidgetTester tester, Widget child, {double width = 360}) {
   tester.view.physicalSize = Size(width, 800);
@@ -103,6 +104,27 @@ void main() {
     expect(a.width, b.width);
     expect(b.right, 700);
     expect(a.top, b.top);
+  });
+
+  testWidgets('ação inline que parte a linha começa sem recuo', (tester) async {
+    await _pump(
+      tester,
+      Text.rich(
+        TextSpan(
+          children: [
+            const TextSpan(text: 'Lido como choque colisão e capotamento'),
+            inlineActionSpan(
+              TextAction(label: 'Ler', inline: true, onPressed: () {}),
+            ),
+          ],
+        ),
+      ),
+      width: 200,
+    );
+    final r = tester.getRect(find.widgetWithText(TextAction, 'Ler'));
+    expect(r.top, greaterThan(20));
+    final label = tester.getRect(find.text('Ler'));
+    expect(label.left, lessThan(AppSpace.s8 + 1));
   });
 
   group('TextAction inline', () {

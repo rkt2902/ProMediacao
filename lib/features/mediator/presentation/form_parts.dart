@@ -38,13 +38,15 @@ import 'sheet_copy.dart';
 
 /// Ação de texto que continua uma frase: vai na mesma linha de texto
 /// (`WidgetSpan` à linha de base) e segue a última palavra.
-InlineSpan inlineActionSpan(TextAction action) => WidgetSpan(
-  alignment: PlaceholderAlignment.baseline,
-  baseline: TextBaseline.alphabetic,
-  child: Padding(
-    padding: const EdgeInsetsDirectional.only(start: AppSpace.s8),
-    child: action,
-  ),
+InlineSpan inlineActionSpan(TextAction action) => TextSpan(
+  children: [
+    const TextSpan(text: ' '),
+    WidgetSpan(
+      alignment: PlaceholderAlignment.baseline,
+      baseline: TextBaseline.alphabetic,
+      child: action,
+    ),
+  ],
 );
 
 /// "n documentos lidos" + "Lidos a {data, hora}" (a leitura mais recente).

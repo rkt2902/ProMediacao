@@ -2,7 +2,7 @@
 
 Lista única e sempre atualizada das tarefas que só o Henrique pode fazer (contas, pagamentos, decisões externas, testes com email e telemóvel reais). O lead atualiza este ficheiro no fim de cada feature e sempre que aparece ou fica feita uma tarefa. As concluídas passam para o fim, em "Feito".
 
-Atualizado: 2026-11-30
+Atualizado: 2026-12-02
 
 ## 1. Agora (desbloqueia o próximo trabalho)
 
@@ -26,7 +26,12 @@ Atualizado: 2026-11-30
 - [ ] **Checklist manual da 001** (8 passos): `docs/features/001-fundacao/05-qa.md`, secção da checklist.
 - [ ] **Checklist manual da 002** (8 passos): `docs/features/002-novo-pedido/05-qa.md`, secção "Checklist manual".
 - [ ] Com o fornecedor de email ligado: criar um pedido e confirmar que o email chega (e que "Reenviar email" funciona e bloqueia 60 s).
+- [ ] **Checklist manual da 004a** (8 passos): `docs/features/004-revisao-ficha/05-qa.md`, secção "Checklist manual" (pedido e ficha com sessão real, verificação num telemóvel real, PDF/Excel exportados).
 - [ ] Dizer ao lead os bugs que aparecerem; são corrigidos antes da feature seguinte.
+
+## 2b. Decidir agora (sem pressa)
+
+- [ ] **Juntar a 004a ao `main`:** dizer ao lead "abre o PR da 004a" (branch `ccr-bb0cf544-23uqpe`); depois fazer o merge no GitHub. É o gate 4 da 004a.
 
 ## 3. Antes de clientes reais
 
@@ -58,6 +63,7 @@ Atualizado: 2026-11-30
 - [x] Merge do PR #3 (001) e do PR #4 (002) (27 e 28/11).
 - [x] Gates 1 a 4 da 002 (27 e 28/11).
 - [x] Merge do PR #6 (003) (30/11).
+- [x] Gates 1, 2 e 3 da 004a, mini-gates da regra de feedback, das coberturas pretendidas e do polimento (30/11 a 02/12).
 - [x] Merge do PR #7 (tarefa 7) (30/11, feito pelo lead a pedido do Henrique).
 
 ## 3. Testes manuais da 003 (quando a app estiver online)
