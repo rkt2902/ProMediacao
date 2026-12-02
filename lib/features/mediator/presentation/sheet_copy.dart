@@ -590,4 +590,29 @@ abstract final class SheetCopy {
         MissingKind.coverageUnassociated => missingCoverages(p.count),
         MissingKind.itemNotAccepted => missingItems(p.count),
       };
+
+  // ---- Telefone do mediador (D6) e seguradora (D5) ---------------------------
+
+  static const String phoneAction = 'O meu telefone';
+  static const String phoneTitle = 'O meu telefone';
+  static const String phoneBody =
+      'Os seus clientes veem este número quando precisarem de falar consigo '
+      '(por exemplo, se um ficheiro for retirado). É opcional; vazio apaga-o.';
+  static const String phoneLabel = 'Telefone (opcional)';
+  static const String phoneInvalid =
+      'O telefone não é válido. Escreva-o como 912345678 ou +351912345678.';
+  static const String phoneSave = 'Guardar';
+  static const String phoneSaved = 'Telefone guardado.';
+  static const String phoneFailed =
+      'Não foi possível guardar o telefone. Nada mudou. Tente de novo.';
+
+  /// Formato canónico do contrato: '+351912345678' ou '912345678'.
+  static bool phoneIsValid(String raw) {
+    final t = raw.replaceAll(RegExp(r'\s'), '');
+    return t.isEmpty || RegExp(r'^\+?[0-9]{9,15}$').hasMatch(t);
+  }
+
+  static const String insurerChoose = 'Escolher seguradora';
+  static const String insurerOther = 'Outra';
+  static const String insurerBackToList = 'Escolher da lista';
 }

@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/widgets/widgets.dart';
+import 'confirm_sheet.dart';
 
 /// Confirmação antes de uma ação com consequências (regra "Feedback e
 /// estados", degrau 4): folha em compacto, diálogo em médio e largo. O botão

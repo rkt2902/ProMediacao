@@ -22,6 +22,7 @@ class AppTextBox extends StatelessWidget {
     this.minLines = 1,
     this.maxLines = 1,
     this.minHeight = AppSize.campo,
+    this.autofocus = false,
   });
 
   final TextEditingController controller;
@@ -38,6 +39,7 @@ class AppTextBox extends StatelessWidget {
   final int minLines;
   final int maxLines;
   final double minHeight;
+  final bool autofocus;
 
   @override
   Widget build(BuildContext context) {
@@ -50,6 +52,9 @@ class AppTextBox extends StatelessWidget {
         child: TextField(
           controller: controller,
           focusNode: focusNode,
+          autofocus:
+              autofocus &&
+              AppBreakpoints.fromContext(context) != Breakpoint.compacto,
           onChanged: onChanged,
           onSubmitted: onSubmitted,
           readOnly: readOnly,

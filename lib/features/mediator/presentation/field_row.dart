@@ -4,8 +4,11 @@ import '../../../core/design/motion.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/typography.dart';
 import '../../../core/widgets/widgets.dart';
+import '../../extraction/extraction.dart' show knownInsurers;
 import '../application/form_controller.dart';
+import '../application/reading_payload.dart' show insurerKeyFor;
 import '../domain/form_models.dart';
+import 'coverage_table.dart' show PickList;
 import 'sheet_copy.dart';
 
 /// De onde veio um valor: o ficheiro, a página e a caixa (para "Ver").
@@ -79,6 +82,8 @@ class _FieldRowState extends State<FieldRow> {
   late final TextEditingController _text = TextEditingController(
     text: widget.form.textOf(widget.field.fieldKey),
   );
+  bool _pickerOpen = false;
+  bool _otherInsurer = false;
   FocusNode? _ownFocus;
   FocusNode get _focus => widget.focusNode ?? (_ownFocus ??= FocusNode());
 
@@ -263,20 +268,23 @@ class _FieldRowState extends State<FieldRow> {
     } else {
       final save = c.saveStateOf(key);
       final formErr = c.formatError(key);
+      final textBox = AppTextBox(
+        controller: _text,
+        focusNode: _focus,
+        semanticsLabel: widget.labelOverride ?? f.label,
+        fill: state == FieldState.readToConfirm ? AppColors.realce : null,
+        error:
+            formErr ||
+            save.phase == FieldSavePhase.failed ||
+            (f.hasValue && f.valueValid == false),
+        minLines: 1,
+        maxLines: _multiline ? 6 : 1,
+        onChanged: (t) => c.edit(key, t),
+      );
       children.add(
-        AppTextBox(
-          controller: _text,
-          focusNode: _focus,
-          semanticsLabel: widget.labelOverride ?? f.label,
-          fill: state == FieldState.readToConfirm ? AppColors.realce : null,
-          error:
-              formErr ||
-              save.phase == FieldSavePhase.failed ||
-              (f.hasValue && f.valueValid == false),
-          minLines: 1,
-          maxLines: _multiline ? 6 : 1,
-          onChanged: (t) => c.edit(key, t),
-        ),
+        key == 'apolice.seguradora'
+            ? _insurerChoice(context, state, textBox)
+            : textBox,
       );
     }
 
@@ -337,6 +345,110 @@ class _FieldRowState extends State<FieldRow> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: children,
+    );
+  }
+
+  /// D5: a seguradora escolhe-se de uma lista (`knownInsurers` + "Outra");
+  /// escolhida, "Guardar para esta seguradora" passa a existir. "Outra" (ou um
+  /// nome que a lista não conhece) volta a ser texto livre.
+  Widget _insurerChoice(
+    BuildContext context,
+    FieldState state,
+    Widget textBox,
+  ) {
+    final current = c.textOf(f.fieldKey);
+    final free =
+        _otherInsurer ||
+        (current.trim().isNotEmpty && insurerKeyFor(current) == null);
+    if (free) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          textBox,
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextAction(
+              label: SheetCopy.insurerBackToList,
+              icon: Icons.expand_more,
+              onPressed: () => setState(() {
+                _otherInsurer = false;
+                _pickerOpen = true;
+              }),
+            ),
+          ),
+        ],
+      );
+    }
+    final label = widget.labelOverride ?? f.label;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AppPressable(
+          onPressed: () => setState(() => _pickerOpen = !_pickerOpen),
+          semanticsLabel:
+              '$label, ${current.isEmpty ? SheetCopy.insurerChoose : current}',
+          builder: (context, s) => Container(
+            constraints: const BoxConstraints(minHeight: AppSize.campo),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.s16),
+            decoration: BoxDecoration(
+              color: state == FieldState.readToConfirm
+                  ? AppColors.realce
+                  : AppColors.folha,
+              borderRadius: AppRadius.controloBorda,
+              border: Border.all(
+                color: AppColors.reguaForte,
+                width: AppStroke.controlo,
+              ),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    current.isEmpty ? SheetCopy.insurerChoose : current,
+                    style: AppType.corpo.copyWith(
+                      color: current.isEmpty
+                          ? AppColors.tintaMedia
+                          : AppColors.tinta,
+                    ),
+                  ),
+                ),
+                Icon(
+                  _pickerOpen ? Icons.expand_less : Icons.expand_more,
+                  size: AppSize.icone,
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (_pickerOpen)
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpace.s8),
+            child: PickList(
+              options: [
+                for (final i in knownInsurers) (i.key, i.name),
+                ('outra', SheetCopy.insurerOther),
+              ],
+              onPick: (key) {
+                if (key == 'outra') {
+                  setState(() {
+                    _pickerOpen = false;
+                    _otherInsurer = true;
+                  });
+                  _text.clear();
+                  c.edit(f.fieldKey, '');
+                  return;
+                }
+                final name = knownInsurers.firstWhere((i) => i.key == key).name;
+                setState(() => _pickerOpen = false);
+                _text.text = name;
+                c.edit(f.fieldKey, name);
+                c.flush(f.fieldKey);
+              },
+            ),
+          ),
+      ],
     );
   }
 

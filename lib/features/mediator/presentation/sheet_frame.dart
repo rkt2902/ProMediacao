@@ -4,10 +4,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/app_scope.dart';
 import '../../../app/routes.dart';
 import '../../../core/design/tokens.dart';
+import '../domain/review_failure.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../auth/presentation/session_colophon.dart';
+import '../application/insurer_rules_controller.dart';
 import '../../notifications/presentation/notifications_panel.dart';
 import 'mediator_copy.dart';
+import 'sheet_copy.dart';
 
 /// Moldura dos ecrãs da revisão e da ficha: como a `MediatorFrame` (conta,
 /// sino de notificações) e, em largo, duas colunas com o painel da direita
@@ -63,6 +66,76 @@ class SheetFrame extends StatefulWidget {
 class _SheetFrameState extends State<SheetFrame> {
   bool _panelOpen = false;
   bool _started = false;
+  final StatusToastController _ownToast = StatusToastController();
+
+  @override
+  void dispose() {
+    _ownToast.dispose();
+    super.dispose();
+  }
+
+  StatusToastController get _toast => widget.toast ?? _ownToast;
+
+  /// "O meu telefone" (D6): opcional, no perfil do mediador. O erro fica
+  /// dentro do diálogo; o sucesso fecha-o e o toast confirma (não deixa
+  /// rasto no ecrã de trás).
+  Future<void> _editPhone() async {
+    final s = AppScope.of(context);
+    final phone = MediatorPhoneController(s.mediatorProfile, s.connectivity);
+    await phone.start();
+    if (!mounted) return;
+    final text = TextEditingController(text: phone.phone ?? '');
+    final ok = await showActionSheet(
+      context,
+      title: SheetCopy.phoneTitle,
+      message: SheetCopy.phoneBody,
+      confirmLabel: SheetCopy.phoneSave,
+      loadingLabel: SheetCopy.saving,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          FieldLabel(SheetCopy.phoneLabel),
+          const SizedBox(height: AppSpace.s8),
+          AppTextBox(
+            controller: text,
+            semanticsLabel: SheetCopy.phoneLabel,
+            autofocus: true,
+          ),
+        ],
+      ),
+      action: () async {
+        if (!SheetCopy.phoneIsValid(text.text)) return SheetCopy.phoneInvalid;
+        final f = await phone.save(text.text);
+        if (f == null) return null;
+        return f.kind == ReviewFailureKind.invalidPhone
+            ? SheetCopy.phoneInvalid
+            : SheetCopy.failure(f, fallback: SheetCopy.phoneFailed);
+      },
+    );
+    text.dispose();
+    phone.dispose();
+    if (ok && mounted) {
+      _toast.show(const StatusToastMessage(message: SheetCopy.phoneSaved));
+    }
+  }
+
+  /// Entrada do telefone ao lado da identidade do colofão.
+  Widget _withPhone(Widget colophon) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: TextAction(
+          label: SheetCopy.phoneAction,
+          icon: Icons.phone_outlined,
+          onPressed: _editPhone,
+        ),
+      ),
+      colophon,
+    ],
+  );
 
   @override
   void didChangeDependencies() {
@@ -106,7 +179,7 @@ class _SheetFrameState extends State<SheetFrame> {
     return ListenableBuilder(
       listenable: Listenable.merge([services.notifications, session]),
       builder: (context, _) {
-        final colophon = SessionColophon();
+        final colophon = _withPhone(const SessionColophon());
         final Widget frame;
         if (split) {
           frame = PageFrame(
@@ -160,9 +233,8 @@ class _SheetFrameState extends State<SheetFrame> {
             ),
           );
         }
-        if (widget.toast == null) return frame;
         return StatusToastHost(
-          controller: widget.toast!,
+          controller: _toast,
           bottomInset: widget.bottomBar == null
               ? 0
               : AppSize.alvoPrincipal + 2 * AppSpace.s16 + AppSpace.s8,

@@ -19,7 +19,6 @@ import '../application/reading_session.dart';
 import '../application/review_controller.dart';
 import '../data/file_url_opener.dart';
 import '../domain/form_models.dart';
-import 'action_sheet.dart';
 import 'coverage_table.dart';
 import 'document_view.dart';
 import 'export_flow.dart';

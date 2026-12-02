@@ -2,6 +2,7 @@
 library;
 
 export 'account_actions.dart';
+export 'action_sheet.dart';
 export 'app_buttons.dart';
 export 'app_pressable.dart';
 export 'check_row.dart';
