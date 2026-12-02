@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../design/tokens.dart';
 import '../design/typography.dart';
+import 'app_buttons.dart';
 
 /// Imagem de um documento em memória (bytes de uma foto ou JPEG de uma página
 /// de PDF) com as dimensões e as voltas de 90 graus para ficar direita.
@@ -124,7 +125,7 @@ class DocumentCrop extends StatelessWidget {
           height: AppSize.recorte,
           width: double.infinity,
           decoration: BoxDecoration(
-            color: AppColors.esqueleto,
+            color: AppColors.papel,
             borderRadius: AppRadius.controloBorda,
             border: Border.all(color: AppColors.regua, width: AppStroke.fino),
           ),
@@ -133,7 +134,9 @@ class DocumentCrop extends StatelessWidget {
             child: LayoutBuilder(
               builder: (context, c) {
                 final w = c.maxWidth;
-                const h = AppSize.recorte;
+                // A legenda ocupa a sua faixa; o valor centra-se por baixo.
+                const strip = AppSpace.s24;
+                const h = AppSize.recorte - strip;
                 final iw = bitmap.uprightWidth;
                 final ih = bitmap.uprightHeight;
                 final bw = (box.width * iw).clamp(1.0, double.infinity);
@@ -147,7 +150,7 @@ class DocumentCrop extends StatelessWidget {
                 final cx = (box.left + box.width / 2) * dw;
                 final cy = (box.top + box.height / 2) * dh;
                 final dx = w / 2 - cx;
-                final dy = h / 2 - cy;
+                final dy = strip + h / 2 - cy;
                 return Stack(
                   clipBehavior: Clip.hardEdge,
                   children: [
@@ -167,15 +170,27 @@ class DocumentCrop extends StatelessWidget {
                     ),
                     if (caption != null)
                       Positioned(
-                        left: AppSpace.s8,
-                        top: AppSpace.s4,
-                        right: AppSpace.s8,
-                        child: Text(
-                          caption!,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppType.registo.copyWith(
-                            color: AppColors.tintaMedia,
+                        left: 0,
+                        top: 0,
+                        right: 0,
+                        height: strip,
+                        child: ColoredBox(
+                          color: AppColors.papel,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpace.s8,
+                            ),
+                            child: Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: Text(
+                                caption!,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppType.registo.copyWith(
+                                  color: AppColors.tintaMedia,
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -188,6 +203,57 @@ class DocumentCrop extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Recorte sem caixa guardada: a mesma caixa, uma frase e a ação de abrir o
+/// documento inteiro. Nunca um espaço vazio onde devia estar o recorte.
+class DocumentCropMissing extends StatelessWidget {
+  const DocumentCropMissing({
+    super.key,
+    required this.message,
+    required this.actionLabel,
+    required this.onView,
+  });
+
+  final String message;
+  final String actionLabel;
+  final VoidCallback? onView;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: AppSize.recorte,
+    width: double.infinity,
+    padding: const EdgeInsets.symmetric(horizontal: AppSpace.s8),
+    decoration: BoxDecoration(
+      color: AppColors.papel,
+      borderRadius: AppRadius.controloBorda,
+      border: Border.all(color: AppColors.regua, width: AppStroke.fino),
+    ),
+    child: Center(
+      // Com texto grande a frase pode ocupar duas linhas: nunca sai da caixa.
+      child: SingleChildScrollView(
+        physics: const NeverScrollableScrollPhysics(),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              message,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia),
+            ),
+            TextAction(
+              label: actionLabel,
+              icon: Icons.visibility_outlined,
+              inline: true,
+              onPressed: onView,
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 /// Página inteira reduzida à largura disponível, com o resto velado (`veu`)

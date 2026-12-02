@@ -57,6 +57,10 @@ class FieldSaveState {
 enum MissingKind {
   /// "n campos lidos por confirmar · revisão final" (agregada).
   readToConfirm,
+
+  /// "m coberturas lidas por confirmar · coberturas" (agregada; a tabela de
+  /// coberturas, não a revisão final).
+  coverageReadToConfirm,
   conflict,
   invalidCandidate,
   invalidValue,
@@ -263,10 +267,28 @@ class FormController extends ChangeNotifier {
       if (f.readUnconfirmed && !_drafts.containsKey(f.fieldKey)) f,
   ];
 
+  /// Coberturas lidas e reconhecidas por confirmar (a revisão final não as
+  /// mostra: confirmam-se por linha na tabela).
+  int get coveragesToConfirm =>
+      _coverages.where((c) => c.readUnconfirmed).length;
+
+  /// Campos lidos por confirmar, sem as coberturas (o servidor junta os dois
+  /// em `read_unconfirmed`).
+  int get readFieldsToConfirm {
+    final total = _status?.readUnconfirmed;
+    if (total == null) return readUnconfirmed.length;
+    final n = total - coveragesToConfirm;
+    return n < 0 ? 0 : n;
+  }
+
   List<MissingPoint> get whatsMissing {
     final out = <MissingPoint>[];
-    final read = (_status?.readUnconfirmed ?? readUnconfirmed.length);
+    final read = readFieldsToConfirm;
     if (read > 0) out.add(MissingPoint(MissingKind.readToConfirm, count: read));
+    final cov = coveragesToConfirm;
+    if (cov > 0) {
+      out.add(MissingPoint(MissingKind.coverageReadToConfirm, count: cov));
+    }
     for (final f in _fields) {
       switch (f.state) {
         case FieldState.conflict:

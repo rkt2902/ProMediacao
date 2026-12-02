@@ -47,7 +47,10 @@ void main() {
       expect(find.text('Faltam 3 de 3 itens por rever.'), findsOneWidget);
       expect(find.text('Aceitar os 3 por rever'), findsOneWidget);
       expect(find.text('Cartão de Cidadão'), findsWidgets);
-      expect(find.text('Lido · 1 campo'), findsOneWidget);
+      expect(
+        find.textContaining('Lido · 1 campo', findRichText: true),
+        findsOneWidget,
+      );
       expect(find.textContaining('Enviado com aviso:'), findsOneWidget);
       expect(
         find.textContaining('a foto pode estar desfocada'),

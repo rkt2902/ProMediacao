@@ -145,9 +145,15 @@ class _ReadingRulesPageState extends State<ReadingRulesPage> {
           SheetCopy.rulesIntro,
           style: AppType.corpo.copyWith(color: AppColors.tintaMedia),
         ),
-        note(Icons.lock_outline, SheetCopy.rulesNote1),
-        note(Icons.info_outline, SheetCopy.rulesNote2),
-        const SizedBox(height: AppSpace.s32),
+        const SizedBox(height: AppSpace.s24),
+        note(Icons.info_outline, SheetCopy.rulesNote1),
+        note(
+          Icons.rule,
+          SheetCopy.rulesNote2(
+            AppScope.of(context).session.session?.officeName,
+          ),
+        ),
+        const SizedBox(height: AppSpace.s48),
         switch (c.load) {
           RulesLoad.loading => const SkeletonRows(count: 3),
           RulesLoad.error => InlineNotice(
@@ -158,10 +164,22 @@ class _ReadingRulesPageState extends State<ReadingRulesPage> {
           ),
           RulesLoad.ready =>
             c.isEmpty
-                ? const InlineNotice(
-                    message: SheetCopy.rulesEmptyTitle,
-                    detail: SheetCopy.rulesEmptyBody,
-                    icon: Icons.rule,
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        SheetCopy.rulesEmptyTitle,
+                        style: AppType.corpoForte,
+                      ),
+                      const SizedBox(height: AppSpace.s8),
+                      Text(
+                        SheetCopy.rulesEmptyBody,
+                        style: AppType.corpo.copyWith(
+                          color: AppColors.tintaMedia,
+                        ),
+                      ),
+                    ],
                   )
                 : _list(context, online),
         },

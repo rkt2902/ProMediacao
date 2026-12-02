@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:promediacao/core/widgets/widgets.dart';
 import 'package:promediacao/features/mediator/domain/form_models.dart';
 import 'package:promediacao/features/mediator/domain/review_failure.dart';
+import 'package:promediacao/features/mediator/presentation/account_group.dart';
 import 'package:promediacao/features/mediator/presentation/form_page.dart';
 import 'package:promediacao/features/mediator/presentation/sheet_copy.dart';
 
@@ -84,17 +85,55 @@ void main() {
     });
   });
 
-  group('D6: telefone do mediador', () {
+  group('D6: telefone do mediador (grupo A sua conta e o escritório)', () {
+    Future<SheetHarness> pumpGroup(
+      WidgetTester tester,
+      SheetEnv env, {
+      Size size = const Size(1280, 800),
+    }) => pumpSheet(
+      tester,
+      const Scaffold(
+        body: SingleChildScrollView(
+          padding: EdgeInsets.all(16),
+          child: AccountOfficeGroup(),
+        ),
+      ),
+      env,
+      size: size,
+    );
+
     Future<void> openDialog(WidgetTester tester) async {
-      await _tap(tester, find.text('O meu telefone'));
+      await tester.tap(find.text('Acrescentar').first);
+      await tester.pumpAndSettle();
       expect(find.text(SheetCopy.phoneTitle), findsWidgets);
     }
+
+    testWidgets('o grupo mostra o telefone e as regras de leitura', (
+      tester,
+    ) async {
+      final env = SheetEnv();
+      env.profile.phone = '912345678';
+      await pumpGroup(tester, env);
+      expect(find.text(SheetCopy.accountGroup), findsOneWidget);
+      expect(find.text('912345678'), findsOneWidget);
+      expect(find.text(SheetCopy.phoneChange), findsOneWidget);
+      expect(find.text(SheetCopy.rulesTitle), findsOneWidget);
+      expect(find.text('0 regras'), findsOneWidget);
+    });
+
+    testWidgets('sem telefone: "Por preencher" e "Acrescentar"', (
+      tester,
+    ) async {
+      await pumpGroup(tester, SheetEnv());
+      expect(find.text(SheetCopy.phoneUnset), findsOneWidget);
+      expect(find.text(SheetCopy.phoneAdd), findsOneWidget);
+    });
 
     testWidgets('formato inválido: erro dentro do diálogo, que fica aberto', (
       tester,
     ) async {
-      final env = _env();
-      await _pump(tester, env);
+      final env = SheetEnv();
+      await pumpGroup(tester, env);
       await openDialog(tester);
       await tester.enterText(find.byType(TextField).last, '123');
       await tester.tap(find.text('Guardar'));
@@ -104,40 +143,38 @@ void main() {
       expect(env.profile.count('setMyPhone'), 0);
     });
 
-    testWidgets('guarda, e o toast confirma depois de a folha fechar', (
-      tester,
-    ) async {
-      final env = _env();
-      await _pump(tester, env);
+    testWidgets('guarda, e o valor muda na linha (sem toast)', (tester) async {
+      final env = SheetEnv();
+      await pumpGroup(tester, env);
       await openDialog(tester);
       await tester.enterText(find.byType(TextField).last, '+351 912 345 678');
       await tester.tap(find.text('Guardar'));
       await tester.pumpAndSettle();
       expect(env.profile.phone, '+351912345678');
-      expect(find.text(SheetCopy.phoneSaved), findsOneWidget);
-      expect(find.byType(StatusToast), findsOneWidget);
-      await tester.pump(const Duration(seconds: 7));
-      await tester.pumpAndSettle();
+      expect(find.text('+351912345678'), findsOneWidget);
+      expect(find.text(SheetCopy.phoneChange), findsOneWidget);
       expect(find.byType(StatusToast), findsNothing);
     });
 
     testWidgets('abre com o número atual e vazio apaga-o', (tester) async {
-      final env = _env();
+      final env = SheetEnv();
       env.profile.phone = '912345678';
-      await _pump(tester, env);
-      await openDialog(tester);
+      await pumpGroup(tester, env);
+      await tester.tap(find.text(SheetCopy.phoneChange));
+      await tester.pumpAndSettle();
       expect(find.widgetWithText(TextField, '912345678'), findsOneWidget);
       await tester.enterText(find.byType(TextField).last, '');
       await tester.tap(find.text('Guardar'));
       await tester.pumpAndSettle();
       expect(env.profile.phone, isNull);
+      expect(find.text(SheetCopy.phoneUnset), findsOneWidget);
     });
 
     testWidgets(
       'falha do servidor: erro dentro do diálogo e "Tentar de novo"',
       (tester) async {
-        final env = _env();
-        await _pump(tester, env);
+        final env = SheetEnv();
+        await pumpGroup(tester, env);
         await openDialog(tester);
         await tester.enterText(find.byType(TextField).last, '912345678');
         env.profile.failNext['setMyPhone'] = const ReviewFailure(
@@ -156,15 +193,26 @@ void main() {
     testWidgets('telemóvel: a entrada existe e o diálogo é folha', (
       tester,
     ) async {
-      await _pump(tester, _env(), size: const Size(390, 844));
-      await tester.scrollUntilVisible(
-        find.text('O meu telefone'),
-        600,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.tap(find.text('O meu telefone'));
+      await pumpGroup(tester, SheetEnv(), size: const Size(390, 844));
+      await tester.tap(find.text(SheetCopy.phoneAdd));
       await tester.pumpAndSettle();
       expect(find.text('Guardar'), findsOneWidget);
+    });
+
+    testWidgets('as regras de leitura levam à página das regras', (
+      tester,
+    ) async {
+      await pumpGroup(tester, SheetEnv());
+      await tester.tap(find.text(SheetCopy.rulesView));
+      await tester.pumpAndSettle();
+      expect(find.text('REGRAS'), findsOneWidget);
+    });
+
+    testWidgets('a ficha já não tem a ligação solta "O meu telefone"', (
+      tester,
+    ) async {
+      await _pump(tester, _env());
+      expect(find.text('O meu telefone'), findsNothing);
     });
 
     test('validação do formato canónico', () {

@@ -106,7 +106,9 @@ class RespondSummaryBar extends StatelessWidget {
         ),
         const SizedBox(width: AppSpace.s24),
         ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: AppSize.colunaData),
+          constraints: const BoxConstraints(
+            maxWidth: AppSize.larguraFormulario,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             mainAxisSize: MainAxisSize.min,

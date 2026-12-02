@@ -192,9 +192,13 @@ abstract final class VerifyCopy {
         _ => null,
       };
 
-  static String mediatorExit(String? name) =>
-      'Acha que está correto? Fale com o seu mediador'
-      '${name == null ? '' : ', $name'}.';
+  /// Sem género e com o escritório: "Fale com Ana Martins, do escritório X."
+  static String mediatorExit(String? name, String? office) {
+    final who = name == null
+        ? (office == null ? 'o escritório' : 'o escritório $office')
+        : (office == null ? name : '$name, do escritório $office');
+    return 'Acha que está correto? Fale com $who.';
+  }
 
   // ---- Aviso do item (lado do CC) -------------------------------------------
   static (IconData, String, String, String?) itemFlag(ItemFlag f) {

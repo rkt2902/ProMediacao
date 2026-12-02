@@ -191,6 +191,36 @@ void main() {
     expect(c.complete, isFalse);
   });
 
+  test('contagens separadas: campos lidos e coberturas lidas (P1.4)', () async {
+    env = _Env();
+    env.form.coverageRows = const [
+      FormCoverage(
+        id: 'k1',
+        canonicalKey: 'incendio',
+        capital: '185000,00',
+        origin: FieldOrigin.documento,
+        status: CoverageStatus.aConfirmar,
+      ),
+      FormCoverage(
+        id: 'k2',
+        canonicalKey: 'furto',
+        origin: FieldOrigin.documento,
+        status: CoverageStatus.aConfirmar,
+      ),
+    ];
+    await env.c.start();
+    // O servidor junta tudo em `read_unconfirmed` (3): 1 campo + 2 coberturas.
+    expect(env.c.coveragesToConfirm, 2);
+    expect(env.c.readFieldsToConfirm, 1);
+    final points = env.c.whatsMissing;
+    expect(points.first.kind, MissingKind.readToConfirm);
+    expect(points.first.count, 1);
+    expect(points[1].kind, MissingKind.coverageReadToConfirm);
+    expect(points[1].count, 2);
+    // A exportação continua bloqueada pela soma.
+    expect(env.c.exportBlock, ExportBlock.readUnconfirmed);
+  });
+
   test('escrever guarda-se sozinho depois de 1 s (3.2)', () async {
     env = _Env();
     await env.c.start();

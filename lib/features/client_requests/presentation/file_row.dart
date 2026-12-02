@@ -166,37 +166,38 @@ class FileRow extends StatelessWidget {
           fontWeight: FontWeight.w600,
         ),
       ),
-      FileRowPhase.loaded => Wrap(
+      // Uma frase só: "PDF · 410 KB · ⊘ Retirado"; o passo segue o resto do
+      // metadado e quebra como texto (nunca numa linha própria sem motivo).
+      FileRowPhase.loaded => Text.rich(
         key: const ValueKey('loaded'),
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: AppSpace.s8,
-        children: [
-          // O "·" vai colado ao segmento seguinte (espaço não separável),
-          // para a quebra nunca o deixar pendurado no fim da linha.
-          if (meta != null)
-            Text(meta!.replaceAll(' · ', ' · '), style: AppType.registo),
-          if (loadedLabel != null)
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  loadedIcon,
-                  size: AppSize.iconePequeno,
-                  color: loadedColor,
-                ),
-                const SizedBox(width: AppSpace.s4),
-                Flexible(
-                  child: Text(
-                    loadedLabel!,
-                    style: AppType.registo.copyWith(
-                      color: loadedBold ? loadedColor : null,
-                      fontWeight: loadedBold ? FontWeight.w600 : null,
-                    ),
+        TextSpan(
+          style: AppType.registo,
+          children: [
+            if (meta != null) TextSpan(text: meta),
+            if (meta != null && loadedLabel != null)
+              const TextSpan(text: ' · '),
+            if (loadedLabel != null) ...[
+              WidgetSpan(
+                alignment: PlaceholderAlignment.middle,
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.only(end: AppSpace.s4),
+                  child: Icon(
+                    loadedIcon,
+                    size: AppSize.iconePequeno,
+                    color: loadedColor,
                   ),
                 ),
-              ],
-            ),
-        ],
+              ),
+              TextSpan(
+                text: loadedLabel,
+                style: AppType.registo.copyWith(
+                  color: loadedBold ? loadedColor : null,
+                  fontWeight: loadedBold ? FontWeight.w600 : null,
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
       FileRowPhase.expired => Row(
         key: const ValueKey('expired'),

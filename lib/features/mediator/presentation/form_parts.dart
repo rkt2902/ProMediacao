@@ -17,6 +17,11 @@ import 'sheet_copy.dart';
         SheetCopy.missingReadToConfirm(p.count),
         SheetCopy.missingReadSuffix.replaceFirst(' · ', ' · '),
       );
+    case MissingKind.coverageReadToConfirm:
+      return (
+        SheetCopy.missingCoverageRead(p.count),
+        SheetCopy.missingCoverageReadSuffix,
+      );
     case MissingKind.coverageUnassociated:
       return (
         SheetCopy.coveragesGroup,
@@ -29,6 +34,38 @@ import 'sheet_copy.dart';
       final i = full.lastIndexOf(' · ');
       return i < 0 ? (full, '') : (full.substring(0, i), full.substring(i));
   }
+}
+
+/// Ação de texto que continua uma frase: vai na mesma linha de texto
+/// (`WidgetSpan` à linha de base) e segue a última palavra.
+InlineSpan inlineActionSpan(TextAction action) => WidgetSpan(
+  alignment: PlaceholderAlignment.baseline,
+  baseline: TextBaseline.alphabetic,
+  child: Padding(
+    padding: const EdgeInsetsDirectional.only(start: AppSpace.s8),
+    child: action,
+  ),
+);
+
+/// "n documentos lidos" + "Lidos a {data, hora}" (a leitura mais recente).
+class ReadSummaryLine extends StatelessWidget {
+  const ReadSummaryLine({super.key, required this.text, this.at});
+
+  final String text;
+  final DateTime? at;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: AppSpace.s8,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: [
+      Text(
+        text,
+        style: AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia),
+      ),
+      if (at != null) Text(SheetCopy.readAt(at!), style: AppType.registo),
+    ],
+  );
 }
 
 /// "O que falta" (3.7): uma linha com régua por ponto; cada uma leva ao campo
@@ -248,6 +285,7 @@ class ExportActions extends StatelessWidget {
     required this.form,
     required this.onReview,
     required this.onExport,
+    this.onReviewCoverages,
     this.principal = false,
     this.row = true,
     this.showReason = true,
@@ -256,6 +294,10 @@ class ExportActions extends StatelessWidget {
 
   final FormController form;
   final VoidCallback onReview;
+
+  /// "Rever as m coberturas lidas": só quando não há campos lidos por
+  /// confirmar (as coberturas confirmam-se na tabela, não na revisão final).
+  final VoidCallback? onReviewCoverages;
   final ValueChanged<ExportFormat> onExport;
 
   /// Alvo de 56 (compacto).
@@ -273,40 +315,50 @@ class ExportActions extends StatelessWidget {
   Widget build(BuildContext context) {
     final block = form.exportBlock;
     final blocked = block == ExportBlock.readUnconfirmed;
-    final n = form.status?.readUnconfirmed ?? form.readUnconfirmed.length;
+    final n = form.readFieldsToConfirm;
+    final m = form.coveragesToConfirm;
+    final toCoverages = n == 0 && m > 0 && onReviewCoverages != null;
+    final reviewLabel = toCoverages
+        ? SheetCopy.reviewCoverages(m)
+        : SheetCopy.reviewReadFields(n);
+    final reviewTap = toCoverages ? onReviewCoverages : onReview;
     final exporting = form.exporting;
     final enabled = block == ExportBlock.none && exporting == null;
     final dur = AppMotion.resolve(context, AppMotion.rapido);
     if (barMode && blocked) {
       return PrimaryButton(
-        label: SheetCopy.reviewReadFields(n),
+        label: reviewLabel,
+        icon: Icons.arrow_forward,
         expand: true,
         principal: principal,
-        onPressed: onReview,
+        onPressed: reviewTap,
       );
     }
 
     final off = blocked || block == ExportBlock.unavailable;
     final pdf = PrimaryButton(
       label: SheetCopy.exportPdf,
+      icon: Icons.picture_as_pdf,
       loading: exporting == ExportFormat.pdf,
       loadingLabel: SheetCopy.generatingPdf,
-      expand: true,
+      expand: !row,
       principal: principal,
       onPressed: enabled ? () => onExport(ExportFormat.pdf) : null,
     );
     final xlsx = off
         ? PrimaryButton(
             label: SheetCopy.exportXlsx,
-            expand: true,
+            icon: Icons.table_chart,
+            expand: !row,
             principal: principal,
             onPressed: null,
           )
         : SecondaryButton(
             label: SheetCopy.exportXlsx,
+            icon: Icons.table_chart,
             loading: exporting == ExportFormat.xlsx,
             loadingLabel: SheetCopy.generatingXlsx,
-            expand: true,
+            expand: !row,
             principal: principal,
             onPressed: enabled ? () => onExport(ExportFormat.xlsx) : null,
           );
@@ -320,22 +372,16 @@ class ExportActions extends StatelessWidget {
         children: [
           if (blocked) ...[
             PrimaryButton(
-              label: SheetCopy.reviewReadFields(n),
+              label: reviewLabel,
+              icon: Icons.arrow_forward,
               expand: true,
               principal: principal,
-              onPressed: onReview,
+              onPressed: reviewTap,
             ),
             const SizedBox(height: AppSpace.s12),
           ],
           row
-              ? Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(child: pdf),
-                    const SizedBox(width: AppSpace.s12),
-                    Expanded(child: xlsx),
-                  ],
-                )
+              ? ButtonPair(first: pdf, second: xlsx)
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -347,7 +393,7 @@ class ExportActions extends StatelessWidget {
           if (showReason && blocked) ...[
             const SizedBox(height: AppSpace.s8),
             Text(
-              SheetCopy.confirmToExport(n),
+              SheetCopy.confirmToExport(n, m),
               style: AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia),
             ),
           ],

@@ -11,6 +11,7 @@ import '../../requests/domain/response_models.dart';
 import '../application/form_controller.dart';
 import '../application/reading_session.dart';
 import '../data/file_url_opener.dart';
+import 'coverage_table.dart' show coverageLabel;
 import 'document_view.dart';
 import 'field_row.dart';
 import 'request_copy.dart';
@@ -95,8 +96,31 @@ class _FormDocumentPageState extends State<FormDocumentPage> {
     return null;
   }
 
+  String _labelOf(String key) {
+    for (final cv in c.coverages) {
+      if ('cov:${cv.id}' == key) {
+        return coverageLabel(c.detail?.typeCode ?? '', cv.canonicalKey);
+      }
+    }
+    return c.field(key)?.label ?? key;
+  }
+
   DocTarget _target() {
     final key = widget.fieldKey ?? '';
+    if (key.startsWith('cov:')) {
+      for (final cv in c.coverages) {
+        if ('cov:${cv.id}' == key && cv.sourceFileId == widget.fileId) {
+          return DocTarget(
+            fileId: widget.fileId,
+            fieldKey: key,
+            page: cv.page,
+            box: cv.box,
+            docType: 'condicoes_particulares',
+            valueText: cv.readLabel,
+          );
+        }
+      }
+    }
     final f = c.field(key);
     if (f != null) {
       if (f.sourceFileId == widget.fileId) {
@@ -189,7 +213,7 @@ class _FormDocumentPageState extends State<FormDocumentPage> {
                   session: _reading!,
                   target: t,
                   fileName: _file?.name ?? c.fileName(widget.fileId),
-                  fieldLabel: c.field(t.fieldKey)?.label ?? t.fieldKey,
+                  fieldLabel: _labelOf(t.fieldKey),
                   isPdf: DocumentView.isPdfFile(_file),
                   onOpenFile: _openFile,
                 ),

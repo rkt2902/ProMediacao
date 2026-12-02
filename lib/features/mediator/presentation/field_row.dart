@@ -9,6 +9,7 @@ import '../application/form_controller.dart';
 import '../application/reading_payload.dart' show insurerKeyFor;
 import '../domain/form_models.dart';
 import 'coverage_table.dart' show PickList;
+import 'form_parts.dart' show inlineActionSpan;
 import 'sheet_copy.dart';
 
 /// De onde veio um valor: o ficheiro, a página e a caixa (para "Ver").
@@ -506,15 +507,19 @@ class _FieldRowState extends State<FieldRow> {
     return null;
   }
 
-  Widget _viewAction() {
+  /// "Ver" inline, a seguir à última palavra da origem (sem ícone: é parte
+  /// da frase). Nulo sem documento.
+  InlineSpan? _viewSpan() {
     final t = _target();
-    if (t == null) return const SizedBox.shrink();
-    return TextAction(
-      label: SheetCopy.view,
-      icon: Icons.visibility_outlined,
-      semanticsLabel:
-          '${SheetCopy.view} ${SheetCopy.docTypeName(t.docType)} para ${f.label}',
-      onPressed: () => widget.onView(t),
+    if (t == null) return null;
+    return inlineActionSpan(
+      TextAction(
+        label: SheetCopy.view,
+        inline: true,
+        semanticsLabel:
+            '${SheetCopy.view} ${SheetCopy.docTypeName(t.docType)} para ${f.label}',
+        onPressed: () => widget.onView(t),
+      ),
     );
   }
 
@@ -537,66 +542,59 @@ class _FieldRowState extends State<FieldRow> {
         final bad = f.invalidCandidates.first;
         return Padding(
           padding: const EdgeInsets.only(top: AppSpace.s4),
-          child: Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: AppSpace.s8,
-            children: [
-              Text(
-                '${SheetCopy.readFromPage(SheetCopy.docTypeName(bad.sourceDocType), bad.page)}. '
-                '${SheetCopy.invalidReadHelp}',
-                style: muted,
-              ),
-              _viewAction(),
-            ],
+          child: Text.rich(
+            TextSpan(
+              style: muted,
+              children: [
+                TextSpan(
+                  text:
+                      '${SheetCopy.readFromPage(SheetCopy.docTypeName(bad.sourceDocType), bad.page)}. '
+                      '${SheetCopy.invalidReadHelp}',
+                ),
+                ?_viewSpan(),
+              ],
+            ),
           ),
         );
       case FieldState.readToConfirm:
         final src = SheetCopy.readFromPage(doc, f.sourcePage);
         final extra = f.withoutValidation ? ' · ${SheetCopy.noValidation}' : '';
         return Padding(
-          padding: const EdgeInsets.only(top: AppSpace.s8),
-          child: Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: AppSpace.s8,
-            children: [
-              Text.rich(
-                TextSpan(
-                  style: muted,
-                  children: [
-                    TextSpan(text: SheetCopy.toConfirm, style: strong),
-                    TextSpan(text: ' · $src$extra'),
-                  ],
-                ),
-              ),
-              _viewAction(),
-            ],
+          padding: const EdgeInsets.only(top: AppSpace.s4),
+          child: Text.rich(
+            TextSpan(
+              style: muted,
+              children: [
+                TextSpan(text: SheetCopy.toConfirm, style: strong),
+                TextSpan(text: ' · $src$extra'),
+                ?_viewSpan(),
+              ],
+            ),
           ),
         );
       case FieldState.clientToConfirm:
         return Padding(
-          padding: const EdgeInsets.only(top: AppSpace.s8),
-          child: Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: AppSpace.s8,
-            children: [
-              Text.rich(
-                TextSpan(
-                  style: muted,
-                  children: [
-                    TextSpan(text: SheetCopy.toConfirm, style: strong),
-                    const TextSpan(text: ' · ${SheetCopy.fromClient}'),
-                  ],
+          padding: const EdgeInsets.only(top: AppSpace.s4),
+          child: Text.rich(
+            TextSpan(
+              style: muted,
+              children: [
+                TextSpan(text: SheetCopy.toConfirm, style: strong),
+                const TextSpan(text: ' · ${SheetCopy.fromClient}'),
+                inlineActionSpan(
+                  TextAction(
+                    label: SheetCopy.confirm,
+                    inline: true,
+                    semanticsLabel: '${SheetCopy.confirm} ${f.label}',
+                    loading: c.isBusy(f.fieldKey),
+                    loadingLabel: SheetCopy.confirm,
+                    onPressed: c.canConfirm
+                        ? () => c.confirm(f.fieldKey)
+                        : null,
+                  ),
                 ),
-              ),
-              TextAction(
-                label: SheetCopy.confirm,
-                icon: Icons.check,
-                semanticsLabel: '${SheetCopy.confirm} ${f.label}',
-                loading: c.isBusy(f.fieldKey),
-                loadingLabel: SheetCopy.confirm,
-                onPressed: c.canConfirm ? () => c.confirm(f.fieldKey) : null,
-              ),
-            ],
+              ],
+            ),
           ),
         );
       case FieldState.confirmed:
@@ -606,14 +604,15 @@ class _FieldRowState extends State<FieldRow> {
             ? SheetCopy.readFromPage(doc, f.sourcePage)
             : SheetCopy.originLine(f, (_) => '');
         return Padding(
-          padding: const EdgeInsets.only(top: AppSpace.s8),
-          child: Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: AppSpace.s8,
-            children: [
-              Text('${SheetCopy.confirmed} · $origin', style: muted),
-              if (f.origin == FieldOrigin.documento) _viewAction(),
-            ],
+          padding: const EdgeInsets.only(top: AppSpace.s4),
+          child: Text.rich(
+            TextSpan(
+              style: muted,
+              children: [
+                TextSpan(text: '${SheetCopy.confirmed} · $origin'),
+                if (f.origin == FieldOrigin.documento) ?_viewSpan(),
+              ],
+            ),
           ),
         );
     }
@@ -806,29 +805,32 @@ class _ConflictChooserState extends State<ConflictChooser> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(cand.value, style: AppType.corpoForte),
-                    Wrap(
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: AppSpace.s8,
-                      children: [
-                        Text(_origin(cand), style: muted),
-                        if (cand.sourceFileId != null)
-                          TextAction(
-                            label: SheetCopy.view,
-                            icon: Icons.visibility_outlined,
-                            semanticsLabel:
-                                '${SheetCopy.view} ${_origin(cand)}',
-                            onPressed: () => widget.onView(
-                              DocTarget(
-                                fileId: cand.sourceFileId!,
-                                fieldKey: f.fieldKey,
-                                page: cand.page,
-                                box: cand.box,
-                                docType: cand.sourceDocType,
-                                valueText: cand.value,
+                    Text.rich(
+                      TextSpan(
+                        style: muted,
+                        children: [
+                          TextSpan(text: _origin(cand)),
+                          if (cand.sourceFileId != null)
+                            inlineActionSpan(
+                              TextAction(
+                                label: SheetCopy.view,
+                                inline: true,
+                                semanticsLabel:
+                                    '${SheetCopy.view} ${_origin(cand)}',
+                                onPressed: () => widget.onView(
+                                  DocTarget(
+                                    fileId: cand.sourceFileId!,
+                                    fieldKey: f.fieldKey,
+                                    page: cand.page,
+                                    box: cand.box,
+                                    docType: cand.sourceDocType,
+                                    valueText: cand.value,
+                                  ),
+                                ),
                               ),
                             ),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
                   ],
                 ),

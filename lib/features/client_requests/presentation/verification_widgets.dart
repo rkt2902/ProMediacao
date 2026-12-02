@@ -190,7 +190,10 @@ class _BlockBoxState extends State<BlockBox> {
             const SizedBox(height: AppSpace.s12),
             const AppRule(),
             const SizedBox(height: AppSpace.s12),
-            Text(VerifyCopy.mediatorExit(c?.mediatorName), style: _muted()),
+            Text(
+              VerifyCopy.mediatorExit(c?.mediatorName, c?.officeName),
+              style: _muted(),
+            ),
             if (c?.mediatorPhone != null)
               _Contact(
                 icon: Icons.phone_outlined,

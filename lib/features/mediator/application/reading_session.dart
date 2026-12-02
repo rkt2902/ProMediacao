@@ -58,6 +58,9 @@ class FileReadState {
   int fieldCount = 0;
   String? docType;
 
+  /// Quando a leitura ficou gravada (a mais recente alimenta "Lidos a …").
+  DateTime? readAt;
+
   /// 4.20: CC sem a faixa MRZ lida ("Foto ilegível", motivo sugerido).
   bool mrzUnreadable = false;
 
@@ -134,6 +137,18 @@ class ReadingSession extends ChangeNotifier {
   /// Ficheiros lidos com campos ("3 documentos lidos").
   int get readCount =>
       _states.values.where((s) => s.phase == FileReadPhase.read).length;
+
+  /// A leitura mais recente com campos ("Lidos a …"); nula sem leituras.
+  DateTime? get lastReadAt {
+    DateTime? out;
+    for (final s in _states.values) {
+      final at = s.readAt;
+      if (s.phase == FileReadPhase.read && at != null) {
+        if (out == null || at.isAfter(out)) out = at;
+      }
+    }
+    return out;
+  }
 
   /// Começa (uma vez) a leitura dos ficheiros ainda não lidos (4.1, 4.7).
   Future<void> start() => _starting ??= _start();
@@ -233,7 +248,10 @@ class ReadingSession extends ChangeNotifier {
           s.phase = FileReadPhase.health;
         } else {
           final r = saved[f.fileId];
-          if (r != null) _applySaved(s, r.status, r.fieldCount, r.docType);
+          if (r != null) {
+            _applySaved(s, r.status, r.fieldCount, r.docType);
+            s.readAt = r.readAt;
+          }
         }
         _states[f.fileId] = s;
       }
@@ -373,6 +391,7 @@ class ReadingSession extends ChangeNotifier {
         _connectivity.reportReachable();
         s._pendingPayload = null;
         _applySaved(s, saved.status, saved.fieldCount, s.docType);
+        s.readAt = DateTime.now();
         _revision++;
         _emit();
         return;

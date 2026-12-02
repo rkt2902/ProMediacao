@@ -152,7 +152,10 @@ void main() {
     expect(find.text('Ver regras'), findsOneWidget);
     expect(find.text('Condicoes_Particulares.pdf'), findsWidgets);
     expect(find.text('Coberturas'), findsOneWidget);
-    expect(find.text('2 lidas · 1 por associar'), findsOneWidget);
+    expect(
+      find.text('2 lidas · 1 por confirmar · 1 por associar'),
+      findsOneWidget,
+    );
     expect(find.text('Incêndio, raio e explosão'), findsOneWidget);
     expect(find.text('Não reconhecida'), findsOneWidget);
     expect(find.text('Associar'), findsOneWidget);

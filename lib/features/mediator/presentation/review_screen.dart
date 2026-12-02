@@ -344,8 +344,10 @@ class _ReviewScreenState extends State<ReviewScreen> {
               ),
           ],
         ),
-        const SizedBox(height: AppSpace.s24),
-        Text(RequestCopy.responsesFooter, style: muted),
+        if (!c.hasReview) ...[
+          const SizedBox(height: AppSpace.s24),
+          Text(RequestCopy.responsesFooter, style: muted),
+        ],
         const SizedBox(height: AppSpace.s48),
       ],
     );
@@ -670,7 +672,11 @@ class _ReviewScreenState extends State<ReviewScreen> {
 
   /// Botão principal e a razão por baixo (03-design, "Ação principal por
   /// estado").
-  Widget _primaryButton({required bool expand, required bool principal}) {
+  Widget _primaryButton({
+    required bool expand,
+    required bool principal,
+    bool reasonEnd = false,
+  }) {
     final p = c.primary;
     switch (p.kind) {
       case ReviewPrimaryKind.none:
@@ -686,6 +692,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
       case ReviewPrimaryKind.startReview:
         return PrimaryButton(
           label: SheetCopy.startReview,
+          reasonAlignEnd: reasonEnd,
           expand: expand,
           principal: principal,
           loading: c.stageBusy,
@@ -698,6 +705,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
       case ReviewPrimaryKind.openForm:
         return PrimaryButton(
           label: SheetCopy.openForm,
+          icon: Icons.arrow_forward,
           expand: expand,
           principal: principal,
           onPressed: _openForm,
@@ -779,7 +787,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
               alignment: WrapAlignment.end,
               children: [
                 ?markSentButton,
-                _primaryButton(expand: false, principal: true),
+                _primaryButton(expand: false, principal: true, reasonEnd: true),
               ],
             ),
           ],
@@ -789,7 +797,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
   }
 
   /// Bloco "Ficha" (margem em largo; secção em compacto e médio).
-  Widget _formBlock(BuildContext context, bool online) {
+  Widget _formBlock(BuildContext context, bool online, {bool fill = false}) {
     final s = c.formStatus;
     final reading = _reading!;
     final muted = AppType.registo.copyWith(color: AppColors.tintaMedia);
@@ -820,7 +828,9 @@ class _ReviewScreenState extends State<ReviewScreen> {
             label: open,
             icon: Icons.arrow_forward,
             principal: false,
-            expand: AppBreakpoints.fromContext(context) == Breakpoint.compacto,
+            expand:
+                fill ||
+                AppBreakpoints.fromContext(context) == Breakpoint.compacto,
             onPressed: _openForm,
           ),
         ),
@@ -899,7 +909,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
           const SizedBox(height: AppSpace.s24),
           Text(SheetCopy.marginForm, style: labelStyle),
           const SizedBox(height: AppSpace.s8),
-          _formBlock(context, online),
+          _formBlock(context, online, fill: true),
           if (stage3 && p.kind == ReviewPrimaryKind.openForm) ...[
             const SizedBox(height: AppSpace.s24),
             const AppRule(),

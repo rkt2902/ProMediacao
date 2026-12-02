@@ -315,7 +315,10 @@ void main() {
           name: 'Traseira.jpg',
         );
         expect(
-          find.text('Carregado · à espera da sua escolha'),
+          find.textContaining(
+            'Carregado · à espera da sua escolha',
+            findRichText: true,
+          ),
           findsOneWidget,
         );
         expect(find.text('A foto parece desfocada.'), findsOneWidget);
@@ -323,7 +326,10 @@ void main() {
         // A dúvida não desativa o envio por si só (D14): falta só o resto.
         await _tap(tester, find.text('Manter esta'));
         await tester.pumpAndSettle();
-        expect(find.text('Com aviso'), findsOneWidget);
+        expect(
+          find.textContaining('Com aviso', findRichText: true),
+          findsOneWidget,
+        );
         expect(
           find.text('A foto parece desfocada. Manteve esta foto.'),
           findsOneWidget,
@@ -346,7 +352,10 @@ void main() {
         responses: FakeResponsesRepository(),
         name: 'Pequena.jpg',
       );
-      expect(find.text('Retirado'), findsOneWidget);
+      expect(
+        find.textContaining('Retirado', findRichText: true),
+        findsOneWidget,
+      );
       expect(
         find.text('A foto tem pouca resolução para se ler.'),
         findsOneWidget,
@@ -387,7 +396,7 @@ void main() {
       );
       expect(
         find.text(
-          'Acha que está correto? Fale com o seu mediador, Ana Martins.',
+          'Acha que está correto? Fale com Ana Martins, do escritório Ribeira Seguros.',
         ),
         findsOneWidget,
       );
@@ -421,12 +430,13 @@ void main() {
         name: 'CC frente.jpg',
       );
       expect(
-        find.byWidgetPredicate(
-          (w) => w is Text && RegExp(r'^JPG.*frente').hasMatch(w.data ?? ''),
-        ),
+        find.textContaining(RegExp(r'^JPG.*frente'), findRichText: true),
         findsOneWidget,
       );
-      expect(find.text('Verificado'), findsOneWidget);
+      expect(
+        find.textContaining('Verificado', findRichText: true),
+        findsOneWidget,
+      );
     });
 
     testWidgets('.doc antigo: Não carregado, sem subir nada', (tester) async {
@@ -442,7 +452,10 @@ void main() {
       );
       await _tap(tester, find.text(RespondCopy.chooseFile).first);
       await tester.pumpAndSettle();
-      expect(find.text('Não carregado'), findsOneWidget);
+      expect(
+        find.textContaining('Não carregado', findRichText: true),
+        findsOneWidget,
+      );
       expect(
         find.text('Os ficheiros .doc antigos não se abrem aqui.'),
         findsOneWidget,
@@ -716,7 +729,10 @@ void main() {
           await _tap(tester, find.text(RespondCopy.chooseFile).at(1));
           await tester.pumpAndSettle();
           expect(find.text('Manter esta'), findsOneWidget);
-          expect(find.text('Retirado'), findsOneWidget);
+          expect(
+            find.textContaining('Retirado', findRichText: true),
+            findsOneWidget,
+          );
           await _tap(tester, find.text('Não sei, quero que me aconselhem'));
           await tester.pumpAndSettle();
           expectNoLayoutErrors(tester);

@@ -311,7 +311,10 @@ void main() {
 
       gate.complete();
       await tester.pumpAndSettle();
-      expect(find.text('Verificado'), findsOneWidget);
+      expect(
+        find.textContaining('Verificado', findRichText: true),
+        findsOneWidget,
+      );
       expect(find.textContaining('Respondido · 1 ficheiro'), findsOneWidget);
       expect(find.text(RespondCopy.replace), findsOneWidget);
       expect(find.text(RespondCopy.remove), findsOneWidget);
@@ -343,7 +346,10 @@ void main() {
       services.connectivity.reportReachable();
       await _tap(tester, find.text(RespondCopy.retry));
       await tester.pumpAndSettle();
-      expect(find.text('Verificado'), findsOneWidget);
+      expect(
+        find.textContaining('Verificado', findRichText: true),
+        findsOneWidget,
+      );
       expect(find.textContaining('Não foi carregado'), findsNothing);
     });
 

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:promediacao/features/mediator/domain/form_models.dart';
 import 'package:promediacao/features/mediator/domain/review_failure.dart';
+import 'package:promediacao/features/mediator/presentation/document_view.dart';
 import 'package:promediacao/features/mediator/presentation/final_review_page.dart';
 import 'package:promediacao/features/mediator/presentation/form_document_page.dart';
 import 'package:promediacao/features/mediator/presentation/reading_rules_page.dart';
@@ -68,6 +69,22 @@ void main() {
       expect(find.text('Para completar à mão'), findsOneWidget);
       expect(find.text('Confirmar todos os lidos (1)'), findsOneWidget);
       expect(find.text('Fica de fora 1 campo em conflito.'), findsOneWidget);
+    });
+
+    testWidgets('valor lido sem caixa: "Sem recorte" e "Ver o documento" abre '
+        'o documento', (tester) async {
+      await _final(tester);
+      expect(find.text('Sem recorte para este valor.'), findsOneWidget);
+      await tester.tap(find.text('Ver o documento'));
+      await tester.pumpAndSettle();
+      expect(find.byType(DocumentView), findsOneWidget);
+    });
+
+    testWidgets('a ligação solta "O meu telefone" já não existe', (
+      tester,
+    ) async {
+      await _final(tester);
+      expect(find.text('O meu telefone'), findsNothing);
     });
 
     testWidgets('"Confirmar todos os lidos" mostra a lista e só depois '

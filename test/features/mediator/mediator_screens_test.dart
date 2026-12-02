@@ -21,6 +21,7 @@ import 'package:promediacao/features/mediator/presentation/mediator_home_page.da
 
 import '../auth/auth_test_helpers.dart';
 import '../notifications/fake_notifications_repository.dart';
+import 'application/fake_review_repositories.dart';
 import '../requests/fake_requests_repository.dart';
 import 'package:promediacao/features/requests/domain/request_models.dart';
 import 'package:promediacao/features/mediator/presentation/request_parts.dart';
@@ -184,6 +185,8 @@ Future<Harness> pumpMediator(
     connectivity: connectivity,
     requests: requests ?? FakeRequestsRepository(),
     notifications: FakeNotificationsRepository(),
+    mediatorProfile: FakeMediatorProfileRepository(),
+    insurerRules: FakeInsurerRulesRepository(),
   );
   await services.session.start();
   await tester.pumpWidget(
@@ -586,6 +589,8 @@ void main() {
         await tester.pump(const Duration(seconds: 61));
         await tester.pumpAndSettle();
         expect(find.textContaining('Pode reenviar às'), findsNothing);
+        await tester.ensureVisible(find.text('Reenviar pedido').first);
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Reenviar pedido').first);
         await tester.pumpAndSettle();
         expect(repo.resent, hasLength(1));
@@ -788,6 +793,8 @@ void main() {
         prompts: MemoryPasswordPromptStore(),
         requests: FakeRequestsRepository(),
         notifications: FakeNotificationsRepository(),
+        mediatorProfile: FakeMediatorProfileRepository(),
+        insurerRules: FakeInsurerRulesRepository(),
       );
       await tester.pumpWidget(
         ProMediacaoApp(

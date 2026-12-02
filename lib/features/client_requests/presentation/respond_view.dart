@@ -927,7 +927,12 @@ class _RespondViewState extends State<RespondView> {
           ? VerifyCopy.queued
           : VerifyCopy.verifyingOf(s.verified, s.total);
     }
-    if (s.withWarning && r.state == ItemResponseState.answered) {
+    // "com aviso" só depois de "Manter esta" (a dúvida por decidir ainda
+    // não é aviso).
+    final kept = r.visibleFiles.any(
+      (f) => c.verificationOf(f.linkId)?.phase == VerificationPhase.kept,
+    );
+    if (s.withWarning && kept && r.state == ItemResponseState.answered) {
       return '${RespondCopy.answered} · ${RespondCopy.files(r.visibleFiles.length)}'
           ' · ${VerifyCopy.answeredWithWarning}';
     }

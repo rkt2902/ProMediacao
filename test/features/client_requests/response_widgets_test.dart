@@ -136,7 +136,10 @@ void main() {
       );
       expect(find.text('A reduzir o tamanho (5,1 MB)…'), findsOneWidget);
       expect(find.text('A enviar · 45%'), findsOneWidget);
-      expect(find.text('Carregado'), findsOneWidget);
+      expect(
+        find.textContaining('Carregado', findRichText: true),
+        findsOneWidget,
+      );
       expect(find.text(RespondCopy.failedNetwork), findsOneWidget);
       expect(find.byIcon(Icons.picture_as_pdf_outlined), findsOneWidget);
       expect(find.byIcon(Icons.error_outline), findsOneWidget);

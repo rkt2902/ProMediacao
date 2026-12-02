@@ -7,6 +7,8 @@ import '../../../core/widgets/widgets.dart';
 import '../../extraction/extraction.dart';
 import '../application/form_controller.dart';
 import '../domain/form_models.dart';
+import 'field_row.dart' show DocTarget, ViewDocument;
+import 'form_parts.dart' show inlineActionSpan;
 import 'sheet_copy.dart';
 
 /// "185000,00" -> "185 000,00 €". Devolve o texto tal como veio se não for
@@ -211,10 +213,14 @@ class CoverageTable extends StatelessWidget {
     required this.form,
     required this.typeCode,
     required this.ruleBuilder,
+    this.onView,
   });
 
   final FormController form;
   final String typeCode;
+
+  /// "Ver" na linha de origem: abre a CP na página e caixa da cobertura.
+  final ViewDocument? onView;
 
   /// "Guardar para esta seguradora" por cobertura associada (ou nulo).
   final Widget? Function(FormCoverage coverage) ruleBuilder;
@@ -251,18 +257,28 @@ class CoverageTable extends StatelessWidget {
                   Expanded(child: Text(SheetCopy.colCoverage, style: muted)),
                   SizedBox(
                     width: AppSize.colunaEstado,
-                    child: Text(
-                      SheetCopy.colCapital,
-                      style: muted,
-                      textAlign: TextAlign.end,
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.only(
+                        end: AppSpace.s8,
+                      ),
+                      child: Text(
+                        SheetCopy.colCapital,
+                        style: muted,
+                        textAlign: TextAlign.end,
+                      ),
                     ),
                   ),
                   SizedBox(
                     width: AppSize.colunaNatureza,
-                    child: Text(
-                      SheetCopy.colFranchise,
-                      style: muted,
-                      textAlign: TextAlign.end,
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.only(
+                        end: AppSpace.s8,
+                      ),
+                      child: Text(
+                        SheetCopy.colFranchise,
+                        style: muted,
+                        textAlign: TextAlign.end,
+                      ),
                     ),
                   ),
                 ],
@@ -276,6 +292,7 @@ class CoverageTable extends StatelessWidget {
               form: form,
               typeCode: typeCode,
               stacked: stacked,
+              onView: onView,
               rule: ruleBuilder(c),
             ),
             const AppRule(),
@@ -294,8 +311,11 @@ class _CoverageRow extends StatefulWidget {
     required this.form,
     required this.typeCode,
     required this.stacked,
+    this.onView,
     this.rule,
   });
+
+  final ViewDocument? onView;
 
   final FormCoverage coverage;
   final FormController form;
@@ -360,6 +380,7 @@ class _CoverageRowState extends State<_CoverageRow> {
           ? AppType.corpoForte.copyWith(color: AppColors.tintaMedia)
           : AppType.corpoForte,
     );
+    final canView = widget.onView != null && cov.sourceFileId != null;
     final status = Text.rich(
       TextSpan(
         style: muted,
@@ -367,22 +388,59 @@ class _CoverageRowState extends State<_CoverageRow> {
           if (statusPrefix.isNotEmpty)
             TextSpan(text: statusPrefix, style: strong),
           TextSpan(text: statusRest),
+          if (canView)
+            inlineActionSpan(
+              TextAction(
+                label: SheetCopy.view,
+                inline: true,
+                semanticsLabel:
+                    '${SheetCopy.view} ${SheetCopy.docTypeName('condicoes_particulares')} para $name',
+                onPressed: () => widget.onView!(
+                  DocTarget(
+                    fileId: cov.sourceFileId!,
+                    fieldKey: 'cov:${cov.id}',
+                    page: cov.page,
+                    box: cov.box,
+                    docType: 'condicoes_particulares',
+                    valueText: read ?? name,
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );
-    final capital = Text(
-      formatEuro(cov.capital),
-      style: AppType.corpo.copyWith(
-        fontFeatures: const [FontFeature.tabularFigures()],
+    // Valor lido por confirmar: `realce`, como qualquer valor lido; desvanece
+    // ao confirmar.
+    final highlighted = cov.readUnconfirmed;
+    Widget value(String text, {required bool end}) => Align(
+      alignment: end
+          ? AlignmentDirectional.centerEnd
+          : AlignmentDirectional.centerStart,
+      child: AnimatedContainer(
+        duration: AppMotion.resolve(context, AppMotion.realce),
+        curve: AppMotion.mudar,
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpace.s8,
+          vertical: AppSpace.s4,
+        ),
+        decoration: BoxDecoration(
+          color: highlighted ? AppColors.realce : AppColors.nenhuma,
+          borderRadius: AppRadius.carimboBorda,
+        ),
+        child: Text(
+          text,
+          style: AppType.corpo.copyWith(
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+          textAlign: end ? TextAlign.end : TextAlign.start,
+        ),
       ),
-      textAlign: TextAlign.end,
     );
-    final franchise = Text(
+    final capital = value(formatEuro(cov.capital), end: true);
+    final franchise = value(
       cov.franchise == null ? '—' : _franchise(cov.franchise!),
-      style: AppType.corpo.copyWith(
-        fontFeatures: const [FontFeature.tabularFigures()],
-      ),
-      textAlign: TextAlign.end,
+      end: true,
     );
 
     final actions = <Widget>[];
@@ -416,6 +474,7 @@ class _CoverageRowState extends State<_CoverageRow> {
         Align(
           alignment: AlignmentDirectional.centerStart,
           child: TextAction(
+            inline: true,
             label: SheetCopy.confirm,
             icon: Icons.check,
             semanticsLabel: '${SheetCopy.confirm} $name',
@@ -482,14 +541,14 @@ class _CoverageRowState extends State<_CoverageRow> {
               children: [
                 status,
                 const SizedBox(height: AppSpace.s8),
-                Text(
+                value(
                   SheetCopy.capitalLine(formatEuro(cov.capital)),
-                  style: AppType.corpoPequeno,
+                  end: false,
                 ),
                 if (cov.franchise != null)
-                  Text(
+                  value(
                     SheetCopy.franchiseLine(_franchise(cov.franchise!)),
-                    style: AppType.corpoPequeno,
+                    end: false,
                   ),
                 if (actions.isNotEmpty) ...[
                   const SizedBox(height: AppSpace.s8),
@@ -515,7 +574,7 @@ class _CoverageRowState extends State<_CoverageRow> {
                 const SizedBox(height: AppSpace.s4),
                 status,
                 if (actions.isNotEmpty) ...[
-                  const SizedBox(height: AppSpace.s12),
+                  SizedBox(height: unassociated ? AppSpace.s12 : AppSpace.s4),
                   ...actions,
                 ],
               ],

@@ -307,6 +307,9 @@ abstract final class SheetCopy {
   static String missingReadToConfirm(int n) =>
       '${plural(n, 'campo lido', 'campos lidos')} por confirmar';
   static const String missingReadSuffix = ' · revisão final';
+  static String missingCoverageRead(int n) =>
+      '${plural(n, 'cobertura lida', 'coberturas lidas')} por confirmar';
+  static const String missingCoverageReadSuffix = ' · coberturas';
   static String missingConflict(String label) => '$label · em conflito';
   static String missingInvalidCandidate(String label) =>
       '$label · valor lido inválido';
@@ -319,9 +322,20 @@ abstract final class SheetCopy {
       '${plural(n, 'item', 'itens')} por aceitar no pedido';
   static String reviewReadFields(int n) =>
       n == 1 ? 'Rever o campo lido' : 'Rever os $n campos lidos';
-  static String confirmToExport(int n) =>
-      'Confirme ${n == 1 ? 'o campo lido' : 'os $n campos lidos'} para poder '
-      'exportar.';
+  static String reviewCoverages(int n) =>
+      n == 1 ? 'Rever a cobertura lida' : 'Rever as $n coberturas lidas';
+
+  /// Razão do pé: campos lidos e coberturas lidas por confirmar (a parte a 0
+  /// fica de fora).
+  static String confirmToExport(int fields, [int coverages = 0]) {
+    final parts = <String>[
+      if (fields > 0) fields == 1 ? 'o campo lido' : 'os $fields campos lidos',
+      if (coverages > 0)
+        coverages == 1 ? 'a cobertura lida' : 'as $coverages coberturas lidas',
+    ];
+    return 'Confirme ${parts.join(' e ')} para poder exportar.';
+  }
+
   static const String exportAfter = 'Exportar fica disponível depois.';
   static const String exportPdf = 'Exportar PDF';
   static const String exportXlsx = 'Exportar Excel';
@@ -404,9 +418,15 @@ abstract final class SheetCopy {
   static const String ruleLooksLikeValue =
       'Este texto parece um valor, não um rótulo. A regra só guarda rótulos.';
   static const String coveragesGroup = 'Coberturas';
-  static String coveragesCount(int read, int unassociated) => unassociated == 0
-      ? '$read lidas'
-      : '$read lidas · $unassociated por associar';
+  static String coveragesCount(
+    int read,
+    int unassociated, [
+    int toConfirm = 0,
+  ]) => [
+    '$read lidas',
+    if (toConfirm > 0) '$toConfirm por confirmar',
+    if (unassociated > 0) '$unassociated por associar',
+  ].join(' · ');
   static const String noCoverages = 'Nenhuma cobertura lida.';
   static const String addCoverage = 'Acrescentar cobertura';
   static const String colCoverage = 'Cobertura';
@@ -512,6 +532,8 @@ abstract final class SheetCopy {
       'Ainda não há campos lidos de documentos para rever.';
   static const String saveCorrection = 'Guardar';
   static const String cancelCorrection = 'Cancelar';
+  static const String noCrop = 'Sem recorte para este valor.';
+  static const String viewDocument = 'Ver o documento';
   static String cropCaption(String doc, int? page) =>
       page == null || page <= 1 ? doc : '$doc · página $page';
 
@@ -522,16 +544,19 @@ abstract final class SheetCopy {
       'O que o escritório ensinou à app sobre as condições particulares de '
       'cada seguradora.';
   static const String rulesNote1 =
-      'A app só guarda rótulos (por exemplo «Prémio Total»), nunca valores '
-      'nem dados de clientes.';
-  static const String rulesNote2 =
-      'Só este escritório vê estas regras. Apagar uma regra não muda fichas '
-      'já preenchidas.';
+      'Cada regra diz que rótulo do documento corresponde a que campo ou '
+      'cobertura da ficha, numa seguradora e num tipo de seguro. Não guarda '
+      'valores nem dados de clientes.';
+  static String rulesNote2(String? office) =>
+      'Só os mediadores do escritório${office == null ? '' : ' $office'} veem '
+      'e usam estas regras. '
+      'Apagar uma regra não muda as fichas já preenchidas.';
   static String rulesCount(int n) => plural(n, 'regra', 'regras');
   static const String rulesEmptyTitle = 'Ainda não há regras';
   static const String rulesEmptyBody =
-      'As regras criam-se na ficha: depois de corrigir um valor lido, '
-      'carregue em «Guardar para esta seguradora».';
+      'Quando corrigir um valor ou associar uma cobertura lida das condições '
+      'particulares de uma seguradora conhecida, pode carregar em «Guardar '
+      'para esta seguradora». A regra aparece aqui.';
   static const String rulesError =
       'Não foi possível abrir as regras. Tente de novo.';
   static String deleteRuleTitle() => 'Apagar esta regra?';
@@ -594,6 +619,7 @@ abstract final class SheetCopy {
   static String missingText(MissingPoint p, String Function(String) label) =>
       switch (p.kind) {
         MissingKind.readToConfirm => missingReadToConfirm(p.count),
+        MissingKind.coverageReadToConfirm => missingCoverageRead(p.count),
         MissingKind.conflict => missingConflict(label(p.fieldKey ?? '')),
         MissingKind.invalidCandidate => missingInvalidCandidate(
           label(p.fieldKey ?? ''),
@@ -607,6 +633,16 @@ abstract final class SheetCopy {
 
   // ---- Telefone do mediador (D6) e seguradora (D5) ---------------------------
 
+  static const String accountGroup = 'A sua conta e o escritório';
+  static const String phoneSupport =
+      'Aparece ao cliente quando a app retira um ficheiro que ele acha que '
+      'está certo.';
+  static const String phoneUnset = 'Por preencher';
+  static const String phoneChange = 'Alterar';
+  static const String phoneAdd = 'Acrescentar';
+  static const String rulesSupport =
+      'O que o escritório ensinou à app sobre as condições particulares.';
+  static const String rulesView = 'Ver';
   static const String phoneAction = 'O meu telefone';
   static const String phoneTitle = 'O meu telefone';
   static const String phoneBody =

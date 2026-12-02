@@ -133,7 +133,16 @@ class _FormPageState extends State<FormPage> {
   FocusNode _nodeOf(String k) =>
       _nodes.putIfAbsent(k, () => FocusNode(debugLabel: 'field-$k'));
 
-  String _labelOf(String key) => c.field(key)?.label ?? key;
+  String _labelOf(String key) {
+    if (key.startsWith('cov:')) {
+      for (final cv in c.coverages) {
+        if ('cov:${cv.id}' == key) {
+          return coverageLabel(c.detail?.typeCode ?? '', cv.canonicalKey);
+        }
+      }
+    }
+    return c.field(key)?.label ?? key;
+  }
 
   // ---- Navegação ---------------------------------------------------------------
 
@@ -166,6 +175,7 @@ class _FormPageState extends State<FormPage> {
       case MissingKind.itemNotAccepted:
         _toRequest();
       case MissingKind.coverageUnassociated:
+      case MissingKind.coverageReadToConfirm:
         await _scrollTo(_coveragesKey);
       default:
         final k = p.fieldKey;
@@ -511,9 +521,9 @@ class _FormPageState extends State<FormPage> {
           style: AppType.corpo.copyWith(color: AppColors.tintaMedia),
         ),
         const SizedBox(height: AppSpace.s8),
-        Text(
-          SheetCopy.docsRead(_reading!.readCount),
-          style: AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia),
+        ReadSummaryLine(
+          text: SheetCopy.docsRead(_reading!.readCount),
+          at: _reading!.lastReadAt,
         ),
         const SizedBox(height: AppSpace.s16),
         StageTrack(
@@ -740,30 +750,30 @@ class _FormPageState extends State<FormPage> {
             ),
             const SizedBox(width: AppSpace.s8),
             Expanded(
-              child: Wrap(
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: AppSpace.s8,
-                children: [
-                  Text.rich(
+              child: Text.rich(
+                TextSpan(
+                  style: AppType.corpoPequeno,
+                  children: [
                     TextSpan(
-                      style: AppType.corpoPequeno,
-                      children: [
-                        TextSpan(
-                          text: SheetCopy.insurerRecognized(name),
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                        TextSpan(
-                          text: SheetCopy.insurerRecognizedTail(
-                            name,
-                            c.rulesInUse.length,
-                            d.typeName,
-                          ),
-                        ),
-                      ],
+                      text: SheetCopy.insurerRecognized(name),
+                      style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
-                  ),
-                  TextAction(label: SheetCopy.seeRules, onPressed: _toRules),
-                ],
+                    TextSpan(
+                      text: SheetCopy.insurerRecognizedTail(
+                        name,
+                        c.rulesInUse.length,
+                        d.typeName,
+                      ),
+                    ),
+                    inlineActionSpan(
+                      TextAction(
+                        label: SheetCopy.seeRules,
+                        inline: true,
+                        onPressed: _toRules,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ],
@@ -830,13 +840,18 @@ class _FormPageState extends State<FormPage> {
             SheetCopy.coveragesGroup,
             sub: shown.isEmpty
                 ? null
-                : SheetCopy.coveragesCount(shown.length, unassoc),
+                : SheetCopy.coveragesCount(
+                    shown.length,
+                    unassoc,
+                    c.coveragesToConfirm,
+                  ),
           ),
           if (shown.isNotEmpty) const AppRule(),
           CoverageTable(
             form: c,
             typeCode: d.typeCode,
             ruleBuilder: _coverageRule,
+            onView: _view,
           ),
         ],
       ),
@@ -1007,6 +1022,7 @@ class _FormPageState extends State<FormPage> {
           form: c,
           principal: true,
           onReview: _toFinalReview,
+          onReviewCoverages: () => _scrollTo(_coveragesKey),
           onExport: _export,
           showReason: doc == null,
         ),
@@ -1031,37 +1047,89 @@ class _FormPageState extends State<FormPage> {
     final total = s?.requiredTotal ?? c.fields.where((f) => f.required).length;
     final done = s?.requiredConfirmed ?? 0;
     final n = c.whatsMissing.length;
-    final summary = Wrap(
-      alignment: WrapAlignment.spaceBetween,
-      crossAxisAlignment: WrapCrossAlignment.center,
+    final muted = AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia);
+    final summaryText = Semantics(
+      liveRegion: true,
+      child: Text(
+        '$done de $total obrigatórios confirmados',
+        style: AppType.corpoForte,
+      ),
+    );
+    final missing = TextAction(
+      label: SheetCopy.whatsMissingAction(n),
+      onPressed: _showMissing,
+    );
+    final blocked = c.exportBlock == ExportBlock.readUnconfirmed;
+    final actions = ExportActions(
+      form: c,
+      principal: compact,
+      barMode: true,
+      showReason: false,
+      onReview: _toFinalReview,
+      onReviewCoverages: () => _scrollTo(_coveragesKey),
+      onExport: _export,
+    );
+    // Com texto grande, o botão e o resumo não cabem lado a lado: empilha
+    // como em compacto.
+    final large = MediaQuery.textScalerOf(context).scale(10) > 11.5;
+    if (compact || large) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [summaryText, missing],
+          ),
+          const SizedBox(height: AppSpace.s8),
+          actions,
+          if (blocked) ...[
+            const SizedBox(height: AppSpace.s8),
+            Text(SheetCopy.exportAfter, style: muted),
+          ],
+        ],
+      );
+    }
+    // Médio: resumo e "O que falta" empilhados à esquerda; o botão à direita
+    // com a razão por baixo, alinhada ao fim.
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Semantics(
-          liveRegion: true,
-          child: Text(
-            '$done de $total obrigatórios confirmados',
-            style: AppType.corpoForte,
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              summaryText,
+              const SizedBox(height: AppSpace.s4),
+              missing,
+            ],
           ),
         ),
-        TextAction(
-          label: SheetCopy.whatsMissingAction(n),
-          icon: Icons.chevron_right,
-          onPressed: _showMissing,
-        ),
-      ],
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        summary,
-        const SizedBox(height: AppSpace.s8),
-        ExportActions(
-          form: c,
-          principal: compact,
-          barMode: true,
-          showReason: false,
-          onReview: _toFinalReview,
-          onExport: _export,
+        const SizedBox(width: AppSpace.s24),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: AppSize.colunaAcao),
+              child: IntrinsicWidth(child: actions),
+            ),
+            if (blocked) ...[
+              const SizedBox(height: AppSpace.s8),
+              ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: AppSize.larguraFormulario,
+                ),
+                child: Text(
+                  SheetCopy.exportAfter,
+                  textAlign: TextAlign.end,
+                  style: muted,
+                ),
+              ),
+            ],
+          ],
         ),
       ],
     );

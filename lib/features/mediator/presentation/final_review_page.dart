@@ -9,10 +9,14 @@ import '../../../core/design/tokens.dart';
 import '../../../core/design/typography.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../auth/presentation/session_colophon.dart';
+import '../../requests/application/file_open_controller.dart';
+import '../../requests/domain/response_models.dart';
 import '../application/form_controller.dart';
 import '../application/reading_session.dart';
 import '../application/review_controller.dart';
+import '../data/file_url_opener.dart';
 import '../domain/form_models.dart';
+import 'document_view.dart';
 import 'export_flow.dart';
 import 'field_row.dart';
 import 'form_parts.dart';
@@ -43,6 +47,8 @@ class _FinalReviewPageState extends State<FinalReviewPage> {
   AppServices? _services;
   final Map<String, Future<DocumentBitmap?>> _bitmaps = {};
   ReviewController? _review;
+  FileOpenController? _files;
+  final FileUrlOpener _opener = platformFileUrlOpener();
   int? _changed;
   bool _done = false;
   ExportResult? _exportedLine;
@@ -74,10 +80,12 @@ class _FinalReviewPageState extends State<FinalReviewPage> {
       form: s.form,
       connectivity: s.connectivity,
     )..start();
+    _files = FileOpenController(s.mediatorFileUrls, s.connectivity);
   }
 
   @override
   void dispose() {
+    _files?.dispose();
     _form?.dispose();
     _review?.dispose();
     _services?.readingHub.release(widget.requestId);
@@ -105,6 +113,65 @@ class _FinalReviewPageState extends State<FinalReviewPage> {
       }
     }
     return false;
+  }
+
+  ResponseFile? _responseFile(String fileId) {
+    for (final r in c.snapshot?.documents ?? const <ResponseRow>[]) {
+      for (final f in r.files) {
+        if (f.fileId == fileId) return f;
+      }
+    }
+    return null;
+  }
+
+  Future<void> _openFile(String fileId) async {
+    final f = _responseFile(fileId);
+    if (f == null) return;
+    final target = _opener.prepare(download: false);
+    final signed = await _files!.open(f);
+    if (signed == null) {
+      target.cancel();
+    } else {
+      target.go(signed.url);
+    }
+  }
+
+  /// "Ver" / "Ver o documento": folha lateral em médio e largo, ecrã seguinte
+  /// em compacto (o mesmo destino do "Ver" da ficha).
+  void _view(DocTarget t) {
+    if (AppBreakpoints.fromContext(context) == Breakpoint.compacto) {
+      goTo(
+        context,
+        AppRoutes.mediatorFormDocument(
+          widget.clientId,
+          widget.requestId,
+          t.fileId,
+          fieldKey: t.fieldKey,
+        ),
+      );
+      return;
+    }
+    showSideSheet<void>(
+      context,
+      builder: (ctx) => ListenableBuilder(
+        listenable: c,
+        builder: (ctx, _) {
+          final f = _responseFile(t.fileId);
+          return SingleChildScrollView(
+            padding: const EdgeInsets.all(AppSpace.s24),
+            child: DocumentView(
+              session: _reading!,
+              target: t,
+              fileName: f?.name ?? c.fileName(t.fileId),
+              fieldLabel: c.field(t.fieldKey)?.label ?? t.fieldKey,
+              isPdf: DocumentView.isPdfFile(f),
+              onOpenFile: () => _openFile(t.fileId),
+              onClose: () => Navigator.of(ctx).pop(),
+            ),
+          );
+        },
+      ),
+    );
   }
 
   void _toForm() =>
@@ -269,9 +336,11 @@ class _FinalReviewPageState extends State<FinalReviewPage> {
           style: AppType.corpo.copyWith(color: AppColors.tintaMedia),
         ),
         const SizedBox(height: AppSpace.s8),
-        Text(
-          SheetCopy.finalDocs(groups.where((g) => g.fileId != null).length),
-          style: muted,
+        ReadSummaryLine(
+          text: SheetCopy.finalDocs(
+            groups.where((g) => g.fileId != null).length,
+          ),
+          at: _reading!.lastReadAt,
         ),
         const SizedBox(height: AppSpace.s48),
         if (!c.hasFinalReview)
@@ -350,12 +419,46 @@ class _FinalReviewPageState extends State<FinalReviewPage> {
     );
   }
 
+  /// Documentos de origem dos valores do grupo (a frente do CC pode estar
+  /// noutro ficheiro, num conflito).
+  List<({String? fileId, String? docType})> _sources(FinalReviewGroup g) {
+    final out = <({String? fileId, String? docType})>[
+      (fileId: g.fileId, docType: g.docType),
+    ];
+    for (final f in g.fields) {
+      for (final cand in f.conflictOptions) {
+        final id = cand.sourceFileId;
+        if (cand.origin == FieldOrigin.documento &&
+            id != null &&
+            !out.any((o) => o.fileId == id)) {
+          out.add((fileId: id, docType: cand.sourceDocType));
+        }
+      }
+    }
+    return out;
+  }
+
+  String _groupFiles(FinalReviewGroup g) => [
+    for (final s in _sources(g))
+      if (c.fileName(s.fileId) != null) c.fileName(s.fileId)!,
+  ].join(' · ');
+
+  /// "Cartão de Cidadão (verso e frente)" quando o grupo tem os dois lados.
+  String _groupTitle(FinalReviewGroup g) {
+    final base = SheetCopy.docTypeName(g.docType);
+    final types = _sources(g).map((s) => s.docType).toSet();
+    final both = types.contains('cc_verso') && types.contains('cc_frente');
+    if (!both) return base;
+    final i = base.lastIndexOf(' (');
+    return '${i < 0 ? base : base.substring(0, i)} (verso e frente)';
+  }
+
   Widget _group(FinalReviewGroup g) {
     final hand = g.fileId == null;
-    final title = hand ? SheetCopy.forHand : SheetCopy.docTypeName(g.docType);
+    final title = hand ? SheetCopy.forHand : _groupTitle(g);
     final sub = hand
         ? SheetCopy.forHandSub
-        : '${g.fileName ?? ''} · ${_isPdf(g.fileId!) ? SheetCopy.pdfKind : SheetCopy.photoKind}';
+        : '${_groupFiles(g)} · ${_isPdf(g.fileId!) ? SheetCopy.pdfKind : SheetCopy.photoKind}';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -384,6 +487,7 @@ class _FinalReviewPageState extends State<FinalReviewPage> {
             hand: hand,
             bitmapFor: _bitmapFor,
             isPdf: _isPdf,
+            onView: _view,
           ),
           const AppRule(),
         ],
@@ -431,6 +535,7 @@ class _FinalReviewPageState extends State<FinalReviewPage> {
             children: [
               PrimaryButton(
                 label: SheetCopy.confirmAllRead(n),
+                icon: Icons.done_all,
                 expand: true,
                 principal: true,
                 loading: c.bulkBusy,
@@ -484,8 +589,10 @@ class FinalReviewRow extends StatefulWidget {
     required this.hand,
     required this.bitmapFor,
     required this.isPdf,
+    required this.onView,
   });
 
+  final ViewDocument onView;
   final FormFieldRow field;
   final FormController form;
 
@@ -538,7 +645,7 @@ class _FinalReviewRowState extends State<FinalReviewRow> {
           ));
         }
       }
-    } else if (f.sourceFileId != null && f.box != null) {
+    } else if (f.sourceFileId != null) {
       out.add((
         fileId: f.sourceFileId!,
         page: f.sourcePage ?? 1,
@@ -578,7 +685,6 @@ class _FinalReviewRowState extends State<FinalReviewRow> {
   Widget build(BuildContext context) {
     final bp = AppBreakpoints.fromContext(context);
     final large = MediaQuery.textScalerOf(context).scale(10) > 11.5;
-    final stacked = bp == Breakpoint.compacto || large;
     final state = f.state;
     final (icon, iconColor) = fieldStateIcon(state);
     final muted = AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia);
@@ -594,7 +700,7 @@ class _FinalReviewRowState extends State<FinalReviewRow> {
     // Valor e estado.
     final Widget valueBlock;
     if (f.inConflict) {
-      valueBlock = ConflictChooser(field: f, form: c, onView: (_) {});
+      valueBlock = ConflictChooser(field: f, form: c, onView: widget.onView);
     } else if (widget.hand) {
       valueBlock = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -712,13 +818,52 @@ class _FinalReviewRowState extends State<FinalReviewRow> {
             label: f.label,
             bitmapFor: widget.bitmapFor,
             isPdf: widget.isPdf,
+            onView: () => widget.onView(
+              DocTarget(
+                fileId: _crops[i].fileId,
+                fieldKey: f.fieldKey,
+                page: _crops[i].page,
+                box: _crops[i].box,
+                docType: _crops[i].docType,
+                valueText: _crops[i].tag ?? f.value,
+              ),
+            ),
           ),
         ],
       ],
     );
 
     final canAct = c.canConfirm && !busy;
-    final actions = f.inConflict
+    final confirmButton = confirmed
+        ? null
+        : SecondaryButton(
+            label: SheetCopy.confirm,
+            icon: Icons.check,
+            expand: true,
+            loading: busy,
+            loadingLabel: SheetCopy.confirm,
+            onPressed: canAct && f.hasValue && !_editing
+                ? () => c.confirm(f.fieldKey)
+                : null,
+          );
+    final correctAction = TextAction(
+      label: _editing ? SheetCopy.saveCorrection : SheetCopy.correct,
+      icon: _editing ? Icons.check : Icons.edit_outlined,
+      semanticsLabel:
+          '${_editing ? SheetCopy.saveCorrection : SheetCopy.correct} ${f.label}',
+      onPressed: c.editable
+          ? () async {
+              if (_editing) {
+                await c.flush(f.fieldKey);
+                if (mounted) setState(() => _editing = false);
+              } else {
+                _text.text = f.value ?? '';
+                setState(() => _editing = true);
+              }
+            }
+          : null,
+    );
+    Widget actionsFor({required bool sameLine}) => f.inConflict
         ? Text(
             f.candidates.any((x) => x.sourceMethod == SourceMethod.ocrPhoto)
                 ? SheetCopy.notInConfirmAllOcr
@@ -727,42 +872,24 @@ class _FinalReviewRowState extends State<FinalReviewRow> {
           )
         : widget.hand
         ? const SizedBox.shrink()
+        : sameLine
+        ? Row(
+            children: [
+              if (confirmButton != null) ...[
+                Expanded(child: confirmButton),
+                const SizedBox(width: AppSpace.s16),
+              ],
+              correctAction,
+            ],
+          )
         : Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (!confirmed)
-                SecondaryButton(
-                  label: SheetCopy.confirm,
-                  icon: Icons.check,
-                  expand: true,
-                  loading: busy,
-                  loadingLabel: SheetCopy.confirm,
-                  onPressed: canAct && f.hasValue && !_editing
-                      ? () => c.confirm(f.fieldKey)
-                      : null,
-                ),
+              ?confirmButton,
               Align(
                 alignment: AlignmentDirectional.centerStart,
-                child: TextAction(
-                  label: _editing
-                      ? SheetCopy.saveCorrection
-                      : SheetCopy.correct,
-                  icon: _editing ? Icons.check : Icons.edit_outlined,
-                  semanticsLabel:
-                      '${_editing ? SheetCopy.saveCorrection : SheetCopy.correct} ${f.label}',
-                  onPressed: c.editable
-                      ? () async {
-                          if (_editing) {
-                            await c.flush(f.fieldKey);
-                            if (mounted) setState(() => _editing = false);
-                          } else {
-                            _text.text = f.value ?? '';
-                            setState(() => _editing = true);
-                          }
-                        }
-                      : null,
-                ),
+                child: correctAction,
               ),
             ],
           );
@@ -801,57 +928,107 @@ class _FinalReviewRowState extends State<FinalReviewRow> {
       ),
     );
 
-    final Widget row;
-    if (stacked) {
-      row = Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
+    final Widget row = LayoutBuilder(
+      builder: (context, box) {
+        final cropWidth = bp == Breakpoint.largo
+            ? AppSize.larguraFormulario
+            : AppSize.colunaData;
+        const lead0 = AppSize.icone + AppSpace.s12;
+        // Largura que sobra ao valor: se ficar abaixo de `textoMinimo`
+        // (escala, zoom), empilha como em compacto.
+        final valueWidth = bp == Breakpoint.largo
+            ? box.maxWidth -
+                  lead0 -
+                  (_crops.isEmpty ? 0 : AppSpace.s16 + cropWidth) -
+                  AppSpace.s16 -
+                  AppSize.colunaAcao
+            : box.maxWidth -
+                  lead0 -
+                  (_crops.isEmpty ? 0 : AppSpace.s16 + cropWidth);
+        final stacked =
+            bp == Breakpoint.compacto ||
+            large ||
+            valueWidth < AppSize.textoMinimo;
+        if (stacked) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  lead,
+                  const SizedBox(width: AppSpace.s12),
+                  Expanded(child: head),
+                ],
+              ),
+              if (_crops.isNotEmpty) ...[
+                const SizedBox(height: AppSpace.s12),
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(start: lead0),
+                  child: crops,
+                ),
+              ],
+              Padding(
+                padding: const EdgeInsetsDirectional.only(
+                  start: lead0,
+                  top: AppSpace.s12,
+                ),
+                child: actionsFor(sameLine: true),
+              ),
+            ],
+          );
+        }
+        if (bp == Breakpoint.largo) {
+          return Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               lead,
               const SizedBox(width: AppSpace.s12),
               Expanded(child: head),
-            ],
-          ),
-          if (_crops.isNotEmpty) ...[
-            const SizedBox(height: AppSpace.s12),
-            Padding(
-              padding: const EdgeInsetsDirectional.only(
-                start: AppSize.icone + AppSpace.s12,
+              if (_crops.isNotEmpty) ...[
+                const SizedBox(width: AppSpace.s16),
+                SizedBox(width: cropWidth, child: crops),
+              ],
+              const SizedBox(width: AppSpace.s16),
+              SizedBox(
+                width: AppSize.colunaAcao,
+                child: actionsFor(sameLine: false),
               ),
-              child: crops,
+            ],
+          );
+        }
+        // Médio: duas colunas (valor com as ações por baixo | recorte).
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            lead,
+            const SizedBox(width: AppSpace.s12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  head,
+                  const SizedBox(height: AppSpace.s12),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: SizedBox(
+                      width: AppSize.colunaAcao,
+                      child: actionsFor(sameLine: false),
+                    ),
+                  ),
+                ],
+              ),
             ),
+            if (_crops.isNotEmpty) ...[
+              const SizedBox(width: AppSpace.s16),
+              SizedBox(width: cropWidth, child: crops),
+            ],
           ],
-          Padding(
-            padding: const EdgeInsetsDirectional.only(
-              start: AppSize.icone + AppSpace.s12,
-              top: AppSpace.s12,
-            ),
-            child: actions,
-          ),
-        ],
-      );
-    } else {
-      final cropWidth = bp == Breakpoint.largo
-          ? AppSize.larguraFormulario
-          : AppSize.colunaData;
-      row = Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          lead,
-          const SizedBox(width: AppSpace.s12),
-          Expanded(child: head),
-          if (_crops.isNotEmpty) ...[
-            const SizedBox(width: AppSpace.s16),
-            SizedBox(width: cropWidth, child: crops),
-          ],
-          const SizedBox(width: AppSpace.s16),
-          SizedBox(width: AppSize.colunaAcao, child: actions),
-        ],
-      );
-    }
+        );
+      },
+    );
     return Semantics(
       container: true,
       explicitChildNodes: true,
@@ -871,8 +1048,10 @@ class _CropBox extends StatelessWidget {
     required this.label,
     required this.bitmapFor,
     required this.isPdf,
+    required this.onView,
   });
 
+  final VoidCallback onView;
   final ({String fileId, int page, FieldBox? box, String? docType, String? tag})
   crop;
   final String label;
@@ -883,6 +1062,13 @@ class _CropBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final doc = SheetCopy.docTypeName(crop.docType);
+    if (crop.box == null) {
+      return DocumentCropMissing(
+        message: SheetCopy.noCrop,
+        actionLabel: SheetCopy.viewDocument,
+        onView: onView,
+      );
+    }
     return FutureBuilder<DocumentBitmap?>(
       future: bitmapFor(crop.fileId, crop.page, isPdf(crop.fileId)),
       builder: (context, snap) {

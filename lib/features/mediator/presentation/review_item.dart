@@ -12,6 +12,7 @@ import '../application/review_controller.dart';
 import '../domain/review_failure.dart';
 import '../domain/review_models.dart';
 import '../../../core/format/dates.dart';
+import 'form_parts.dart' show inlineActionSpan;
 import 'sheet_copy.dart';
 
 /// "Enviado com aviso: a foto pode estar desfocada (Traseira.jpg)." + o
@@ -153,43 +154,44 @@ class FileReadingLine extends StatelessWidget {
     final dur = AppMotion.resolve(context, AppMotion.rapido);
     return Padding(
       padding: const EdgeInsets.only(top: AppSpace.s4),
-      child: Wrap(
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: AppSpace.s12,
-        children: [
-          Semantics(
-            liveRegion: true,
-            child: AnimatedSwitcher(
-              duration: dur,
-              switchInCurve: AppMotion.mudar,
-              layoutBuilder: startAlignedSwitcher,
-              child: Row(
-                key: ValueKey('${s.phase}-${s.fieldCount}-${s.mrzUnreadable}'),
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(top: AppSpace.s4 / 2),
-                    child: Icon(
-                      icon,
-                      size: AppSize.iconePequeno,
-                      color: iconColor,
-                    ),
-                  ),
-                  const SizedBox(width: AppSpace.s8),
-                  Flexible(child: Text(text, style: style)),
-                ],
+      child: Semantics(
+        liveRegion: true,
+        child: AnimatedSwitcher(
+          duration: dur,
+          switchInCurve: AppMotion.mudar,
+          layoutBuilder: startAlignedSwitcher,
+          child: Row(
+            key: ValueKey('${s.phase}-${s.fieldCount}-${s.mrzUnreadable}'),
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpace.s4 / 2),
+                child: Icon(icon, size: AppSize.iconePequeno, color: iconColor),
               ),
-            ),
+              const SizedBox(width: AppSpace.s8),
+              Expanded(
+                child: Text.rich(
+                  TextSpan(
+                    style: style,
+                    children: [
+                      TextSpan(text: text),
+                      if (again)
+                        inlineActionSpan(
+                          TextAction(
+                            label: SheetCopy.readAgain,
+                            icon: Icons.refresh,
+                            inline: true,
+                            semanticsLabel: '${SheetCopy.readAgain} $fileName',
+                            onPressed: canReadAgain ? onReadAgain : null,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
-          if (again)
-            TextAction(
-              label: SheetCopy.readAgain,
-              icon: Icons.refresh,
-              semanticsLabel: '${SheetCopy.readAgain} $fileName',
-              onPressed: canReadAgain ? onReadAgain : null,
-            ),
-        ],
+        ),
       ),
     );
   }
@@ -657,31 +659,17 @@ class _ReviewItemState extends State<ReviewItem> {
           final accept = SecondaryButton(
             label: SheetCopy.accept,
             icon: Icons.check,
-            expand: compact,
+            tight: compact,
             loading: busy,
             onPressed: widget.canDecide && r.answered ? _accept : null,
           );
           final again = SecondaryButton(
             label: SheetCopy.askAgain,
             icon: Icons.replay,
-            expand: compact,
+            tight: compact,
             onPressed: widget.canRequestAgain && !busy ? _openEditor : null,
           );
-          children.add(
-            compact
-                ? Row(
-                    children: [
-                      Expanded(child: accept),
-                      const SizedBox(width: AppSpace.s12),
-                      Expanded(child: again),
-                    ],
-                  )
-                : Wrap(
-                    spacing: AppSpace.s12,
-                    runSpacing: AppSpace.s12,
-                    children: [accept, again],
-                  ),
-          );
+          children.add(ButtonPair(first: accept, second: again));
         case ReviewStatus.aceite:
           children.add(
             Align(
