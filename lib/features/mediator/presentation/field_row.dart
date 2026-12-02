@@ -424,6 +424,7 @@ class _FieldRowState extends State<FieldRow> {
           child: Text(SheetCopy.missing, style: strong),
         );
       case FieldState.invalidCandidate:
+        final bad = f.invalidCandidates.first;
         return Padding(
           padding: const EdgeInsets.only(top: AppSpace.s4),
           child: Wrap(
@@ -431,7 +432,7 @@ class _FieldRowState extends State<FieldRow> {
             spacing: AppSpace.s8,
             children: [
               Text(
-                '${SheetCopy.readFromPage(doc, f.invalidCandidates.first.page)}. '
+                '${SheetCopy.readFromPage(SheetCopy.docTypeName(bad.sourceDocType), bad.page)}. '
                 '${SheetCopy.invalidReadHelp}',
                 style: muted,
               ),
@@ -489,7 +490,9 @@ class _FieldRowState extends State<FieldRow> {
           ),
         );
       case FieldState.confirmed:
-        final origin = f.origin == FieldOrigin.documento
+        final origin = f.chosen
+            ? SheetCopy.chosenByMediator
+            : f.origin == FieldOrigin.documento
             ? SheetCopy.readFromPage(doc, f.sourcePage)
             : SheetCopy.originLine(f, (_) => '');
         return Padding(

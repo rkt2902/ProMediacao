@@ -83,6 +83,20 @@ class _SheetFrameState extends State<SheetFrame> {
     if (mounted) setState(() => _panelOpen = false);
   }
 
+  /// O colofão mede-se pela largura da moldura: na coluna da esquerda
+  /// dizemos-lhe a largura dela (e não a da janela).
+  Widget _leftColophon(BuildContext context, Widget colophon) {
+    final mq = MediaQuery.of(context);
+    final margin = AppBreakpoints.margin(Breakpoint.largo);
+    final left =
+        widget.leftWidth ??
+        AppSize.larguraLista - widget.panelWidth - AppSpace.s48;
+    return MediaQuery(
+      data: mq.copyWith(size: Size(left + 2 * margin, mq.size.height)),
+      child: colophon,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final services = AppScope.of(context);
@@ -119,7 +133,7 @@ class _SheetFrameState extends State<SheetFrame> {
                     padding: const EdgeInsets.only(top: PageFrame.contentTop),
                     child: widget.content,
                   ),
-                  colophon,
+                  _leftColophon(context, colophon),
                 ],
               ),
               panel: widget.panel!,

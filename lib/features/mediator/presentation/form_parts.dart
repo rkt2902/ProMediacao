@@ -286,31 +286,30 @@ class ExportActions extends StatelessWidget {
       );
     }
 
-    final pdf = blocked || block == ExportBlock.unavailable
-        ? SecondaryButton(
-            label: SheetCopy.exportPdf,
-            icon: Icons.picture_as_pdf_outlined,
+    final off = blocked || block == ExportBlock.unavailable;
+    final pdf = PrimaryButton(
+      label: SheetCopy.exportPdf,
+      loading: exporting == ExportFormat.pdf,
+      loadingLabel: SheetCopy.generatingPdf,
+      expand: true,
+      principal: principal,
+      onPressed: enabled ? () => onExport(ExportFormat.pdf) : null,
+    );
+    final xlsx = off
+        ? PrimaryButton(
+            label: SheetCopy.exportXlsx,
             expand: true,
             principal: principal,
             onPressed: null,
           )
-        : PrimaryButton(
-            label: SheetCopy.exportPdf,
-            loading: exporting == ExportFormat.pdf,
-            loadingLabel: SheetCopy.generatingPdf,
+        : SecondaryButton(
+            label: SheetCopy.exportXlsx,
+            loading: exporting == ExportFormat.xlsx,
+            loadingLabel: SheetCopy.generatingXlsx,
             expand: true,
             principal: principal,
-            onPressed: enabled ? () => onExport(ExportFormat.pdf) : null,
+            onPressed: enabled ? () => onExport(ExportFormat.xlsx) : null,
           );
-    final xlsx = SecondaryButton(
-      label: SheetCopy.exportXlsx,
-      icon: Icons.table_chart_outlined,
-      loading: exporting == ExportFormat.xlsx,
-      loadingLabel: SheetCopy.generatingXlsx,
-      expand: true,
-      principal: principal,
-      onPressed: enabled ? () => onExport(ExportFormat.xlsx) : null,
-    );
     return AnimatedSize(
       duration: dur,
       curve: AppMotion.entrar,

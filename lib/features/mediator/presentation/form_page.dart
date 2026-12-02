@@ -456,7 +456,8 @@ class _FormPageState extends State<FormPage> {
               message: SheetCopy.offlineForm,
             ),
             leftController: _scroll,
-            leftWidth: 552,
+            leftWidth:
+                AppSize.larguraLista - AppSize.folhaLateral - AppSpace.s48,
             panelWidth: AppSize.folhaLateral,
             columnWidth: AppSize.larguraLeitura,
             content: switch (c.load) {

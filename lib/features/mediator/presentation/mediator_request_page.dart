@@ -8,23 +8,21 @@ import '../../../core/format/dates.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../auth/presentation/session_colophon.dart';
 import '../../notifications/presentation/mediator_frame.dart';
-import '../../requests/application/file_open_controller.dart';
 import '../../requests/application/request_detail_controller.dart';
 import '../../requests/application/responses_view_controller.dart';
 import '../../requests/domain/request_models.dart';
-import '../../requests/domain/response_models.dart';
 import '../data/file_url_opener.dart';
 import 'mediator_copy.dart';
 import 'request_copy.dart';
+import 'request_head.dart';
 import 'request_parts.dart';
 import 'request_responses.dart';
 import 'review_screen.dart';
 
-/// Pedido aberto, só leitura (03-design.md, ecrã 3b e 003 ecrã 3). Etapa 1:
-/// o progresso ("Ainda não enviado"); etapa 2+: as respostas do cliente com
-/// "Abrir" e "Descarregar" por URL assinada de 60 s. [clientId] é o do
-/// regresso à ficha (o do pedido tem prioridade quando a página abre por uma
-/// notificação).
+/// Pedido aberto do mediador. Etapa 1: o progresso ("Ainda não enviado",
+/// 003). Etapas 2 a 4: a revisão dos documentos ([ReviewScreen], 004a,
+/// 03-design ecrã 1). [clientId] é o do regresso à ficha (o do pedido tem
+/// prioridade quando a página abre por uma notificação).
 class MediatorRequestPage extends StatefulWidget {
   const MediatorRequestPage({
     super.key,
@@ -51,12 +49,6 @@ class MediatorRequestPage extends StatefulWidget {
 class _MediatorRequestPageState extends State<MediatorRequestPage> {
   RequestDetailController? _controller;
   ResponsesViewController? _responses;
-  FileOpenController? _files;
-  late final FileUrlOpener _opener = widget.opener ?? platformFileUrlOpener();
-
-  /// Ficheiros cuja última ação foi "Descarregar" (para dizer qual das duas
-  /// ações está "A preparar…").
-  final Set<String> _downloading = {};
 
   RequestDetailController get c => _controller!;
 
@@ -75,37 +67,13 @@ class _MediatorRequestPageState extends State<MediatorRequestPage> {
       services.connectivity,
       requestId: widget.requestId,
     )..start();
-    _files = FileOpenController(
-      services.mediatorFileUrls,
-      services.connectivity,
-      now: widget.now,
-    );
   }
 
   @override
   void dispose() {
     _controller?.dispose();
     _responses?.dispose();
-    _files?.dispose();
     super.dispose();
-  }
-
-  /// "Abrir" / "Descarregar": o separador abre-se já no toque (o gesto
-  /// acaba depois de esperar pela função) e recebe a URL de 60 s, que não se
-  /// guarda; se falhar, fecha-se.
-  Future<void> _onFile(ResponseFile file, {required bool download}) async {
-    final target = _opener.prepare(download: download);
-    if (download) {
-      _downloading.add(file.linkId);
-    } else {
-      _downloading.remove(file.linkId);
-    }
-    final signed = await _files!.open(file, download: download);
-    if (signed == null) {
-      target.cancel();
-    } else {
-      target.go(signed.url);
-    }
   }
 
   void _toFile() {
@@ -131,7 +99,6 @@ class _MediatorRequestPageState extends State<MediatorRequestPage> {
         if (c.load == RequestDetailLoad.ready &&
             detail != null &&
             detail.stage != RequestStage.created) {
-          // Etapas 2 a 4: revisão dos documentos (004a, tarefa 4).
           return ReviewScreen(
             key: const ValueKey('review-screen'),
             clientId: widget.clientId,
@@ -162,13 +129,9 @@ class _MediatorRequestPageState extends State<MediatorRequestPage> {
                 onAction: online ? c.start : null,
               ),
               RequestDetailLoad.notFound => NoAccessBlock(onBack: _toClients),
-              RequestDetailLoad.ready => _Reading(
+              RequestDetailLoad.ready => _NotSent(
                 detail: detail!,
                 responses: _responses!,
-                files: _files!,
-                online: online,
-                onFile: _onFile,
-                isDownloading: _downloading.contains,
                 currentUserName: session.session?.fullName,
               ),
             },
@@ -179,28 +142,20 @@ class _MediatorRequestPageState extends State<MediatorRequestPage> {
   }
 }
 
-class _Reading extends StatelessWidget {
-  const _Reading({
+/// Etapa 1: cabeça, o progresso do cliente e a lista pedida (só leitura).
+class _NotSent extends StatelessWidget {
+  const _NotSent({
     required this.detail,
     required this.responses,
-    required this.files,
-    required this.online,
-    required this.onFile,
-    required this.isDownloading,
     required this.currentUserName,
   });
 
   final RequestDetail detail;
   final ResponsesViewController responses;
-  final FileOpenController files;
-  final bool online;
-  final void Function(ResponseFile file, {required bool download}) onFile;
-  final bool Function(String linkId) isDownloading;
   final String? currentUserName;
 
   @override
   Widget build(BuildContext context) {
-    final bp = AppBreakpoints.fromContext(context);
     final muted = AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia);
     final d = detail;
     final notes = [
@@ -208,64 +163,13 @@ class _Reading extends StatelessWidget {
       ?d.typeNote,
     ];
     final dates = d.stageDates;
-    final sent = d.stage.number >= RequestStage.documentsSent.number;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Focus(
-          autofocus: bp != Breakpoint.compacto,
-          child: Semantics(
-            header: true,
-            child: Text(d.typeName, style: AppType.tituloPara(bp)),
-          ),
-        ),
-        const SizedBox(height: AppSpace.s8),
-        Text(
-          RequestCopy.forClient(d.clientName),
-          style: AppType.corpo.copyWith(color: AppColors.tintaMedia),
-        ),
-        const SizedBox(height: AppSpace.s8),
-        Wrap(
-          spacing: AppSpace.s12,
-          runSpacing: AppSpace.s8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Text(RequestCopy.createdBy(d.authorName), style: muted),
-            Text(AppDates.dateTime(d.createdAt), style: AppType.registo),
-            TagLabel(
-              d.origin == RequestOrigin.mediador
-                  ? RequestCopy.originMediator
-                  : RequestCopy.originClient,
-            ),
-            if (d.allowPolicyConditions)
-              const TagLabel(RequestCopy.policyConditions),
-          ],
-        ),
-        const SizedBox(height: AppSpace.s16),
-        Wrap(
-          spacing: AppSpace.s12,
-          runSpacing: AppSpace.s8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            StageTrack(
-              stage: d.stage.number,
-              label:
-                  'Etapa ${d.stage.number} de 4: ${RequestCopy.stageLong(d.stage)}',
-              semanticsLabel:
-                  'Etapa ${d.stage.number} de 4: ${RequestCopy.stageLong(d.stage)}',
-            ),
-            if (sent && d.documentsSentAt != null)
-              Text(
-                RequestCopy.sentOn(d.documentsSentAt!),
-                style: AppType.registo.copyWith(color: AppColors.tintaMedia),
-              ),
-          ],
-        ),
-        if (!sent) ...[
-          const SizedBox(height: AppSpace.s32),
-          RequestNotSent(responses: responses),
-        ],
+        RequestHead(detail: d),
+        const SizedBox(height: AppSpace.s32),
+        RequestNotSent(responses: responses),
         if (d.message != null) ...[
           const SizedBox(height: AppSpace.s32),
           MessageNote(
@@ -277,36 +181,25 @@ class _Reading extends StatelessWidget {
           ),
         ],
         const SizedBox(height: AppSpace.s48),
-        if (sent) ...[
-          RequestResponses(
-            detail: d,
-            responses: responses,
-            files: files,
-            online: online,
-            onFile: onFile,
-            isDownloading: isDownloading,
-          ),
-        ] else ...[
-          SectionHeader(
-            title: RequestCopy.requestedList,
-            count: RequestCopy.counts(d.documentCount, d.dataCount),
-          ),
-          const SizedBox(height: AppSpace.s24),
-          RequestSheet(
-            notes: notes,
-            items: [
-              for (final i in d.items)
-                RequestItemRow(
-                  key: ValueKey(i.id),
-                  kind: i.kind == ItemKind.document
-                      ? RequestItemKind.documento
-                      : RequestItemKind.dado,
-                  text: i.label,
-                  free: i.source == ItemSource.free,
-                ),
-            ],
-          ),
-        ],
+        SectionHeader(
+          title: RequestCopy.requestedList,
+          count: RequestCopy.counts(d.documentCount, d.dataCount),
+        ),
+        const SizedBox(height: AppSpace.s24),
+        RequestSheet(
+          notes: notes,
+          items: [
+            for (final i in d.items)
+              RequestItemRow(
+                key: ValueKey(i.id),
+                kind: i.kind == ItemKind.document
+                    ? RequestItemKind.documento
+                    : RequestItemKind.dado,
+                text: i.label,
+                free: i.source == ItemSource.free,
+              ),
+          ],
+        ),
         const SizedBox(height: AppSpace.s48),
         const SectionHeader(title: RequestCopy.stages),
         const SizedBox(height: AppSpace.s24),
@@ -321,10 +214,7 @@ class _Reading extends StatelessWidget {
           ],
         ),
         const SizedBox(height: AppSpace.s24),
-        Text(
-          sent ? RequestCopy.responsesFooter : RequestCopy.readOnly,
-          style: muted,
-        ),
+        Text(RequestCopy.readOnly, style: muted),
         const SizedBox(height: AppSpace.s48),
       ],
     );

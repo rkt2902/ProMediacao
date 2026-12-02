@@ -270,7 +270,8 @@ class _ReviewScreenState extends State<ReviewScreen> {
             message: SheetCopy.offlineReview,
           ),
           leftWidth: AppSize.larguraLeitura,
-          panelWidth: 352,
+          panelWidth:
+              AppSize.larguraLista - AppSize.larguraLeitura - AppSpace.s48,
           content: switch (c.load) {
             ReviewLoad.loading => const _Skeleton(),
             ReviewLoad.error => InlineNotice(
@@ -736,7 +737,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
         ItemProgress(
           total: c.reviewableCount,
           done: c.acceptedCount,
-          width: 200,
+          width: AppSize.colunaEtapa,
         ),
       ],
     );

@@ -292,7 +292,9 @@ class _FinalReviewPageState extends State<FinalReviewPage> {
           ),
           note(Icons.visibility_outlined, SheetCopy.finalHelp1),
           note(Icons.info_outline, SheetCopy.finalHelp2),
-          if (_done) ...[
+          if (_done &&
+              progress.total > 0 &&
+              progress.confirmed == progress.total) ...[
             const SizedBox(height: AppSpace.s24),
             InlineNotice(
               message: SheetCopy.finalDone(progress.total),
@@ -408,7 +410,7 @@ class _FinalReviewPageState extends State<FinalReviewPage> {
         ItemProgress(
           total: progress.total,
           done: progress.confirmed,
-          width: 200,
+          width: AppSize.colunaEtapa,
         ),
       ],
     );
@@ -467,7 +469,7 @@ class _FinalReviewPageState extends State<FinalReviewPage> {
       children: [
         Expanded(child: left),
         const SizedBox(width: AppSpace.s16),
-        SizedBox(width: 360, child: action),
+        SizedBox(width: AppSize.larguraFormulario, child: action),
       ],
     );
   }
@@ -940,10 +942,7 @@ class _FinalSkeleton extends StatelessWidget {
                     child: LoadingBlock(widthFactor: 0.5, height: AppSpace.s24),
                   ),
                   SizedBox(width: AppSpace.s16),
-                  LoadingBlock(
-                    width: AppSize.larguraFormulario,
-                    height: AppSize.recorte,
-                  ),
+                  Expanded(child: LoadingBlock(height: AppSize.recorte)),
                 ],
               ),
             ),
