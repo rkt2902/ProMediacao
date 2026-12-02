@@ -18,6 +18,7 @@ import 'mediator_copy.dart';
 import 'request_copy.dart';
 import 'request_parts.dart';
 import 'request_responses.dart';
+import 'review_screen.dart';
 
 /// Pedido aberto, só leitura (03-design.md, ecrã 3b e 003 ecrã 3). Etapa 1:
 /// o progresso ("Ainda não enviado"); etapa 2+: as respostas do cliente com
@@ -127,6 +128,18 @@ class _MediatorRequestPageState extends State<MediatorRequestPage> {
         final online = services.connectivity.online;
         final session = services.session;
         final detail = c.detail;
+        if (c.load == RequestDetailLoad.ready &&
+            detail != null &&
+            detail.stage != RequestStage.created) {
+          // Etapas 2 a 4: revisão dos documentos (004a, tarefa 4).
+          return ReviewScreen(
+            key: const ValueKey('review-screen'),
+            clientId: widget.clientId,
+            requestId: widget.requestId,
+            opener: widget.opener,
+            now: widget.now,
+          );
+        }
         return MediatorFrame(
           tabLabel: session.session?.officeName ?? MediatorCopy.fallbackOffice,
           accountName: accountNameFor(session.session),

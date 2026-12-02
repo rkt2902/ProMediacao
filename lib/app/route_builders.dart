@@ -6,6 +6,10 @@ import '../features/client_requests/presentation/my_requests_page.dart';
 import '../features/consent/presentation/client_home_page.dart';
 import '../features/consent/presentation/consent_page.dart';
 import '../features/mediator/presentation/client_file_page.dart';
+import '../features/mediator/presentation/final_review_page.dart';
+import '../features/mediator/presentation/form_document_page.dart';
+import '../features/mediator/presentation/form_page.dart';
+import '../features/mediator/presentation/reading_rules_page.dart';
 import '../features/mediator/presentation/mediator_home_page.dart';
 import '../features/mediator/presentation/mediator_request_page.dart';
 import '../features/mediator/presentation/new_request_page.dart';
@@ -39,10 +43,10 @@ class RouteBuilders {
     this.clientRequest = _clientRequest,
     this.notifications = _notifications,
     this.mediatorNotifications = _mediatorNotifications,
-    this.mediatorForm = _pendingRequestScreen,
-    this.mediatorFinalReview = _pendingRequestScreen,
-    this.mediatorFormDocument = _pendingDocument,
-    this.readingRules = _pending,
+    this.mediatorForm = _mediatorForm,
+    this.mediatorFinalReview = _mediatorFinalReview,
+    this.mediatorFormDocument = _mediatorFormDocument,
+    this.readingRules = _readingRules,
   });
 
   final WidgetBuilder adminHome;
@@ -65,8 +69,7 @@ class RouteBuilders {
   /// Notificações do mediador (`/mediador/notificacoes`, 003).
   final WidgetBuilder mediatorNotifications;
 
-  // 004a: os ecrãs são da tarefa 4 (`lib/features/mediator/presentation`);
-  // até lá as rotas existem com um ecrã vazio.
+  // 004a: ecrãs de `lib/features/mediator/presentation`.
 
   /// Ficha do pedido (`…/pedidos/:requestId/ficha`).
   final Widget Function(BuildContext context, String clientId, String requestId)
@@ -101,11 +104,18 @@ class RouteBuilders {
   static Widget _mediatorNotifications(BuildContext c) =>
       const MediatorNotificationsPage();
 
-  static Widget _pending(BuildContext c) => const _PendingScreen();
-  static Widget _pendingRequestScreen(BuildContext c, String cid, String rid) =>
-      const _PendingScreen();
-  static Widget _pendingDocument(BuildContext c, FormDocumentArgs a) =>
-      const _PendingScreen();
+  static Widget _mediatorForm(BuildContext c, String cid, String rid) =>
+      FormPage(clientId: cid, requestId: rid);
+  static Widget _mediatorFinalReview(BuildContext c, String cid, String rid) =>
+      FinalReviewPage(clientId: cid, requestId: rid);
+  static Widget _mediatorFormDocument(BuildContext c, FormDocumentArgs a) =>
+      FormDocumentPage(
+        clientId: a.clientId,
+        requestId: a.requestId,
+        fileId: a.fileId,
+        fieldKey: a.fieldKey,
+      );
+  static Widget _readingRules(BuildContext c) => const ReadingRulesPage();
 }
 
 /// Documento ao lado da ficha (telemóvel): pedido, ficheiro e o campo de
@@ -122,12 +132,4 @@ class FormDocumentArgs {
   final String requestId;
   final String fileId;
   final String? fieldKey;
-}
-
-/// Lugar dos ecrãs da 004a até a tarefa 4 os ligar.
-class _PendingScreen extends StatelessWidget {
-  const _PendingScreen();
-
-  @override
-  Widget build(BuildContext context) => const Scaffold(body: SizedBox.shrink());
 }
