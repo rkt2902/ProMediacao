@@ -60,6 +60,7 @@ dev_dependencies:
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
   fake_async: ^1.3.3
+  xml: ^7.1.0
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -86,6 +87,11 @@ flutter:
     - family: AtkinsonHyperlegibleMono
       fonts:
         - asset: assets/fonts/AtkinsonHyperlegibleMono-Variable.ttf
+
+  # Fontes estaticas (so Latin) para o PDF da exportacao: o pacote pdf nao
+  # le fontes variaveis. Derivadas das OFL acima (ver OFL-*.txt).
+  assets:
+    - assets/fonts/export/
 
   # To add assets to your application, add an assets section, like this:
   # assets:
