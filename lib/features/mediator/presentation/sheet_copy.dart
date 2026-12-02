@@ -68,6 +68,15 @@ abstract final class SheetCopy {
       'não encontrámos o verso do Cartão de Cidadão';
   static const String warnMissingFront =
       'não encontrámos a frente do Cartão de Cidadão';
+  static const String warnBright = 'a foto pode estar demasiado clara';
+  static const String warnUncertainType =
+      'o ficheiro pode não ser o documento pedido';
+  static const String warnUncertainSide =
+      'não foi possível saber que lado do Cartão de Cidadão é';
+  static const String warnMrzUnreadable =
+      'não se leu a faixa de letras e números do verso';
+  static const String warnMissingFields =
+      'faltam dados que o documento deveria ter';
   static const String warnUnknown = 'o ficheiro pode ter problemas';
   static const String warnNotVerified = 'não foi possível verificar o ficheiro';
 
@@ -78,7 +87,12 @@ abstract final class SheetCopy {
       'cortada' => warnCropped,
       'cc_falta_verso' => warnMissingBack,
       'cc_falta_frente' => warnMissingFront,
-      'nao_verificado' => warnNotVerified,
+      'clara' => warnBright,
+      'tipo_incerto' => warnUncertainType,
+      'lado_incerto' => warnUncertainSide,
+      'mrz_ilegivel' => warnMrzUnreadable,
+      'campos_em_falta' => warnMissingFields,
+      'verificacao_nao_correu' => warnNotVerified,
       _ => warnUnknown,
     };
     final withName = fileName == null ? base : '$base ($fileName)';

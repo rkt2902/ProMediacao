@@ -10,8 +10,7 @@ class FakeDbGateway implements DbGateway {
   final Map<String, Object?> results = {};
   final Map<String, Object> errors = {};
   final List<(String, Map<String, dynamic>?)> calls = [];
-  final List<(String, String, Map<String, Object>, String?, bool)> selects =
-      [];
+  final List<(String, String, Map<String, Object>, String?, bool)> selects = [];
 
   /// Faz a próxima chamada a [fn] falhar com o código do contrato.
   void failWith(String fn, String code, {Object? details}) =>

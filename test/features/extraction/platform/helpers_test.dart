@@ -71,7 +71,7 @@ void main() {
     });
 
     test('em branco não acumula desfoque nem escura', () {
-      final v = judgeQuality(_m(std: 3, lap: 1, mean: 10));
+      final v = judgeQuality(_m(std: 3, lap: 1, mean: 120));
       expect(v.blank, isTrue);
       expect(v.blurry, isFalse);
       expect(v.dark, isFalse);

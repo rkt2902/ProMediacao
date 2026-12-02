@@ -269,8 +269,7 @@ class FakeFormRepository with _Steps implements FormRepository {
     final keys = {for (final f in fs) (f as Map)['key']};
     return SavedReading(
       fileId: fileId,
-      status:
-          ReadingOutcome.parse(reading['status']) ?? ReadingOutcome.falhou,
+      status: ReadingOutcome.parse(reading['status']) ?? ReadingOutcome.falhou,
       fieldCount: fieldCountOf?.call(reading) ?? keys.length,
     );
   }
@@ -283,7 +282,8 @@ class FakeFormRepository with _Steps implements FormRepository {
     await step('copyClientAnswers');
     copied.add(map);
     return [
-      for (final m in map) CopiedAnswer(fieldKey: m.fieldKey, inConflict: false),
+      for (final m in map)
+        CopiedAnswer(fieldKey: m.fieldKey, inConflict: false),
     ];
   }
 

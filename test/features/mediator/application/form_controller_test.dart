@@ -296,43 +296,45 @@ void main() {
   test('"Confirmar todos (n)" do bloco: só os do cliente (3.3)', () async {
     env = _Env();
     await env.c.start();
-    expect([
-      for (final f in env.c.clientConfirmable(FormBlock.tomador)) f.fieldKey,
-    ], ['tomador.morada', 'tomador.email']);
+    expect(
+      [for (final f in env.c.clientConfirmable(FormBlock.tomador)) f.fieldKey],
+      ['tomador.morada', 'tomador.email'],
+    );
     final r = await env.c.confirmBlock(FormBlock.tomador);
     expect(r?.confirmed, 2);
     expect(env.form.lastBulk!.keys, ['tomador.morada', 'tomador.email']);
     expect(env.c.field('tomador.nome_completo')!.isConfirmed, isFalse);
   });
 
-  test('revisão final: grupos por documento e "Para completar à mão"', () async {
-    env = _Env();
-    await env.c.start();
-    final groups = env.c.finalReviewGroups;
-    expect([for (final g in groups) g.fileId], [
-      'f-verso',
-      'f-cp',
-      'f-dua',
-      null,
-    ]);
-    expect([for (final f in groups.first.fields) f.fieldKey], [
-      'tomador.nome_completo',
-      'tomador.data_nascimento',
-    ]);
-    expect(groups.last.fields.single.fieldKey, 'tomador.nif');
-    expect(env.c.hasFinalReview, isTrue);
-    expect(env.c.readExcludedConflicts, 1);
-    expect(env.c.readExcludedOcrPhoto, 1);
-    expect(env.c.readProgress, (confirmed: 0, total: 4));
-  });
+  test(
+    'revisão final: grupos por documento e "Para completar à mão"',
+    () async {
+      env = _Env();
+      await env.c.start();
+      final groups = env.c.finalReviewGroups;
+      expect(
+        [for (final g in groups) g.fileId],
+        ['f-verso', 'f-cp', 'f-dua', null],
+      );
+      expect(
+        [for (final f in groups.first.fields) f.fieldKey],
+        ['tomador.nome_completo', 'tomador.data_nascimento'],
+      );
+      expect(groups.last.fields.single.fieldKey, 'tomador.nif');
+      expect(env.c.hasFinalReview, isTrue);
+      expect(env.c.readExcludedConflicts, 1);
+      expect(env.c.readExcludedOcrPhoto, 1);
+      expect(env.c.readProgress, (confirmed: 0, total: 4));
+    },
+  );
 
   test('"Confirmar todos os lidos" exclui conflitos e OCR de foto', () async {
     env = _Env();
     await env.c.start();
-    expect([for (final f in env.c.bulkReadConfirmable) f.fieldKey], [
-      'tomador.nome_completo',
-      'apolice.seguradora',
-    ]);
+    expect(
+      [for (final f in env.c.bulkReadConfirmable) f.fieldKey],
+      ['tomador.nome_completo', 'apolice.seguradora'],
+    );
     final r = await env.c.confirmAllRead();
     expect(r?.confirmed, 2);
     expect(env.c.field('veiculo.matricula')!.isConfirmed, isFalse);
@@ -342,42 +344,48 @@ void main() {
     expect(env.form.count('confirmField'), 1);
   });
 
-  test('exportação: bloqueada com lidos; regista antes de descarregar', () async {
-    env = _Env();
-    await env.c.start();
-    final blocked = await env.c.registerExport(ExportFormat.pdf);
-    expect(blocked?.kind, ReviewFailureKind.unconfirmedReadFields);
-    expect(env.form.count('registerExport'), 0);
+  test(
+    'exportação: bloqueada com lidos; regista antes de descarregar',
+    () async {
+      env = _Env();
+      await env.c.start();
+      final blocked = await env.c.registerExport(ExportFormat.pdf);
+      expect(blocked?.kind, ReviewFailureKind.unconfirmedReadFields);
+      expect(env.form.count('registerExport'), 0);
 
-    env.form.statusRow = const FormStatus(stage: 3, unresolvedCount: 1);
-    await env.c.refresh();
-    expect(env.c.exportBlock, ExportBlock.none);
-    expect(env.c.unresolvedCount, 1);
-    env.c.beginExport(ExportFormat.pdf);
-    expect(env.c.exporting, ExportFormat.pdf);
-    expect(await env.c.registerExport(ExportFormat.pdf), isNull);
-    expect(env.c.exporting, isNull);
-    expect(env.c.lastExport?.unresolvedCount, 1);
-    expect(env.c.exports.single.format, ExportFormat.pdf);
+      env.form.statusRow = const FormStatus(stage: 3, unresolvedCount: 1);
+      await env.c.refresh();
+      expect(env.c.exportBlock, ExportBlock.none);
+      expect(env.c.unresolvedCount, 1);
+      env.c.beginExport(ExportFormat.pdf);
+      expect(env.c.exporting, ExportFormat.pdf);
+      expect(await env.c.registerExport(ExportFormat.pdf), isNull);
+      expect(env.c.exporting, isNull);
+      expect(env.c.lastExport?.unresolvedCount, 1);
+      expect(env.c.exports.single.format, ExportFormat.pdf);
 
-    // A ficha mudou entretanto: o servidor recusa e a vista recarrega.
-    env.form.statusRow = const FormStatus(stage: 3, unresolvedCount: 2);
-    final changed = await env.c.registerExport(ExportFormat.xlsx);
-    expect(changed?.kind, ReviewFailureKind.formChanged);
-    expect(env.c.unresolvedCount, 2);
-  });
+      // A ficha mudou entretanto: o servidor recusa e a vista recarrega.
+      env.form.statusRow = const FormStatus(stage: 3, unresolvedCount: 2);
+      final changed = await env.c.registerExport(ExportFormat.xlsx);
+      expect(changed?.kind, ReviewFailureKind.formChanged);
+      expect(env.c.unresolvedCount, 2);
+    },
+  );
 
-  test('concessão retirada a meio: "Sem acesso" e o rascunho perde-se', () async {
-    env = _Env();
-    await env.c.start();
-    env.c.edit('tomador.morada', 'Rua X');
-    env.form.failNext['saveField'] = const ReviewFailure(
-      ReviewFailureKind.requestNotFound,
-    );
-    await env.c.flush('tomador.morada');
-    expect(env.c.load, FormLoad.noAccess);
-    expect(env.c.hasUnsaved, isFalse);
-  });
+  test(
+    'concessão retirada a meio: "Sem acesso" e o rascunho perde-se',
+    () async {
+      env = _Env();
+      await env.c.start();
+      env.c.edit('tomador.morada', 'Rua X');
+      env.form.failNext['saveField'] = const ReviewFailure(
+        ReviewFailureKind.requestNotFound,
+      );
+      await env.c.flush('tomador.morada');
+      expect(env.c.load, FormLoad.noAccess);
+      expect(env.c.hasUnsaved, isFalse);
+    },
+  );
 
   test('etapa 1 não tem ficha; etapa 4 só leitura', () async {
     env = _Env(stage: RequestStage.created);
@@ -422,10 +430,13 @@ void main() {
     await env.c.confirmCoverage('cov1', canonicalKey: 'fenomenos_sismicos');
     await env.c.ignoreCoverage('cov2');
     await env.c.addCoverage(canonicalKey: 'danos_eletricos', capital: '1000');
-    expect(env.form.calls, containsAll([
-      'saveCoverage:confirmar',
-      'saveCoverage:ignorar',
-      'saveCoverage:acrescentar',
-    ]));
+    expect(
+      env.form.calls,
+      containsAll([
+        'saveCoverage:confirmar',
+        'saveCoverage:ignorar',
+        'saveCoverage:acrescentar',
+      ]),
+    );
   });
 }

@@ -444,20 +444,28 @@ void main() {
       final rows = [
         _data('d1', 2, 'Morada do risco, se diferente da do tomador', 'Rua A'),
         _data('d2', 3, 'Morada', 'Rua B'),
-        _data('d3', 8, 'Ano das obras (canalização, eletricidade, etc.)', '2010'),
+        _data(
+          'd3',
+          8,
+          'Ano das obras (canalização, eletricidade, etc.)',
+          '2010',
+        ),
         _data('d4', 5, 'Prazo', '30'),
         _data('d5', 7, 'Percentagem de obra realizada', '40%'),
         _data('d6', 9, 'CAE', '47111'),
         _data('d7', 10, 'Morada', '   '),
       ];
       final map = clientAnswerMappings(rows, fields);
-      expect({for (final m in map) m.itemId: m.fieldKey}, {
-        'd1': 'imovel.morada_risco',
-        'd2': 'tomador.morada',
-        'd3': 'imovel.ano_obras',
-        'd4': 'vida.prazo_anos',
-        'd5': 'pedido.item_7',
-      });
+      expect(
+        {for (final m in map) m.itemId: m.fieldKey},
+        {
+          'd1': 'imovel.morada_risco',
+          'd2': 'tomador.morada',
+          'd3': 'imovel.ano_obras',
+          'd4': 'vida.prazo_anos',
+          'd5': 'pedido.item_7',
+        },
+      );
       expect(clientValues(rows, map)['tomador.morada'], 'Rua B');
     });
 

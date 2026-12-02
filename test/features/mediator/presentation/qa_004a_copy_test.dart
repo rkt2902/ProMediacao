@@ -22,6 +22,5 @@ void main() {
         contains('pode não ser o documento pedido'),
       );
     },
-    skip: 'Bug 2 do 05-qa.md da 004a (texto genérico no mediador)',
   );
 }

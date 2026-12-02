@@ -83,7 +83,10 @@ QualityVerdict judgeQuality(
   QualityThresholds t = const QualityThresholds(),
   bool checkResolution = true,
 }) {
-  final blank = m.std < t.blankStd;
+  // Uma imagem muito escura tem pouco contraste: é "escura" (só avisa), não
+  // "em branco" (bloqueia). Em branco = uniforme e não escura.
+  final dark = m.mean < t.darkMean;
+  final blank = m.std < t.blankStd && !dark;
   return QualityVerdict(
     blank: blank,
     lowResolution:
@@ -91,6 +94,6 @@ QualityVerdict judgeQuality(
         (m.longSide < t.minLongSide || m.shortSide < t.minShortSide),
     // Uma imagem em branco também tem Laplaciano baixo: só um aviso de cada.
     blurry: !blank && m.lapP90 < t.blurLapP90,
-    dark: !blank && m.mean < t.darkMean,
+    dark: dark,
   );
 }

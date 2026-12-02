@@ -17,7 +17,10 @@ import 'fake_db_gateway.dart';
 ReviewFailure _pg(String code, {Object? details}) =>
     mapReviewError(PostgrestException(message: code, details: details));
 
-Map<String, dynamic> _field(String key, {Map<String, dynamic> extra = const {}}) => {
+Map<String, dynamic> _field(
+  String key, {
+  Map<String, dynamic> extra = const {},
+}) => {
   'field_key': key,
   'block': 'tomador',
   'label': 'NIF',
@@ -161,10 +164,7 @@ void main() {
       for (final t in ['form_coverages', 'file_readings', 'form_exports']) {
         db.errors[t] = TimeoutException('x');
       }
-      await expectLater(
-        form.coverages('r1'),
-        throwsA(isA<ReviewFailure>()),
-      );
+      await expectLater(form.coverages('r1'), throwsA(isA<ReviewFailure>()));
       await expectLater(form.readings('r1'), throwsA(isA<ReviewFailure>()));
       await expectLater(form.exports('r1'), throwsA(isA<ReviewFailure>()));
     });
@@ -372,7 +372,10 @@ void main() {
       final rows = await SupabaseFormRepository(db).form('r1');
       expect([for (final r in rows) r.position], [104, 105, 106, 301]);
       expect(rows[0].state, FieldState.invalidCandidate);
-      expect(rows[0].candidates.single.box, const FieldBox(0.1, 0.2, 0.3, 0.05));
+      expect(
+        rows[0].candidates.single.box,
+        const FieldBox(0.1, 0.2, 0.3, 0.05),
+      );
       expect(rows[1].state, FieldState.conflict);
       expect(rows[1].conflictOptions, hasLength(2));
       expect(rows[3].readUnconfirmed, isTrue);
@@ -441,11 +444,7 @@ void main() {
           },
         ]
         ..results['copy_client_answers'] = [
-          {
-            'field_key': 'tomador.morada',
-            'value': 'Rua',
-            'in_conflict': false,
-          },
+          {'field_key': 'tomador.morada', 'value': 'Rua', 'in_conflict': false},
         ]
         ..results['save_form_field'] = [
           {
@@ -535,17 +534,23 @@ void main() {
       );
       expect((await repo.chooseCandidate('c2')).chosen, isTrue);
       expect(
-        (await repo.confirmField('r1', 'tomador.nome_completo', 'Maria'))
-            .status,
+        (await repo.confirmField(
+          'r1',
+          'tomador.nome_completo',
+          'Maria',
+        )).status,
         FieldStatus.confirmado,
       );
       expect(db.paramsOf('confirm_form_field')!['p_value'], 'Maria');
       final bulk = await repo.confirmFields('r1', {'a': '1', 'b': '2'});
-      expect([for (final r in bulk) r.outcome], [
-        BulkConfirmOutcome.confirmado,
-        BulkConfirmOutcome.ocrFoto,
-        BulkConfirmOutcome.alterado,
-      ]);
+      expect(
+        [for (final r in bulk) r.outcome],
+        [
+          BulkConfirmOutcome.confirmado,
+          BulkConfirmOutcome.ocrFoto,
+          BulkConfirmOutcome.alterado,
+        ],
+      );
       expect(db.paramsOf('confirm_form_fields_bulk')!['p_fields'], [
         {'key': 'a', 'value': '1'},
         {'key': 'b', 'value': '2'},
@@ -612,7 +617,10 @@ void main() {
         targetKind: 'campo',
         targetKey: 'apolice.premio',
       );
-      expect(db.paramsOf('create_insurer_rule')!['p_source_label'], 'Prémio Total');
+      expect(
+        db.paramsOf('create_insurer_rule')!['p_source_label'],
+        'Prémio Total',
+      );
       expect(await repo.delete('rule1'), isTrue);
       db.failWith('create_insurer_rule', 'label_looks_like_value');
       await expectLater(

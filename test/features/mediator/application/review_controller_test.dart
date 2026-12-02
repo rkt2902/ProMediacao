@@ -33,15 +33,12 @@ RequestDetail _detail(RequestStage stage) => RequestDetail(
 class _Env {
   _Env({RequestStage stage = RequestStage.documentsSent}) {
     requests.details[_rid] = _detail(stage);
-    review = FakeReviewRepository(
-      [
-        reviewRow('i-cc', 1),
-        reviewRow('i-carta', 2),
-        reviewRow('i-dua', 3, answered: false),
-        reviewRow('i-cond', 4, covered: true),
-      ],
-      onStage: (s) => requests.details[_rid] = _detail(s),
-    );
+    review = FakeReviewRepository([
+      reviewRow('i-cc', 1),
+      reviewRow('i-carta', 2),
+      reviewRow('i-dua', 3, answered: false),
+      reviewRow('i-cond', 4, covered: true),
+    ], onStage: (s) => requests.details[_rid] = _detail(s));
     c = ReviewController(
       requestId: _rid,
       requests: requests,
@@ -95,7 +92,10 @@ void main() {
     expect(env.c.acceptedCount, 1);
     expect(await env.c.undo('i-cc'), isNull);
     expect(env.c.items.first.status, ReviewStatus.porRever);
-    expect(env.review.calls, containsAll(['reviewItem:aceitar', 'reviewItem:voltar_a_rever']));
+    expect(
+      env.review.calls,
+      containsAll(['reviewItem:aceitar', 'reviewItem:voltar_a_rever']),
+    );
   });
 
   test('Pedir de novo: motivo obrigatório e até 500 caracteres', () async {
@@ -196,22 +196,25 @@ void main() {
     expect(env.c.canDecide, isFalse);
   });
 
-  test('etapa mudou noutro mediador (6.6): aviso e a vista recarrega', () async {
-    env = _Env();
-    env.review.items = [reviewRow('i-cc', 1, status: ReviewStatus.aceite)];
-    await env.c.start();
-    env.review.failNext['startReview'] = const ReviewFailure(
-      ReviewFailureKind.stageChanged,
-      stage: 3,
-    );
-    env.requests.details[_rid] = _detail(RequestStage.inReview);
-    final f = await env.c.startReview();
-    expect(f?.kind, ReviewFailureKind.stageChanged);
-    expect(env.c.notice?.kind, ReviewNoticeKind.stageChanged);
-    expect(env.c.stage, RequestStage.inReview);
-    env.c.clearNotice();
-    expect(env.c.notice, isNull);
-  });
+  test(
+    'etapa mudou noutro mediador (6.6): aviso e a vista recarrega',
+    () async {
+      env = _Env();
+      env.review.items = [reviewRow('i-cc', 1, status: ReviewStatus.aceite)];
+      await env.c.start();
+      env.review.failNext['startReview'] = const ReviewFailure(
+        ReviewFailureKind.stageChanged,
+        stage: 3,
+      );
+      env.requests.details[_rid] = _detail(RequestStage.inReview);
+      final f = await env.c.startReview();
+      expect(f?.kind, ReviewFailureKind.stageChanged);
+      expect(env.c.notice?.kind, ReviewNoticeKind.stageChanged);
+      expect(env.c.stage, RequestStage.inReview);
+      env.c.clearNotice();
+      expect(env.c.notice, isNull);
+    },
+  );
 
   test('3 → 4 sem exportação: export_required', () async {
     env = _Env(stage: RequestStage.inReview);

@@ -1,5 +1,4 @@
 // QA da 004a (tarefa 7): bugs da verificação no envio encontrados no QA.
-// Saltados até à correção (ver `docs/features/004-revisao-ficha/05-qa.md`).
 import 'package:flutter_test/flutter_test.dart';
 import 'package:promediacao/features/extraction/platform/quality.dart';
 
@@ -19,7 +18,7 @@ void main() {
     );
     expect(v.dark, isTrue);
     expect(v.blank, isFalse);
-  }, skip: 'Bug 1 do 05-qa.md da 004a (bloqueia como em branco)');
+  });
 
   test('controlo: página em branco cinzenta continua a bloquear', () {
     final v = judgeQuality(
