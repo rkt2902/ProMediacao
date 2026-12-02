@@ -34,6 +34,13 @@ Importar só `rules.dart`.
 - Conflito dentro de um ficheiro (CC frente vs MRZ): o motor envia os DOIS valores com a mesma
   chave (primeiro o da MRZ) e o aviso `conflito:<chave>`. Nunca escolhe.
 
+- `ReadingResult.unassigned` (tarefa 2c, só CP): `UnassignedPair(label, value, page, box)` com os
+  pares rótulo-valor que não ficaram em nenhum campo nem cobertura (linhas com montante fora da
+  tabela de coberturas e linhas "Rótulo: valor" com rótulo desconhecido), para "Lido sem campo"
+  (D3). Só em memória: não entra em `toPayload()` nem no `copyWith` além de ser preservado.
+  O rótulo lido dos campos atribuídos está em `ExtractedField.label` ("Encontrado nas CP como «X»").
+  Outros documentos devolvem lista vazia.
+
 ## Outras entradas
 
 - `checkCcSides(resultadosDoItem)`: lado em falta pelos campos esperados (`checkKind`:

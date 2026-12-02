@@ -129,6 +129,29 @@ class ExtractedCoverage {
       '${canonicalKey ?? '?'}[$readLabel] cap=$capital fr=$franchise';
 }
 
+/// Par rótulo-valor lido num documento (condições particulares) que não
+/// ficou atribuído a nenhum campo nem cobertura ("Lido sem campo", D3).
+/// Só em memória: nunca vai em `toPayload()` nem para o servidor.
+class UnassignedPair {
+  const UnassignedPair({
+    required this.label,
+    required this.value,
+    this.page = 1,
+    this.box,
+  });
+
+  /// Rótulo tal como está no documento.
+  final String label;
+
+  /// Valor lido (texto por normalizar).
+  final String value;
+  final int page;
+  final BoxRect? box;
+
+  @override
+  String toString() => '$label=$value (p. $page)';
+}
+
 /// Provas da leitura de um CC, para saber que lado falta (cc_sides.dart).
 class CcEvidence {
   const CcEvidence({
@@ -178,8 +201,10 @@ class ReadingResult {
     this.insurerName,
     this.ccEvidence,
     List<String> warnings = const [],
+    List<UnassignedPair> unassigned = const [],
   }) : fields = List.unmodifiable(fields),
        coverages = List.unmodifiable(coverages),
+       unassigned = List.unmodifiable(unassigned),
        warnings = List.unmodifiable(warnings);
 
   factory ReadingResult.empty(String docType) =>
@@ -193,6 +218,10 @@ class ReadingResult {
   final ReadMethod? method;
   final List<ExtractedField> fields;
   final List<ExtractedCoverage> coverages;
+
+  /// Pares rótulo-valor sem campo nem cobertura (só CP). Só em memória: não
+  /// entra em `toPayload()`.
+  final List<UnassignedPair> unassigned;
 
   /// CP: seguradora reconhecida (`fidelidade`) ou null.
   final String? insurerKey;
@@ -222,6 +251,7 @@ class ReadingResult {
     insurerName: insurerName,
     ccEvidence: ccEvidence,
     warnings: warnings,
+    unassigned: unassigned,
   );
 
   /// `p_reading` de `save_document_reading` (máx. 200 campos e 100 coberturas).

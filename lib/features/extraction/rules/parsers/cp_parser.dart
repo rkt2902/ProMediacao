@@ -422,6 +422,8 @@ ReadingResult readCp(
 
   // Coberturas.
   final coverages = <ExtractedCoverage>[];
+  final rows = <_Row>[];
+  final assignedRows = <_Row>{};
   if (type != null) {
     final covEngine = LabelEngine([
       for (final s in specs)
@@ -432,10 +434,12 @@ ReadingResult readCp(
     final syn = coverageSynonymsFromRules(rules, iKey, type);
     // Linhas em secção de coberturas, ou cujo rótulo é canónico.
     final seen = <String>{};
-    for (final r in _readRows(doc, covEngine)) {
+    rows.addAll(_readRows(doc, covEngine));
+    for (final r in rows) {
       final key = canonicalCoverageKey(r.label, type, extra: syn);
       final unrecognizedOk = r.inSection;
       if (key == null && !unrecognizedOk) continue;
+      assignedRows.add(r);
       if (key != null && !seen.add(key)) continue;
       coverages.add(
         ExtractedCoverage(
@@ -450,6 +454,10 @@ ReadingResult readCp(
     }
   }
 
+  final unassigned = type == null
+      ? const <UnassignedPair>[]
+      : _unassigned(doc, specs, extra, rows, assignedRows);
+
   final ok = out.isNotEmpty || coverages.isNotEmpty;
   return ReadingResult(
     docType: 'condicoes_particulares',
@@ -460,5 +468,76 @@ ReadingResult readCp(
     insurerKey: iKey,
     insurerName: insurer?.insurer.name,
     warnings: [if (insurer == null) 'seguradora_nao_reconhecida'],
+    unassigned: unassigned,
   );
+}
+
+final _pairRe = RegExp(
+  r'^([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9 .()/ºª\-]{2,59}?)\s*:\s*(\S.{0,99})$',
+);
+
+/// Pares rótulo-valor das CP sem campo nem cobertura: linhas com montante cujo
+/// rótulo não é campo nem cobertura, e linhas "Rótulo: valor" com rótulo que o
+/// dicionário não conhece. Só em memória (D3); nunca se grava o valor.
+List<UnassignedPair> _unassigned(
+  DocText doc,
+  List<FieldSpec> specs,
+  List<FieldSpec> extra,
+  List<_Row> rows,
+  Set<_Row> assigned,
+) {
+  final known = LabelEngine([
+    for (final s in [...specs, ...extra])
+      for (final l in s.labels) LabelEntry(l, s.key),
+    ..._stops(),
+    LabelEntry('seguradora', ''),
+  ]);
+  bool isKnown(String label) => known
+      .scan(
+        DocText([
+          PageText(1, [TextLine.plain(label)]),
+        ]),
+      )
+      .isNotEmpty;
+  final out = <UnassignedPair>[];
+  final seen = <String>{};
+  void add(String label, String value, int page, BoxRect? box) {
+    final l = label.trim();
+    final v = value.trim();
+    if (l.isEmpty || v.isEmpty) return;
+    if (!seen.add('$page|${fold(l)}|${fold(v)}')) return;
+    out.add(UnassignedPair(label: l, value: v, page: page, box: box));
+  }
+
+  for (final r in rows) {
+    if (assigned.contains(r) || r.inSection) continue;
+    final v = r.capital == null ? r.franchise : _euroText(r.capital!);
+    if (v == null) continue;
+    add(r.label, v, r.page, r.box);
+  }
+  for (final p in doc.pages) {
+    for (final l in p.lines) {
+      final t = l.text.trim();
+      final m = _pairRe.firstMatch(t);
+      if (m == null) continue;
+      final label = m[1]!.trim();
+      if (label.length < 3 || isKnown(label)) continue;
+      if (_skipLabel.hasMatch(fold(label))) continue;
+      if (rows.any((r) => r.page == p.number && fold(r.label) == fold(label))) {
+        continue;
+      }
+      final vs = t.length - m[2]!.length;
+      add(label, m[2]!, p.number, l.boxForRange(vs, t.length) ?? l.box);
+    }
+  }
+  return out;
+}
+
+String _euroText(String canonical) {
+  final parts = canonical.split(',');
+  final intPart = parts[0].replaceAllMapped(
+    RegExp(r'\B(?=(\d{3})+(?!\d))'),
+    (_) => '.',
+  );
+  return '$intPart,${parts.length > 1 ? parts[1] : '00'} €';
 }

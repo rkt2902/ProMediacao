@@ -1,0 +1,13 @@
+Ageas Portugal, Companhia de Seguros, S.A.
+CONDIÇÕES PARTICULARES - MULTIRRISCOS HABITAÇÃO
+Apólice n.º: 0099887766
+Tomador do Seguro: Ana Teste Silva
+Morada do Risco: Rua Fictícia 12, 1000-001 Lisboa
+Capital Edifício: 180.000,00 €
+Valor dos Bens Móveis   25.000,00 €
+Nível de Atualização Automática: Indexado
+Classe de Construção: Tipo A
+Período de Seguro: de 01/03/2026 a 01/03/2027
+Coberturas Contratadas
+Incêndio, Raio e Explosão   180.000,00 €
+Prémio Total: 310,00 €
