@@ -420,7 +420,12 @@ void main() {
         responses: FakeResponsesRepository(),
         name: 'CC frente.jpg',
       );
-      expect(find.textContaining('· frente'), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is Text && RegExp(r'^JPG.*frente').hasMatch(w.data ?? ''),
+        ),
+        findsOneWidget,
+      );
       expect(find.text('Verificado'), findsOneWidget);
     });
 
