@@ -1,9 +1,22 @@
 @Tags(['design-review'])
 library;
 
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:promediacao/app/app_scope.dart';
+import 'package:promediacao/app/connectivity.dart';
+import 'package:promediacao/app/routes.dart';
+import 'package:promediacao/core/design/app_theme.dart';
 import 'package:promediacao/core/widgets/widgets.dart';
+import 'package:promediacao/features/auth/data/password_prompt_store.dart';
+import 'package:promediacao/features/mediator/application/reading_session.dart';
+import 'package:promediacao/features/mediator/domain/form_models.dart';
+import 'package:promediacao/features/requests/data/file_bytes_loader.dart';
+import 'package:promediacao/features/requests/data/fake_request_email_sender.dart';
+import 'package:promediacao/features/requests/domain/file_storage.dart';
 import 'package:promediacao/features/mediator/data/file_url_opener.dart';
 import 'package:promediacao/features/mediator/presentation/mediator_home_page.dart';
 import 'package:promediacao/features/mediator/presentation/mediator_request_page.dart';
@@ -15,11 +28,114 @@ import 'package:promediacao/features/requests/domain/response_models.dart';
 
 import '../../features/mediator/mediator_screens_test.dart'
     show FakeMediatorRepository, fixtures;
-import '../../features/mediator/request_test_helpers.dart';
+import '../../features/auth/auth_test_helpers.dart';
+import '../../features/mediator/application/fake_review_repositories.dart';
+import '../../features/mediator/request_test_helpers.dart' hide pumpPage;
+import '../../features/requests/fake_extraction_engine.dart';
 import '../../features/notifications/fake_notifications_repository.dart';
 import '../../features/requests/fake_requests_repository.dart';
 import '../../features/requests/fake_responses_repository.dart';
 import 'review_helpers.dart';
+
+class _NoBytes implements FileBytesLoader {
+  @override
+  Future<Uint8List> load(String fileId) async => Uint8List(0);
+}
+
+/// O `pumpPage` dos testes do mediador com os serviços que os ecrãs ganharam
+/// na 004a (revisão, ficha, leitura, telefone e regras), em memória. Sem
+/// isto o `AppServices` vai ao Supabase e o golden sai com o ecrã de erro.
+Future<void> pumpPage(
+  WidgetTester tester,
+  Widget page, {
+  FakeRequestsRepository? repo,
+  FakeResponsesRepository? responses,
+  FakeNotificationsRepository? notifications,
+  SignedFileUrls? fileUrls,
+  Size size = const Size(1280, 800),
+  double textScale = 1.0,
+}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final requests = repo ?? FakeRequestsRepository();
+  final answers = responses ?? FakeResponsesRepository();
+  final auth = FakeAuthRepository(session: mediatorSession);
+  final connectivity = AppConnectivity(probe: auth.isReachable);
+  final form = FakeFormRepository(
+    statusRow: const FormStatus(stage: 2, itemsTotal: 6, requiredTotal: 12),
+  );
+  final rules = FakeInsurerRulesRepository();
+  final services = AppServices(
+    auth: auth,
+    prompts: MemoryPasswordPromptStore(),
+    connectivity: connectivity,
+    requests: requests,
+    requestEmail: FakeRequestEmailSender(recipientEmail: null),
+    responses: answers,
+    notifications: notifications ?? FakeNotificationsRepository(),
+    mediatorFileUrls: fileUrls ?? FakeSignedFileUrls(DateTime.now),
+    review: FakeReviewRepository([
+      for (final r in answers.rows)
+        if (r.requestItemId != null)
+          reviewRow(
+            r.requestItemId!,
+            r.position,
+            label: r.label,
+            kind: r.itemKind ?? ItemKind.document,
+          ),
+    ]),
+    form: form,
+    insurerRules: rules,
+    mediatorProfile: FakeMediatorProfileRepository(),
+    readingHub: ReadingHub(
+      (id) => ReadingSession(
+        requestId: id,
+        requests: requests,
+        responses: answers,
+        form: form,
+        rules: rules,
+        loader: _NoBytes(),
+        engine: FakeExtractionEngine(),
+        connectivity: connectivity,
+      ),
+      grace: Duration.zero,
+    ),
+  );
+  await services.session.start();
+  final router = GoRouter(
+    initialLocation: '/teste',
+    routes: [
+      GoRoute(path: '/teste', builder: (_, _) => page),
+      GoRoute(path: AppRoutes.mediator, builder: (_, _) => const Text('')),
+      GoRoute(
+        path: AppRoutes.mediatorNotifications,
+        builder: (_, _) => const Text(''),
+      ),
+    ],
+  );
+  await tester.pumpWidget(
+    AppScope(
+      services: services,
+      child: MaterialApp.router(
+        theme: AppTheme.light(),
+        debugShowCheckedModeBanner: false,
+        routerConfig: router,
+        builder: (context, c) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: TextScaler.linear(textScale)),
+          child: c!,
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  addTearDown(() async {
+    await tester.pumpWidget(const SizedBox.shrink());
+    services.dispose();
+  });
+}
 
 class _Opener implements FileUrlOpener {
   @override

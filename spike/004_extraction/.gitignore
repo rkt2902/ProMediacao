@@ -1,0 +1,6 @@
+node_modules/
+data/
+assets_tmp/
+build/
+.dart_tool/
+__pycache__/

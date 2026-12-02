@@ -22,10 +22,9 @@ abstract final class NotificationsCopy {
   /// Sem ligação: último estado conhecido (a hora vem do servidor).
   static String offline(DateTime? at) => at == null
       ? 'Sem ligação. Está a ver as últimas notificações carregadas. Abrir '
-            'uma notificação só a marca como lida quando a ligação voltar.'
+            'uma só a marca como lida quando a ligação voltar.'
       : 'Sem ligação. Está a ver as notificações de ${AppDates.dateTime(at)}. '
-            'Abrir uma notificação só a marca como lida quando a ligação '
-            'voltar.';
+            'Abrir uma só a marca como lida quando a ligação voltar.';
 
   /// Com ligação, mas a atualização falhou.
   static String staleOnline(DateTime? at) => at == null
@@ -35,7 +34,7 @@ abstract final class NotificationsCopy {
             '${AppDates.dateTime(at)}.';
 
   static String showMore(int n) => 'Mostrar mais $n';
-  static const loadingMore = 'A carregar…';
+  static const loadingMore = 'A mostrar mais…';
   static const moreFailed =
       'Não foi possível mostrar mais notificações. Tente de novo.';
 

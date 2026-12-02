@@ -1,0 +1,125 @@
+{
+ "loadMs": 346,
+ "rows": [
+  {
+   "k": "01_scan_300dpi",
+   "ms": 1232,
+   "passes": 1,
+   "valid": true
+  },
+  {
+   "k": "02_scan_600dpi",
+   "ms": 1050,
+   "passes": 1,
+   "valid": true
+  },
+  {
+   "k": "03_foto_limpa",
+   "ms": 923,
+   "passes": 1,
+   "valid": true
+  },
+  {
+   "k": "04_rot+5",
+   "ms": 710,
+   "passes": 1,
+   "valid": true
+  },
+  {
+   "k": "05_rot-8",
+   "ms": 703,
+   "passes": 1,
+   "valid": true
+  },
+  {
+   "k": "06_rot+12",
+   "ms": 849,
+   "passes": 1,
+   "valid": true
+  },
+  {
+   "k": "07_rot-15",
+   "ms": 959,
+   "passes": 1,
+   "valid": true
+  },
+  {
+   "k": "08_rot90",
+   "ms": 767,
+   "passes": 1,
+   "valid": true
+  },
+  {
+   "k": "09_rot180",
+   "ms": 1682,
+   "passes": 2,
+   "valid": true
+  },
+  {
+   "k": "10_rot270",
+   "ms": 1583,
+   "passes": 2,
+   "valid": true
+  },
+  {
+   "k": "11_desfoque_leve",
+   "ms": 769,
+   "passes": 1,
+   "valid": true
+  },
+  {
+   "k": "12_desfoque_forte",
+   "ms": 1558,
+   "passes": 2,
+   "valid": false
+  },
+  {
+   "k": "13_ruido_12",
+   "ms": 761,
+   "passes": 1,
+   "valid": true
+  },
+  {
+   "k": "14_ruido_30",
+   "ms": 730,
+   "passes": 1,
+   "valid": true
+  },
+  {
+   "k": "15_jpeg_q40",
+   "ms": 800,
+   "passes": 1,
+   "valid": true
+  },
+  {
+   "k": "16_jpeg_q15_pequeno",
+   "ms": 826,
+   "passes": 1,
+   "valid": true
+  },
+  {
+   "k": "17_baixa_res_800",
+   "ms": 450,
+   "passes": 1,
+   "valid": true
+  },
+  {
+   "k": "18_baixa_res_480",
+   "ms": 627,
+   "passes": 2,
+   "valid": false
+  },
+  {
+   "k": "19_combo_persp",
+   "ms": 726,
+   "passes": 1,
+   "valid": true
+  },
+  {
+   "k": "20_combo_180_sombra",
+   "ms": 2042,
+   "passes": 2,
+   "valid": true
+  }
+ ]
+}

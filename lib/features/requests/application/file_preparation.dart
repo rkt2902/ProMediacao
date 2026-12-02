@@ -51,6 +51,14 @@ enum FileRejection {
 
   /// Sem ligação: carregar fica bloqueado (estado Offline).
   offline,
+
+  /// 004a (2.16): `.doc` antigo, "Não carregado": "Os ficheiros .doc antigos
+  /// não se abrem aqui." Métrica `bloqueio`/`doc_antigo`.
+  legacyWord,
+
+  /// 004a (2.16): `.docx` sem imagens (ou ilegível), "Não carregado": "Este
+  /// documento Word não tem imagens." Métrica `bloqueio`/`docx_sem_imagens`.
+  wordWithoutImages,
 }
 
 class FileRejectedException implements Exception {
@@ -101,8 +109,19 @@ class FilePreparer {
   static const maxSide = 2000;
   static const jpegQuality = 80;
 
-  /// Extensões e tipos que o seletor deve oferecer.
-  static const pickerExtensions = ['pdf', 'jpg', 'jpeg', 'png', 'heic', 'heif'];
+  /// Extensões e tipos que o seletor deve oferecer. 004a: `.docx` é
+  /// convertido em JPG no aparelho e `.doc` é aceite só para dizer porque
+  /// não serve (2.16).
+  static const pickerExtensions = [
+    'pdf',
+    'jpg',
+    'jpeg',
+    'png',
+    'heic',
+    'heif',
+    'docx',
+    'doc',
+  ];
 
   Future<PreparedFile> prepare(PickedDocument doc) async {
     final byName = formatFromName(doc.name, doc.mimeType);

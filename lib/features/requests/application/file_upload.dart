@@ -1,5 +1,7 @@
 import 'dart:math';
+import 'dart:typed_data';
 
+import '../../extraction/extraction.dart';
 import '../domain/response_models.dart';
 import 'file_preparation.dart';
 
@@ -38,6 +40,7 @@ class UploadTask {
     required this.requestItemId,
     required this.picked,
     this.replacesLinkId,
+    this.wordOrigin,
   }) : name = picked.name;
 
   /// Identificador local (para a UI e para cancelar/tentar de novo).
@@ -47,6 +50,17 @@ class UploadTask {
 
   /// "Substituir": ligação trocada por esta, atomicamente, no servidor.
   final String? replacesLinkId;
+
+  /// 004a (2.16): imagem tirada de um Word ("Convertido de Word: n imagens").
+  final WordOrigin? wordOrigin;
+
+  /// 004a: bytes originais (antes da compressão, 2.7), só em memória até a
+  /// verificação acabar.
+  Uint8List? checkBytes;
+  String? checkMime;
+
+  /// 004a: verificação rápida a correr em paralelo com o envio.
+  Future<FileCheck>? quickCheck;
 
   /// Nome mostrado (o original; passa a `.jpg` quando a imagem é convertida).
   String name;
@@ -121,4 +135,19 @@ String uuidV4([Random? random]) {
     for (var i = from; i < to; i++) b[i].toRadixString(16).padLeft(2, '0'),
   ].join();
   return '${hex(0, 4)}-${hex(4, 6)}-${hex(6, 8)}-${hex(8, 10)}-${hex(10, 16)}';
+}
+
+/// Imagem convertida de um Word: o nome do .docx e a posição (2.16).
+class WordOrigin {
+  const WordOrigin({
+    required this.wordName,
+    required this.index,
+    required this.count,
+  });
+
+  final String wordName;
+
+  /// 0 a [count] - 1.
+  final int index;
+  final int count;
 }

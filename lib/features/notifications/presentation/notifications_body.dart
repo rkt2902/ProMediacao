@@ -19,6 +19,11 @@ String? notificationsSummary(NotificationsController c) {
   return n == 0 ? NotificationsCopy.allRead : NotificationsCopy.unreadCount(n);
 }
 
+/// Mensagem da `OfflineBar` da página quando se vê uma lista desatualizada
+/// (nulo: a faixa diz a frase de sempre).
+String? notificationsOfflineMessage(NotificationsController c) =>
+    c.stale ? NotificationsCopy.offline(c.syncedAt) : null;
+
 /// Estados e lista de notificações, partilhados pelo painel (médio/largo) e
 /// pelo ecrã inteiro (compacto). [onOpen] abre a notificação: quem chama
 /// marca-a como lida (sem esperar) e navega.
@@ -78,12 +83,14 @@ class NotificationsBody extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (controller.stale) ...[
+            // Sem ligação a explicação vive na `OfflineBar` da página
+            // ([notificationsOfflineMessage]); aqui só a falha com ligação.
+            if (controller.stale && online) ...[
               InlineNotice(
-                icon: online ? null : Icons.cloud_off,
-                message: online
-                    ? NotificationsCopy.staleOnline(controller.syncedAt)
-                    : NotificationsCopy.offline(controller.syncedAt),
+                kind: NoticeKind.aviso,
+                message: NotificationsCopy.staleOnline(controller.syncedAt),
+                actionLabel: NotificationsCopy.retry,
+                onAction: controller.loadFirstPage,
               ),
               const SizedBox(height: AppSpace.s16),
             ],

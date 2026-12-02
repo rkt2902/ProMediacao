@@ -6,6 +6,10 @@ import '../features/client_requests/presentation/my_requests_page.dart';
 import '../features/consent/presentation/client_home_page.dart';
 import '../features/consent/presentation/consent_page.dart';
 import '../features/mediator/presentation/client_file_page.dart';
+import '../features/mediator/presentation/final_review_page.dart';
+import '../features/mediator/presentation/form_document_page.dart';
+import '../features/mediator/presentation/form_page.dart';
+import '../features/mediator/presentation/reading_rules_page.dart';
 import '../features/mediator/presentation/mediator_home_page.dart';
 import '../features/mediator/presentation/mediator_request_page.dart';
 import '../features/mediator/presentation/new_request_page.dart';
@@ -39,6 +43,10 @@ class RouteBuilders {
     this.clientRequest = _clientRequest,
     this.notifications = _notifications,
     this.mediatorNotifications = _mediatorNotifications,
+    this.mediatorForm = _mediatorForm,
+    this.mediatorFinalReview = _mediatorFinalReview,
+    this.mediatorFormDocument = _mediatorFormDocument,
+    this.readingRules = _readingRules,
   });
 
   final WidgetBuilder adminHome;
@@ -61,6 +69,23 @@ class RouteBuilders {
   /// Notificações do mediador (`/mediador/notificacoes`, 003).
   final WidgetBuilder mediatorNotifications;
 
+  // 004a: ecrãs de `lib/features/mediator/presentation`.
+
+  /// Ficha do pedido (`…/pedidos/:requestId/ficha`).
+  final Widget Function(BuildContext context, String clientId, String requestId)
+  mediatorForm;
+
+  /// Revisão final (`…/ficha/revisao-final`).
+  final Widget Function(BuildContext context, String clientId, String requestId)
+  mediatorFinalReview;
+
+  /// Documento ao lado em ecrã seguinte (`…/ficha/documento/:fileId`).
+  final Widget Function(BuildContext context, FormDocumentArgs args)
+  mediatorFormDocument;
+
+  /// Regras de leitura do escritório (`/mediador/regras-de-leitura`).
+  final WidgetBuilder readingRules;
+
   static Widget _admin(BuildContext c) => const AdminHomePage();
   static Widget _mediator(BuildContext c) => const MediatorHomePage();
   static Widget _consent(BuildContext c, String id) => ConsentPage(grantId: id);
@@ -78,4 +103,33 @@ class RouteBuilders {
   static Widget _notifications(BuildContext c) => const NotificationsPage();
   static Widget _mediatorNotifications(BuildContext c) =>
       const MediatorNotificationsPage();
+
+  static Widget _mediatorForm(BuildContext c, String cid, String rid) =>
+      FormPage(clientId: cid, requestId: rid);
+  static Widget _mediatorFinalReview(BuildContext c, String cid, String rid) =>
+      FinalReviewPage(clientId: cid, requestId: rid);
+  static Widget _mediatorFormDocument(BuildContext c, FormDocumentArgs a) =>
+      FormDocumentPage(
+        clientId: a.clientId,
+        requestId: a.requestId,
+        fileId: a.fileId,
+        fieldKey: a.fieldKey,
+      );
+  static Widget _readingRules(BuildContext c) => const ReadingRulesPage();
+}
+
+/// Documento ao lado da ficha (telemóvel): pedido, ficheiro e o campo de
+/// onde se veio (`?campo=`).
+class FormDocumentArgs {
+  const FormDocumentArgs({
+    required this.clientId,
+    required this.requestId,
+    required this.fileId,
+    this.fieldKey,
+  });
+
+  final String clientId;
+  final String requestId;
+  final String fileId;
+  final String? fieldKey;
 }

@@ -236,6 +236,34 @@ void main() {
       });
     }
 
+    testWidgets('F9: o aviso "Acesso retirado" é levado à vista numa lista '
+        'longa', (tester) async {
+      final repo = FakeConsentRepository(
+        grants: [
+          for (var i = 0; i < 12; i++)
+            activeGrant(id: 'g$i', office: 'Escritório $i'),
+        ],
+      );
+      await pumpClientApp(tester, repo, size: const Size(390, 844));
+      final withdraw = find.text(ConsentCopy.withdraw).last;
+      await tester.ensureVisible(withdraw);
+      await tester.pumpAndSettle();
+      await tester.tap(withdraw);
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(ConfirmSheet),
+          matching: find.text(ConsentCopy.withdraw),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final notice = tester.getRect(
+        find.textContaining('Acesso retirado').first,
+      );
+      expect(notice.top, greaterThanOrEqualTo(0));
+      expect(notice.bottom, lessThanOrEqualTo(844));
+    });
+
     testWidgets('falha do servidor: erro na folha, continua ativo', (
       tester,
     ) async {

@@ -248,6 +248,58 @@ GoRouter buildRouter(
           ),
         ),
       ),
+      // 004a: ficha, revisão final e documento ao lado (antes do pedido).
+      GoRoute(
+        path: AppRoutes.mediatorFinalReviewPattern,
+        pageBuilder: (c, s) => fadePage(
+          c,
+          s,
+          Builder(
+            builder: (c) => builders.mediatorFinalReview(
+              c,
+              s.pathParameters['clientId'] ?? '',
+              s.pathParameters['requestId'] ?? '',
+            ),
+          ),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.mediatorFormDocumentPattern,
+        pageBuilder: (c, s) => fadePage(
+          c,
+          s,
+          Builder(
+            builder: (c) => builders.mediatorFormDocument(
+              c,
+              FormDocumentArgs(
+                clientId: s.pathParameters['clientId'] ?? '',
+                requestId: s.pathParameters['requestId'] ?? '',
+                fileId: s.pathParameters['fileId'] ?? '',
+                fieldKey: _param(s.uri.queryParameters['campo']),
+              ),
+            ),
+          ),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.mediatorFormPattern,
+        pageBuilder: (c, s) => fadePage(
+          c,
+          s,
+          Builder(
+            builder: (c) => builders.mediatorForm(
+              c,
+              s.pathParameters['clientId'] ?? '',
+              s.pathParameters['requestId'] ?? '',
+            ),
+          ),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.mediatorReadingRules,
+        pageBuilder: (c, s) =>
+            fadePage(c, s, Builder(builder: builders.readingRules)),
+      ),
       GoRoute(
         path: AppRoutes.mediatorRequestPattern,
         pageBuilder: (c, s) => fadePage(

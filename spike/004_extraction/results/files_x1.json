@@ -1,0 +1,150 @@
+{
+ "scan_1pag_frente_verso.pdf": {
+  "pages": 1,
+  "kind": "digitalizado",
+  "items": [
+   {
+    "tag": "pag1",
+    "mrz": true,
+    "expired": false,
+    "nif": "123456789",
+    "frontWords": 9,
+    "ms": 3032,
+    "doc": "123456780"
+   }
+  ],
+  "renderMs": 74,
+  "total": 3176
+ },
+ "scan_2pag.pdf": {
+  "pages": 2,
+  "kind": "digitalizado",
+  "items": [
+   {
+    "tag": "pag1",
+    "mrz": false,
+    "expired": null,
+    "nif": null,
+    "frontWords": 9,
+    "ms": 1889,
+    "doc": null
+   },
+   {
+    "tag": "pag2",
+    "mrz": true,
+    "expired": false,
+    "nif": "123456789",
+    "frontWords": 0,
+    "ms": 1826,
+    "doc": "123456780"
+   }
+  ],
+  "renderMs": 100,
+  "total": 3891
+ },
+ "scan_1pag_rot4_ruido.pdf": {
+  "pages": 1,
+  "kind": "digitalizado",
+  "items": [
+   {
+    "tag": "pag1",
+    "mrz": true,
+    "expired": false,
+    "nif": "123456789",
+    "frontWords": 9,
+    "ms": 3645,
+    "doc": "123456780"
+   }
+  ],
+  "renderMs": 69,
+  "total": 3796
+ },
+ "scan_so_verso_180.pdf": {
+  "pages": 1,
+  "kind": "digitalizado",
+  "items": [
+   {
+    "tag": "pag1",
+    "mrz": true,
+    "expired": false,
+    "nif": "123456789",
+    "frontWords": 0,
+    "ms": 2795,
+    "doc": "123456780"
+   }
+  ],
+  "renderMs": 63,
+  "total": 2917
+ },
+ "cc_digital.pdf": {
+  "pages": 1,
+  "kind": "texto",
+  "items": [],
+  "renderMs": 0,
+  "textWords": 8,
+  "textHasCC": true,
+  "textNif": "123456789",
+  "total": 85
+ },
+ "caderneta.pdf": {
+  "pages": 1,
+  "kind": "texto",
+  "items": [],
+  "renderMs": 0,
+  "textWords": 0,
+  "textHasCC": false,
+  "textNif": "123456789",
+  "total": 104
+ },
+ "cp_small.pdf": {
+  "pages": 1,
+  "kind": "texto",
+  "items": [],
+  "renderMs": 0,
+  "textWords": 0,
+  "textHasCC": false,
+  "textNif": "500000000",
+  "total": 103
+ },
+ "cc_2imagens.docx": {
+  "zipMs": 27,
+  "convMs": 78,
+  "nMedia": 2,
+  "textChars": 71,
+  "text": "Anexo: cartão de cidadão do cliente (sintético, dados fictícios) Verso:",
+  "items": [
+   {
+    "tag": "word/media/image1.png",
+    "mrz": false,
+    "expired": null,
+    "nif": null,
+    "frontWords": 9,
+    "ms": 2166,
+    "doc": null,
+    "jpgKB": 80,
+    "from": "png"
+   },
+   {
+    "tag": "word/media/image2.jpg",
+    "mrz": true,
+    "expired": false,
+    "nif": "123456789",
+    "frontWords": 0,
+    "ms": 2074,
+    "doc": "123456780",
+    "jpgKB": 221,
+    "from": "jpg"
+   }
+  ],
+  "total": 4347
+ },
+ "so_texto.docx": {
+  "zipMs": 3,
+  "convMs": 0,
+  "nMedia": 0,
+  "textChars": 40,
+  "text": "Relatório sem imagens do CC (sintético).",
+  "items": [],
+  "total": 3
+ }
+}

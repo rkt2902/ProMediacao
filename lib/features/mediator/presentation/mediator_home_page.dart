@@ -13,6 +13,7 @@ import '../application/clients_controller.dart';
 import '../data/supabase_mediator_repository.dart';
 import '../domain/mediator_models.dart';
 import '../domain/mediator_repository.dart';
+import 'account_group.dart';
 import 'clients_list.dart';
 import 'create_client_form.dart';
 import 'mediator_copy.dart';
@@ -90,15 +91,7 @@ class _MediatorHomePageState extends State<MediatorHomePage> {
   void _openClient(OfficeClient c) =>
       goTo(context, AppRoutes.mediatorClient(c.clientId));
 
-  void _resend(OfficeClient c) => controller.resend(
-    c,
-    sentMessage: MediatorCopy.resent,
-    inAppMessage: MediatorCopy.resentInApp,
-    notPendingMessage: MediatorCopy.resendNotPending,
-    sendFailedMessage: MediatorCopy.resendSendFailed,
-    networkMessage: MediatorCopy.resendNetwork,
-    genericMessage: MediatorCopy.resendGeneric,
-  );
+  void _resend(OfficeClient c) => controller.resend(c);
 
   @override
   Widget build(BuildContext context) {
@@ -205,6 +198,8 @@ class _MediatorHomePageState extends State<MediatorHomePage> {
             ),
           ),
         ],
+        const SizedBox(height: AppSpace.s48),
+        AccountOfficeGroup(online: online),
       ],
     );
   }
@@ -325,6 +320,8 @@ class _MediatorHomePageState extends State<MediatorHomePage> {
             disabledReason: online ? null : MediatorCopy.needsConnection,
           ),
         ),
+        const SizedBox(height: AppSpace.s48),
+        AccountOfficeGroup(online: online),
       ],
     );
   }

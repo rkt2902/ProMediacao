@@ -115,9 +115,16 @@ class _NotificationsPanelState extends State<NotificationsPanel> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ListenableBuilder(
-          listenable: services.connectivity,
-          builder: (context, _) =>
-              OfflineBar(visible: !services.connectivity.online),
+          listenable: Listenable.merge([services.connectivity, controller]),
+          builder: (context, _) {
+            final offline = notificationsOfflineMessage(controller);
+            return offline == null
+                ? OfflineBar(visible: !services.connectivity.online)
+                : OfflineBar(
+                    visible: !services.connectivity.online,
+                    message: offline,
+                  );
+          },
         ),
         Padding(
           padding: const EdgeInsets.all(AppSpace.s24),

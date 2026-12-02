@@ -39,3 +39,10 @@ CLAUDE.local.md
 # Ficheiros temporários da CLI do Supabase
 supabase/**/.temp/
 supabase/.temp/
+
+# Node (spikes)
+node_modules/
+spike/**/assets_tmp/
+*.traineddata
+spike/**/web/vendor/
+__pycache__/

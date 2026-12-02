@@ -1,0 +1,9 @@
+DOCUMENTO ÚNICO AUTOMÓVEL
+(A) Matrícula
+45-XY-12
+(D.1) Marca
+RENAULT
+(D.3) Modelo
+CLIO
+(E) N.º de identificação (VIN)
+VF15RJL0H123456

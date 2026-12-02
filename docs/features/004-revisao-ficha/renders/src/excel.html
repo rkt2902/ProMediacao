@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1280">
+<title>Excel da ficha · referência 004a</title>
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/base.css">
+<style>
+  /* Representação do ficheiro .xlsx aberto numa folha de cálculo: mostra colunas, tipos e alinhamentos, não o aspeto do Excel.
+     Células sem cor de marca; cabeçalho a negrito; tipos anotados por baixo. */
+  html, body { background: #FFFFFF; display: block; min-height: 0; }
+  .nota { padding: var(--s16) var(--s24); background: var(--papel); border-bottom: var(--fino) solid var(--regua); }
+  table { border-collapse: collapse; font-size: 13px; line-height: 18px; margin: 0; }
+  th, td { border: 1px solid #D9D9D9; padding: 3px 6px; white-space: nowrap; }
+  th.col, td.n { background: #F2F2F2; color: #555; font-weight: 400; text-align: center; font-size: 12px; }
+  td.n { width: 36px; }
+  tr.h td { font-weight: 700; background: #FAFAFA; }
+  .dir { text-align: right; font-variant-numeric: tabular-nums; }
+  .tipo { font-family: var(--mono); font-size: 11px; color: var(--tintaTenue); }
+  .falta { font-weight: 700; }
+  .abas { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 2px; padding: 0 var(--s24); border-top: 1px solid #D9D9D9; background: #F2F2F2; }
+  .abas span { padding: 6px 16px; font-size: 13px; color: #555; }
+  .abas span.on { background: #FFFFFF; color: #111; font-weight: 700; border-bottom: 2px solid #111; }
+  .abas span.prop { font-style: italic; }
+</style>
+</head>
+<!-- ?folha=ficha|documentos|coberturas -->
+<body>
+<div id="x"></div>
+<script>
+(function () {
+  const f = new URLSearchParams(location.search).get('folha') || 'ficha';
+  const cols = (n) => `<tr><th class="col"></th>${'ABCDEFG'.slice(0, n).split('').map((c) => `<th class="col">${c}</th>`).join('')}</tr>`;
+  const row = (i, cells, cls = '') => `<tr class="${cls}"><td class="n">${i}</td>${cells.map((c) => typeof c === 'string' ? `<td>${c}</td>` : `<td class="${c[1]}">${c[0]}</td>`).join('')}</tr>`;
+  let rows = [];
+  let nota = '';
+  let n = 5;
+  if (f === 'ficha') {
+    nota = '<p class="corpoForte">Folha «Ficha»: uma linha por campo, pela ordem da ficha.</p><p class="corpoPequeno media mt4">Colunas: Bloco, Campo, Valor, Origem, Estado. NIF, telefone e n.os de documento como texto (sem perder zeros); euros como número com formato «# ##0,00 €»; datas como data «dd/mm/aaaa». Células que começam por =, +, - ou @ são escritas como texto. Cabeçalho fixo e filtro automático.</p>';
+    rows = [
+      ['Bloco', 'Campo', 'Valor', 'Origem', 'Estado'],
+      ['Tomador', 'Nome completo', 'Maria do Carmo Figueiredo', 'Lido de Cartão de Cidadão (frente e verso)', 'Confirmado'],
+      ['Tomador', 'NIF', ['213456789', ''], 'Editado pelo mediador', 'Confirmado'],
+      ['Tomador', 'Data de nascimento', ['14/03/1958', 'dir'], 'Escolhido pelo mediador', 'Confirmado'],
+      ['Tomador', 'Sexo', 'Feminino', 'Lido de Cartão de Cidadão (verso)', 'Confirmado'],
+      ['Tomador', 'Morada', 'Rua de Santa Catarina, 312, 3.º Esq., 4000-447 Porto', 'Escrito pelo cliente', 'Confirmado'],
+      ['Tomador', 'N.º do documento', '12345678 9 ZX4', 'Lido de Cartão de Cidadão (verso)', 'Confirmado'],
+      ['Tomador', 'Validade', ['21/06/2031', 'dir'], 'Lido de Cartão de Cidadão (verso)', 'Confirmado'],
+      ['Tomador', 'N.º de Segurança Social', '12010987654', 'Lido de Cartão de Cidadão (verso)', 'Confirmado'],
+      ['Tomador', 'Telefone', '', '', 'Vazio'],
+      ['Seguro', 'Tipo', 'Automóvel', 'Do pedido', 'Confirmado'],
+      ['Seguro', 'Data de início pretendida', '', '', ['Em falta', 'falta']],
+      ['Seguro', 'Prémio', ['', 'dir'], '', 'Vazio'],
+      ['Automóvel', 'Matrícula', 'AA-12-BC', 'Lido de Certificado de matrícula, p. 1', 'Confirmado'],
+      ['Automóvel', 'Marca e modelo', 'Renault Clio 1.0 TCe', 'Lido de Certificado de matrícula, p. 1', 'Confirmado'],
+      ['Automóvel', 'Data da matrícula', ['15/05/2019', 'dir'], 'Lido de Certificado de matrícula, p. 1', 'Confirmado'],
+      ['Automóvel', 'Coberturas pretendidas', 'Danos próprios com franquia de 2%, quebra de vidros e assistência…', 'Escrito pelo cliente', 'Confirmado'],
+      ['Automóvel', 'Condutor diferente do tomador', 'Não', 'Editado pelo mediador', 'Confirmado'],
+    ];
+    rows.push(['', '', ['texto · número · data', 'tipo'], '', '']);
+  } else if (f === 'documentos') {
+    nota = '<p class="corpoForte">Folha «Documentos»: um item do pedido por linha.</p><p class="corpoPequeno media mt4">Colunas: Item, Natureza, Ficheiros, Recebido (data), Revisão, Leitura. Sem ligações para os ficheiros (as ligações valem 60 s e não podem sair da app).</p>';
+    n = 6;
+    rows = [
+      ['Item', 'Natureza', 'Ficheiros', 'Recebido', 'Revisão', 'Leitura'],
+      ['Dados do tomador (Cartão de Cidadão)', 'Documento', 'CC frente.jpg; CC verso.jpg', ['29/11/2026', 'dir'], 'Aceite', 'Lido · 14 campos'],
+      ['Carta de condução', 'Documento', 'carta_conducao_…_digitalizada.pdf', ['29/11/2026', 'dir'], 'Aceite', 'Não lido automaticamente'],
+      ['Documento Único Automóvel (DUA / livrete)', 'Documento', 'Certificado de matrícula AA-12-BC.pdf', ['29/11/2026', 'dir'], 'Aceite', 'Lido · 3 campos'],
+      ['Fotografias do veículo', 'Documento', 'Frente.jpg; Traseira.jpg; Lado esquerdo.jpg; Lado direito.jpg', ['29/11/2026', 'dir'], 'Aceite', 'Não lido automaticamente'],
+      ['Morada', 'Dado', '', ['29/11/2026', 'dir'], 'Aceite', 'Copiado para a ficha'],
+      ['Coberturas pretendidas', 'Dado', '', ['29/11/2026', 'dir'], 'Aceite', 'Copiado para a ficha'],
+    ];
+  } else {
+    nota = '<p class="corpoForte">Folha «Coberturas» (proposta, decisão em aberto D4): uma cobertura por linha.</p><p class="corpoPequeno media mt4">Colunas: Cobertura (nome canónico), Texto lido, Capital (€), Franquia, Origem, Estado. Exemplo do pedido de Multirriscos Habitação com condições particulares da Fidelidade.</p>';
+    n = 6;
+    rows = [
+      ['Cobertura', 'Texto lido', 'Capital', 'Franquia', 'Origem', 'Estado'],
+      ['Incêndio, raio e explosão', 'Incêndio, Queda de Raio e Explosão', ['185 000,00 €', 'dir'], '', 'Condições particulares, p. 2', 'Confirmado'],
+      ['Tempestades', 'Tempestades', ['185 000,00 €', 'dir'], ['150,00 €', 'dir'], 'Condições particulares, p. 2', 'Confirmado'],
+      ['Danos por água', 'Danos por Água', ['185 000,00 €', 'dir'], ['150,00 €', 'dir'], 'Condições particulares, p. 2', 'Confirmado'],
+      ['Responsabilidade civil', 'R. Civil Proprietário', ['50 000,00 €', 'dir'], '', 'Condições particulares, p. 2', 'Confirmado'],
+      ['Fenómenos sísmicos', 'Fenómenos Sísmicos Plus', ['185 000,00 €', 'dir'], ['5%', 'dir'], 'Associado pelo mediador', 'Confirmado'],
+    ];
+  }
+  const body = rows.map((r, i) => row(i + 1, r, i === 0 ? 'h' : '')).join('') + Array.from({ length: 4 }, (_, i) => row(rows.length + i + 1, Array(n).fill(''))).join('');
+  document.getElementById('x').innerHTML = `<div class="nota">${nota}</div><table>${cols(n)}${body}</table>
+    <div class="abas"><span class="${f === 'ficha' ? 'on' : ''}">Ficha</span><span class="${f === 'documentos' ? 'on' : ''}">Documentos</span><span class="prop ${f === 'coberturas' ? 'on' : ''}">Coberturas (proposta)</span></div>`;
+})();
+</script>
+</body>
+</html>

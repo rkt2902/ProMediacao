@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:promediacao/core/widgets/widgets.dart';
+import 'package:promediacao/features/mediator/domain/mediator_models.dart';
+import 'package:promediacao/features/mediator/domain/mediator_repository.dart';
 import 'package:promediacao/features/mediator/presentation/new_request_page.dart';
 import 'package:promediacao/features/mediator/presentation/new_request_sections.dart';
 import 'package:promediacao/features/requests/domain/request_models.dart';
@@ -466,6 +468,65 @@ void main() {
       expect(find.byType(CheckRow), findsNothing);
     });
 
+    testWidgets('F5: o resultado do reenvio substitui o detalhe do mesmo '
+        'aviso, com o botão dentro', (tester) async {
+      final repo = FakeRequestsRepository(
+        headers: {
+          'c-ana': ClientHeader(
+            clientId: 'c-ana',
+            access: ClientAccess.pending,
+            grantId: 'g-ana',
+            fullName: 'Ana Pendente',
+            email: 'ana@exemplo.pt',
+            since: DateTime(2026, 11, 26, 15, 4),
+          ),
+        },
+      );
+      final mediator = _ResendOnlyRepository()
+        ..failure = const MediatorFailure(MediatorFailureKind.network);
+      await pumpPage(
+        tester,
+        NewRequestPage(clientId: 'c-ana', mediatorRepository: mediator),
+        repo: repo,
+      );
+      // Um só aviso, com o botão dentro da caixa.
+      expect(find.byType(InlineNotice), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(InlineNotice),
+          matching: find.text('Reenviar pedido de partilha'),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Reenviar pedido de partilha'));
+      await tester.pumpAndSettle();
+      // Erro: mesma caixa, "Tentar de novo".
+      expect(find.byType(InlineNotice), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(InlineNotice),
+          matching: find.text('Tentar de novo'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          'Não foi possível reenviar o pedido de partilha. Tente de novo.',
+        ),
+        findsOneWidget,
+      );
+      mediator.failure = null;
+      await tester.tap(find.text('Tentar de novo'));
+      await tester.pumpAndSettle();
+      expect(find.byType(InlineNotice), findsOneWidget);
+      expect(
+        find.textContaining('Pedido de partilha reenviado às '),
+        findsOneWidget,
+      );
+      expect(find.byIcon(Icons.check_circle), findsWidgets);
+      expect(mediator.calls, 2);
+    });
+
     testWidgets('recusada e inexistente', (tester) async {
       final repo = FakeRequestsRepository(
         headers: {
@@ -499,4 +560,20 @@ void main() {
       expect(find.text('LISTA DE CLIENTES'), findsOneWidget);
     });
   });
+}
+
+/// Só `resendRequest` (o resto não é usado por estes testes).
+class _ResendOnlyRepository implements MediatorRepository {
+  MediatorFailure? failure;
+  int calls = 0;
+
+  @override
+  Future<ResendDelivery> resendRequest(String grantId) async {
+    calls++;
+    if (failure != null) throw failure!;
+    return ResendDelivery.sent;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

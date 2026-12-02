@@ -27,6 +27,7 @@ class ResponseItem extends StatelessWidget {
     this.mode = ResponseItemMode.respond,
     this.loadingFiles = 0,
     this.hasError = false,
+    this.notSaved = false,
     this.natureLabel,
     this.statusText,
     this.child,
@@ -42,11 +43,15 @@ class ResponseItem extends StatelessWidget {
   final int fileCount;
   final ResponseItemMode mode;
 
-  /// Ficheiros a carregar agora ("A carregar 2 ficheiros").
+  /// Ficheiros a carregar agora ("A enviar 2 ficheiros").
   final int loadingFiles;
 
   /// O servidor deu o item em falta ao enviar (5.2): linha de estado a `erro`.
   final bool hasError;
+
+  /// A gravação do Dado falhou (004a, 9b): "· Não guardado" a `erro`; sai
+  /// quando a gravação resulta.
+  final bool notSaved;
 
   /// Troca "Documento" (ex.: "Documento · Opcional").
   final String? natureLabel;
@@ -116,7 +121,11 @@ class ResponseItem extends StatelessWidget {
 
     final header = Semantics(
       container: true,
-      label: RespondCopy.itemSemantics(label, _nature, _state),
+      label: RespondCopy.itemSemantics(
+        label,
+        _nature,
+        notSaved ? '$_state, ${RespondCopy.notSaved}' : _state,
+      ),
       excludeSemantics: true,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -162,6 +171,24 @@ class ResponseItem extends StatelessWidget {
                         ),
                         if (_state.isNotEmpty)
                           TextSpan(text: _state, style: stateStyle),
+                        if (notSaved) ...[
+                          const TextSpan(text: ' · '),
+                          const WidgetSpan(
+                            alignment: PlaceholderAlignment.middle,
+                            child: Icon(
+                              Icons.error_outline,
+                              size: AppSize.iconePequeno,
+                              color: AppColors.erro,
+                            ),
+                          ),
+                          TextSpan(
+                            text: ' ${RespondCopy.notSaved}',
+                            style: AppType.corpoPequeno.copyWith(
+                              color: AppColors.erro,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),

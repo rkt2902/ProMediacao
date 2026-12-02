@@ -16,6 +16,9 @@ abstract final class AppMotion {
   /// Desvanecer do fundo `realce` de uma linha acabada de alterar.
   static const Duration realce = Duration(milliseconds: 1600);
 
+  /// Tempo visível do `StatusToast` (pausa com hover e foco).
+  static const Duration toast = Duration(milliseconds: 6000);
+
   /// Opacidade do skeleton, ida e volta (nunca shimmer).
   static const Duration pulsar = Duration(milliseconds: 1200);
 

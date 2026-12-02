@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=794">
+<title>PDF da ficha (A4) · referência 004a</title>
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/base.css">
+<style>
+  /* A4 a 96 ppp: 794 × 1123. Margens de 15 mm (57). Papel branco (é um ficheiro para imprimir), texto tinta, réguas regua.
+     Tamanhos em pontos tipográficos no PDF: título 16 pt, bloco 12 pt, rótulo 8,5 pt, valor 10,5 pt, origem 7 pt, cabeçalho 8 pt. */
+  html, body { background: #FFFFFF; min-height: 0; display: block; }
+  .pg { width: 794px; height: 1123px; padding: 57px; position: relative; color: var(--tinta); }
+  .cab { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: var(--seccaoW, 2px) solid var(--tinta); padding-bottom: 10px; }
+  .cab h1 { font-family: var(--serif); font-size: 21px; line-height: 26px; font-weight: 600; }
+  .cab .q { font-size: 11px; line-height: 15px; color: var(--tintaMedia); margin-top: 4px; }
+  .cab .p { font-family: var(--mono); font-size: 10px; line-height: 14px; color: var(--tintaTenue); text-align: right; }
+  .pend { margin-top: 14px; border: 1px solid var(--tinta); padding: 8px 10px; font-size: 11px; line-height: 15px; }
+  .pend b { font-weight: 700; }
+  .bloco { margin-top: 22px; }
+  .bloco h2 { font-family: var(--serif); font-size: 16px; line-height: 20px; font-weight: 600; padding-bottom: 5px; border-bottom: 1px solid var(--tinta); display: flex; justify-content: space-between; align-items: baseline; }
+  .bloco h2 span { font-family: var(--mono); font-size: 9px; font-weight: 400; color: var(--tintaTenue); }
+  .bloco h3 { font-size: 10px; line-height: 14px; font-weight: 700; letter-spacing: 0.2px; color: var(--tintaMedia); margin-top: 10px; }
+  .l { display: grid; grid-template-columns: 196px 1fr; column-gap: 14px; padding: 5px 0; border-bottom: 0.75px solid var(--regua); align-items: baseline; }
+  .l .r { font-size: 11px; line-height: 15px; font-weight: 600; color: var(--tintaMedia); }
+  .l .v { font-size: 14px; line-height: 19px; white-space: pre-line; }
+  .l .o { font-size: 9.5px; line-height: 13px; color: var(--tintaMedia); margin-top: 1px; }
+  .l .vazio { color: var(--tintaTenue); }
+  .falta { display: inline-block; border: 1px solid var(--tinta); padding: 0 5px; font-size: 10px; line-height: 15px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; }
+  .doc span { min-width: 0; overflow-wrap: anywhere; }
+  .doc { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.6fr) minmax(0, 0.9fr) minmax(0, 0.7fr); column-gap: 10px; padding: 5px 0; border-bottom: 0.75px solid var(--regua); font-size: 11px; line-height: 15px; }
+  .doc.h { font-weight: 700; color: var(--tintaMedia); font-size: 10px; border-bottom-color: var(--tinta); }
+  .doc .m { font-family: var(--mono); font-size: 10px; }
+  .pe { position: absolute; left: 57px; right: 57px; bottom: 36px; border-top: 0.75px solid var(--regua); padding-top: 6px; display: flex; justify-content: space-between; font-size: 9.5px; line-height: 13px; color: var(--tintaMedia); }
+  .pe .wm { font-family: var(--serif); font-size: 11px; color: var(--tinta); }
+  .pe .wm i { color: var(--tintaMedia); }
+  .pe .wm b { font-weight: 600; }
+</style>
+</head>
+<!-- ?pagina=1|2 -->
+<body>
+<div class="pg" id="pg"></div>
+<script src="../../../002-novo-pedido/renders/src/catalogo.js"></script>
+<script>
+(function () {
+  const pag = new URLSearchParams(location.search).get('pagina') || '1';
+  const l = (r, v, o) => `<div class="l"><div class="r">${r}</div><div><div class="v${v ? '' : ' vazio'}">${v || '—'}</div>${o ? `<div class="o">${o}</div>` : ''}</div></div>`;
+  const cab = `<div class="cab"><div><h1>Ficha de Automóvel</h1><p class="q">Ribeira Seguros · Ana Martins · exportada a 30 nov 2026, 15:42</p></div><div class="p">automovel-2026-11-30.pdf<br>Página ${pag} de 2</div></div>`;
+  const pe = `<div class="pe"><span><span class="wm"><i>Pro</i><b>Dossier</b></span> · Ficha gerada no navegador do mediador; não fica guardada.</span><span>Origem e estado de cada valor por baixo dele.</span></div>`;
+  let h = cab;
+  if (pag === '1') {
+    h += `<div class="pend"><b>1 ponto por resolver.</b> Data de início pretendida: em falta. Exportado mesmo assim por Ana Martins.</div>
+      <div class="bloco"><h2>Tomador<span>6 de 6 obrigatórios confirmados</span></h2>
+      ${l('Nome completo', 'Maria do Carmo Figueiredo', 'Lido de Cartão de Cidadão (frente e verso) · confirmado')}
+      ${l('NIF', '213456789', 'Editado pelo mediador · confirmado')}
+      ${l('Data de nascimento', '14/03/1958', 'Escolhido pelo mediador entre o verso e a frente do Cartão de Cidadão · confirmado')}
+      ${l('Sexo', 'Feminino', 'Lido de Cartão de Cidadão (verso) · confirmado')}
+      ${l('Nacionalidade', 'Portuguesa', 'Lido de Cartão de Cidadão (verso) · confirmado')}
+      ${l('Morada', 'Rua de Santa Catarina, 312, 3.º Esq.\n4000-447 Porto', 'Escrito pelo cliente · confirmado')}
+      ${l('N.º do documento de identificação', '12345678 9 ZX4', 'Lido de Cartão de Cidadão (verso) · confirmado')}
+      ${l('Validade', '21/06/2031', 'Lido de Cartão de Cidadão (verso) · confirmado')}
+      ${l('N.º de Segurança Social', '12010987654', 'Lido de Cartão de Cidadão (verso) · confirmado')}
+      ${l('N.º de utente de saúde', '187654321', 'Lido de Cartão de Cidadão (verso) · confirmado')}
+      ${l('Email', 'maria.figueiredo@exemplo.pt', 'Editado pelo mediador · confirmado')}
+      ${l('Telefone', '', '')}</div>
+      <div class="bloco"><h2>Seguro<span>1 de 2 obrigatórios confirmados</span></h2>
+      ${l('Tipo', 'Automóvel', 'Do pedido · confirmado')}
+      <div class="l"><div class="r">Data de início pretendida</div><div><span class="falta">Em falta</span></div></div>
+      ${l('Apólice atual', '', 'Não preenchida: sem condições particulares neste pedido.')}
+      ${l('Coberturas', '', 'Sem coberturas lidas.')}
+      ${l('Observações', '', '')}</div>`;
+  } else {
+    h += `<div class="bloco"><h2>Automóvel<span>6 de 6 obrigatórios confirmados</span></h2>
+      ${l('Matrícula', 'AA-12-BC', 'Lido de Certificado de matrícula, p. 1 · confirmado')}
+      ${l('Marca e modelo', 'Renault Clio 1.0 TCe', 'Lido de Certificado de matrícula, p. 1 · confirmado')}
+      ${l('Data da matrícula', '15/05/2019', 'Lido de Certificado de matrícula, p. 1 · confirmado')}
+      ${l('N.º da carta de condução', 'P-1234567 8', 'Editado pelo mediador · confirmado')}
+      ${l('Data da carta de condução', '02/07/1979', 'Editado pelo mediador · confirmado')}
+      ${l('Coberturas pretendidas', 'Danos próprios com franquia de 2%, quebra de vidros e assistência em viagem. Condutor habitual: eu.', 'Escrito pelo cliente · confirmado')}
+      ${l('Franquias (danos próprios)', '', '')}
+      ${l('Condutor diferente do tomador', 'Não', 'Editado pelo mediador · confirmado')}</div>
+      <div class="bloco"><h2>Documentos recebidos<span>4 documentos · 2 dados</span></h2>
+      <div class="doc h"><span>Item</span><span>Ficheiros</span><span>Recebido</span><span>Revisão</span></div>
+      <div class="doc"><span>Dados do tomador (Cartão de Cidadão)</span><span>CC frente.jpg, CC verso.jpg</span><span class="m">29 nov 2026</span><span>Aceite</span></div>
+      <div class="doc"><span>Carta de condução</span><span>carta_conducao_maria_do_carmo_figueiredo_2019_digitalizada.pdf</span><span class="m">29 nov 2026</span><span>Aceite</span></div>
+      <div class="doc"><span>Documento Único Automóvel (DUA / livrete)</span><span>Certificado de matrícula AA-12-BC.pdf</span><span class="m">29 nov 2026</span><span>Aceite</span></div>
+      <div class="doc"><span>Fotografias do veículo</span><span>Frente.jpg, Traseira.jpg, Lado esquerdo.jpg, Lado direito.jpg</span><span class="m">29 nov 2026</span><span>Aceite</span></div>
+      <div class="doc"><span>Morada</span><span>(dado)</span><span class="m">29 nov 2026</span><span>Aceite</span></div>
+      <div class="doc"><span>Coberturas pretendidas</span><span>(dado)</span><span class="m">29 nov 2026</span><span>Aceite</span></div></div>`;
+  }
+  document.getElementById('pg').innerHTML = h + pe;
+})();
+</script>
+</body>
+</html>

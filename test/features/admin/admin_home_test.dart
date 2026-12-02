@@ -317,7 +317,13 @@ void main() {
       expect(repo.invites.single.email, 'rui.costa@exemplo.pt');
       expect(repo.invites.single.fullName, 'Rui Costa');
       expect(find.byType(InviteMediatorForm), findsNothing);
+      // F8: toast (a folha fechou e não deixa rasto); sem aviso permanente.
+      expect(find.byType(StatusToast), findsOneWidget);
       expect(find.text('Convite enviado.'), findsOneWidget);
+      expect(find.byType(InlineNotice), findsNothing);
+      await tester.pump(const Duration(seconds: 7));
+      await tester.pumpAndSettle();
+      expect(find.text('Convite enviado.'), findsNothing);
       _expectNoPersonalData(tester);
       expect(tester.takeException(), isNull);
     });

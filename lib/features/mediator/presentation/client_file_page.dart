@@ -265,7 +265,7 @@ class _ClientFilePageState extends State<ClientFilePage> {
     final until = email.lockUntil;
     final err = email.lastError;
     final resend = SecondaryButton(
-      label: RequestCopy.resendEmail,
+      label: err != null ? RequestCopy.retry : RequestCopy.resendEmail,
       loadingLabel: RequestCopy.resendingEmail,
       loading: email.sending,
       onPressed: email.canResend ? email.resend : null,
@@ -280,8 +280,20 @@ class _ClientFilePageState extends State<ClientFilePage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        // O botão e a razão vivem dentro da caixa do aviso.
-        if (resent)
+        // Um só aviso: com erro, a caixa passa a `erro` e o detalhe diz o que
+        // falhou; o botão e a razão vivem dentro dela.
+        if (err != null)
+          InlineNotice(
+            kind: NoticeKind.erro,
+            message: resent
+                ? RequestCopy.resentEmail(email.recipientEmail)
+                : RequestCopy.createdNotSentTitle(count),
+            detail: err == RequestFailureKind.network
+                ? RequestCopy.resendNetwork
+                : RequestCopy.resendGeneric,
+            actions: resend,
+          )
+        else if (resent)
           InlineNotice(
             icon: Icons.check_circle_outline,
             message: RequestCopy.resentEmail(email.recipientEmail),
@@ -294,15 +306,6 @@ class _ClientFilePageState extends State<ClientFilePage> {
             detail: RequestCopy.createdNotSentDetail,
             actions: resend,
           ),
-        if (err != null) ...[
-          const SizedBox(height: AppSpace.s12),
-          InlineNotice(
-            kind: NoticeKind.erro,
-            message: err == RequestFailureKind.network
-                ? RequestCopy.resendNetwork
-                : RequestCopy.resendGeneric,
-          ),
-        ],
       ],
     );
   }

@@ -165,6 +165,65 @@ void main() {
       expect(find.text('Novo pedido: Automóvel'), findsNWidgets(3));
     });
 
+    testWidgets(
+      'F7: atualização falhada com ligação: aviso com Tentar de novo',
+      (tester) async {
+        final repo = _two();
+        await pumpClient(tester, requests: _requests(), notifications: repo);
+        await tester.tap(find.byType(NotificationBell));
+        await tester.pumpAndSettle();
+        repo.failure = const NotificationFailure(
+          NotificationFailureKind.unknown,
+        );
+        await tester.tap(find.text(NotificationsCopy.close));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byType(NotificationBell));
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining('Não foi possível atualizar as notificações'),
+          findsOneWidget,
+        );
+        expect(find.text(NotificationsCopy.retry), findsOneWidget);
+        repo.failure = null;
+        await tester.tap(find.text(NotificationsCopy.retry));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Não foi possível atualizar'), findsNothing);
+      },
+    );
+
+    testWidgets('F7: sem ligação a explicação vive só na faixa', (
+      tester,
+    ) async {
+      final connectivity = AppConnectivity();
+      final repo = _two();
+      await pumpClient(
+        tester,
+        requests: _requests(),
+        notifications: repo,
+        connectivity: connectivity,
+      );
+      await tester.tap(find.byType(NotificationBell));
+      await tester.pumpAndSettle();
+      repo.failure = const NotificationFailure(NotificationFailureKind.network);
+      await tester.tap(find.text(NotificationsCopy.close));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(NotificationBell));
+      await tester.pumpAndSettle();
+      expect(find.byType(OfflineBar), findsWidgets);
+      expect(
+        find.textContaining('Abrir uma só a marca como lida'),
+        findsOneWidget,
+      );
+      // Nenhum aviso inline a repetir a faixa.
+      expect(
+        find.descendant(
+          of: find.byType(NotificationsPanel),
+          matching: find.byType(InlineNotice),
+        ),
+        findsNothing,
+      );
+    });
+
     testWidgets('Mostrar mais 25 com mais de 25', (tester) async {
       final repo = FakeNotificationsRepository([
         for (var i = 0; i < 30; i++) notification('n$i'),

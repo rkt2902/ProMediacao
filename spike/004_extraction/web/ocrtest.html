@@ -1,0 +1,113 @@
+<!doctype html><meta charset="utf-8"><title>ocr spike</title>
+<script src="./vendor/tesseract/tesseract.min.js"></script>
+<script type="module">
+import * as cc from './cc.js';
+const LANGS = { por: 'por', eng: 'eng' };
+let worker = null; const net = [];
+window.initWorker = async (lang = 'por', cache = 'none') => {
+  const t0 = performance.now();
+  worker = await Tesseract.createWorker(lang, 1, {
+    workerPath: new URL('./vendor/tesseract/worker.min.js', location).href, corePath: new URL('./vendor/tesseract/', location).href,
+    langPath: new URL('./vendor/lang/', location).href, gzip: true, cacheMethod: cache, workerBlobURL: false,
+  });
+  return Math.round(performance.now() - t0);
+};
+window.killWorker = async () => { await worker.terminate(); worker = null; };
+
+const WL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<';
+async function ocrLines(canvas, { psm = 6, whitelist = null }) {
+  await worker.setParameters({ tessedit_pageseg_mode: String(psm), tessedit_char_whitelist: whitelist || '', preserve_interword_spaces: '0' });
+  const t0 = cc.now(); const r = await worker.recognize(canvas, {}, { text: true, blocks: false });
+  return { text: r.data.text, lines: r.data.text.split('\n').map(s => s.trim()).filter(Boolean), ms: cc.now() - t0 };
+}
+
+// leitura completa: orientacao -> MRZ (-> texto opcional)
+window.readCC = async (src, o = {}) => {
+  const O = { maxSide: 1600, psm: 6, withText: false, strip: null, ...o }; const T = {}; const tAll = cc.now();
+  let t = cc.now(); const { canvas, info } = await cc.toCanvas(src, O.maxSide); T.decode = cc.now() - t;
+  t = cc.now(); const q = cc.quality(canvas, info.srcW, info.srcH); T.quality = cc.now() - t;
+  t = cc.now(); const ori = cc.orientation(canvas); T.orient = cc.now() - t;
+  let base = canvas; const deg = (ori.rot90 ? 90 : 0) + (Math.abs(ori.skew) > 0.3 ? -ori.skew : 0);
+  if (deg) base = cc.rotateCanvas(canvas, deg, '#808080');
+  let res = null, tries = [], ocrMs = 0, passes = 0; const exported = []; let exportedText = null;
+  for (const extra of [0, 180, 90, 270].filter(e => e === 0 || e === 180 || !O.only180)) {
+    const c = extra ? cc.rotateCanvas(base, extra, '#808080') : base;
+    const view = O.strip ? cc.crop(c, O.strip[0], O.strip[1]) : c;
+    if (O.exportInputs) exported.push(view.toDataURL('image/png'));
+    const r = await ocrLines(view, { psm: O.psm, whitelist: WL }); ocrMs += r.ms; passes++;
+    const m = cc.parseTD1(r.lines); tries.push({ extra, score: m ? m.score : -1, lines: O.debug ? r.lines : undefined, fixed: O.debug && m ? [m.l1, m.l2, m.l3] : undefined });
+    if (m && (!res || m.score > res.mrz.score)) res = { mrz: m, extra, lines: r.lines };
+    if (m && m.valid) break;
+    if (O.fastDetect && m) break;
+  }
+  T.mrzOcr = ocrMs;
+  let nif = null, front = false, textMs = 0, textRaw = '';
+  if (O.withText) {
+    const c = res ? (res.extra ? cc.rotateCanvas(base, res.extra, '#808080') : base) : base;
+    if (O.exportInputs) exportedText = c.toDataURL('image/png');
+    const r = await ocrLines(c, { psm: 3, whitelist: null }); textMs = r.ms; textRaw = r.text;
+    nif = cc.nifFromText(r.text); front = cc.FRONT_WORDS.test(r.text);
+  }
+  T.text = textMs; T.total = cc.now() - tAll;
+  return { q, ori, deg: +deg.toFixed(1), tries, passes, valid: !!(res && res.mrz.valid), mrz: res ? { l: [res.mrz.l1, res.mrz.l2, res.mrz.l3], score: res.mrz.score, strict: res.mrz.strict, fields: res.mrz.fields, expired: res.mrz.expired } : null,
+    nif, front, T: Object.fromEntries(Object.entries(T).map(([k, v]) => [k, Math.round(v)])), textRaw: O.keepText ? textRaw : undefined, exported, exportedText };
+};
+window.readDoc = async (src, kind, o = {}) => {
+  const O = { maxSide: 2000, ...o }; const t0 = cc.now(); const { canvas } = await cc.toCanvas(src, O.maxSide); const ori = cc.orientation(canvas);
+  let base = canvas; const deg = (ori.rot90 ? 90 : 0) + (Math.abs(ori.skew) > 0.3 ? -ori.skew : 0); if (deg) base = cc.rotateCanvas(canvas, deg, '#808080');
+  const KEYS = { dua: ['plate', 'make', 'model', 'firstReg'], carta_front: ['sur', 'giv', 'dob', 'expiry', 'num'], carta_back: ['bIssue'] }[kind]; const ALL = { dua: ['plate', 'make', 'model', 'firstReg', 'vin'], carta_front: ['sur', 'giv', 'dob', 'issue', 'expiry', 'num'], carta_back: ['bIssue'] }[kind];
+  const parse = t => kind === 'dua' ? cc.parseDUA(t) : kind === 'carta_back' ? cc.parseCartaBack(t, O.dob) : cc.parseCartaFront(t);
+  const attempts = kind === 'carta_back' ? [[0, 6], [180, 6]] : [[0, 3], [180, 3], [0, 4], [0, 6]];
+  let merged = {}, conflicts = [], passes = 0, ocrMs = 0, rot = 0, text = '';
+  for (const [extra, psm] of attempts) {
+    if (extra === 180 && Object.keys(merged).length && KEYS.filter(k => merged[k]).length >= 2) continue;   // so roda 180 se a 1.a leitura nao achou quase nada
+    const c = (extra || rot) ? cc.rotateCanvas(base, extra || rot, '#808080') : base;
+    const r = await ocrLines(c, { psm, whitelist: null }); passes++; ocrMs += r.ms; text = r.text; const parsed = parse(r.text);
+    if (extra === 180 && parsed.anchors > (merged.anchors || 0)) rot = 180;
+    for (const k of ALL) { if (parsed[k] == null) continue; if (merged[k] == null) merged[k] = parsed[k]; else if (merged[k] !== parsed[k]) { conflicts.push(k); } }
+    merged.anchors = Math.max(merged.anchors || 0, parsed.anchors);
+    if (KEYS.every(k => merged[k] != null)) break;
+  }
+  for (const k of new Set(conflicts)) delete merged[k];           // leituras em conflito -> vazio (errado e pior que vazio)
+  return { parsed: merged, conflicts: [...new Set(conflicts)], passes, ocrMs: Math.round(ocrMs), total: Math.round(cc.now() - t0), ori, text: O.keepText ? text : undefined };
+};
+const WORDS = ['CARTAO DE CIDADAO', 'REPUBLICA PORTUGUESA', 'NACIONALIDADE', 'APELIDO', 'NOME', 'DATA DE NASCIMENTO', 'VALIDADE', 'SEXO', 'DOCUMENTO'];
+const normU = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+const ccWords = t => WORDS.filter(w => normU(t).includes(w)).length;
+async function readImageSrc(src, tag) {
+  const r = await window.readCC(src, { only180: true, withText: true, keepText: true, maxSide: 2000 });
+  return { tag, mrz: r.valid, expired: r.mrz && r.mrz.expired, nif: r.nif && r.nif.nif, frontWords: ccWords(r.textRaw || ''), ms: r.T.total, doc: r.mrz && r.mrz.fields && r.mrz.fields.doc };
+}
+window.readPdf = async (url, o = {}) => {
+  const pdfjs = await import('./vendor/pdfjs/pdf.min.mjs'); pdfjs.GlobalWorkerOptions.workerSrc = './vendor/pdfjs/pdf.worker.min.mjs';
+  const t0 = performance.now(); const buf = await (await fetch(url)).arrayBuffer(); const doc = await pdfjs.getDocument({ data: buf }).promise;
+  const out = { pages: doc.numPages, kind: null, items: [], renderMs: 0 }; let textAll = '';
+  for (let p = 1; p <= Math.min(doc.numPages, 3); p++) {
+    const page = await doc.getPage(p); const tc = await page.getTextContent(); const txt = tc.items.map(i => i.str).join(' ');
+    if (txt.trim().length > 40) { textAll += txt + '\n'; continue; }
+    const vp0 = page.getViewport({ scale: 1 }); const scale = (o.width || 1700) / vp0.width; const vp = page.getViewport({ scale });
+    const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+    const tr = performance.now(); await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise; out.renderMs += performance.now() - tr;
+    out.items.push(await readImageSrc(c, 'pag' + p)); page.cleanup();
+  }
+  out.kind = out.items.length ? 'digitalizado' : 'texto'; if (textAll) { out.textWords = ccWords(textAll); out.textHasCC = out.textWords >= 3; const n = cc.nifFromText(textAll); out.textNif = n && n.nif; }
+  out.renderMs = Math.round(out.renderMs); out.total = Math.round(performance.now() - t0); await doc.destroy(); return out;
+};
+window.readDocx = async (url) => {
+  const { unzipSync, strFromU8 } = await import('./vendor/fflate.js'); const t0 = performance.now(); const buf = new Uint8Array(await (await fetch(url)).arrayBuffer());
+  const files = unzipSync(buf, { filter: f => /^word\/(media\/|document\.xml)/.test(f.name) }); const tz = performance.now() - t0;
+  const xml = files['word/document.xml'] ? strFromU8(files['word/document.xml']) : ''; const text = xml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const media = Object.keys(files).filter(n => n.startsWith('word/media/')); const items = []; let convMs = 0;
+  for (const n of media) {
+    const ext = n.split('.').pop().toLowerCase(); const mime = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', bmp: 'image/bmp', webp: 'image/webp' }[ext];
+    if (!mime) { items.push({ tag: n, unsupported: ext }); continue; }
+    const tc = performance.now(); const bmp = await createImageBitmap(new Blob([files[n]], { type: mime })); const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height;
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(bmp, 0, 0); const jpg = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92)); convMs += performance.now() - tc; bmp.close();
+    items.push({ ...(await readImageSrc(jpg, n)), jpgKB: Math.round(jpg.size / 1024), from: ext });
+  }
+  return { zipMs: Math.round(tz), convMs: Math.round(convMs), nMedia: media.length, textChars: text.length, text: text.slice(0, 80), items, total: Math.round(performance.now() - t0) };
+};
+window.qualityOnly = async (src, maxSide = 1600) => { const t = cc.now(); const { canvas, info } = await cc.toCanvas(src, maxSide); const dec = cc.now() - t; const q = cc.quality(canvas, info.srcW, info.srcH); return { ...q, decodeMs: Math.round(dec) }; };
+window.getBlob = async url => { const b = await (await fetch(url)).blob(); return b; };
+window.ready = true;
+</script>

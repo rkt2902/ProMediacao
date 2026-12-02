@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../design/tokens.dart';
 import '../design/typography.dart';
+import 'app_buttons.dart';
 
 /// Cabeça de secção (hierarquia e separação, nível 3): régua de secção
 /// `AppStroke.seccao` a `tinta` à largura da coluna, título `subtitulo` a
@@ -75,16 +76,10 @@ class SectionHeader extends StatelessWidget {
     }
 
     if (action != null) {
+      // Compacto: a ação fica na borda direita da linha do título; se não
+      // couber, vai por baixo, também alinhada ao fim.
       line = compact
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                line,
-                const SizedBox(height: AppSpace.s16),
-                action!,
-              ],
-            )
+          ? ButtonPair(first: line, second: action!, spread: true)
           : Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [

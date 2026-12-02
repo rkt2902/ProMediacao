@@ -53,7 +53,7 @@ Caminhos onde os tokens e widgets vão viver (o flutter-dev cria-os na feature 0
 | `papel` | #F6F3EC | Fundo de todos os ecrãs | n/a |
 | `folha` | #FDFCF9 | Superfícies: formulários, folhas laterais, diálogos, fundo dos carimbos | n/a |
 | `cartolina` | #EADBB2 | Separador de pasta e (proposto, 003) a barra de 4 das mensagens do escritório: é a cor de quem fala. Só texto `tinta` ou `tintaMedia` por cima | tinta 12.1, tintaMedia 6.5 |
-| `realce` | #F3E6C4 | Fundo de linha acabada de criar/alterar (desvanece) e de aviso informativo | tinta 13.5 |
+| `realce` | #F3E6C4 | Fundo de linha acabada de criar/alterar (desvanece) e de aviso informativo. Na 004a (gate 2): também **valor lido pela app e ainda não conferido** (campo da ficha, valor da revisão final, capital e franquia de uma cobertura lida); desvanece em `AppMotion.realce` ao confirmar. Nunca para estados vazios nem decoração | tinta 13.5 |
 | `tinta` | #1B1E24 | Texto principal, botão principal cheio, faixa de offline | 15.1 sobre papel |
 | `tintaMedia` | #454A55 | Texto secundário (emails, explicações) | 8.0 sobre papel |
 | `tintaTenue` | #62666F | Metadados (datas, versões, contagens pequenas). Nunca sobre `cartolina` | 5.2 sobre papel |
@@ -61,13 +61,13 @@ Caminhos onde os tokens e widgets vão viver (o flutter-dev cria-os na feature 0
 | `reguaForte` | #8E8778 | Contorno de campos e de botões secundários | 3.2 (não texto, mínimo 3) |
 | `foco` | #8F6200 | Anel de foco de teclado (2 de espessura, 2 de afastamento) | 4.8 |
 | `estadoAtivo` | #2E6A4E | Carimbo "Ativo" | 6.2 sobre folha |
-| `estadoPendente` | #7F5600 | Carimbo "Pendente", avisos | 6.3 sobre folha |
+| `estadoPendente` | #7F5600 | Carimbo "Pendente", avisos. Na 004a (gate 2): conflito entre documentos e dúvida na verificação ("Enviado com aviso"), só em ícone e contorno, sempre com palavra | 6.3 sobre folha |
 | `estadoInativo` | = `tintaTenue` | Carimbos "Recusado" e "Retirado" | 5.6 sobre folha |
 | `erro` | #A3311C | Erros de campo, ação destrutiva ("Retirar acesso") | 6.3 sobre papel |
 | `sobreTinta` | = `papel` | Texto sobre botão cheio e faixa offline | 15.1 |
 | `esqueleto` | #ECE7DB | Blocos de skeleton | n/a |
 | `sombra` | #1B1E24 a 12% (0x1F1B1E24) | Cor da sombra `AppShadow.superficie` | n/a |
-| `veu` | #1B1E24 a 40% (0x661B1E24) | Véu atrás de diálogos, folhas inferiores e folhas laterais (`scrim`) | n/a |
+| `veu` | #1B1E24 a 40% (0x661B1E24) | Véu atrás de diálogos, folhas inferiores e folhas laterais (`scrim`); na 004a também por cima da página de um documento, à volta da caixa do campo | n/a |
 | `nenhuma` | transparente (0x00000000) | Ponto de partida/chegada ao animar um fundo (ex.: `realce` a desvanecer) e para anular tints, hover e highlight do Material. Nunca como "cor" visível | n/a |
 
 Regra: verde só para "Ativo". Ocre só para "Pendente" e avisos. Vermelho-lacre só para erro e retirar. Nenhuma outra cor entra sem passar por aqui.
@@ -101,6 +101,7 @@ A escala de texto do sistema é respeitada até 1.3 sem cortar ações; acima di
 - `AppStroke`: `fino`=1 (réguas), `controlo`=1.5 (campos, botão secundário, carimbos), `foco`=2, `focoAfastamento`=2 (distância entre o controlo e o anel de foco). Proposto, 002: `etapa`=4 (espessura do trilho de etapas e da barra de cada coluna da faixa de etapas). Proposto, 003: `seccao`=2 (régua de secção a `tinta`; ver "Hierarquia e separação").
 - `AppSize`: `alvoMinimo`=48, `alvoPrincipal`=56 (ações principais do cliente em todos os tamanhos; de mediador e admin em compacto), `campo`=52, `larguraLeitura`=640 (texto de consentimento, listas de leitura do cliente, diálogo só de leitura), `larguraLista`=1040 (também largura máxima da moldura em largo), `folhaLateral`=440, `separadorAltura`=40, `icone`=24 (ícones de interface: resumo do consentimento, spinner), `iconePequeno`=18 (ícones dentro de carimbos, campos, avisos e botões), `dialogo`=480 (diálogo de confirmação em médio/largo).
 - `AppSize` (proposto, para a feature 001): `larguraFormulario`=400 (coluna de Entrar, recuperar/definir/criar palavra-passe, link expirado; largura máxima do separador de pasta em médio/largo), `textoMinimo`=240 (largura mínima da zona de texto de uma linha antes de passar ao layout seguinte, mais empilhado), `linhaTabela`=72 (altura mínima de linha de tabela), `colunaEstado`=152 (revisto de 140: o carimbo "PENDENTE"/"RECUSADO" mede ~150 com a fonte real), `colunaData`=248 (também a coluna Estado + data da tabela em médio; revisto de 200 nos renders da tarefa 4b: "Recusado a 20 nov 2026, 09:12" em `registo` mede 238), `colunaAcao`=160.
+- `AppSize` (004a): `recorte`=96 (altura do recorte do documento na revisão final e na margem da ficha; dois alvos de 48).
 - `AppSize` (proposto, 002): `colunaEtapa`=200 (coluna Pedidos em Clientes e Etapa na ficha do cliente, largo), `segmentoEtapa`=16 (largura de cada um dos 4 segmentos do trilho), `colunaNatureza`=120 ("Documento" / "Dado" com ícone à esquerda de cada item de pedido), `campoMensagem`=128 (altura mínima do campo de mensagem, 4 linhas), `marcaNaoLida`=8 (quadrado a `tinta` das notificações por ler). O contador do sino não tem token próprio: altura e largura mínima `iconePequeno`, texto `AppType.carimbo`.
 - `AppBreakpoints`: `compacto` < 640 (telemóvel), `medio` 640 a 1100 (tablet), `largo` > 1100 (desktop). 640 exato já é médio (a decisão diz "até 640"; 1 px sem efeito prático). Margens laterais: 16 / 32 / 48. Proposto: `alturaBaixa`=480 (altura da janela abaixo da qual as barras fixas encolhem: telemóvel deitado).
 - Sombras: nenhuma, exceto diálogos, folhas inferiores e folhas laterais (`AppShadow.superficie`: deslocamento 0 8, desfoque 24, cor `sombra`). Cartões com elevação estão proibidos.
@@ -117,6 +118,7 @@ Princípio: só se move o que mudou de estado, e o movimento mostra de onde vem 
 | `AppMotion.realce` | 1600 ms | Desvanecer do fundo `realce` de uma linha acabada de alterar |
 | `AppMotion.pulsar` | 1200 ms (ida e volta) | Opacidade do skeleton 1.0 a `pulsarMinimo`; nunca shimmer |
 | `AppMotion.pulsarMinimo` | 0.55 | Opacidade mínima do skeleton |
+| `AppMotion.toast` (proposto, 004a tarefa 9) | 6000 ms | Tempo visível do `StatusToast`; pausa com hover e foco (ver "Feedback e estados") |
 | `AppMotion.escalaDialogo` | 0.98 | Escala inicial do diálogo de confirmação (0.98 a 1.0, em `base`) |
 | `AppMotion.entrar` | `Curves.easeOutCubic` | Tudo o que aparece |
 | `AppMotion.sair` | `Curves.easeInCubic` | Tudo o que sai |
@@ -134,8 +136,14 @@ A criar em `lib/core/widgets/` na feature 001:
 - Propostos na 002 (detalhe em `docs/features/002-novo-pedido/03-design.md`): `StageTrack` (trilho de 4 segmentos + palavra), `StageStrip` (faixa de 4 etapas com réguas, como as contagens do admin), `CheckRow` (lista de verificação com réguas e caixa própria de `icone` 24; nunca `CheckboxListTile` por defeito), `TagLabel` (etiqueta neutra: contorno `reguaForte` 1, `rotulo` `tintaMedia`, sem maiúsculas, para "Condições particulares" e "Origem"), `NotificationBell` (ícone + palavra + contador retangular a `tinta` ao lado, nunca `Badge` sobreposto; oculto a 0, "9+" acima de 9).
 - Propostos na 003 (detalhe em `docs/features/003-responde-pedido/03-design.md`, sem tokens novos): `ItemProgress` (um segmento por item, `AppStroke.etapa` 4, sempre com "n de N" escrito), `ResponseItem` (estado com ícone 24 + palavra, resposta no sítio), `FileRow` (caixa `folha` de ficheiros; barra de bytes em vez de spinner), `UploadControls` (dois `SecondaryButton` iguais com câmara; zona de largar tracejada no desktop), `ArchiveSuggestion`. O tracejado (`reguaForte` 1) continua a ser exceção e só marca um lugar vazio onde algo vai aparecer: a folha do Novo pedido e a zona de largar ficheiros.
 - `PrimaryButton` (cheio a tinta, spinner só aqui dentro), `SecondaryButton` (contorno `reguaForte` 1.5), `DestructiveButton` (cheio a `erro`), `TextAction` (sublinhado, para ações de linha).
+- **Ícone no botão** (polimento da 004a, 2026-12-02): os três botões aceitam `icon` (`iconePequeno` 18, antes da palavra, `s8` entre os dois, cor do texto; com spinner, o spinner ocupa o lugar do ícone). No `PrimaryButton` o ícone só entra quando diz algo que a palavra não diz: `arrow_forward` quando o botão leva a outra página ("Rever os 10 campos lidos", "Abrir a ficha"), `done_all` numa confirmação em bloco ("Confirmar todos os lidos (7)"), `picture_as_pdf` / `table_chart` quando distingue o formato ("Exportar PDF" / "Exportar Excel"). Mudanças de estado ("Passar a em análise", "Marcar como enviado às seguradoras") não levam ícone. Desativado mantém o ícone (a cor muda com o texto).
+- **Texto de botão nunca quebra** (polimento da 004a): uma linha só, em todos os tamanhos e a 1.3. Dois botões lado a lado ("Aceitar" / "Pedir de novo", "Exportar PDF" / "Exportar Excel", "Confirmar" / "Corrigir") ficam lado a lado só se as larguras próprias couberem (`ButtonPair`); senão empilham, **cada um à largura da coluna**, com `s8` entre eles. Numa margem ou barra em que o par é a ação principal (exportar), lado a lado ficam com larguras iguais e enchem a coluna (a decisão é por espaço, não por breakpoint, como as tabelas com `textoMinimo`). Padding horizontal `s24`; `s12` quando dois `SecondaryButton` partilham a linha em compacto.
+- **`TextAction` dentro de uma linha de texto** (polimento da 004a): quando a ação continua uma frase ("A confirmar · Lido de Cartão de Cidadão (verso) · Ver", "Lido · 9 campos · Ler de novo", "A confirmar · Escrito pelo cliente · Confirmar"), vai na mesma linha de texto (`WidgetSpan` alinhado à linha de base) e segue a última palavra quando a frase quebra. A altura de layout é a da linha de texto (não empurra o texto nem soma altura à linha); a escala de texto aplica-se uma vez só (a do parágrafo). Inline vai sem ícone (a palavra sublinhada no fim da frase chega), salvo quando o ícone distingue a ação (`refresh` em "Ler de novo"). O espaço antes da ação é um espaço de texto, não uma margem: na quebra de linha a ação começa no início da linha. Nunca uma linha só para "Ver" por baixo de uma frase que ainda tinha espaço. **Alvo (aceite no ciclo 2 do polimento, 2026-12-02):** o Flutter não deixa a área de toque passar a caixa do parágrafo, por isso o alvo inline tem 48 de largura e a altura da linha (~22 a 1.0). Aceita-se só em linhas de apoio do mediador (origem de um valor, leitura de um ficheiro, nota da seguradora), que é a exceção "inline" do WCAG 2.5.8; nunca no cliente, nunca para uma decisão (Aceitar, Confirmar um valor lido na revisão final, Enviar) e nunca como única forma de chegar a uma ação.
+- Criados na 004a (tarefa 4) em `lib/core/widgets/`: `StatusToast`, `StickyPanelLayout` (coluna da esquerda com scroll e painel da direita fixo, com scroll interno), `DocumentCrop` / `DocumentPage`, `ReasonNote`, `AppTextBox`, `showSideSheet`, `showActionSheet`.
+- **`DocumentCrop`** (polimento da 004a): caixa de `recorte` 96, raio `controlo`, régua `fino`, fundo `papel` (nunca `esqueleto`: esse é só para "a carregar"). A legenda ("Verso · faixa de baixo, linha 2") fica numa faixa própria de `s24` no topo, em `registo` `tintaMedia`; o valor é centrado na área por baixo dela, por isso a legenda nunca tapa o documento. A carregar: a mesma caixa com "A preparar o documento…" (texto, sem spinner). **Sem caixa guardada** (o valor foi lido mas a app não sabe onde): a mesma caixa, `corpoPequeno` `tintaMedia` "Sem recorte para este valor." e `TextAction` "Ver o documento" (`visibility_outlined`), que abre o documento inteiro como o "Ver" da ficha. Nunca um espaço vazio onde devia estar o recorte.
 - `LabeledField` (rótulo por cima, nunca só placeholder; erro por baixo com ícone).
 - `RuledList` / `RuledRow` (lista com réguas), `SkeletonRows`.
+- Proposto na 004a (tarefa 9): `StatusToast` (um de cada vez, só para o que acabou fora do ecrã visível; desenho e regras em "Feedback e estados"). Criado em `lib/core/widgets/` pela tarefa 4 da 004a, se ainda não existir.
 - `OfflineBar` (faixa a tinta no topo), `InlineNotice` (mensagem dentro do fluxo, com ação), `ConfirmSheet` (folha inferior em compacto, diálogo de `dialogo` 480 em médio/largo; variante só de leitura: folha alta em compacto, diálogo de `larguraLeitura` 640 em médio/largo).
 - `PageFrame` em largo: moldura de `larguraLista` 1040 centrada na janela; a barra fixa de baixo (`bottom`) tem o fundo à largura da janela e o conteúdo alinhado com a coluna do ecrã.
 - `ExitingList` (polimento da 002, `lib/core/widgets/exiting_list.dart`): o padrão de saída. É uma coluna em que o filho tirado de `children` fica no sítio a recolher (opacidade + altura, `base` / `sair`) e só depois sai da árvore; o espaço entre filhos anima em `base` / `mudar`. Cada filho tem `Key` (é pela chave que se sabe quem saiu); `ruled: true` desenha as réguas da `RuledList`, que saem com o filho. A entrada não é dela: os filhos novos vêm envolvidos em `Entering` (`lento` / `entrar`). Com "reduzir movimento", corte seco. Usar sempre que algo sai de uma lista por ação do utilizador (folhas e itens do Novo pedido; nas features seguintes, documentos retirados, notificações apagadas), em vez de remover a seco ou escrever outra animação de saída.
@@ -172,6 +180,54 @@ Cada página lê-se em cinco níveis, e cada nível tem um tratamento que nenhum
 - **Folha só quando a página mistura leitura e trabalho** (aprovado a 2026-11-30, tarefa 7): uma página que é só um formulário (Entrar, palavra-passe, Novo pedido) já é a área de trabalho; os campos são `folha` e a barra fixa tem `folha` + régua, sem `WorkSheet` à volta (seria folha sobre folha). A `WorkSheet` separa o que se preenche do que só se lê na mesma página (Responder, Por responder).
 - **Espaço até ao conteúdo de uma secção** (2026-11-30): conteúdo que começa por uma lista com régua de topo fica a `s16` do título (o padding da linha completa os `s24`); texto ou cabeçalho de colunas a `s24`; nota de apoio a `s12` do título. Secção vazia: sem régua fina por baixo da régua de secção e sem contagem "0".
 - **Aviso de uma só frase fica em `corpo`** (2026-11-30): `corpoForte` + `corpoPequeno` é só para avisos com duas partes (o que aconteceu + o que fazer); uma frase não se parte em duas para ganhar negrito.
+
+## Feedback e estados (proposta da tarefa 9 da 004a, regra geral)
+
+Origem: pedido do Henrique a 2026-11-30 ("feedback bom e consistente em toda a app; toasts só quando o estado não está visível e sem excesso"). Vale para todos os ecrãs; os da 001 a 003 corrigem-se pela lista em `docs/design/feedback-auditoria.md`. Referência visual: `docs/features/004-revisao-ficha/renders/componentes-feedback-*.png`.
+
+**Princípio:** o estado vive no elemento que mudou. Sobe um degrau só quando o de baixo não chega, e nunca aparece em dois degraus ao mesmo tempo (exceto o toast, que só aponta).
+
+| Degrau | Quando | Como |
+| --- | --- | --- |
+| 1. **No próprio elemento** (por omissão) | Qualquer operação sobre uma coisa que está no ecrã: campo, ficheiro, linha, botão | Ícone `iconePequeno` + palavra do vocabulário, no sítio onde a coisa está (metadado em `registo`, linha de estado em `corpoPequeno`, texto do botão). Antes, durante, depois e falha, sempre no mesmo sítio. Erro: frase a 600 `erro` com ícone, e a ação de repetir ao lado ("Tentar de novo") |
+| 2. **Aviso na página** (`InlineNotice`) | Precisa de explicação ou de uma ação que não cabe no elemento; ou toca na página inteira (etapa mudou, não abriu, acesso retirado); ou confirma uma ação feita numa folha que fechou **e** traz o passo seguinte | Na cabeça da página (regra "Hierarquia e separação") ou junto do grupo a que diz respeito, com as ações dentro. Fica até se resolver ou até à próxima ação do utilizador na página; **nunca desaparece por tempo**. Quando aparece fora da janela visível, a página leva-o à vista (`ensureVisible`, `lento` / `mudar`) e dá-lhe foco |
+| 3. **Faixa** (`OfflineBar`) | Só o estado da ligação | Uma por página, no topo. A explicação do que fica parado nesta página vai na mensagem da faixa, não num segundo aviso |
+| 4. **Diálogo** (`ConfirmSheet`) | Só **antes** de uma ação com consequências que o utilizador não vê (irreversível, notifica alguém, envia com avisos) | Nunca para dizer que correu bem. O erro da ação que o diálogo confirma aparece **dentro** do diálogo, que fica aberto com "Tentar de novo" |
+| 5. **Toast** (`StatusToast`) | Só para confirmar algo que (a) terminou em segundo plano com o elemento fora da janela visível (ex.: verificação de mais de 5 s), ou (b) foi feito numa folha ou diálogo que fechou e não deixa rasto no ecrã de trás (ex.: um email enviado) | Um de cada vez (o novo substitui o anterior; nunca empilhados). Nunca para um erro que pede ação, nunca o único sítio da informação (o estado continua no elemento) e nunca para um resultado que o utilizador está a ver. Pode ter **uma** ação, "Ver", que leva ao elemento e lhe dá foco |
+
+**Testes (cada ecrã passa em todos):**
+
+1. Cada operação assíncrona mostra os quatro momentos (antes, a decorrer, feito, falhou) **no elemento**, com ícone + palavra do vocabulário.
+2. Um erro aparece onde se carregou (elemento, ou o diálogo que confirmou a ação), diz o que fazer e tem "Tentar de novo" quando repetir faz sentido. Nunca só num toast, nunca só a cor.
+3. Um resultado que o utilizador vê (linha nova com `realce`, campo "Guardado") não tem aviso nem toast a repeti-lo.
+4. Nunca dois avisos para a mesma coisa (ex.: aviso "por enviar" + aviso de erro do reenvio por baixo): o erro substitui o detalhe dentro da mesma caixa.
+5. Um aviso na página que nasce de uma ação feita lá em baixo é trazido à vista; se não puder ser, o estado fica no elemento.
+6. Toast: no máximo um visível; tem sempre o estado equivalente no elemento; desaparece em `AppMotion.toast`, pausa com hover ou foco, fecha com Esc; leitura de ecrã educada (`liveRegion` polite). Nunca aparece se o elemento está visível no momento em que acaba.
+7. "Feito" só depois de o servidor (ou o trabalho local) confirmar: "Guardado", "Enviado", "Verificado" nunca otimistas.
+8. Indeterminado = texto com "…" (sem spinner fora de botões); bytes = barra; listas a carregar = skeleton.
+
+**Vocabulário fixo** (as mesmas palavras em toda a app; o verbo no gerúndio com "…" enquanto decorre, o particípio quando acaba, "Por …" quando espera por algo, "Não …" quando falhou):
+
+| Palavra | Quando | Ícone |
+| --- | --- | --- |
+| A preparar… | Antes de enviar ou abrir: reduzir uma foto, converter um Word, gerar a ligação de um ficheiro | sem ícone |
+| A enviar · 45 % / A enviar… | Bytes a subir (barra) / num botão (spinner) | barra; spinner no botão |
+| Carregado | O ficheiro está no servidor (sem verificação, ou a verificação não correu) | `check_circle_outline` |
+| Na fila para verificar | À espera de vez para uma verificação demorada | `schedule` |
+| A verificar… / A ler… | Verificação no aparelho do cliente / leitura no navegador do mediador | `document_scanner` |
+| Verificado | Passou a verificação | `check_circle` a `tinta` |
+| Com aviso | O cliente manteve um ficheiro com dúvida | `warning_amber` a `estadoPendente` |
+| Retirado / Não carregado | Bloqueio: a app tirou o ficheiro do servidor / nunca chegou a subir | `block` a `erro` |
+| A guardar… / Guardado às 15:24 | Gravação automática | `check_circle` |
+| Por guardar | Alteração feita sem ligação; guarda-se quando voltar | `cloud_off` |
+| Não guardado | A gravação falhou; o texto continua no campo | `error_outline` a `erro` |
+| A criar… / A gerar PDF… | Ação de um botão em curso | spinner no botão |
+| Enviado a {data} / Exportado a {data} | O servidor confirmou | `check_circle` |
+| Tentar de novo | A única forma de repetir (nunca "Tentar novamente", "Repetir", "Recarregar") | `refresh` |
+
+"Carregar" é a palavra do upload do cliente ("Carregar outro", "Carregado"); não se usa para dados a chegar ("A carregar…" passa a skeleton, ou ao verbo da ação: "A mostrar mais…"). "Guardar", nunca "gravar". Contagens no fim do passo: "1 de 2 verificados", "A enviar 2 ficheiros · a verificar 3 ficheiros…".
+
+**`StatusToast` (proposto, 004a):** fundo `tinta`, texto `corpo` `sobreTinta`, ícone `iconePequeno` `sobreTinta` (`check_circle_outline` para feito, `warning_amber` para "precisa da sua atenção"), ação `TextAction` sublinhada em `sobreTinta`, raio `controlo`, altura mínima `alvoMinimo`, padding `s4` `s8` `s4` `s16`, sem sombra (o contraste com `papel` chega). Posição: em compacto e médio à largura da coluna, a `s16` acima da barra fixa (ou do fundo da janela); em largo, encostado à esquerda da moldura, a `s24` do fundo, largura do conteúdo até `dialogo` 480. Entra e sai só com opacidade (`base` / `entrar`, `base` / `sair`; nada desliza); com "reduzir movimento", corte seco. Token proposto: **`AppMotion.toast` = 6000 ms** (tempo visível).
 
 ## Responsividade (web)
 
@@ -210,6 +266,9 @@ Decisão de 2026-11-26: a app é usada no navegador. Regras para todos os ecrãs
 - O separador de pasta nunca leva reticências (polimento da 002, 2026-11-28). Quando a linha do separador não cabe (320, escala 1.3), encolhe primeiro a conta: "Sair" perde o ícone e fica a palavra (alvo 48), o sino fica só ícone + contador; só depois o separador passa a duas linhas.
 - O alvo de 48 não soma ao espaço da linha: quando o alvo é o elemento mais alto da linha (ex.: item da folha com "Tirar"), o padding vertical é `s4` (o alvo já dá o ar); quando a linha já passa os 48 por outros motivos (carimbo + data + trilho), fica o padding normal. Numa tabela, todas as linhas têm o mesmo padding, com ou sem ligação. Ligações de nome em tabelas usam o bloco nome + email como alvo, em vez de acrescentar altura entre os dois.
 - As ações de um aviso (`InlineNotice`) vivem dentro da caixa do aviso, recuadas como o texto; nunca soltas em `papel` por baixo dele.
+- Estado vazio não é aviso (polimento da 004a): "Ainda não há regras", "Nenhuma cobertura lida." e afins são texto no `papel` (frase em `corpoForte`, como se cria em `corpo` `tintaMedia`), sem caixa `realce` nem ícone. O `InlineNotice` fica para o que aconteceu e pede atenção.
+- Ações da conta e do escritório (polimento da 004a, proposto): o que se configura uma vez (o telefone do mediador, as regras de leitura) vive num grupo no fim de Clientes, nunca como ligação solta antes do colofão em cada página. O colofão continua sem ligações.
+- Valor lido confirmado linha a linha fora da revisão final (coberturas das condições particulares, decisão do lead de 2026-12-02): a linha tem o mesmo tratamento do campo lido (valores lidos em `realce`, nunca um "—" de valor que não existe; "A confirmar · Lido como «…» · p. 2 · Ver") e "Confirmar" logo a seguir; "Ver" mostra o documento ao lado antes de confirmar. Nunca há "Confirmar todas" para estas linhas.
 - Elementos pequenos dentro de um alvo maior (contador do sino, carimbos) têm altura própria e nunca esticam com o alvo nem atravessam réguas.
 - A sombra nunca pinta a superfície (polimento da 003, 2026-11-30): `AppShadow.superficie` fica por fora do recorte da folha ou do diálogo, e o fundo visível é sempre `folha` puro.
 - Elementos fixos (margem lateral, barras) funcionam em todas as plataformas do navegador: num PC o Flutter não liga o `PrimaryScrollController` ao scroll, por isso o comportamento fixo nunca depende dele. Os goldens de desktop correm com plataforma de desktop.

@@ -113,7 +113,7 @@ class _NewRequestPageState extends State<NewRequestPage> {
       _resending = false;
       _grantNoticeIsError = !ok;
       _grantNotice = ok
-          ? RequestCopy.resendGrantDone
+          ? RequestCopy.resendGrantDoneAt(AppDates.time(DateTime.now()))
           : RequestCopy.resendGrantFailed;
     });
   }
@@ -635,32 +635,33 @@ class _Unavailable extends StatelessWidget {
           ],
         ),
         const SizedBox(height: AppSpace.s24),
+        // Um só aviso: o resultado do reenvio substitui o detalhe e o botão
+        // vive dentro da caixa.
         InlineNotice(
-          kind: NoticeKind.aviso,
-          message: RequestCopy.noRequestsForClient,
-          detail: reason,
+          kind: notice != null && noticeIsError
+              ? NoticeKind.erro
+              : NoticeKind.aviso,
+          icon: notice != null && !noticeIsError ? Icons.check_circle : null,
+          message: notice != null && !noticeIsError
+              ? notice!
+              : RequestCopy.noRequestsForClient,
+          detail: notice != null && noticeIsError ? notice : reason,
+          actions: access == ClientAccess.pending && header.grantId != null
+              ? SecondaryButton(
+                  label: notice != null && noticeIsError
+                      ? RequestCopy.retry
+                      : RequestCopy.resendGrant,
+                  loadingLabel: 'A enviar…',
+                  loading: resending,
+                  onPressed: onResend,
+                )
+              : null,
         ),
-        if (notice != null) ...[
-          const SizedBox(height: AppSpace.s12),
-          InlineNotice(
-            kind: noticeIsError ? NoticeKind.erro : NoticeKind.info,
-            message: notice!,
-          ),
-        ],
         const SizedBox(height: AppSpace.s24),
         Wrap(
           spacing: AppSpace.s16,
           runSpacing: AppSpace.s12,
           children: [
-            if (access == ClientAccess.pending && header.grantId != null)
-              SecondaryButton(
-                label: RequestCopy.resendGrant,
-                loadingLabel: 'A enviar…',
-                loading: resending,
-                principal: compact,
-                expand: compact,
-                onPressed: onResend,
-              ),
             SecondaryButton(
               label: RequestCopy.backToClients,
               principal: compact,

@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ficha · referência 004a</title>
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/base.css">
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/pedidos.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/respostas.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/hierarquia.css">
+<link rel="stylesheet" href="revisao.css">
+<style>
+  .pag-doc { display: none; }
+  @media (max-width: 639px) {
+    [data-estado="documento"] main.principal-pag, [data-estado="documento"] .barra-fixa, [data-estado="documento"] .folha-lateral, [data-estado="documento"] .veu, [data-estado="documento"] .colofao { display: none !important; }
+    [data-estado="documento"] .pag-doc { display: block; }
+  }
+  @media (min-width: 1101px) { [data-estado="documento"] .doc-lateral, [data-estado="documento"] .veu.doc { display: none !important; } }
+  .seccao-cab .acao { margin-left: auto; }
+  .folha-lateral .corpo-folha > * + * { margin-top: var(--s16); }
+</style>
+</head>
+<!-- Estados (?estado=): normal, documento, a-ler, confirmar-bloco, o-que-falta, cp, cp-associar, cp-regra, cp-desconhecida, offline,
+     erro-guardar, exportar, exportar-pontos, a-gerar, exportado, erro-exportar, completa, etapa4, a-carregar, erro, sem-acesso -->
+<body data-colofao="mediador">
+<div id="offline"></div>
+<main class="frame principal-pag"><div class="in" id="pagina"></div></main>
+<div id="barra"></div>
+<div id="dialogo"></div>
+<main class="frame pag-doc form-pagina"><div class="in" id="pagina-doc"></div></main>
+<script src="../../../002-novo-pedido/renders/src/catalogo.js"></script>
+<script src="../../../003-responde-pedido/renders/src/respostas.js"></script>
+<script src="revisao.js"></script>
+<script src="../../../002-novo-pedido/renders/src/estado.js"></script>
+<script>
+(function () {
+  const e = document.body.dataset.estado;
+  const P = document.getElementById('pagina');
+  const off = e === 'offline';
+  const cp = e.startsWith('cp');
+  if (off) document.getElementById('offline').innerHTML = F.offline('Sem ligação à internet. Pode continuar a escrever: guarda-se quando a ligação voltar. Confirmar, exportar e mudar de etapa ficam disponíveis quando a ligação voltar.');
+  const voltar = M.voltar(cp ? 'Multirriscos Habitação · Rui Teixeira Lopes' : 'Automóvel · Maria do Carmo Figueiredo');
+
+  if (e === 'sem-acesso') {
+    P.innerHTML = M.voltar('Clientes') + M.pasta(0) + `<section class="col-leitura"><h1 class="titulo mt32">Sem acesso</h1>
+      <p class="corpo mt8">Esta ficha não existe ou o cliente não partilha dados com este escritório. O que não estava guardado não fica.</p>${btn('Voltar a Clientes', 'contorno mt24')}</section>`;
+    return;
+  }
+  if (e === 'a-carregar') {
+    const lin = [60, 40, 70, 50, 45].map((w) => `<div class="cp-l"><div class="esq" style="width:var(--icone);height:var(--icone)"></div><div class="esq l-peq w70"></div><div><div class="esq" style="height:var(--campo)"></div><div class="esq l-peq mt8" style="width:${w}%"></div></div></div>`).join('');
+    P.innerHTML = voltar + M.pasta(0) + `<div class="mesa"><article aria-busy="true" aria-label="A carregar a ficha"><div class="esq l-titulo w50 mt32"></div><div class="esq l-corpo w40 mt8"></div><div class="esq l-peq w60 mt8"></div>
+      <div class="esq l-titulo w30 mt48"></div><div class="campos mt16">${lin}</div></article>
+      <aside class="margem so-largo"><div class="corpo-m"><div class="esq l-peq w30"></div><div class="esq l-titulo w40 mt8"></div><div class="esq mt12" style="height:var(--s4)"></div>${[1, 2, 3, 4].map(() => '<div class="esq l-corpo w80 mt16"></div>').join('')}</div><div class="pe-m"><div class="esq" style="height:var(--alvoPrincipal)"></div></div></aside></div>`;
+    return;
+  }
+  if (e === 'erro') {
+    P.innerHTML = voltar + M.pasta(0) + `<div class="col-leitura"><h1 class="titulo mt32">Ficha de Automóvel</h1>${R.aviso(IC.erro, '<p class="corpo">Não foi possível abrir a ficha. Nada do que estava guardado se perdeu. Tente de novo.</p>', btn('Tentar de novo'), 'erro mt24')}</div>`;
+    return;
+  }
+
+  const fin = ['exportar', 'exportar-pontos', 'a-gerar', 'exportado', 'erro-exportar', 'completa', 'etapa4'].includes(e);
+  const ler = e === 'etapa4';
+  const etapa = ler ? 4 : e === 'a-ler' ? 2 : 3;
+
+  // ---------- Cabeça ----------
+  const trilhos = { 2: 'Etapa 2 de 4: Documentos enviados', 3: 'Etapa 3 de 4: Em análise pelo mediador', 4: 'Etapa 4 de 4: Enviado às seguradoras' };
+  const cabeca = cp
+    ? `<header class="cabeca-pag"><h1 class="titulo mt32">Ficha de Multirriscos Habitação</h1><p class="corpo ident mt4">Rui Teixeira Lopes</p>
+      <div class="meta quem"><span class="corpoPequeno media">1 documento lido</span><span class="registo tenue">Lido a 30 nov 2026, 14:51</span></div><div class="mt16">${F.trilho(3, trilhos[3])}</div></header>`
+    : `<header class="cabeca-pag"><h1 class="titulo mt32">Ficha de Automóvel</h1><p class="corpo ident mt4">Maria do Carmo Figueiredo</p>
+      <div class="meta quem"><span class="corpoPequeno media">${e === 'a-ler' ? '1 de 3 documentos lidos' : '3 documentos lidos'}</span><span class="registo tenue">${e === 'a-ler' ? 'A ler desde 30 nov 2026, 15:02' : 'Lidos a 30 nov 2026, 15:02'}</span></div>
+      <div class="meta mt16">${F.trilho(etapa, trilhos[etapa])}${['exportado', 'etapa4'].includes(e) ? '<span class="registo tenue">Exportada em 30 nov 2026, 15:42 · PDF</span>' : ''}</div></header>`;
+
+  let aviso = '';
+  if (e === 'a-ler') aviso = R.aviso(IC.ler, '<p class="corpoForte">A ler 2 documentos no seu navegador.</p><p class="corpoPequeno mt4">Pode ir preenchendo: o que escrever não é substituído. Os valores lidos entram «A confirmar».</p>', '', 'mt32');
+  if (e === 'etapa4') aviso = R.aviso(IC.info, '<p class="corpo">Pedido enviado às seguradoras a 30 nov 2026, 16:05. A ficha fica só de leitura; pode continuar a exportar.</p>', '', 'mt32');
+
+  // ---------- Blocos ----------
+  const campos = (lista) => `<div class="campos">${lista.map((c) => CAMPO({ ...c, off })).join('')}</div>`;
+  const seccao = (t, reg, corpo, acao = '', id = '') => M.seccao(t, reg, `<div class="seccao-corpo" style="margin-top:var(--s16)">${corpo}</div>`, acao && !ler ? acao : '', id);
+  let blocos = '';
+  let falta = [];
+  let conta = [3, 12];
+  let nLidos = 10;
+
+  if (!cp) {
+    const f = FICHA1({ final: fin, off, erroGuardar: e === 'erro-guardar', guardado: e === 'normal', aLer: e === 'a-ler', leitura: ler, nif: e === 'documento' ? 'foco' : '', inicio: e === 'completa' || ler, morada: e === 'confirmar-bloco' ? '' : '' });
+    if (e === 'documento') f.tom[3] = { r: 'NIF', ob: true, est: 'invalido', cand: '213 456 780', motivo: 'O NIF não é válido.', doc: 'Cartão de Cidadão (verso)', v: '213 456 789', foco: true };
+    const confTom = fin || ler ? '' : ta(IC.tudo, 'Confirmar todos (1)', off ? 'off' : '');
+    const confAuto = fin || ler ? '' : ta(IC.tudo, 'Confirmar todos (1)', off ? 'off' : '');
+    blocos = seccao('Tomador', fin ? '6 de 6 obrigatórios' : '0 de 4 obrigatórios', campos(f.tom), confTom, 'tomador')
+      + seccao('Seguro', e === 'completa' || ler ? '2 de 2 obrigatórios' : '1 de 2 obrigatórios', campos(f.seg)
+        + `<div class="grupo mt32"><div class="grupo-cab"><h3 class="rotulo media">Apólice atual</h3></div><p class="corpoPequeno media mt12">Sem condições particulares neste pedido. Preencha à mão, se houver apólice atual.</p>${campos(f.apol).replace('class="campos"', 'class="campos mt12"')}</div>
+        <div class="grupo mt32"><div class="grupo-cab"><h3 class="rotulo media">Coberturas</h3></div><p class="corpoPequeno media mt12">Nenhuma cobertura lida.</p>${ler ? '' : `<div class="mt4">${ta(IC.acrescentar, 'Acrescentar cobertura')}</div>`}</div>
+        <div class="grupo mt32"><div class="grupo-cab"><h3 class="rotulo media">Observações</h3></div>${ler ? '<p class="corpo mt12">—</p>' : '<div class="resposta-txt mt12">&nbsp;</div>'}</div>`, '', 'seguro')
+      + seccao('Automóvel', fin ? '6 de 6 obrigatórios' : '2 de 6 obrigatórios', campos(f.auto), confAuto, 'automovel');
+    if (fin) { conta = e === 'completa' || ler ? [12, 12] : [11, 12]; nLidos = 0; falta = e === 'completa' || ler ? [] : [['Data de início pretendida', 'em falta']]; }
+    else if (e === 'a-ler') { conta = [3, 12]; nLidos = 2; falta = [['Data de início pretendida', 'em falta'], ['NIF', 'em falta (a ler)'], ['Morada', 'a confirmar'], ['Coberturas pretendidas', 'a confirmar']]; }
+    else falta = [['Data de nascimento', 'em conflito'], ['NIF', 'valor lido inválido'], ['Data de início pretendida', 'em falta'], ['Morada', 'a confirmar'], ['Coberturas pretendidas', 'a confirmar']];
+  } else {
+    // ---------- F2: Rui Teixeira Lopes, Multirriscos Habitação, condições particulares ----------
+    const conhecida = e !== 'cp-desconhecida';
+    const docCp = conhecida ? 'Condições particulares, p. 1' : 'Apolice_Atlantida_2025.pdf, p. 1';
+    const regra = e === 'cp-regra';
+    const ensinarPremio = regra
+      ? `<div class="ensinar"><div class="linha"><span class="ic">${IC.regra}</span><div><p class="corpoPequeno"><b>Regra guardada:</b> na Fidelidade, em Multirriscos Habitação, «Prémio Total» é Prémio.</p><div class="acoes-it">${ta(IC.apagar, 'Apagar regra')}</div></div></div></div>`
+      : '';
+    const tom = [
+      { r: 'Nome completo', ob: true, v: 'Rui Teixeira Lopes', est: 'lido', doc: docCp },
+      { r: 'NIF', ob: true, v: '198 765 432', est: 'lido', doc: docCp },
+      { r: 'Data de nascimento', ob: true, est: 'falta' },
+      { r: 'Morada', ob: true, v: 'Rua do Brasil, 88, 2.º Dto.\n3030-175 Coimbra', est: 'cliente' },
+    ];
+    const seg = [
+      { r: 'Tipo', ob: true, v: 'Multirriscos Habitação', est: 'confirmado', de: 'Do pedido' },
+      { r: 'Data de início pretendida', ob: true, v: '01/03/2026', est: 'confirmado', de: 'Editado pelo mediador' },
+    ];
+    const apol = [
+      conhecida ? { r: 'Seguradora', v: 'Fidelidade', est: 'lido', doc: docCp } : { r: 'Seguradora', est: 'vazio', extra: `<p class="corpoPequeno media mt4">Escolha da lista das seguradoras conhecidas para poder guardar regras.</p>` },
+      { r: 'N.º da apólice', v: conhecida ? 'MR 63 004 812 77' : 'AT-2025-001934', est: 'lido', doc: docCp },
+      { r: 'Início', v: '01/03/2025', est: 'lido', doc: docCp },
+      { r: 'Fim', v: '28/02/2026', est: 'lido', doc: docCp },
+      regra ? { r: 'Prémio', id: 'premio', v: '348,20 €', est: 'confirmado', de: 'Editado pelo mediador', ensinar: ensinarPremio }
+        : e === 'cp' ? { r: 'Prémio', v: '348,20 €', est: 'confirmado', de: 'Editado pelo mediador', foco: true, guardado: `<span class="ic">${IC.feito}</span>Guardado às 14:58`,
+          ensinar: `<div class="ensinar"><div class="linha"><span class="ic">${IC.ler}</span><div><p class="corpoPequeno">Encontrado nas condições particulares como «Prémio Total» (p. 1). A app tinha lido «Prémio Comercial».</p><div class="acoes-it">${ta(IC.guardar, 'Guardar para esta seguradora')}</div></div></div></div>` }
+        : { r: 'Prémio', v: '312,40 €', est: 'lido', doc: `${docCp}, como «Prémio Comercial»` },
+    ];
+    const cobs = [
+      ['Incêndio, raio e explosão', '«Incêndio, Queda de Raio e Explosão» · p. 2', '185 000,00 €', '—'],
+      ['Tempestades', '«Tempestades» · p. 2', '185 000,00 €', '150,00 €'],
+      ['Danos por água', '«Danos por Água» · p. 2', '185 000,00 €', '150,00 €'],
+      ['Responsabilidade civil', '«R. Civil Proprietário» · p. 2', '50 000,00 €', '—'],
+    ];
+    const linhaCob = (c, est = 'lido') => `<div class="lin ${est === 'confirmado' ? 'confirmado' : ''}"><span class="ic g">${est === 'confirmado' ? IC.feito : IC.aConfirmar}</span><div class="nr"><p class="corpoForte">${c[0]}</p><p class="corpoPequeno media">${est === 'confirmado' ? 'Confirmado · Associado pelo mediador a ' : '<b style="color:var(--tinta)">A confirmar</b> · Lido como '}${c[1]}</p>${c[4] || ''}</div><p class="corpo num" data-r="Capital">${c[2]}</p><p class="corpo num" data-r="Franquia">${c[3]}</p></div>`;
+    const lista = ['Incêndio, raio e explosão', 'Tempestades', 'Inundações', 'Danos por água', 'Fenómenos sísmicos', 'Furto ou roubo', 'Quebra de vidros e espelhos', 'Danos elétricos', 'Responsabilidade civil', 'Assistência ao lar', 'Proteção jurídica'];
+    const dropdown = `<div class="opcoes" role="listbox" style="max-width:var(--larguraFormulario)">${lista.map((n) => `<div class="op corpo${n === 'Fenómenos sísmicos' ? ' foco-op' : ''}">${n}</div>`).join('')}<div class="rodape-op corpo"><span class="ic">${IC.tirar}</span> Ignorar esta linha</div></div>`;
+    const naoRec = (txt, cap, fr, aberto) => `<div class="lin"${aberto ? ' id="nao-rec"' : ''}><span class="ic g" style="color:var(--estadoPendente)">${IC.duvida}</span><div class="nr"><p class="corpoForte nao-rec">Não reconhecida</p><p class="corpoPequeno media">Lido como «${txt}» · p. 2</p></div><p class="corpo num" data-r="Capital">${cap}</p><p class="corpo num" data-r="Franquia">${fr}</p>
+      <div style="grid-column:2 / -1"><div class="acoes-it mt8">${btn('Associar', 'contorno', IC.abrirLista)}${ta(IC.tirar, 'Ignorar')}</div>${aberto ? `<div class="mt8">${dropdown}</div>` : ''}</div></div>`;
+    const sismicos = regra
+      ? linhaCob(['Fenómenos sísmicos', '«Fenómenos Sísmicos Plus» · p. 2', '185 000,00 €', '5%', `<div class="acoes-it mt4">${ta(IC.guardar, 'Guardar para esta seguradora')}</div>`], 'confirmado')
+      : naoRec('Fenómenos Sísmicos Plus', '185 000,00 €', '5%', e === 'cp-associar');
+    const linhasCob = conhecida
+      ? cobs.map((c) => linhaCob(c)).join('') + sismicos
+      : linhaCob(cobs[0]) + linhaCob(cobs[2]) + naoRec('Riscos Elétricos', '5 000,00 €', '100,00 €') + naoRec('Assist. Domicílio 24h', '—', '—');
+    const tabelaCob = `<div class="tabela cob mt16"><div class="lin cab"><span></span><span class="rotulo media">Cobertura</span><span class="rotulo media num">Capital</span><span class="rotulo media num">Franquia</span></div>${linhasCob}</div>`;
+    const semCampo = regra
+      ? `<p class="corpoPequeno media mt12">Nenhum valor por associar.</p>`
+      : `<p class="corpoPequeno media mt12">Valores das condições particulares com um rótulo que a app não conhece. Só existem enquanto a ficha está aberta.</p>
+        <div class="tabela mt12"><div class="lin" style="grid-template-columns:minmax(0,1fr) auto;min-height:0"><div><p class="corpoForte">«Valor dos Bens Móveis»</p><p class="registo tenue">25 000,00 € · p. 1</p></div><div class="acoes-it">${btn('Associar a um campo', 'contorno', IC.abrirLista)}${ta(IC.tirar, 'Ignorar')}</div></div></div>`;
+    const recon = conhecida
+      ? M.nota(IC.check, `<b style="color:var(--tinta)">Seguradora reconhecida: Fidelidade</b>, pelo NIPC 500 918 880 no documento. Foram usadas 2 regras deste escritório para a Fidelidade em Multirriscos Habitação. <span class="acao" style="min-height:0;display:inline;padding:0"><span class="t">Ver regras</span></span>`)
+      : M.nota(IC.duvida, `<b style="color:var(--tinta)">Seguradora não reconhecida.</b> A app leu só com o dicionário comum de rótulos. Para guardar regras, escolha a seguradora no campo «Seguradora».`);
+    const mrh = [
+      { r: 'Morada do risco', ob: true, v: 'A mesma do tomador', est: 'cliente' },
+      { r: 'Área (m²)', ob: true, v: '92', est: 'cliente' },
+      { r: 'N.º de assoalhadas', v: '3', est: 'cliente' },
+      { r: 'N.º de WC', v: '2', est: 'cliente' },
+      { r: 'Ano de construção', ob: true, v: '1987', est: 'cliente' },
+      { r: 'Ano das obras', est: 'vazio' },
+      { r: 'Capital do edifício', ob: true, v: '185 000,00 €', est: 'lido', doc: `${docCp}, como «Capital do Edifício»` },
+      regra ? { r: 'Capital do recheio', ob: true, v: '25 000,00 €', est: 'confirmado', de: 'Associado pelo mediador a «Valor dos Bens Móveis»', ensinar: `<div class="ensinar"><div class="linha"><span class="ic">${IC.regra}</span><div><p class="corpoPequeno"><b>Regra guardada:</b> na Fidelidade, em Multirriscos Habitação, «Valor dos Bens Móveis» é Capital do recheio.</p><div class="acoes-it">${ta(IC.apagar, 'Apagar regra')}</div></div></div></div>` }
+        : { r: 'Capital do recheio', ob: true, est: 'falta' },
+    ];
+    blocos = seccao('Tomador', '0 de 4 obrigatórios', campos(tom), ta(IC.tudo, 'Confirmar todos (1)'), 'tomador')
+      + seccao('Seguro', '2 de 2 obrigatórios', campos(seg)
+        + `<div class="grupo mt32" id="apolice"><div class="grupo-cab"><h3 class="rotulo media">Apólice atual</h3><span class="registo tenue">${conhecida ? 'Condicoes_Particulares_MRH_Fidelidade_2025.pdf' : 'Apolice_Atlantida_2025.pdf'}</span></div><div class="apoio mt12">${recon}</div>${campos(apol).replace('class="campos"', 'class="campos mt16"')}</div>
+        <div class="grupo mt32" id="coberturas"><div class="grupo-cab"><h3 class="rotulo media">Coberturas</h3><span class="registo tenue">${conhecida ? (regra ? '5 lidas' : '5 lidas · 1 por associar') : '4 lidas · 2 por associar'}</span></div>${tabelaCob}<div class="mt4">${ta(IC.acrescentar, 'Acrescentar cobertura')}</div></div>
+        ${conhecida ? `<div class="grupo mt32" id="sem-campo"><div class="grupo-cab"><h3 class="rotulo media">Lido sem campo</h3><span class="registo tenue">${regra ? '0' : '1'}</span></div>${semCampo}</div>` : ''}`, '', 'seguro')
+      + seccao('Multirriscos Habitação', '0 de 6 obrigatórios', campos(mrh), ta(IC.tudo, 'Confirmar todos (5)'), 'mrh');
+    conta = [2, 12]; nLidos = conhecida ? 9 : 6;
+    falta = [['Data de nascimento', 'em falta'], ['Capital do recheio', regra ? 'a confirmar' : 'em falta'], ['Coberturas', conhecida ? (regra ? '' : '1 por associar') : '2 por associar'], ['Morada', 'a confirmar'], ['Área (m²)', 'a confirmar'], ['Ano de construção', 'a confirmar']].filter((x) => x[1]);
+  }
+
+  // ---------- Margem (largo): O que falta, leitura e exportação; ou o documento ao lado ----------
+  const pontos = falta.length + (nLidos ? nLidos : 0);
+  const listaFalta = `${nLidos ? `<li>${ta(IC.seguir, `${nLidos} campos lidos por confirmar <span class="q">· revisão final</span>`)}</li>` : ''}${falta.slice(0, 5).map(([n, q]) => `<li>${ta(IC.seguir, `${n} <span class="q">· ${q}</span>`)}</li>`).join('')}`;
+  const docs = cp ? [['Condicoes_Particulares_MRH_Fidelidade_2025.pdf', 'Lido · 14 campos']]
+    : [['CC frente.jpg', 'Lido · 5 campos'], ['CC verso.jpg', e === 'a-ler' ? 'A ler…' : 'Lido · 9 campos'], ['Certificado de matrícula AA-12-BC.pdf', e === 'a-ler' ? 'A ler…' : 'Lido · 3 campos']];
+  const blocoLeitura = `<p class="rotulo media mt24">Documentos lidos</p><ul class="falta mt4">${docs.map(([n, l]) => `<li style="justify-content:space-between;gap:var(--s12)"><span class="corpoPequeno um" style="min-width:0">${n}</span><span class="registo tenue" style="white-space:nowrap">${l}</span></li>`).join('')}</ul>`;
+  const estadoFicha = conta[0] === conta[1] && !nLidos ? `<p class="corpoForte mt8">Ficha completa</p><p class="corpo media">${conta[1]} de ${conta[1]} campos obrigatórios confirmados</p>`
+    : `<p class="mt8"><span class="conta-n">${conta[0]} de ${conta[1]}</span></p><p class="corpo media">campos obrigatórios confirmados</p><div class="mt12">${R.prog(conta[0], conta[1])}</div>`;
+  const corpoFalta = `<p class="rotulo media">Estado da ficha</p>${estadoFicha}
+    ${pontos ? `<p class="rotulo media mt24">O que falta <span class="registo tenue">${pontos}</span></p><ul class="falta mt4">${listaFalta}</ul>` : ''}
+    ${ler ? '' : blocoLeitura}`;
+  const docCorpo = `<div class="doc-cab"><div class="nm"><p class="corpoForte nome-f">CC verso.jpg</p><p class="registo tenue">Cartão de Cidadão (verso) · foto</p></div>${ta(IC.tirar, 'Fechar')}</div>
+    <p class="rotulo media mt16">NIF <span class="registo tenue">· valor lido 213 456 780 (inválido)</span></p><div class="mt8">${DOC.recorte('nif')}</div>
+    <p class="rotulo media mt16">Documento inteiro</p><div class="mt8">${DOC.paginaCcVerso('left:3%;top:4%;width:46%;height:15%')}</div>
+    <div class="paginas mt8"><span class="registo tenue">Página 1 de 1</span>${ta(IC.abrir, 'Abrir o ficheiro')}</div>`;
+
+  // Exportação: bloqueada enquanto houver lidos por confirmar
+  const gerar = e === 'a-gerar';
+  let pe = '';
+  let resumoBarra = '';
+  if (ler) {
+    pe = `<div class="par-exp">${btn('Exportar PDF', 'contorno', IC.pdf)}${btn('Exportar Excel', 'contorno', IC.excel)}</div><p class="registo tenue mt8">Exportada em 30 nov 2026, 15:42 · PDF</p>`;
+  } else if (nLidos) {
+    pe = `${btn(`Rever os ${nLidos} campos lidos`, `${off ? 'desativado' : 'cheio'} principal largo`, IC.seta)}
+      <div class="par-exp mt12">${btn('Exportar PDF', 'desativado')}${btn('Exportar Excel', 'desativado')}</div><p class="razao mt4">${off ? 'Sem ligação. Pode exportar quando a ligação voltar.' : `Confirme os ${nLidos} campos lidos para poder exportar.`}</p>`;
+  } else {
+    const avisoExp = e === 'exportado' ? `<div class="aviso mt12"><div class="linha"><span class="ic g">${IC.ok}</span><div><p class="corpoForte">Exportado a 30 nov 2026, 15:42.</p><p class="corpoPequeno mt4">automovel-2026-11-30.pdf foi descarregado. No pedido, já pode marcar como enviado às seguradoras.</p></div></div><div class="acoes mt4">${ta(IC.seta, 'Voltar ao pedido')}</div></div>`
+      : e === 'erro-exportar' ? `<div class="aviso erro mt12"><div class="linha"><span class="ic g">${IC.erro}</span><div><p class="corpoForte">Não foi possível gerar o PDF.</p><p class="corpoPequeno mt4">Nada foi descarregado nem registado. Tente de novo.</p></div></div></div>` : '';
+    pe = `<div class="par-exp">${gerar ? `<div class="btn cheio principal"><span class="spin"></span>A gerar PDF…</div>${btn('Exportar Excel', 'desativado principal')}` : `${btn('Exportar PDF', 'cheio principal', IC.pdf)}${btn('Exportar Excel', 'contorno principal', IC.excel)}`}</div>
+      ${falta.length && e !== 'exportado' ? `<p class="corpoPequeno media mt8">1 ponto por resolver: sai marcado «Em falta» no ficheiro.</p>` : ''}${avisoExp}`;
+  }
+  const margemDoc = e === 'documento';
+  const margem = `<aside class="margem so-largo" aria-label="${margemDoc ? 'Documento' : 'Estado da ficha e exportação'}">
+    <div class="corpo-m">${margemDoc ? `<div class="corpoPequeno media" style="display:flex;justify-content:space-between;align-items:center;margin:calc(-1 * var(--s12)) 0 var(--s12)"><span>O que falta: ${pontos}</span>${ta(IC.seguir, 'Mostrar')}</div>` + docCorpo : corpoFalta}</div>
+    <div class="pe-m">${margemDoc ? btn(`Rever os ${nLidos} campos lidos`, 'cheio principal largo', IC.seta) + `<p class="razao mt4">Exportar fica disponível depois.</p>` : pe}</div></aside>`;
+
+  P.innerHTML = voltar + M.pasta(0) + `<div class="mesa"><article>${cabeca}${aviso}${blocos}</article>${margem}</div>`;
+
+  // ---------- Barra fixa (compacto e médio) ----------
+  const resumoTxt = conta[0] === conta[1] && !nLidos ? 'Ficha completa' : `${conta[0]} de ${conta[1]} obrigatórios confirmados`;
+  const barraLado = ler ? `<div class="par-exp">${btn('Exportar PDF', 'contorno')}${btn('Exportar Excel', 'contorno')}</div>`
+    : nLidos ? `${btn(`Rever os ${nLidos} campos lidos`, `${off ? 'desativado' : 'cheio'} principal`)}<p class="razao">${off ? 'Sem ligação. Pode exportar quando a ligação voltar.' : 'Exportar fica disponível depois.'}</p>`
+    : `<div class="par-exp">${gerar ? `<div class="btn cheio principal"><span class="spin"></span>A gerar PDF…</div>${btn('Exportar Excel', 'desativado principal')}` : `${btn('Exportar PDF', 'cheio principal')}${btn('Exportar Excel', 'contorno principal')}`}</div>${e === 'exportado' ? '<p class="registo tenue">Exportado a 30 nov 2026, 15:42</p>' : ''}`;
+  document.getElementById('barra').outerHTML = `<div class="barra-fixa nao-largo" role="region" aria-label="Estado da ficha e exportação"><div class="frame"><div class="in" style="max-width:var(--larguraLeitura);margin:0">
+    <div class="resumo"><p class="corpoForte">${resumoTxt}</p>${pontos ? ta('', `O que falta (${pontos})`) : ''}</div><div class="lado">${barraLado}</div></div></div></div>`;
+
+  // ---------- Documento: ecrã seguinte (compacto) e folha lateral (médio) ----------
+  if (margemDoc) {
+    document.getElementById('pagina-doc').innerHTML = M.voltar('Ficha') + M.pasta(0) + `<h1 class="titulo mt32">Cartão de Cidadão (verso)</h1><p class="corpo ident mt4 media">CC verso.jpg · foto</p>
+      <p class="rotulo media mt24">NIF <span class="registo tenue">· valor lido 213 456 780 (inválido)</span></p><div class="mt8">${DOC.recorte('nif')}</div>
+      <p class="rotulo media mt24">Documento inteiro</p><div class="mt8">${DOC.paginaCcVerso('left:3%;top:4%;width:46%;height:15%')}</div>
+      <div class="paginas mt8"><span class="registo tenue">Página 1 de 1</span>${ta(IC.abrir, 'Abrir o ficheiro')}</div>
+      <div class="mt24">${btn('Voltar à ficha', 'contorno principal largo')}</div>`;
+    document.getElementById('dialogo').innerHTML = `<div class="veu doc nao-compacto" style="display:block"></div><aside class="folha-lateral superficie nao-compacto doc-lateral" role="dialog" aria-label="Documento"><div class="corpo-folha">${docCorpo}</div></aside>`;
+  }
+
+  // ---------- Diálogos ----------
+  if (e === 'confirmar-bloco') document.getElementById('dialogo').innerHTML = M.dlg(`<h2 class="subtitulo">Confirmar 1 campo do bloco Tomador?</h2>
+    <ul class="usado mt16"><li><p class="rotulo media">Morada</p><p class="corpo" style="white-space:pre-line">Rua de Santa Catarina, 312, 3.º Esq.\n4000-447 Porto</p><p class="corpoPequeno media">Escrito pelo cliente</p></li></ul>
+    <p class="corpo mt16">Ficam de fora 1 campo em conflito, 1 sem valor e 7 campos lidos, que se confirmam na revisão final.</p>
+    <div class="par-dlg mt24">${btn('Confirmar 1 campo', 'cheio principal')}${btn('Cancelar', 'contorno principal')}</div>`);
+  if (e === 'o-que-falta') document.getElementById('dialogo').innerHTML = M.dlg(`<h2 class="subtitulo">O que falta</h2><p class="registo tenue mt4">${pontos} pontos · 3 de 12 obrigatórios confirmados</p>
+    <ul class="falta mt16" style="list-style:none">${listaFalta.replaceAll('<li>', '<li style="min-height:var(--alvoMinimo);display:flex;align-items:center;border-bottom:var(--fino) solid var(--regua)">')}</ul>
+    <div class="mt24">${btn('Fechar', 'contorno principal largo')}</div>`);
+  if (e === 'exportar-pontos') document.getElementById('dialogo').innerHTML = M.dlg(`<h2 class="subtitulo">A ficha tem 1 ponto por resolver. Exportar mesmo assim?</h2>
+    <ul class="usado mt16"><li><p class="corpo">Data de início pretendida</p><p class="registo tenue">Obrigatório · em falta</p></li></ul>
+    <p class="corpo mt16">No PDF, este campo sai marcado «Em falta». Os outros 11 campos obrigatórios estão confirmados.</p>
+    <div class="par-dlg mt24">${btn('Exportar mesmo assim', 'cheio principal')}${btn('Resolver primeiro', 'contorno principal')}</div>`);
+})();
+</script>
+<script src="../../../002-novo-pedido/renders/src/colofao.js"></script>
+</body>
+</html>

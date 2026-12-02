@@ -12,6 +12,7 @@ import '../../../core/design/typography.dart';
 import '../../../core/format/dates.dart';
 import '../../../core/format/sizes.dart';
 import '../../../core/widgets/widgets.dart';
+import '../../requests/application/answer_draft.dart';
 import '../../requests/application/file_upload.dart';
 import '../../requests/application/respond_controller.dart';
 import '../../requests/data/document_picker.dart';
@@ -19,6 +20,8 @@ import '../../requests/application/file_preparation.dart';
 import '../../requests/domain/request_models.dart';
 import '../../requests/domain/response_models.dart';
 import 'archive_suggestion.dart';
+import 'coverage_wish_field.dart';
+import 'coverage_wishes.dart';
 import 'data_answer_field.dart';
 import 'file_row.dart';
 import 'respond_bar.dart';
@@ -26,6 +29,10 @@ import 'respond_copy.dart';
 import 'respond_dialogs.dart';
 import 'response_item.dart';
 import 'upload_controls.dart';
+import 'verification_copy.dart';
+import 'verification_widgets.dart';
+import '../../requests/application/upload_verification.dart';
+import '../../requests/domain/reopen_models.dart';
 
 enum _Mode { respond, sent, withdrawn }
 
@@ -35,38 +42,69 @@ enum _Mode { respond, sent, withdrawn }
 /// escritório". Depois de enviado, com o acesso retirado ou com o pedido
 /// fechado entretanto, o mesmo ecrã passa a leitura.
 class RespondView extends StatefulWidget {
-  const RespondView({super.key, required this.controller});
+  const RespondView({
+    super.key,
+    required this.controller,
+    this.toast,
+    this.actions,
+  });
 
   final RespondController controller;
 
+  /// Toast do fim das verificações (2.18); nulo = sem toast.
+  final StatusToastController? toast;
+
+  /// Liga a barra fixa ("Rever" na confirmação) aos itens.
+  final RespondActions? actions;
+
   /// Barra fixa do compacto e do médio, para a moldura (nulo = sem barra).
-  static Widget? bottomBar(BuildContext context, RespondController c) {
+  static Widget? bottomBar(
+    BuildContext context,
+    RespondController c, [
+    RespondActions? actions,
+  ]) {
     if (!c.canEdit || c.progress == null) return null;
     if (AppBreakpoints.fromContext(context) == Breakpoint.largo) return null;
+    final (done, total) = progressOf(c);
     return RespondSummaryBar(
-      done: c.progress!.answeredCount,
-      total: c.progress!.requiredCount,
-      onSend: c.canSubmit ? () => showSendSheet(context, c) : null,
+      done: done,
+      total: total,
+      summaryText: c.reopenMode ? VerifyCopy.resentSummary(done, total) : null,
+      onSend: c.canSubmit ? () => showSendSheet(context, c, actions) : null,
       reason: sendReason(c),
     );
   }
 
+  /// "3 de 6 respondidos"; nos itens pedidos de novo, "0 de 2 enviados de
+  /// novo".
+  static (int, int) progressOf(RespondController c) => c.reopenMode
+      ? (c.reopenedItems.where((r) => r.ready).length, c.reopenedItems.length)
+      : (c.progress!.answeredCount, c.progress!.requiredCount);
+
   /// A razão do botão desativado (design: "Faltam n itens.", sem ligação,
-  /// "Espere que os ficheiros acabem de carregar.").
+  /// ficheiros a enviar e a verificar, bloqueio com o item que precisa de
+  /// outro ficheiro, D13).
   static String? sendReason(RespondController c) {
     if (c.canSubmit) return null;
     if (!c.online) return RespondCopy.reasonOffline;
+    if (c.verifies && (c.hasActiveUploads || c.hasPendingVerifications)) {
+      return VerifyCopy.reasonBusy(c.uploadingFileCount, c.verifyingFileCount);
+    }
+    final blocked = c.blockedItemIds;
+    if (blocked.isNotEmpty) {
+      return VerifyCopy.reasonBlocked(c.rowFor(blocked.first)?.label ?? '');
+    }
     final uploadingItems = {
       for (final r in c.rows)
         if (c.tasksFor(r.requestItemId).any((t) => t.active)) r.requestItemId,
     };
     final missing = c.missingCount;
     if (c.hasActiveUploads && missing <= uploadingItems.length) {
-      return RespondCopy.reasonUploading;
+      return RespondCopy.reasonUploading(c.uploadingFileCount);
     }
     if (missing > 0) return RespondCopy.reasonMissing(missing);
     return c.hasActiveUploads
-        ? RespondCopy.reasonUploading
+        ? RespondCopy.reasonUploading(c.uploadingFileCount)
         : RespondCopy.reasonSaving;
   }
 
@@ -81,6 +119,11 @@ class _RespondViewState extends State<RespondView> {
   final Set<String?> _cameraDenied = {};
   final GlobalKey _columnKey = GlobalKey();
   final GlobalKey _noticeKey = GlobalKey();
+  final FocusNode _noticeFocus = FocusNode(
+    debugLabel: 'aviso',
+    skipTraversal: true,
+  );
+  _Mode? _lastMode;
 
   /// Itens cuja caixa de ficheiros já esteve desenhada, e os que a mantêm
   /// enquanto a última linha recolhe (a caixa só sai depois dela).
@@ -93,6 +136,7 @@ class _RespondViewState extends State<RespondView> {
   /// novas entram `lento` / `entrar`.
   final Map<Object, bool> _entering = {};
   bool _hydrated = false;
+  StreamSubscription<VerificationBatchDone>? _batchSub;
 
   RespondController get c => widget.controller;
 
@@ -100,10 +144,46 @@ class _RespondViewState extends State<RespondView> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _hydrated = true);
+    widget.actions?.goTo = _goTo;
+    _batchSub = c.verificationsDone.listen(_onBatchDone);
+    _lastMode = _mode;
+    c.addListener(_onControllerChange);
+  }
+
+  /// F3: depois de "Enviar", a página muda para "Enviado" com o aviso na
+  /// cabeça; o scroll fica onde estava (no fim), por isso leva-se o aviso à
+  /// vista e dá-se-lhe foco.
+  void _onControllerChange() {
+    final mode = _mode;
+    final was = _lastMode;
+    _lastMode = mode;
+    if (was == _Mode.respond &&
+        mode == _Mode.sent &&
+        c.submitPhase == SubmitPhase.submitted) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _showNotice());
+    }
+  }
+
+  void _showNotice() {
+    if (!mounted) return;
+    final ctx = _noticeKey.currentContext;
+    if (ctx == null) return;
+    Scrollable.ensureVisible(
+      ctx,
+      duration: scrollDuration(context),
+      curve: Curves.easeInOutCubic,
+      alignment: 0.1,
+    ).then((_) {
+      if (mounted) _noticeFocus.requestFocus();
+    });
   }
 
   @override
   void dispose() {
+    _batchSub?.cancel();
+    c.removeListener(_onControllerChange);
+    _noticeFocus.dispose();
+    if (widget.actions?.goTo == _goTo) widget.actions?.goTo = null;
     for (final t in _boxTimers.values) {
       t.cancel();
     }
@@ -163,6 +243,53 @@ class _RespondViewState extends State<RespondView> {
       curve: Curves.easeInOutCubic,
       alignment: 0.1,
     ).then((_) => _focus[itemId]?.requestFocus());
+  }
+
+  /// O item está (em parte) dentro da janela visível.
+  bool _visible(String? itemId) {
+    final box = _keys[itemId ?? 'condicoes']?.currentContext
+        ?.findRenderObject();
+    if (box is! RenderBox || !box.attached || !box.hasSize) return false;
+    final top = box.localToGlobal(Offset.zero).dy;
+    return top + box.size.height > 0 && top < MediaQuery.sizeOf(context).height;
+  }
+
+  /// Fim de um conjunto de verificações (2.18): um só toast, só se demorou
+  /// mais de 5 s e algum ficheiro acabou fora da janela visível.
+  void _onBatchDone(VerificationBatchDone b) {
+    final toast = widget.toast;
+    if (toast == null || !mounted || !b.wasLong) return;
+    var offscreen = false;
+    for (final link in b.linkIds) {
+      String? itemId;
+      for (final r in c.rows) {
+        if (r.files.any((f) => f.linkId == link)) itemId = r.requestItemId;
+      }
+      if (!_visible(itemId)) offscreen = true;
+    }
+    if (!offscreen) return;
+    final attention = b.attentionItemIds.toSet().toList();
+    if (attention.isEmpty) {
+      toast.show(const StatusToastMessage(message: VerifyCopy.toastDone));
+    } else {
+      final first = attention.first;
+      toast.show(
+        StatusToastMessage(
+          message: VerifyCopy.toastAttention(attention.length),
+          icon: Icons.warning_amber,
+          actionLabel: VerifyCopy.toastSee,
+          onAction: () => _goTo(first ?? 'condicoes'),
+        ),
+      );
+    }
+  }
+
+  Future<void> _keep(ResponseFile f) async {
+    final failure = await c.keepFile(f.linkId);
+    if (!mounted || failure == null) return;
+    final row = c.rows.where((r) => r.files.any((x) => x.linkId == f.linkId));
+    final itemId = row.isEmpty ? null : row.first.requestItemId;
+    setState(() => _itemErrors[itemId] = RespondCopy.keepFailed);
   }
 
   Future<void> _pick(String? itemId, {ResponseFile? replacing}) async {
@@ -266,7 +393,7 @@ class _RespondViewState extends State<RespondView> {
     );
 
     if (!(wide && mode == _Mode.respond && c.progress != null)) return column;
-    final p = c.progress!;
+    final (done, total) = RespondView.progressOf(c);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -276,11 +403,14 @@ class _RespondViewState extends State<RespondView> {
           child: StickyAside(
             boundsKey: _columnKey,
             child: RespondSideMargin(
-              done: p.answeredCount,
-              total: p.requiredCount,
+              done: done,
+              total: total,
+              unit: c.reopenMode ? VerifyCopy.resentUnit : null,
               missing: _missingItems(),
               onGoTo: _goTo,
-              onSend: c.canSubmit ? () => showSendSheet(context, c) : null,
+              onSend: c.canSubmit
+                  ? () => showSendSheet(context, c, widget.actions)
+                  : null,
               reason: RespondView.sendReason(c),
             ),
           ),
@@ -291,6 +421,12 @@ class _RespondViewState extends State<RespondView> {
 
   /// Pela ordem da página: Documentos e depois Dados.
   List<MissingItem> _missingItems() {
+    if (c.reopenMode) {
+      return [
+        for (final r in c.reopenedItems)
+          if (!r.ready) MissingItem(r.requestItemId, r.label),
+      ];
+    }
     List<MissingItem> of(ItemKind kind) => [
       for (final r in c.rows)
         if (!r.isConditions &&
@@ -369,6 +505,16 @@ class _RespondViewState extends State<RespondView> {
   /// Avisos logo a seguir à cabeça: enviado, acesso retirado, falha.
   List<Widget> _notices(RequestDetail d, _Mode mode) {
     final notices = <Widget>[];
+    if (mode == _Mode.respond && c.reopenMode) {
+      final n = c.reopenedItems.length;
+      notices.add(
+        InlineNotice(
+          icon: Icons.replay,
+          message: VerifyCopy.reopenedTitle(d.officeName, n),
+          detail: VerifyCopy.reopenedDetailFor(n),
+        ),
+      );
+    }
     final failure = c.submitFailure;
     final failed = c.submitPhase == SubmitPhase.failed && failure != null;
 
@@ -407,13 +553,16 @@ class _RespondViewState extends State<RespondView> {
             c.progress?.documentsSentAt ??
             d.documentsSentAt;
         notices.add(
-          InlineNotice(
-            key: _noticeKey,
-            icon: Icons.check_circle_outline,
-            message: at == null
-                ? 'Enviado ao escritório ${d.officeName}.'
-                : RespondCopy.sentTitle(d.officeName, at),
-            detail: RespondCopy.sentDetail,
+          Focus(
+            focusNode: _noticeFocus,
+            child: InlineNotice(
+              key: _noticeKey,
+              icon: Icons.check_circle_outline,
+              message: at == null
+                  ? 'Enviado ao escritório ${d.officeName}.'
+                  : RespondCopy.sentTitle(d.officeName, at),
+              detail: RespondCopy.sentDetail,
+            ),
           ),
         );
       }
@@ -439,17 +588,9 @@ class _RespondViewState extends State<RespondView> {
                   ),
           ),
         );
-      } else {
-        notices.add(
-          InlineNotice(
-            key: _noticeKey,
-            kind: NoticeKind.erro,
-            message: RespondCopy.submitFailed,
-            actionLabel: RespondCopy.submitRetry,
-            onAction: c.canSubmit ? () => showSendSheet(context, c) : null,
-          ),
-        );
       }
+      // Outras falhas: o erro vive dentro da folha de confirmação, aberta,
+      // com "Tentar de novo" (nunca também na cabeça da página).
     }
     return [
       for (final n in notices) ...[const SizedBox(height: AppSpace.s32), n],
@@ -458,6 +599,7 @@ class _RespondViewState extends State<RespondView> {
 
   /// Secção "O que lhe pedem" / "O que enviou" com a folha de trabalho.
   List<Widget> _asked(RequestDetail d, Breakpoint bp, _Mode mode) {
+    if (mode == _Mode.respond && c.reopenMode) return _askedReopened(d);
     final items = [
       for (final r in c.rows)
         if (!r.isConditions) r,
@@ -531,6 +673,125 @@ class _RespondViewState extends State<RespondView> {
       const SizedBox(height: AppSpace.s24),
       sheet,
     ];
+  }
+
+  /// Etapa 2 com itens pedidos de novo: "Pedido de novo" (folha de trabalho)
+  /// e "Já enviado" (só leitura, no papel).
+  List<Widget> _askedReopened(RequestDetail d) {
+    final muted = AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia);
+    final reopened = c.reopenedItems;
+    final ids = {for (final r in reopened) r.requestItemId};
+    final done = [
+      for (final r in c.rows)
+        if (!r.isConditions && !ids.contains(r.requestItemId)) r,
+    ];
+    final at = d.documentsSentAt;
+    Widget ruled(List<Widget> items) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < items.length; i++) ...[
+          if (i > 0) const AppRule(),
+          items[i],
+        ],
+      ],
+    );
+    return [
+      SectionHeader(title: VerifyCopy.reopenedSection),
+      const SizedBox(height: AppSpace.s12),
+      Semantics(
+        liveRegion: true,
+        child: Text(
+          VerifyCopy.reopenedMissing(c.missingCount, reopened.length),
+          style: AppType.corpoForte,
+        ),
+      ),
+      const SizedBox(height: AppSpace.s16),
+      Text(VerifyCopy.reopenedHelp, style: muted),
+      const SizedBox(height: AppSpace.s24),
+      WorkSheet(
+        child: ruled([
+          for (final r in reopened)
+            if (c.rowFor(r.requestItemId) != null)
+              _reopenedItem(c.rowFor(r.requestItemId)!, r),
+        ]),
+      ),
+      const SizedBox(height: AppSpace.s48),
+      SectionHeader(
+        title: VerifyCopy.alreadySentSection,
+        count:
+            '${RespondCopy.itemsCount(done.length)}'
+            '${at == null ? '' : ' · ${AppDates.dateTime(at)}'}',
+      ),
+      const SizedBox(height: AppSpace.s24),
+      const AppRule(),
+      ruled([for (final r in done) _item(r, _Mode.sent, collapsed: true)]),
+    ];
+  }
+
+  /// Item pedido de novo: o motivo do mediador, o que foi enviado antes e os
+  /// controlos de resposta.
+  Widget _reopenedItem(ResponseRow r, ReopenedItem re) {
+    final id = r.requestItemId!;
+    final before = [
+      for (final f in r.files)
+        if (f.sent && f.name != null) f,
+    ];
+    final answer = r.itemKind == ItemKind.data
+        ? _dataField(r, id)
+        : _docAnswer(r);
+    final muted = AppType.registo.copyWith(color: AppColors.tintaMedia);
+    return KeyedSubtree(
+      key: ValueKey('item-$id'),
+      child: Container(
+        key: _keyOf(id),
+        child: ResponseItem(
+          label: r.label ?? '',
+          itemKind: r.itemKind ?? ItemKind.document,
+          state: re.ready
+              ? ItemResponseState.answered
+              : ItemResponseState.toAnswer,
+          fileCount: re.newFileCount,
+          statusText: re.ready ? null : VerifyCopy.toSendAgain,
+          focusNode: _focusOf(id),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ReasonNote(
+                label: VerifyCopy.reasonFrom(re.requestedByName),
+                dateLabel: AppDates.dateTime(re.reopenedAt),
+                text: re.note,
+              ),
+              if (before.isNotEmpty) ...[
+                const SizedBox(height: AppSpace.s12),
+                Text(
+                  VerifyCopy.sentBefore([
+                    for (final f in before) f.name!,
+                  ], AppDates.date(before.last.addedAt)),
+                  style: muted,
+                ),
+              ],
+              const SizedBox(height: AppSpace.s12),
+              answer,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Dado: o campo de texto da 003 ou, nas coberturas pretendidas (9b), a
+  /// lista com ideias e o texto livre.
+  Widget _dataField(ResponseRow r, String id) {
+    final wishes = CoverageWishes.forItem(
+      typeCode: c.detail!.typeCode,
+      label: r.label ?? '',
+    );
+    final draft = c.draftFor(id);
+    return wishes == null
+        ? DataAnswerField(label: r.label ?? '', draft: draft)
+        : CoverageWishField(label: r.label ?? '', wishes: wishes, draft: draft);
   }
 
   Widget _support(RequestDetail d, List<(IconData, String)> notes) {
@@ -639,43 +900,73 @@ class _RespondViewState extends State<RespondView> {
 
   // ---- Itens ----------------------------------------------------------------
 
-  Widget _item(ResponseRow r, _Mode mode) {
+  Widget _item(ResponseRow r, _Mode mode, {bool collapsed = false}) {
     final id = r.requestItemId!;
     final isDoc = r.itemKind == ItemKind.document;
     final tasks = c.tasksFor(id);
     final loading = tasks.where((t) => t.active).length;
     final Widget? child = switch (mode) {
       _Mode.withdrawn => null,
-      _Mode.sent => _readAnswer(r),
+      _Mode.sent => collapsed ? null : _readAnswer(r),
       _Mode.respond =>
         r.state == ItemResponseState.covered
             ? null
-            : (isDoc
-                  ? _docAnswer(r)
-                  : DataAnswerField(
-                      label: r.label ?? '',
-                      draft: c.draftFor(id),
-                    )),
+            : (isDoc ? _docAnswer(r) : _dataField(r, id)),
     };
+    final draft = !isDoc && mode == _Mode.respond ? c.draftFor(id) : null;
+    Widget item(bool notSaved) => ResponseItem(
+      label: r.label ?? '',
+      itemKind: r.itemKind ?? ItemKind.document,
+      state: r.state,
+      fileCount: r.visibleFiles.length,
+      loadingFiles: loading,
+      hasError: c.missingItemIds.contains(id),
+      notSaved: notSaved,
+      statusText: mode == _Mode.respond && isDoc ? _statusText(r) : null,
+      mode: mode == _Mode.respond
+          ? ResponseItemMode.respond
+          : ResponseItemMode.read,
+      focusNode: _focusOf(id),
+      child: child,
+    );
     return KeyedSubtree(
       key: ValueKey('item-$id'),
       child: Container(
         key: _keyOf(id),
-        child: ResponseItem(
-          label: r.label ?? '',
-          itemKind: r.itemKind ?? ItemKind.document,
-          state: r.state,
-          fileCount: r.visibleFiles.length,
-          loadingFiles: loading,
-          hasError: c.missingItemIds.contains(id),
-          mode: mode == _Mode.respond
-              ? ResponseItemMode.respond
-              : ResponseItemMode.read,
-          focusNode: _focusOf(id),
-          child: child,
-        ),
+        child: draft == null
+            ? item(false)
+            : ListenableBuilder(
+                listenable: draft,
+                builder: (context, _) =>
+                    item(draft.status == AnswerSaveStatus.failed),
+              ),
       ),
     );
+  }
+
+  /// Linha de estado do item com a verificação (2.18): "A verificar · 1 de 2
+  /// verificados", "Na fila para verificar", "Respondido · 1 ficheiro · com
+  /// aviso". Nulo = a palavra de sempre.
+  String? _statusText(ResponseRow r) {
+    if (!c.verifies) return null;
+    final s = c.summaryFor(r.requestItemId);
+    if (s.uploading > 0) return null;
+    if (s.verifying > 0) return VerifyCopy.verifyingOf(s.verified, s.total);
+    if (s.queued > 0) {
+      return s.verified == 0
+          ? VerifyCopy.queued
+          : VerifyCopy.verifyingOf(s.verified, s.total);
+    }
+    // "com aviso" só depois de "Manter esta" (a dúvida por decidir ainda
+    // não é aviso).
+    final kept = r.visibleFiles.any(
+      (f) => c.verificationOf(f.linkId)?.phase == VerificationPhase.kept,
+    );
+    if (s.withWarning && kept && r.state == ItemResponseState.answered) {
+      return '${RespondCopy.answered} · ${RespondCopy.files(r.visibleFiles.length)}'
+          ' · ${VerifyCopy.answeredWithWarning}';
+    }
+    return null;
   }
 
   /// Item em leitura (enviado): ficheiros com "Apagar" ou o texto do Dado.
@@ -727,9 +1018,16 @@ class _RespondViewState extends State<RespondView> {
   Widget _docAnswer(ResponseRow r) {
     final itemId = r.requestItemId;
     final tasks = c.tasksFor(itemId);
+    // `.doc` antigo e Word sem imagens: "Não carregado", como um bloqueio.
+    final notLoaded = [
+      for (final t in tasks)
+        if (t.phase == UploadPhase.rejected &&
+            VerifyCopy.rejectionBlock(t.rejection!) != null)
+          t,
+    ];
     final rejected = [
       for (final t in tasks)
-        if (t.phase == UploadPhase.rejected) t,
+        if (t.phase == UploadPhase.rejected && !notLoaded.contains(t)) t,
     ];
     final shown = [
       for (final t in tasks)
@@ -738,12 +1036,24 @@ class _RespondViewState extends State<RespondView> {
             t.phase != UploadPhase.done)
           t,
     ];
-    final files = r.visibleFiles;
+    // Nos itens pedidos de novo, o que foi enviado antes não se mostra aqui.
+    final files = [
+      for (final f in r.visibleFiles)
+        if (!(c.reopenMode && f.sent)) f,
+    ];
+    final withdrawn = c.withdrawnFor(itemId);
+    final flag = c.itemFlagOf(itemId);
     final suggestion = itemId == null ? null : c.suggestionFor(itemId);
     final canChange = c.canChangeFiles;
     final offlineReason = c.online ? null : RespondCopy.offlineReason;
     var slots = files.length + tasks.where((t) => t.holdsSlot).length;
-    final hasBox = _keepBox(itemId, files.isNotEmpty || shown.isNotEmpty);
+    final hasBox = _keepBox(
+      itemId,
+      files.isNotEmpty ||
+          shown.isNotEmpty ||
+          withdrawn.isNotEmpty ||
+          notLoaded.isNotEmpty,
+    );
     // Enquanto a última linha recolhe, o contador mantém o valor anterior e
     // só muda quando a linha sai.
     if (_boxHeld.contains(itemId)) {
@@ -751,7 +1061,54 @@ class _RespondViewState extends State<RespondView> {
     } else {
       _lastSlots[itemId] = slots;
     }
-    final empty = files.isEmpty && shown.isEmpty;
+    final empty =
+        files.isEmpty &&
+        shown.isEmpty &&
+        withdrawn.isEmpty &&
+        notLoaded.isEmpty;
+
+    // Linhas: retirados primeiro, depois ficheiros e envios em curso.
+    final rows = <Widget>[];
+    void add(Object key, Widget Function(bool rule) build) {
+      rows.add(_enter(key, build(rows.isNotEmpty)));
+    }
+
+    for (final w in withdrawn) {
+      add(
+        'wd-${w.name}-${w.at.microsecondsSinceEpoch}',
+        (rule) => _withdrawnRow(w, itemId, rule),
+      );
+    }
+    for (final t in notLoaded) {
+      add(t.localId, (rule) => _notLoadedRow(t, itemId, rule));
+    }
+    final seenWord = <String>{};
+    for (final f in files) {
+      final origin = c.wordOriginOf(f.linkId);
+      if (origin == null) {
+        add(
+          f.linkId,
+          (rule) => _loadedRow(f, showRule: rule, enabled: canChange),
+        );
+      } else if (seenWord.add(origin.wordName)) {
+        final group = [
+          for (final g in files)
+            if (c.wordOriginOf(g.linkId)?.wordName == origin.wordName) g,
+        ];
+        add(
+          'word-${origin.wordName}-${group.first.linkId}',
+          (rule) => _wordRow(
+            origin.wordName,
+            group,
+            showRule: rule,
+            enabled: canChange,
+          ),
+        );
+      }
+    }
+    for (final t in shown) {
+      add(t.localId, (rule) => _taskRow(t, showRule: rule));
+    }
 
     final children = <Widget>[
       for (final t in rejected)
@@ -765,21 +1122,14 @@ class _RespondViewState extends State<RespondView> {
           message: RespondCopy.cameraDenied,
           detail: RespondCopy.cameraDeniedDetail,
         ),
-      if (hasBox)
-        FileBox(
-          key: ValueKey('box-$itemId'),
-          children: [
-            for (var i = 0; i < files.length; i++)
-              _enter(
-                files[i].linkId,
-                _loadedRow(files[i], showRule: i > 0, enabled: canChange),
-              ),
-            for (var i = 0; i < shown.length; i++)
-              _enter(
-                shown[i].localId,
-                _taskRow(shown[i], showRule: files.isNotEmpty || i > 0),
-              ),
-          ],
+      if (hasBox) FileBox(key: ValueKey('box-$itemId'), children: rows),
+      if (flag != null && itemId != null)
+        ItemFlagBox(
+          key: ValueKey('flag-$itemId'),
+          flag: flag,
+          enabled: canChange,
+          onLoadSide: () => _pick(itemId),
+          onKeep: () => c.keepItemFlag(itemId),
         ),
       if (!hasBox && suggestion != null)
         ArchiveSuggestionNotice(
@@ -821,6 +1171,56 @@ class _RespondViewState extends State<RespondView> {
     );
   }
 
+  String _meta(ResponseFile f) => [
+    RespondCopy.fileType(f.mimeType, f.name),
+    if (f.sizeBytes != null) AppSizes.bytes(f.sizeBytes!),
+    if (c.verificationOf(f.linkId)?.ccSide case final side?)
+      VerifyCopy.ccSide(side),
+    if (f.fromArchive) RespondCopy.fromDossier,
+  ].join(' · ');
+
+  /// Passo da verificação de um ficheiro: palavra, ícone, cor e peso.
+  ({String label, IconData icon, Color color, bool bold}) _step(
+    VerificationPhase phase,
+  ) => switch (phase) {
+    VerificationPhase.queued => (
+      label: VerifyCopy.queued,
+      icon: Icons.schedule,
+      color: AppColors.tintaTenue,
+      bold: false,
+    ),
+    VerificationPhase.verifying || VerificationPhase.withdrawing => (
+      label: VerifyCopy.verifying,
+      icon: Icons.document_scanner_outlined,
+      color: AppColors.tintaTenue,
+      bold: false,
+    ),
+    VerificationPhase.verified => (
+      label: VerifyCopy.verified,
+      icon: Icons.check_circle,
+      color: AppColors.tinta,
+      bold: false,
+    ),
+    VerificationPhase.doubt => (
+      label: VerifyCopy.doubtWaiting,
+      icon: Icons.check_circle_outline,
+      color: AppColors.tintaTenue,
+      bold: false,
+    ),
+    VerificationPhase.kept => (
+      label: VerifyCopy.withWarning,
+      icon: Icons.warning_amber,
+      color: AppColors.estadoPendente,
+      bold: true,
+    ),
+    VerificationPhase.notRun => (
+      label: RespondCopy.loaded,
+      icon: Icons.check_circle_outline,
+      color: AppColors.tintaTenue,
+      bold: false,
+    ),
+  };
+
   Widget _loadedRow(
     ResponseFile f, {
     required bool showRule,
@@ -828,33 +1228,245 @@ class _RespondViewState extends State<RespondView> {
   }) {
     final name = f.name ?? '';
     final busy = c.isBusy(f.linkId);
+    final v = c.verificationOf(f.linkId);
+    final step = v == null ? null : _step(v.phase);
+    final phase = v?.phase;
+    final settled =
+        phase == null ||
+        phase == VerificationPhase.verified ||
+        phase == VerificationPhase.notRun ||
+        phase == VerificationPhase.kept;
+    Widget? below;
+    if (phase == VerificationPhase.doubt) {
+      below = DoubtBox(
+        kind: v!.doubtKind,
+        photo: v.isPhoto,
+        enabled: enabled && !busy,
+        keeping: v.marking,
+        onReplace: () => _replace(f),
+        onKeep: () => _keep(f),
+      );
+    } else if (phase == VerificationPhase.kept) {
+      below = KeptLine(
+        text: VerifyCopy.keptLine(
+          v!.markedKind ?? v.doubtKind,
+          photo: v.isPhoto,
+        ),
+      );
+    } else if (v != null && v.scannedPdf && settled) {
+      below = const InfoLine(text: VerifyCopy.scannedPdf);
+    }
+    final pending =
+        phase == VerificationPhase.queued ||
+        phase == VerificationPhase.verifying ||
+        phase == VerificationPhase.withdrawing;
     return FileRow(
       key: ValueKey(f.linkId),
       name: name,
       isPdf: f.isPdf,
       phase: FileRowPhase.loaded,
       showTopRule: showRule,
-      loadedLabel: RespondCopy.loaded,
-      meta: [
-        RespondCopy.fileType(f.mimeType, f.name),
-        if (f.sizeBytes != null) AppSizes.bytes(f.sizeBytes!),
-        if (f.fromArchive) RespondCopy.fromDossier,
-      ].join(' · '),
+      loadedLabel: step?.label ?? RespondCopy.loaded,
+      loadedIcon: step?.icon ?? Icons.check_circle,
+      loadedColor: step?.color ?? AppColors.tintaTenue,
+      loadedBold: step?.bold ?? false,
+      meta: _meta(f),
+      extra: below,
+      actions:
+          phase == VerificationPhase.doubt ||
+              phase == VerificationPhase.withdrawing
+          ? const []
+          : [
+              if (!pending)
+                TextAction(
+                  label: RespondCopy.replace,
+                  icon: Icons.swap_horiz,
+                  semanticsLabel: '${RespondCopy.replace} $name',
+                  onPressed: enabled && !busy ? () => _replace(f) : null,
+                ),
+              TextAction(
+                label: RespondCopy.remove,
+                icon: Icons.delete_outline,
+                semanticsLabel: '${RespondCopy.remove} $name',
+                loading: busy,
+                onPressed: enabled ? () => _remove(f) : null,
+              ),
+            ],
+    );
+  }
+
+  /// Word (.docx) convertido no aparelho (2.16): uma linha com as imagens
+  /// por baixo; o estado é o do conjunto.
+  Widget _wordRow(
+    String wordName,
+    List<ResponseFile> group, {
+    required bool showRule,
+    required bool enabled,
+  }) {
+    final vs = [
+      for (final g in group)
+        if (c.verificationOf(g.linkId) != null) c.verificationOf(g.linkId)!,
+    ];
+    VerificationPhase? phase;
+    FileVerification? doubt;
+    if (vs.any(
+      (v) =>
+          v.phase == VerificationPhase.verifying ||
+          v.phase == VerificationPhase.withdrawing,
+    )) {
+      phase = VerificationPhase.verifying;
+    } else if (vs.any((v) => v.phase == VerificationPhase.queued)) {
+      phase = VerificationPhase.queued;
+    } else if (vs.any((v) => v.phase == VerificationPhase.doubt)) {
+      phase = VerificationPhase.doubt;
+      doubt = vs.firstWhere((v) => v.phase == VerificationPhase.doubt);
+    } else if (vs.any((v) => v.phase == VerificationPhase.kept)) {
+      phase = VerificationPhase.kept;
+    } else if (vs.isNotEmpty &&
+        vs.every((v) => v.phase == VerificationPhase.verified)) {
+      phase = VerificationPhase.verified;
+    } else if (vs.isNotEmpty) {
+      phase = VerificationPhase.notRun;
+    }
+    final step = phase == null ? null : _step(phase);
+    final busy = group.any((g) => c.isBusy(g.linkId));
+    final sub = AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia);
+    final doubtFile = doubt == null
+        ? null
+        : group.firstWhere((g) => g.linkId == doubt!.linkId);
+    return FileRow(
+      key: ValueKey('word-$wordName-${group.first.linkId}'),
+      name: wordName,
+      isPdf: false,
+      leadingIcon: Icons.description_outlined,
+      phase: FileRowPhase.loaded,
+      showTopRule: showRule,
+      loadedLabel: step?.label ?? RespondCopy.loaded,
+      loadedIcon: step?.icon ?? Icons.check_circle,
+      loadedColor: step?.color ?? AppColors.tintaTenue,
+      loadedBold: step?.bold ?? false,
+      meta: 'DOCX · ${VerifyCopy.wordConverted(group.length)}',
+      extra: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < group.length; i++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpace.s4),
+              child: Row(
+                children: [
+                  const ExcludeSemantics(
+                    child: Icon(
+                      Icons.image_outlined,
+                      size: AppSize.iconePequeno,
+                      color: AppColors.tintaMedia,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpace.s8),
+                  Flexible(
+                    child: Text(
+                      VerifyCopy.wordImage(
+                        c.wordOriginOf(group[i].linkId)?.index ?? i,
+                        group[i].sizeBytes == null
+                            ? null
+                            : AppSizes.bytes(group[i].sizeBytes!),
+                        side: c.verificationOf(group[i].linkId)?.ccSide,
+                      ),
+                      style: sub,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          if (doubt != null && doubtFile != null) ...[
+            const SizedBox(height: AppSpace.s8),
+            DoubtBox(
+              kind: doubt.doubtKind,
+              photo: true,
+              enabled: enabled && !busy,
+              keeping: doubt.marking,
+              onReplace: () => _replace(doubtFile),
+              onKeep: () => _keep(doubtFile),
+            ),
+          ],
+        ],
+      ),
       actions: [
-        TextAction(
-          label: RespondCopy.replace,
-          icon: Icons.swap_horiz,
-          semanticsLabel: '${RespondCopy.replace} $name',
-          onPressed: enabled && !busy ? () => _replace(f) : null,
-        ),
         TextAction(
           label: RespondCopy.remove,
           icon: Icons.delete_outline,
-          semanticsLabel: '${RespondCopy.remove} $name',
+          semanticsLabel: '${RespondCopy.remove} $wordName',
           loading: busy,
-          onPressed: enabled ? () => _remove(f) : null,
+          onPressed: enabled
+              ? () async {
+                  for (final g in group) {
+                    await _remove(g);
+                  }
+                }
+              : null,
         ),
       ],
+    );
+  }
+
+  /// Ficheiro retirado por bloqueio (2.11): nome riscado, "Retirado" e, por
+  /// baixo, o motivo, "Carregar outro" e a saída para o mediador.
+  Widget _withdrawnRow(WithdrawnFile w, String? itemId, bool showRule) {
+    final (icon, title, body) = VerifyCopy.block(w);
+    return FileRow(
+      key: ValueKey('wd-${w.name}-${w.at.microsecondsSinceEpoch}'),
+      name: w.name,
+      isPdf: w.name.toLowerCase().endsWith('.pdf'),
+      struck: true,
+      phase: FileRowPhase.loaded,
+      showTopRule: showRule,
+      meta: [
+        RespondCopy.fileType(null, w.name),
+        if (w.sizeBytes != null) AppSizes.bytes(w.sizeBytes!),
+      ].join(' · '),
+      loadedLabel: VerifyCopy.withdrawn,
+      loadedIcon: Icons.block,
+      loadedColor: AppColors.erro,
+      loadedBold: true,
+      extra: BlockBox(
+        icon: icon,
+        title: title,
+        body: body,
+        offersMediator: w.offersMediator,
+        loadContacts: c.loadContacts,
+        contacts: c.contacts,
+        enabled: c.canChangeFiles,
+        onLoadOther: () => _pick(itemId),
+      ),
+    );
+  }
+
+  /// `.doc` antigo e `.docx` sem imagens (2.16): nunca chegaram a subir.
+  Widget _notLoadedRow(UploadTask t, String? itemId, bool showRule) {
+    final (icon, title, body) = VerifyCopy.rejectionBlock(t.rejection!)!;
+    return FileRow(
+      key: ValueKey(t.localId),
+      name: t.name,
+      isPdf: false,
+      leadingIcon: Icons.description_outlined,
+      struck: true,
+      phase: FileRowPhase.loaded,
+      showTopRule: showRule,
+      meta: [
+        RespondCopy.fileType(null, t.name),
+        if (t.originalSize != null) AppSizes.bytes(t.originalSize!),
+      ].join(' · '),
+      loadedLabel: VerifyCopy.notLoaded,
+      loadedIcon: Icons.block,
+      loadedColor: AppColors.erro,
+      loadedBold: true,
+      extra: BlockBox(
+        icon: icon,
+        title: title,
+        body: body,
+        enabled: c.canChangeFiles,
+        onLoadOther: () => _pick(itemId),
+      ),
     );
   }
 
@@ -899,7 +1511,7 @@ class _RespondViewState extends State<RespondView> {
           isPdf: isPdf,
           phase: FileRowPhase.reducing,
           showTopRule: showRule,
-          statusText: RespondCopy.reducing(t.originalSize),
+          statusText: RespondCopy.preparing,
           actions: [_cancelAction(t)],
         );
       default:

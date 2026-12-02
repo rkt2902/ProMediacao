@@ -22,6 +22,39 @@ class ClientsNotice {
 
 enum ClientsNoticeKind { info, aviso, erro }
 
+/// Como acabou o último "Reenviar pedido" de uma linha.
+enum ResendOutcome {
+  /// Email enviado.
+  sent,
+
+  /// Nada seguiu por email: o pedido está à espera na app do cliente.
+  inApp,
+
+  /// Já não está pendente (a lista foi atualizada).
+  notPending,
+
+  /// O servidor aceitou mas o email não seguiu.
+  sendFailed,
+
+  /// Sem ligação.
+  network,
+
+  /// Qualquer outro erro.
+  generic;
+
+  bool get isError => index >= notPending.index;
+}
+
+/// Resultado do reenvio, guardado por linha (`grantId`).
+class ResendResult {
+  const ResendResult(this.outcome, this.at);
+
+  final ResendOutcome outcome;
+
+  /// Hora do resultado (para "Pedido reenviado às 15:24").
+  final DateTime at;
+}
+
 /// Resultado de [ClientsController.createClient].
 enum CreateOutcome {
   /// Pedido criado e enviado.
@@ -66,6 +99,7 @@ class ClientsController extends ChangeNotifier {
   String? _highlight;
   final Map<String, DateTime> _locks = {};
   final Set<String> _sending = {};
+  final Map<String, ResendResult> _resendResults = {};
   Timer? _timer;
   bool _disposed = false;
 
@@ -95,6 +129,9 @@ class ClientsController extends ChangeNotifier {
   ClientsNotice? get notice => _notice;
   String? get highlightId => _highlight;
   bool isSending(String grantId) => _sending.contains(grantId);
+
+  /// Resultado do último reenvio desta linha (vive na própria linha).
+  ResendResult? resendResultFor(String grantId) => _resendResults[grantId];
 
   /// Instante a partir do qual o pedido pode ser reenviado, ou `null` se já
   /// pode. Conta o reenvio feito aqui e a data do último envio do servidor
@@ -293,19 +330,12 @@ class ClientsController extends ChangeNotifier {
     return CreateOutcome.created;
   }
 
-  /// "Reenviar pedido". As mensagens vêm de quem chama (copy da UI).
-  Future<void> resend(
-    OfficeClient c, {
-    required String sentMessage,
-    required String inAppMessage,
-    required String notPendingMessage,
-    required String sendFailedMessage,
-    required String networkMessage,
-    required String genericMessage,
-  }) async {
+  /// "Reenviar pedido". O resultado fica na própria linha
+  /// ([resendResultFor]), não num aviso da página.
+  Future<void> resend(OfficeClient c) async {
     if (_sending.contains(c.grantId) || lockUntil(c) != null) return;
     _highlight = null;
-    _setNotice(ClientsNoticeKind.info, null);
+    _resendResults.remove(c.grantId);
     _sending.add(c.grantId);
     _emit();
     try {
@@ -316,12 +346,11 @@ class ClientsController extends ChangeNotifier {
       await _refresh(highlightId: c.grantId);
       // Sem email enviado, o mediador não fica a pensar que o cliente
       // recebeu alguma coisa: o pedido está à espera na app dele.
-      final message = delivery == ResendDelivery.none
-          ? inAppMessage
-          : sentMessage;
-      _setNotice(
-        ClientsNoticeKind.info,
-        message.replaceAll('{email}', c.email),
+      _resendResults[c.grantId] = ResendResult(
+        delivery == ResendDelivery.none
+            ? ResendOutcome.inApp
+            : ResendOutcome.sent,
+        _now(),
       );
     } on MediatorFailure catch (f) {
       _sending.remove(c.grantId);
@@ -334,14 +363,26 @@ class ClientsController extends ChangeNotifier {
           );
         case MediatorFailureKind.notPending:
         case MediatorFailureKind.forbidden:
-          _setNotice(ClientsNoticeKind.erro, notPendingMessage);
+          _resendResults[c.grantId] = ResendResult(
+            ResendOutcome.notPending,
+            _now(),
+          );
           await _refresh();
         case MediatorFailureKind.sendFailed:
-          _setNotice(ClientsNoticeKind.erro, sendFailedMessage);
+          _resendResults[c.grantId] = ResendResult(
+            ResendOutcome.sendFailed,
+            _now(),
+          );
         case MediatorFailureKind.network:
-          _setNotice(ClientsNoticeKind.erro, networkMessage);
+          _resendResults[c.grantId] = ResendResult(
+            ResendOutcome.network,
+            _now(),
+          );
         default:
-          _setNotice(ClientsNoticeKind.erro, genericMessage);
+          _resendResults[c.grantId] = ResendResult(
+            ResendOutcome.generic,
+            _now(),
+          );
       }
     }
     _emit();

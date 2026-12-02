@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Revisão final · referência 004a</title>
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/base.css">
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/pedidos.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/respostas.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/hierarquia.css">
+<link rel="stylesheet" href="revisao.css">
+<style>
+  .rf .op-c { padding-left: 0; padding-right: 0; }
+  .rf .ops-rf .op-c + .op-c { border-top: var(--fino) solid var(--regua); }
+  .rf.conflito .recorte-w > * + * { margin-top: var(--s12); }
+</style>
+</head>
+<!-- Estados (?estado=): normal, confirmar-todos, concluida -->
+<body data-colofao="mediador">
+<main class="frame"><div class="in" id="pagina"></div></main>
+<div id="barra"></div>
+<div id="dialogo"></div>
+<script src="../../../002-novo-pedido/renders/src/catalogo.js"></script>
+<script src="../../../003-responde-pedido/renders/src/respostas.js"></script>
+<script src="revisao.js"></script>
+<script src="../../../002-novo-pedido/renders/src/estado.js"></script>
+<script>
+(function () {
+  const e = document.body.dataset.estado;
+  const P = document.getElementById('pagina');
+  const feito = e === 'concluida';
+  // [rótulo, valor, recorte, origem, confirmado?, sem validação?]
+  const cc = [
+    ['Nome completo', 'Maria do Carmo Figueiredo', 'nome', 'Faixa de baixo do verso; a frente diz o mesmo', true],
+    ['Sexo', 'Feminino', 'sexo', 'Faixa de baixo do verso', true],
+    ['Nacionalidade', 'Portuguesa', 'nac', 'Faixa de baixo do verso', true],
+    ['N.º do documento', '12345678 9 ZX4', 'doc', 'Faixa de baixo do verso; dígitos de controlo certos'],
+    ['Validade', '21/06/2031', 'validade', 'Faixa de baixo do verso; dígitos de controlo certos'],
+    ['N.º de Segurança Social', '12010987654', 'ss', 'Texto do verso', false, true],
+    ['N.º de utente de saúde', '187654321', 'utente', 'Texto do verso', false, true],
+  ];
+  const dua = [
+    ['Matrícula', 'AA-12-BC', 'matricula', 'Página 1; formato de matrícula válido'],
+    ['Marca e modelo', 'Renault Clio 1.0 TCe', 'marca', 'Página 1'],
+    ['Data da matrícula', '15/05/2019', 'dataMat', 'Página 1'],
+  ];
+  const linha = ([r, v, rec, o, conf, semVal]) => {
+    const ok = feito || conf;
+    return `<div class="rf${ok ? ' confirmado' : ''}"><span class="ic g">${ok ? IC.feito : IC.aConfirmar}</span>
+      <div><p class="rotulo media">${r}</p><p class="corpoForte valor-rf">${v}</p>
+        <p class="corpoPequeno media mt4">${ok ? `<b style="color:var(--tinta)">Confirmado</b>${conf && !feito ? ' às 15:33' : ''}` : '<b style="color:var(--tinta)">A confirmar</b>'} · ${o}</p>
+        ${semVal ? `<p class="corpoPequeno mt4" style="display:flex;gap:var(--s8)"><span class="ic" style="color:var(--estadoPendente);margin-top:2px">${IC.aviso}</span><span>Sem validação automática: confira dígito a dígito.</span></p>` : ''}</div>
+      <div class="recorte-w">${DOC.recorte(rec)}</div>
+      <div class="acoes-rf">${ok ? ta(IC.editar, 'Corrigir') : btn('Confirmar', 'contorno', IC.check) + ta(IC.editar, 'Corrigir')}</div></div>`;
+  };
+  const conflito = feito
+    ? linha(['Data de nascimento', '14/03/1958', 'nascMrz', 'Escolhido por si: faixa de baixo do verso'])
+    : `<div class="rf conflito" id="nasc"><span class="ic g">${IC.conflito}</span>
+      <div><p class="rotulo media">Data de nascimento</p><p class="corpoPequeno mt4"><b>Em conflito:</b> a frente e o verso não dizem o mesmo. Escolha o valor que vê no documento.</p>
+        <div class="ops-rf mt8"><div class="op-c"><span class="ic">${IC.radioOff}</span><div><p class="corpoForte">14/03/1958</p><p class="corpoPequeno media">Faixa de baixo do verso; dígitos de controlo certos</p></div></div>
+        <div class="op-c"><span class="ic">${IC.radioOff}</span><div><p class="corpoForte">14/08/1958</p><p class="corpoPequeno media">Frente</p></div></div>
+        <div class="op-c"><span class="ic">${IC.radioOff}</span><div><p class="corpo">Escrever outro valor</p></div></div></div></div>
+      <div class="recorte-w">${DOC.recorte('nascMrz')}${DOC.recorte('nascFrente')}</div>
+      <div class="acoes-rf"><p class="corpoPequeno media">Não entra em «Confirmar todos».</p></div></div>`;
+  const nif = `<div class="rf"><span class="ic g">${IC.porFazer}</span>
+      <div><p class="rotulo media">NIF</p><div class="corpo vcaixa mt8">${feito ? '213 456 789' : '&nbsp;'}</div>
+        <p class="msg-erro mt4"><span class="ic">${IC.erro}</span><span>Valor lido: 213 456 780 (inválido).</span></p><p class="corpoPequeno media mt4">Escreva o NIF que vê no recorte.${feito ? '' : ' Não impede a exportação; sai «Em falta».'}</p></div>
+      <div class="recorte-w">${DOC.recorte('nif')}</div><div class="acoes-rf"></div></div>`;
+
+  const n = feito ? 10 : 3;
+  const cabeca = `<header class="cabeca-pag"><h1 class="titulo mt32">Revisão final</h1><p class="corpo ident mt4">Ficha de Automóvel · Maria do Carmo Figueiredo</p>
+    <div class="meta quem"><span class="corpoPequeno media">2 documentos com campos lidos</span><span class="registo tenue">Lidos a 30 nov 2026, 15:02</span></div></header>`;
+  const aviso = feito ? R.aviso(IC.ok, '<p class="corpoForte">Os 10 campos lidos estão confirmados.</p><p class="corpoPequeno mt4">Já pode exportar. A data de nascimento ficou com o valor que escolheu.</p>', '', 'mt32') : '';
+  const intro = `<section class="seccao"><div class="seccao-cab"><h2 class="subtitulo">Campos lidos dos documentos</h2><span class="registo tenue">${n} de 10 confirmados</span></div>
+    ${feito ? '' : '<p class="corpoForte mt8">Faltam 7 campos lidos e 1 em conflito.</p>'}
+    <div class="apoio mt16">${M.nota(IC.ver, 'Compare cada valor com o recorte do documento. Pode confirmar um a um ou todos de uma vez; o campo em conflito escolhe-se à parte.')}
+      ${M.nota(IC.info, 'A exportação em PDF e Excel só fica disponível com todos os campos lidos confirmados.')}</div>
+    <div class="seccao-corpo trabalho">
+      ${M.grupo('Cartão de Cidadão (verso e frente)', 'CC verso.jpg, CC frente.jpg · foto', cc.map(linha).join('') + conflito)}
+      ${M.grupo('Certificado de matrícula', 'Certificado de matrícula AA-12-BC.pdf · PDF', dua.map(linha).join(''))}
+      ${M.grupo('Para completar à mão', 'valor lido inválido', nif)}
+    </div></section>`;
+  P.innerHTML = M.voltar('Ficha de Automóvel') + M.pasta(0) + `<article>${cabeca}${aviso}${intro}</article>`;
+
+  const lado = feito
+    ? `<div class="par-exp">${btn('Exportar PDF', 'cheio principal', IC.pdf)}${btn('Exportar Excel', 'contorno principal', IC.excel)}</div>`
+    : `${btn('Confirmar todos os lidos (7)', 'cheio principal', IC.tudo)}<p class="razao">Fica de fora 1 campo em conflito.</p>`;
+  document.getElementById('barra').outerHTML = `<div class="barra-fixa" role="region" aria-label="Confirmar e exportar"><div class="frame"><div class="in">
+    <div class="resumo"><p class="corpoForte">${n} de 10 confirmados</p>${R.prog(n, 10, 'curto')}</div><div class="lado">${lado}</div></div></div></div>`;
+
+  if (e === 'confirmar-todos') document.getElementById('dialogo').innerHTML = M.dlg(`<h2 class="subtitulo">Confirmar 7 campos lidos?</h2>
+    <ul class="usado mt16">${cc.slice(3).concat(dua).map(([r, v]) => `<li style="display:flex;justify-content:space-between;gap:var(--s16)"><span class="corpoPequeno media">${r}</span><span class="corpo" style="text-align:right">${v}</span></li>`).join('')}</ul>
+    <p class="corpo mt16">Confirma que comparou cada valor com o documento. Pode corrigir depois na ficha.</p>
+    <div class="par-dlg mt24">${btn('Confirmar 7 campos', 'cheio principal')}${btn('Voltar', 'contorno principal')}</div>`);
+})();
+</script>
+<script src="../../../002-novo-pedido/renders/src/colofao.js"></script>
+</body>
+</html>

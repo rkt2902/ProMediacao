@@ -1,0 +1,17 @@
+Fidelidade - Companhia de Seguros, S.A.
+CONDIÇÕES PARTICULARES - MULTIRRISCOS HABITAÇÃO
+Apólice n.º: 0098765432
+Tomador do Seguro: José Carlos Almeida Teste
+Morada do Risco: Rua das Flores 12, 3.º Esq
+1000-001 Lisboa
+Data de Início: 15/03/2026
+Data de Fim: 15/03/2027
+Importância Segurada Edifício: 210.000,00 €
+Capital Recheio: 25.000,00 €
+Coberturas Contratadas
+Incêndio, Raio e Explosão   210.000,00 €   Sem franquia
+Tempestades e Inundações   210.000,00 €   150 €
+Danos por Água   210.000,00 €   150 €
+Responsabilidade Civil Familiar   150.000,00 €
+Cobertura Especial Lar Plus   10.000,00 €   10%
+Prémio Total: 389,10 €

@@ -1,0 +1,835 @@
+[
+ {
+  "file": "cc_verso_a.txt",
+  "kind": "cc_verso",
+  "source": "ocr",
+  "expected": {
+   "tomador.nome_completo": "JOAO PEDRO FERREIRA",
+   "tomador.sexo": "M",
+   "tomador.nacionalidade": "PRT",
+   "tomador.data_nascimento": "01/12/1975",
+   "tomador.doc_validade": "11/09/2034",
+   "tomador.doc_numero": "123456781",
+   "tomador.nif": "123456789",
+   "tomador.seguranca_social": "12345678901",
+   "tomador.utente_saude": "123456789"
+  },
+  "methods": "ocr_mrz",
+  "exact": true
+ },
+ {
+  "file": "cc_frente_a.txt",
+  "kind": "cc_frente",
+  "source": "ocr",
+  "expected": {
+   "tomador.nome_completo": "JOÃO PEDRO FERREIRA",
+   "tomador.sexo": "M",
+   "tomador.nacionalidade": "PRT",
+   "tomador.data_nascimento": "01/12/1975",
+   "tomador.doc_numero": "12345678 1 ZZ4",
+   "tomador.doc_validade": "11/09/2034"
+  },
+  "methods": "ocr_photo",
+  "exact": true
+ },
+ {
+  "file": "cc_ambos_a.txt",
+  "kind": "cc",
+  "source": "ocr",
+  "expected": {
+   "tomador.nome_completo": "JOÃO PEDRO FERREIRA",
+   "tomador.sexo": "M",
+   "tomador.nacionalidade": "PRT",
+   "tomador.data_nascimento": "01/12/1975",
+   "tomador.doc_validade": "11/09/2034",
+   "tomador.doc_numero": "123456781",
+   "tomador.nif": "123456789",
+   "tomador.seguranca_social": "12345678901",
+   "tomador.utente_saude": "123456789"
+  },
+  "methods": "ocr_mrz",
+  "exact": true
+ },
+ {
+  "file": "cc_verso_b.txt",
+  "kind": "cc_verso",
+  "source": "ocr",
+  "expected": {
+   "tomador.nome_completo": "ANA GONCALVES",
+   "tomador.sexo": "F",
+   "tomador.nacionalidade": "PRT",
+   "tomador.data_nascimento": "30/07/1995",
+   "tomador.doc_validade": "15/01/2033",
+   "tomador.doc_numero": "234567891",
+   "tomador.nif": "234567899",
+   "tomador.seguranca_social": "23456789012",
+   "tomador.utente_saude": "234567890"
+  },
+  "methods": "ocr_mrz",
+  "exact": true
+ },
+ {
+  "file": "cc_frente_b.txt",
+  "kind": "cc_frente",
+  "source": "ocr",
+  "expected": {
+   "tomador.nome_completo": "ANA GONÇALVES",
+   "tomador.sexo": "F",
+   "tomador.nacionalidade": "PRT",
+   "tomador.data_nascimento": "30/07/1995",
+   "tomador.doc_numero": "23456789 1 ZZ4",
+   "tomador.doc_validade": "15/01/2033"
+  },
+  "methods": "ocr_photo",
+  "exact": true
+ },
+ {
+  "file": "cc_ambos_b.txt",
+  "kind": "cc",
+  "source": "ocr",
+  "expected": {
+   "tomador.nome_completo": "ANA GONÇALVES",
+   "tomador.sexo": "F",
+   "tomador.nacionalidade": "PRT",
+   "tomador.data_nascimento": "30/07/1995",
+   "tomador.doc_validade": "15/01/2033",
+   "tomador.doc_numero": "234567891",
+   "tomador.nif": "234567899",
+   "tomador.seguranca_social": "23456789012",
+   "tomador.utente_saude": "234567890"
+  },
+  "methods": "ocr_mrz",
+  "exact": true
+ },
+ {
+  "file": "cc_verso_c.txt",
+  "kind": "cc_verso",
+  "source": "ocr",
+  "expected": {
+   "tomador.nome_completo": "RUI MIGUEL PEREIRA",
+   "tomador.sexo": "M",
+   "tomador.nacionalidade": "PRT",
+   "tomador.data_nascimento": "29/02/1988",
+   "tomador.doc_validade": "18/06/2032",
+   "tomador.doc_numero": "345678911",
+   "tomador.nif": "345678915",
+   "tomador.seguranca_social": "34567890123",
+   "tomador.utente_saude": "345678901"
+  },
+  "methods": "ocr_mrz",
+  "exact": true
+ },
+ {
+  "file": "cc_frente_c.txt",
+  "kind": "cc_frente",
+  "source": "ocr",
+  "expected": {
+   "tomador.nome_completo": "RUI MIGUEL PEREIRA",
+   "tomador.sexo": "M",
+   "tomador.nacionalidade": "PRT",
+   "tomador.data_nascimento": "29/02/1988",
+   "tomador.doc_numero": "34567891 1 ZZ4",
+   "tomador.doc_validade": "18/06/2032"
+  },
+  "methods": "ocr_photo",
+  "exact": true
+ },
+ {
+  "file": "cc_ambos_c.txt",
+  "kind": "cc",
+  "source": "ocr",
+  "expected": {
+   "tomador.nome_completo": "RUI MIGUEL PEREIRA",
+   "tomador.sexo": "M",
+   "tomador.nacionalidade": "PRT",
+   "tomador.data_nascimento": "29/02/1988",
+   "tomador.doc_validade": "18/06/2032",
+   "tomador.doc_numero": "345678911",
+   "tomador.nif": "345678915",
+   "tomador.seguranca_social": "34567890123",
+   "tomador.utente_saude": "345678901"
+  },
+  "methods": "ocr_mrz",
+  "exact": true
+ },
+ {
+  "file": "cc_verso_ruido.txt",
+  "kind": "cc_verso",
+  "source": "ocr",
+  "expected": {
+   "tomador.nome_completo": "JOAO PEDRO FERREIRA",
+   "tomador.sexo": "M",
+   "tomador.nacionalidade": "PRT",
+   "tomador.data_nascimento": "01/12/1975",
+   "tomador.doc_validade": "11/09/2034",
+   "tomador.doc_numero": "123456781",
+   "tomador.nif": "123456789",
+   "tomador.seguranca_social": "12345678901",
+   "tomador.utente_saude": "123456789"
+  },
+  "methods": "ocr_mrz",
+  "exact": true
+ },
+ {
+  "file": "cc_verso_expirado.txt",
+  "kind": "cc_verso",
+  "source": "ocr",
+  "expected": {
+   "tomador.nome_completo": "JOAO PEDRO FERREIRA",
+   "tomador.sexo": "M",
+   "tomador.nacionalidade": "PRT",
+   "tomador.data_nascimento": "01/12/1975",
+   "tomador.doc_validade": "01/01/2020",
+   "tomador.doc_numero": "123456781",
+   "tomador.nif": "123456789",
+   "tomador.seguranca_social": "12345678901",
+   "tomador.utente_saude": "123456789"
+  },
+  "warnings": [
+   "cc_expirado"
+  ],
+  "now": "2026-12-01",
+  "exact": true
+ },
+ {
+  "file": "cc_ambos_conflito.txt",
+  "kind": "cc",
+  "source": "ocr",
+  "conflict_key": "tomador.nome_completo",
+  "exact": false
+ },
+ {
+  "file": "cc_verso_mrz_invalida.txt",
+  "kind": "cc_verso",
+  "source": "ocr",
+  "warnings": [
+   "mrz_ilegivel"
+  ],
+  "no_keys": [
+   "tomador.doc_numero",
+   "tomador.nome_completo",
+   "tomador.data_nascimento"
+  ]
+ },
+ {
+  "file": "cc_pdf_digital.txt",
+  "kind": "cc",
+  "source": "pdf",
+  "expected": {
+   "tomador.nome_completo": "João Pedro Ferreira",
+   "tomador.data_nascimento": "01/12/1975",
+   "tomador.doc_numero": "123456781",
+   "tomador.doc_validade": "11/09/2034",
+   "tomador.nif": "123456789"
+  },
+  "methods": "pdf_text",
+  "exact": true
+ },
+ {
+  "file": "cc_verso_nif_invalido.txt",
+  "kind": "cc_verso",
+  "source": "ocr",
+  "invalid_keys": [
+   "tomador.nif"
+  ]
+ },
+ {
+  "file": "caderneta_a.txt",
+  "kind": "caderneta_predial",
+  "source": "pdf",
+  "expected": {
+   "imovel.artigo_matricial": "U-4521",
+   "imovel.morada_risco": "Rua das Flores 12, 3.º Esq, 1000-001 Lisboa",
+   "imovel.area_m2": "85,5",
+   "imovel.ano_construcao": "1998"
+  },
+  "methods": "pdf_text",
+  "exact": true
+ },
+ {
+  "file": "caderneta_b.txt",
+  "kind": "caderneta_predial",
+  "source": "pdf",
+  "expected": {
+   "imovel.artigo_matricial": "U-77",
+   "imovel.morada_risco": "Avenida Central 100, R/C Dto, 4700-100 Braga",
+   "imovel.area_m2": "120",
+   "imovel.ano_construcao": "1985"
+  },
+  "methods": "pdf_text",
+  "exact": true
+ },
+ {
+  "file": "caderneta_implausivel.txt",
+  "kind": "caderneta_predial",
+  "source": "pdf",
+  "expected": {
+   "imovel.artigo_matricial": "U-1"
+  },
+  "invalid_keys": [
+   "imovel.ano_construcao",
+   "imovel.area_m2"
+  ],
+  "exact": false
+ },
+ {
+  "file": "dua_pdf_a.txt",
+  "kind": "dua",
+  "source": "pdf",
+  "expected": {
+   "veiculo.matricula": "45-XY-12",
+   "veiculo.data_matricula": "02/07/2015",
+   "veiculo.marca_modelo": "RENAULT CLIO"
+  },
+  "methods": "pdf_text",
+  "exact": true
+ },
+ {
+  "file": "dua_pdf_b.txt",
+  "kind": "dua",
+  "source": "pdf",
+  "expected": {
+   "veiculo.matricula": "AB-12-CD",
+   "veiculo.data_matricula": "19/11/2022",
+   "veiculo.marca_modelo": "VOLKSWAGEN GOLF"
+  },
+  "methods": "pdf_text",
+  "exact": true
+ },
+ {
+  "file": "dua_foto_a.txt",
+  "kind": "dua",
+  "source": "ocr",
+  "expected": {
+   "veiculo.matricula": "78-12-ZZ",
+   "veiculo.data_matricula": "01/04/2020",
+   "veiculo.marca_modelo": "PEUGEOT 208",
+   "veiculo.vin": "VR3UPHNKSLT123456"
+  },
+  "methods": "ocr_photo",
+  "exact": true
+ },
+ {
+  "file": "dua_foto_ocr_vin.txt",
+  "kind": "dua",
+  "source": "ocr",
+  "expected": {
+   "veiculo.matricula": "AB-12-CD",
+   "veiculo.data_matricula": "22/11/2019",
+   "veiculo.marca_modelo": "TOYOTA YARIS",
+   "veiculo.vin": "VNKKL0D300A123456"
+  },
+  "methods": "ocr_photo",
+  "exact": true
+ },
+ {
+  "file": "dua_foto_vin_invalido.txt",
+  "kind": "dua",
+  "source": "ocr",
+  "expected": {
+   "veiculo.matricula": "45-XY-12",
+   "veiculo.marca_modelo": "RENAULT CLIO"
+  },
+  "invalid_keys": [
+   "veiculo.vin"
+  ],
+  "methods": "ocr_photo"
+ },
+ {
+  "file": "dua_foto_marca_desconhecida.txt",
+  "kind": "dua",
+  "source": "ocr",
+  "expected": {
+   "veiculo.matricula": "45-XY-12"
+  },
+  "no_keys": [
+   "veiculo.marca_modelo"
+  ],
+  "exact": true,
+  "methods": "ocr_photo"
+ },
+ {
+  "file": "carta_frente_a.txt",
+  "kind": "carta_frente",
+  "source": "ocr",
+  "expected": {
+   "tomador.nome_completo": "JOAO PEDRO TESTE FERREIRA",
+   "tomador.data_nascimento": "01/12/1975",
+   "carta.data_emissao": "11/09/2019",
+   "carta.validade": "11/09/2034",
+   "carta.numero": "C-2345678 1"
+  },
+  "methods": "ocr_photo",
+  "exact": true
+ },
+ {
+  "file": "carta_verso_a.txt",
+  "kind": "carta_verso",
+  "source": "ocr",
+  "expected": {
+   "carta.data_categoria_b": "20/03/1994"
+  },
+  "methods": "ocr_photo",
+  "exact": true,
+  "birth": "01/12/1975"
+ },
+ {
+  "file": "carta_frente_b.txt",
+  "kind": "carta_frente",
+  "source": "ocr",
+  "expected": {
+   "tomador.nome_completo": "ANA GONCALVES",
+   "tomador.data_nascimento": "30/07/1995",
+   "carta.data_emissao": "22/01/2023",
+   "carta.validade": "22/01/2038",
+   "carta.numero": "P-3456789 4"
+  },
+  "methods": "ocr_photo",
+  "exact": true
+ },
+ {
+  "file": "carta_frente_sem_numeros.txt",
+  "kind": "carta_frente",
+  "source": "ocr",
+  "expected": {
+   "tomador.nome_completo": "RUI MIGUEL PEREIRA",
+   "tomador.data_nascimento": "29/02/1988",
+   "carta.data_emissao": "14/06/2020",
+   "carta.validade": "14/06/2035",
+   "carta.numero": "L-4567891 2"
+  },
+  "methods": "ocr_photo",
+  "exact": true
+ },
+ {
+  "file": "carta_frente_dob_implausivel.txt",
+  "kind": "carta_frente",
+  "source": "ocr",
+  "no_keys": [
+   "tomador.data_nascimento"
+  ],
+  "expected": {
+   "carta.numero": "C-2345678 1"
+  }
+ },
+ {
+  "file": "sinistralidade_a.txt",
+  "kind": "sinistralidade",
+  "source": "pdf",
+  "expected": {
+   "sinistralidade.seguradora_anterior": "Allianz Portugal",
+   "sinistralidade.anos_sem_sinistros": "5",
+   "sinistralidade.sinistros_culpa": "0",
+   "sinistralidade.data_emissao": "10/11/2026"
+  },
+  "methods": "pdf_text",
+  "exact": true
+ },
+ {
+  "file": "sinistralidade_b.txt",
+  "kind": "sinistralidade",
+  "source": "pdf",
+  "expected": {
+   "sinistralidade.seguradora_anterior": "Fidelidade",
+   "sinistralidade.anos_sem_sinistros": "2",
+   "sinistralidade.sinistros_culpa": "1",
+   "sinistralidade.data_emissao": "03/12/2025"
+  },
+  "methods": "pdf_text",
+  "exact": true
+ },
+ {
+  "file": "domicilio_a.txt",
+  "kind": "domicilio_fiscal",
+  "source": "pdf",
+  "expected": {
+   "tomador.nif": "123456789",
+   "tomador.morada": "Rua das Flores 12, 3.º Esq, 1000-001 Lisboa"
+  },
+  "methods": "pdf_text",
+  "exact": true
+ },
+ {
+  "file": "recibo_desconhecido.txt",
+  "kind": "desconhecido",
+  "source": "pdf",
+  "expected": {},
+  "exact": true
+ },
+ {
+  "file": "cp_mrh_fidelidade_1.txt",
+  "kind": "condicoes_particulares",
+  "source": "pdf",
+  "type": "multirriscos_habitacao",
+  "insurer": "fidelidade",
+  "key_fields": {
+   "apolice.seguradora": "Fidelidade",
+   "apolice.numero": "0012345678",
+   "apolice.data_inicio": "01/02/2026",
+   "apolice.data_fim": "01/02/2027",
+   "apolice.premio": "412,37",
+   "imovel.capital_edificio": "185000,00"
+  },
+  "rule_label": "Importância Segurada Edifício",
+  "expected_dict": {
+   "tomador.nome_completo": "Maria Fernanda Santos Teste",
+   "imovel.morada_risco": "Rua das Flores 12, 3.º Esq, 1000-001 Lisboa",
+   "imovel.capital_recheio": "25000,00"
+  },
+  "coverages": [
+   {
+    "canonical_key": "incendio",
+    "capital": "185000,00",
+    "franchise": "Sem franquia"
+   },
+   {
+    "canonical_key": "fenomenos_naturais",
+    "capital": "185000,00",
+    "franchise": "150 €"
+   },
+   {
+    "canonical_key": "danos_agua",
+    "capital": "185000,00",
+    "franchise": "150 €"
+   },
+   {
+    "canonical_key": "responsabilidade_civil",
+    "capital": "150000,00",
+    "franchise": null
+   },
+   {
+    "canonical_key": null,
+    "read_label": "Cobertura Especial Lar Plus",
+    "capital": "10000,00",
+    "franchise": "10%"
+   }
+  ]
+ },
+ {
+  "file": "cp_mrh_fidelidade_2.txt",
+  "kind": "condicoes_particulares",
+  "source": "pdf",
+  "type": "multirriscos_habitacao",
+  "insurer": "fidelidade",
+  "key_fields": {
+   "apolice.seguradora": "Fidelidade",
+   "apolice.numero": "0098765432",
+   "apolice.data_inicio": "15/03/2026",
+   "apolice.data_fim": "15/03/2027",
+   "apolice.premio": "389,10",
+   "imovel.capital_edificio": "210000,00"
+  },
+  "rule_label": "Importância Segurada Edifício",
+  "expected_dict": {
+   "tomador.nome_completo": "José Carlos Almeida Teste",
+   "imovel.morada_risco": "Rua das Flores 12, 3.º Esq, 1000-001 Lisboa",
+   "imovel.capital_recheio": "25000,00"
+  },
+  "coverages": [
+   {
+    "canonical_key": "incendio",
+    "capital": "210000,00",
+    "franchise": "Sem franquia"
+   },
+   {
+    "canonical_key": "fenomenos_naturais",
+    "capital": "210000,00",
+    "franchise": "150 €"
+   },
+   {
+    "canonical_key": "danos_agua",
+    "capital": "210000,00",
+    "franchise": "150 €"
+   },
+   {
+    "canonical_key": "responsabilidade_civil",
+    "capital": "150000,00",
+    "franchise": null
+   },
+   {
+    "canonical_key": null,
+    "read_label": "Cobertura Especial Lar Plus",
+    "capital": "10000,00",
+    "franchise": "10%"
+   }
+  ]
+ },
+ {
+  "file": "cp_mrh_allianz_1.txt",
+  "kind": "condicoes_particulares",
+  "source": "pdf",
+  "type": "multirriscos_habitacao",
+  "insurer": "allianz",
+  "key_fields": {
+   "apolice.seguradora": "Allianz",
+   "apolice.numero": "0012345678",
+   "apolice.data_inicio": "01/02/2026",
+   "apolice.data_fim": "01/02/2027",
+   "apolice.premio": "412,37",
+   "imovel.capital_edificio": "185000,00"
+  },
+  "rule_label": "Capital Seguro Imóvel",
+  "expected_dict": {
+   "tomador.nome_completo": "Maria Fernanda Santos Teste",
+   "imovel.morada_risco": "Rua das Flores 12, 3.º Esq, 1000-001 Lisboa",
+   "imovel.capital_recheio": "25000,00"
+  },
+  "coverages": [
+   {
+    "canonical_key": "incendio",
+    "capital": "185000,00",
+    "franchise": "Sem franquia"
+   },
+   {
+    "canonical_key": "fenomenos_naturais",
+    "capital": "185000,00",
+    "franchise": "150 €"
+   },
+   {
+    "canonical_key": "danos_agua",
+    "capital": "185000,00",
+    "franchise": "150 €"
+   },
+   {
+    "canonical_key": "responsabilidade_civil",
+    "capital": "150000,00",
+    "franchise": null
+   },
+   {
+    "canonical_key": null,
+    "read_label": "Cobertura Especial Lar Plus",
+    "capital": "10000,00",
+    "franchise": "10%"
+   }
+  ]
+ },
+ {
+  "file": "cp_mrh_allianz_2.txt",
+  "kind": "condicoes_particulares",
+  "source": "pdf",
+  "type": "multirriscos_habitacao",
+  "insurer": "allianz",
+  "key_fields": {
+   "apolice.seguradora": "Allianz",
+   "apolice.numero": "0098765432",
+   "apolice.data_inicio": "15/03/2026",
+   "apolice.data_fim": "15/03/2027",
+   "apolice.premio": "389,10",
+   "imovel.capital_edificio": "210000,00"
+  },
+  "rule_label": "Capital Seguro Imóvel",
+  "expected_dict": {
+   "tomador.nome_completo": "José Carlos Almeida Teste",
+   "imovel.morada_risco": "Rua das Flores 12, 3.º Esq, 1000-001 Lisboa",
+   "imovel.capital_recheio": "25000,00"
+  },
+  "coverages": [
+   {
+    "canonical_key": "incendio",
+    "capital": "210000,00",
+    "franchise": "Sem franquia"
+   },
+   {
+    "canonical_key": "fenomenos_naturais",
+    "capital": "210000,00",
+    "franchise": "150 €"
+   },
+   {
+    "canonical_key": "danos_agua",
+    "capital": "210000,00",
+    "franchise": "150 €"
+   },
+   {
+    "canonical_key": "responsabilidade_civil",
+    "capital": "150000,00",
+    "franchise": null
+   },
+   {
+    "canonical_key": null,
+    "read_label": "Cobertura Especial Lar Plus",
+    "capital": "10000,00",
+    "franchise": "10%"
+   }
+  ]
+ },
+ {
+  "file": "cp_mrh_ageas_1.txt",
+  "kind": "condicoes_particulares",
+  "source": "pdf",
+  "type": "multirriscos_habitacao",
+  "insurer": "ageas",
+  "key_fields": {
+   "apolice.seguradora": "Ageas",
+   "apolice.numero": "0012345678",
+   "apolice.data_inicio": "01/02/2026",
+   "apolice.data_fim": "01/02/2027",
+   "apolice.premio": "412,37",
+   "imovel.capital_edificio": "185000,00"
+  },
+  "rule_label": "Valor Seguro do Edifício",
+  "expected_dict": {
+   "tomador.nome_completo": "Maria Fernanda Santos Teste",
+   "imovel.morada_risco": "Rua das Flores 12, 3.º Esq, 1000-001 Lisboa",
+   "imovel.capital_recheio": "25000,00"
+  },
+  "coverages": [
+   {
+    "canonical_key": "incendio",
+    "capital": "185000,00",
+    "franchise": "Sem franquia"
+   },
+   {
+    "canonical_key": "fenomenos_naturais",
+    "capital": "185000,00",
+    "franchise": "150 €"
+   },
+   {
+    "canonical_key": "danos_agua",
+    "capital": "185000,00",
+    "franchise": "150 €"
+   },
+   {
+    "canonical_key": "responsabilidade_civil",
+    "capital": "150000,00",
+    "franchise": null
+   },
+   {
+    "canonical_key": null,
+    "read_label": "Cobertura Especial Lar Plus",
+    "capital": "10000,00",
+    "franchise": "10%"
+   }
+  ]
+ },
+ {
+  "file": "cp_mrh_ageas_2.txt",
+  "kind": "condicoes_particulares",
+  "source": "pdf",
+  "type": "multirriscos_habitacao",
+  "insurer": "ageas",
+  "key_fields": {
+   "apolice.seguradora": "Ageas",
+   "apolice.numero": "0098765432",
+   "apolice.data_inicio": "15/03/2026",
+   "apolice.data_fim": "15/03/2027",
+   "apolice.premio": "389,10",
+   "imovel.capital_edificio": "210000,00"
+  },
+  "rule_label": "Valor Seguro do Edifício",
+  "expected_dict": {
+   "tomador.nome_completo": "José Carlos Almeida Teste",
+   "imovel.morada_risco": "Rua das Flores 12, 3.º Esq, 1000-001 Lisboa",
+   "imovel.capital_recheio": "25000,00"
+  },
+  "coverages": [
+   {
+    "canonical_key": "incendio",
+    "capital": "210000,00",
+    "franchise": "Sem franquia"
+   },
+   {
+    "canonical_key": "fenomenos_naturais",
+    "capital": "210000,00",
+    "franchise": "150 €"
+   },
+   {
+    "canonical_key": "danos_agua",
+    "capital": "210000,00",
+    "franchise": "150 €"
+   },
+   {
+    "canonical_key": "responsabilidade_civil",
+    "capital": "150000,00",
+    "franchise": null
+   },
+   {
+    "canonical_key": null,
+    "read_label": "Cobertura Especial Lar Plus",
+    "capital": "10000,00",
+    "franchise": "10%"
+   }
+  ]
+ },
+ {
+  "file": "cp_auto_fidelidade.txt",
+  "kind": "condicoes_particulares",
+  "source": "pdf",
+  "type": "automovel",
+  "insurer": "fidelidade",
+  "expected": {
+   "apolice.seguradora": "Fidelidade",
+   "apolice.numero": "0044556677",
+   "tomador.nome_completo": "Rui Miguel Pereira Teste",
+   "veiculo.matricula": "78-12-ZZ",
+   "veiculo.marca_modelo": "PEUGEOT 208",
+   "apolice.data_inicio": "01/04/2026",
+   "apolice.data_fim": "01/04/2027",
+   "apolice.premio": "530,00"
+  },
+  "methods": "pdf_text",
+  "exact": true,
+  "coverages": [
+   {
+    "canonical_key": "responsabilidade_civil",
+    "capital": "50000000,00",
+    "franchise": null
+   },
+   {
+    "canonical_key": "danos_proprios",
+    "capital": "25000,00",
+    "franchise": "5% (mín. 150 €)"
+   },
+   {
+    "canonical_key": "furto_roubo",
+    "capital": "25000,00",
+    "franchise": null
+   },
+   {
+    "canonical_key": "vidros",
+    "capital": "600,00",
+    "franchise": "Sem franquia"
+   },
+   {
+    "canonical_key": "assistencia_viagem",
+    "capital": null,
+    "franchise": null
+   }
+  ]
+ },
+ {
+  "file": "cp_vida_zurich.txt",
+  "kind": "condicoes_particulares",
+  "source": "pdf",
+  "type": "vida",
+  "insurer": "zurich",
+  "expected": {
+   "apolice.seguradora": "Zurich",
+   "apolice.numero": "7788990011",
+   "tomador.nome_completo": "Ana Goncalves Teste",
+   "apolice.data_inicio": "01/09/2026",
+   "apolice.data_fim": "01/09/2051",
+   "vida.capital": "120000,00",
+   "vida.prazo_anos": "25",
+   "apolice.premio": "310,40"
+  },
+  "methods": "pdf_text",
+  "exact": true,
+  "coverages": [
+   {
+    "canonical_key": "morte",
+    "capital": "120000,00",
+    "franchise": null
+   },
+   {
+    "canonical_key": "invalidez_total_permanente",
+    "capital": "120000,00",
+    "franchise": null
+   },
+   {
+    "canonical_key": "doencas_graves",
+    "capital": "30000,00",
+    "franchise": null
+   }
+  ]
+ }
+]

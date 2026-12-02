@@ -1,0 +1,14 @@
+VERSO (SINTÉTICO - DADOS FICTÍCIOS)
+Número de Identificação Fiscal
+345678915
+Número de Segurança Social
+34567890123
+Número de Utente de Saúde
+345678901
+Filiação
+Fictício Pai e Fictícia Mãe
+Morada
+Rua Exemplo 1, Lisboa
+I<PRT3456789116ZZ4<<<<<<<<<<<<
+8802299M3206180PRT<<<<<<<<<<<0
+PEREIRA<<RUI<MIGUEL<<<<<<<<<<<

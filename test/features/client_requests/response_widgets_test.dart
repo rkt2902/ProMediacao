@@ -86,7 +86,7 @@ void main() {
           hasError: true,
         ),
       );
-      expect(find.textContaining('A carregar 2 ficheiros'), findsOneWidget);
+      expect(find.textContaining('A enviar 2 ficheiros'), findsOneWidget);
     });
   });
 
@@ -101,7 +101,7 @@ void main() {
               name: 'IMG_2042.HEIC',
               isPdf: false,
               phase: FileRowPhase.reducing,
-              statusText: RespondCopy.reducing(5347738),
+              statusText: RespondCopy.preparing,
               actions: const [Text('Cancelar')],
             ),
             FileRow(
@@ -134,9 +134,12 @@ void main() {
         ),
         width: 800,
       );
-      expect(find.text('A reduzir o tamanho (5,1 MB)…'), findsOneWidget);
+      expect(find.text('A preparar…'), findsOneWidget);
       expect(find.text('A enviar · 45%'), findsOneWidget);
-      expect(find.text('Carregado'), findsOneWidget);
+      expect(
+        find.textContaining('Carregado', findRichText: true),
+        findsOneWidget,
+      );
       expect(find.text(RespondCopy.failedNetwork), findsOneWidget);
       expect(find.byIcon(Icons.picture_as_pdf_outlined), findsOneWidget);
       expect(find.byIcon(Icons.error_outline), findsOneWidget);

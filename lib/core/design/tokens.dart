@@ -134,6 +134,10 @@ abstract final class AppSize {
 
   /// Quadrado a `tinta` das notificações por ler (002).
   static const double marcaNaoLida = 8;
+
+  /// Altura do recorte do documento (004a): na revisão final e na margem
+  /// (dois alvos de 48).
+  static const double recorte = 96;
 }
 
 enum Breakpoint { compacto, medio, largo }

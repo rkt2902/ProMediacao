@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estados dos componentes · referência 004a</title>
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/base.css">
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/pedidos.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/respostas.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/hierarquia.css">
+<link rel="stylesheet" href="revisao.css">
+<style>main.frame { padding-top: var(--s48); } .fich { background: var(--folha); }
+.pret-amostra { background: var(--folha); border: var(--fino) solid var(--regua); border-radius: var(--r-superficie); padding: var(--s24); }
+@media (max-width: 639px) { .pret-amostra { padding: var(--s16); } }
+.reabrir { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: var(--s8); }
+.reabrir .res p + p { margin-top: var(--s4); }</style>
+</head>
+<!-- Folhas (?estado=): verificacao, formatos, leitura, campos, feedback, coberturas (tarefa 9b) -->
+<body>
+<main class="frame"><div class="in" id="pagina"></div></main>
+<script src="../../../002-novo-pedido/renders/src/catalogo.js"></script>
+<script src="../../../003-responde-pedido/renders/src/respostas.js"></script>
+<script src="revisao.js"></script>
+<script src="../../../002-novo-pedido/renders/src/estado.js"></script>
+<script>
+(function () {
+  const e = document.body.dataset.estado;
+  const P = document.getElementById('pagina');
+  const am = (titulo, html) => `<div class="amostra"><span class="rotulo">${titulo}</span>${html}</div>`;
+  const cx = (rows) => R.fich(Array.isArray(rows) ? rows : [rows]);
+  const cab = (t, d) => `<p class="registo tenue">ProDossier · feature 004a · estados dos componentes</p><h1 class="titulo mt8">${t}</h1><p class="corpo media mt8 col-leitura">${d}</p>`;
+  let html = '';
+  if (e === 'verificacao') {
+    const bloq = (nome, icv, t, exp, o = {}) => VF({ nome, v: o.v || 'bloq', meta: o.meta || 'JPG · 1,2 MB', icv, t, exp, pdf: o.pdf, acao: o.acao, semContacto: o.semContacto });
+    const duv = (nome, icv, t, exp, o = {}) => VF({ nome, v: 'duv', meta: o.meta || 'JPG · 2,8 MB', icv, t, exp, pdf: o.pdf, foto: o.foto });
+    const seq = [
+      ['1. A preparar (reduzir a foto, tirar as imagens do Word)', VF({ nome: 'IMG_2042.HEIC', meta: '5,1 MB', v: 'preparar' })],
+      ['2. A enviar: barra de bytes, começa logo', VF({ nome: 'IMG_2042.jpg', v: 'enviar', pct: 45 })],
+      ['3. Na fila: verificações demoradas, 2 de cada vez', VF({ nome: 'CC verso.jpg', meta: 'JPG · 1,0 MB', v: 'fila' })],
+      ['4. A verificar', VF({ nome: 'CC verso.jpg', meta: 'JPG · 1,0 MB', v: 'verificar' })],
+      ['5a. Verificado: visto discreto, a tinta', VF({ nome: 'CC verso.jpg', v: 'verificado', meta: 'JPG · 1,0 MB · verso' })],
+      ['5b. A verificação não correu (mais de 15 s, erro): fica só «Carregado», sem aviso', VF({ nome: 'CC verso.jpg', v: 'carregado', meta: 'JPG · 1,0 MB' })],
+    ];
+    const bl = [
+      ['Ficheiro corrompido', bloq('Digitalizacao.pdf', IC.partido, 'Não foi possível abrir este ficheiro.', 'Retirámos este ficheiro. Pode estar danificado: guarde-o de novo ou tire uma foto ao documento.', { pdf: true, meta: 'PDF · 1,4 MB', semContacto: true })],
+      ['PDF protegido', bloq('Apolice_2025.pdf', IC.bloqueado, 'Este PDF está protegido por palavra-passe.', 'Retirámos este ficheiro. Guarde uma cópia sem palavra-passe, ou tire uma foto ao documento.', { pdf: true, meta: 'PDF · 2,1 MB', semContacto: true })],
+      ['Página em branco', bloq('Caderneta.pdf', IC.ficheiro, 'A página 2 do PDF está em branco.', 'Retirámos este ficheiro. Digitalize de novo, com o documento bem colocado.', { pdf: true, meta: 'PDF · 820 KB', semContacto: true })],
+      ['Resolução demasiado baixa', bloq('IMG-20241102-WA0007.jpg', IC.pequena, 'A foto é demasiado pequena para se ler (480 × 360).', 'Retirámos esta foto. Tire-a mais perto do documento, ou envie a original em vez da que recebeu por mensagem.', { semContacto: true, acao: 'Carregar outra' })],
+      ['Cartão de Cidadão fora da validade (com saída para o mediador)', bloq('CC verso.jpg', IC.validade, 'Este Cartão de Cidadão já não é válido: expirou a 12 mar 2025.', 'Retirámos esta foto. Carregue o cartão atual. Se ainda está à espera do novo, fale com a sua mediadora.', { acao: 'Carregar outra' })],
+      ['Outro documento (PDF com texto, confiança alta)', bloq('Caderneta_predial_2024.pdf', IC.naoParece, 'Isto é uma caderneta predial, não o Cartão de Cidadão.', 'Retirámos este ficheiro: não segue para o escritório. Carregue o Cartão de Cidadão, frente e verso.', { pdf: true, meta: 'PDF · 410 KB' })],
+    ];
+    const dv = [
+      ['Desfocada', duv('Traseira.jpg', IC.desfocada, 'A foto parece desfocada.', 'Quer carregar uma foto melhor? Se a matrícula se lê bem, pode manter esta.', { meta: 'JPG · 3,2 MB' })],
+      ['Escura', duv('IMG_3302.jpg', IC.escura, 'A foto parece escura.', 'Quer carregar uma foto com mais luz? Se o texto se lê bem, pode manter esta.')],
+      ['Possivelmente cortada', duv('IMG_3303.jpg', IC.cortado, 'O documento parece cortado num dos lados.', 'Quer carregar uma foto com o documento inteiro? Se não falta nada, pode manter esta.')],
+      ['Não reconhecido (PDF: «Carregar outro» / «Manter este»)', duv('Documento.pdf', IC.duvida, 'Não conseguimos confirmar que é o Cartão de Cidadão.', 'Quer carregar outro ficheiro? Se é o documento certo, pode manter este.', { pdf: true, meta: 'PDF · 640 KB', foto: false })],
+      ['Depois de «Manter esta»: a caixa fecha e fica a marca no metadado', VF({ nome: 'Traseira.jpg', v: 'mantido', meta: 'JPG · 3,2 MB', t: 'A foto parece desfocada.' })],
+    ];
+    html = cab('Envio do cliente: do upload à verificação', 'O ficheiro diz sempre em que passo está, na sua própria linha, com ícone e palavra. O upload começa logo; a verificação corre a seguir, no aparelho. Bloqueio (defeito certo): a app retira o ficheiro e diz o que fazer. Dúvida: o ficheiro fica carregado e o cliente escolhe. Nada disto abre diálogos nem tapa o resto do ecrã.')
+      + M.seccao('Passos de um ficheiro', 'por ordem', `<div class="seccao-corpo grelha2"><div>${seq.slice(0, 3).map(([t, h]) => am(t, cx(h))).join('')}</div><div>${seq.slice(3).map(([t, h]) => am(t, cx(h))).join('')}</div></div>`)
+      + M.seccao('Bloqueado', 'retirado · sem «Manter»', `<div class="seccao-corpo grelha2"><div>${bl.slice(0, 4).map(([t, h]) => am(t, cx(h))).join('')}</div><div>${bl.slice(4).map(([t, h]) => am(t, cx(h))).join('')}</div></div>`)
+      + M.seccao('Dúvida', '«Carregar outra» ou «Manter esta»', `<div class="seccao-corpo grelha2"><div>${dv.slice(0, 3).map(([t, h]) => am(t, cx(h))).join('')}</div><div>${dv.slice(3).map(([t, h]) => am(t, cx(h))).join('')}</div></div>`)
+      + M.seccao('Aviso destacado do item', 'falta um lado do CC · não bloqueia', `<div class="seccao-corpo grelha2"><div>${am('Falta o verso (a frente ficou carregada)', cx(VF({ nome: 'CC frente.jpg', v: 'verificado', meta: 'JPG · 1,1 MB · frente' })) + VF_FLAG(IC.verso, 'Não encontrámos o verso do Cartão de Cidadão.', 'Falta o lado com o NIF e as linhas de letras e números em baixo. Se a foto já tem os dois lados, pode manter assim.', 'Carregar o verso'))}</div>
+          <div>${am('Falta a frente', cx(VF({ nome: 'CC verso.jpg', v: 'verificado', meta: 'JPG · 1,0 MB · verso' })) + VF_FLAG(IC.verso, 'Não encontrámos a frente do Cartão de Cidadão.', 'Falta o lado com a fotografia, o nome e a data de nascimento. Se a foto já tem os dois lados, pode manter assim.', 'Carregar a frente'))}</div></div>`)
+      + M.seccao('Toast', 'só quando acaba fora do ecrã visível · um de cada vez', `<div class="seccao-corpo grelha2"><div>${am('Verificação longa (mais de 5 s) acabou bem, com o item fora do ecrã', TOAST(IC.ok, 'Documentos verificados.').replace('class="toast"', 'class="toast estatico"'))}</div>
+          <div>${am('Acabou com aviso ou bloqueio: aponta para o item, que guarda a mensagem', TOAST(IC.aviso, '1 documento precisa da sua atenção.', 'Ver').replace('class="toast"', 'class="toast estatico"'))}</div></div>`);
+  }
+  if (e === 'formatos') {
+    const sub = (l) => `<ul class="sub">${l.map(([ic, t]) => `<li class="corpoPequeno media"><span class="ic">${ic}</span>${t}</li>`).join('')}</ul>`;
+    html = cab('Cartão de Cidadão: formatos aceites', 'O cliente pode enviar o CC como uma foto com os dois lados, duas fotos, um PDF ou um documento Word (.docx). Do Word, o telemóvel tira as imagens que o documento contém e só essas seguem. O seletor de ficheiros passa a aceitar .docx.')
+      + M.seccao('Formatos', '', `<div class="seccao-corpo grelha2"><div>
+          ${am('Uma foto com frente e verso', cx(VF({ nome: 'CC frente e verso.jpg', v: 'ok', meta: 'JPG · 1,6 MB · frente e verso' })))}
+          ${am('Duas fotos', cx([VF({ nome: 'CC frente.jpg', v: 'ok', meta: 'JPG · 1,1 MB · frente' }), VF({ nome: 'CC verso.jpg', v: 'ok', meta: 'JPG · 1,0 MB · verso' })]))}
+          ${am('PDF (por exemplo, da autenticação.gov)', cx(VF({ nome: 'CartaoCidadao_autenticacao.pdf', pdf: true, v: 'ok', meta: 'PDF · 240 KB · frente e verso' })))}</div><div>
+          ${am('Word (.docx), convertido no aparelho', cx(VF({ nome: 'CC Maria do Carmo.docx', docx: true, v: 'ok', meta: 'Convertido de Word: 2 imagens' }) + sub([[IC.imagem, 'Imagem 1 · frente · 980 KB'], [IC.imagem, 'Imagem 2 · verso · 1,0 MB']])))}
+          ${am('Word antigo (.doc): recusado', cx(VF({ nome: 'CC Maria do Carmo.doc', docx: true, v: 'recusado', meta: 'DOC · 2,2 MB', icv: IC.ficheiro, t: 'Os ficheiros .doc antigos não se abrem aqui.', exp: 'Guarde como PDF ou .docx e volte a carregar.', semContacto: true })))}
+          ${am('Word sem imagens', cx(VF({ nome: 'Dados.docx', docx: true, v: 'recusado', meta: 'DOCX · 18 KB', icv: IC.semImagem, t: 'Este documento Word não tem imagens.', exp: 'Tire uma foto ao Cartão de Cidadão, ou carregue a digitalização.', semContacto: true })))}</div></div>`);
+  }
+  if (e === 'leitura') {
+    html = cab('Leitura por documento (mediador)', 'Uma linha por ficheiro, por baixo dos metadados, sempre com ícone e palavra. Nunca spinner: «A ler…» é texto. «Ler de novo» só depois de uma leitura.')
+      + M.seccao('Estados', '', `<div class="seccao-corpo grelha2"><div>
+        ${am('A ler', cx(fm(FX4.dua, 'a-ler')))}${am('Lido, com campos', cx(fm(FX4.ccVerso, 'ok:9')))}${am('Lido, sem campos', cx(fm({ nome: 'Caderneta predial.pdf', pdf: true, meta: 'PDF · 560 KB · 29 nov 2026, 10:52' }, 'zero')))}
+        ${am('À espera (ainda ninguém abriu a ficha)', cx(fm(FX4.ccFrente, 'espera')))}</div><div>
+        ${am('Não foi possível ler', cx(fm({ nome: 'apolice_digitalizada.pdf', pdf: true, meta: 'PDF · 4,0 MB · 29 nov 2026, 10:52' }, 'falhou')))}
+        ${am('Foto ilegível (CC)', cx(fm(FX4.ccVerso, 'ilegivel')))}
+        ${am('Documento de saúde: nunca lido', cx(fm({ nome: 'Relatorio_cardiologia_2025.pdf', pdf: true, meta: 'PDF · 1,1 MB · 29 nov 2026, 10:52' }, 'saude', { leituraSo: true })))}
+        ${am('Marca «Enviado com aviso» no item', marcaAviso('pode não ser o documento pedido.', 'Foi enviado com «Enviar assim» a 29 nov 2026, 10:53.') + '<div class="mt12"></div>' + marcaAviso('a foto pode estar escura (IMG_3302.jpg).', 'Foi enviada com «Enviar assim» a 29 nov 2026, 10:53.'))}</div></div>`);
+  }
+  if (e === 'campos') {
+    const c = (o) => `<div class="campos">${CAMPO(o)}</div>`;
+    html = cab('Campos da ficha', 'Estado (ícone 24) · rótulo · valor · origem. A cor reforça, a palavra diz. Valor lido por confirmar com fundo realce; desaparece ao confirmar (AppMotion.realce).')
+      + M.seccao('Estados', '', `<div class="seccao-corpo grelha2"><div>
+        ${am('Vazio (opcional)', c({ r: 'Telefone', est: 'vazio' }))}${am('Em falta (obrigatório)', c({ r: 'Data de início pretendida', ob: true, est: 'falta' }))}
+        ${am('Lido, a confirmar', c({ r: 'Matrícula', ob: true, v: 'AA-12-BC', est: 'lido', doc: 'Certificado de matrícula, p. 1' }))}
+        ${am('Escrito pelo cliente, a confirmar', c({ r: 'Morada', ob: true, v: 'Rua de Santa Catarina, 312, 3.º Esq.\n4000-447 Porto', est: 'cliente' }))}
+        ${am('Confirmado, editado pelo mediador, guardado', c({ r: 'Email', v: 'maria.figueiredo@exemplo.pt', est: 'confirmado', de: 'Editado pelo mediador', guardado: `<span class="ic">${IC.feito}</span>Guardado às 15:24` }))}
+        ${am('Por guardar (sem ligação)', c({ r: 'Email', v: 'maria.figueiredo@exemplo.pt', est: 'confirmado', de: 'Editado pelo mediador', foco: true, guardado: `<span class="ic">${IC.offline}</span>Por guardar` }))}</div><div>
+        ${am('Candidato inválido', c({ r: 'NIF', ob: true, est: 'invalido', cand: '213 456 780', motivo: 'O NIF não é válido.', doc: 'Cartão de Cidadão (verso)' }))}
+        ${am('Em conflito entre documentos', c({ r: 'Data de nascimento', ob: true, est: 'conflito', ops: [{ v: '14/03/1958', o: 'Lido de Cartão de Cidadão (verso, faixa de baixo)' }, { v: '14/08/1958', o: 'Lido de Cartão de Cidadão (frente)' }] }))}
+        ${am('Não guardado', c({ r: 'Email', v: 'maria.figueiredo@exemplo.pt', est: 'confirmado', de: 'Editado pelo mediador', erroCampo: true, erroGuardar: true }))}
+        ${am('Só leitura (etapa 4)', c({ r: 'Matrícula', ob: true, v: 'AA-12-BC', est: 'leitura', o: 'Lido de Certificado de matrícula, p. 1' }))}</div></div>`);
+  }
+  if (e === 'feedback') {
+    const reg = (ic, t, cls = '') => `<p class="registo guardado ${cls}">${ic ? `<span class="ic">${ic}</span>` : ''}${t}</p>`;
+    const campo = (pe, erro = false) => `<div class="resposta-txt corpo${erro ? ' erro-campo' : ''}">Rua de Santa Catarina, 312, 3.º Esq.</div>${pe}`;
+    const linha = (dir) => `<div class="linha-cli"><div><p class="corpoForte">Maria do Carmo Figueiredo</p><p class="corpoPequeno media">maria.figueiredo@exemplo.pt</p></div><div class="dir">${dir}</div></div>`;
+    const erroLinha = (t, acao) => `<p class="corpoPequeno msg-erro-l"><span class="ic">${IC.erro}</span><span>${t}</span></p>${acao ? `<div>${ta(IC.tentar, acao)}</div>` : ''}`;
+    const voc = [
+      ['A preparar…', 'antes de enviar: reduzir, converter, gerar a ligação', 'texto, sem ícone'],
+      ['A enviar · 45 %', 'bytes a subir (barra); num botão, «A enviar…»', 'barra ou spinner no botão'],
+      ['Na fila para verificar', 'à espera de vez (máx. 2 verificações pesadas)', 'schedule'],
+      ['A verificar… / A ler…', 'verificação no cliente / leitura no mediador', 'document_scanner'],
+      ['Verificado', 'passou a verificação; só depois de acabar', 'check_circle a tinta'],
+      ['Carregado', 'está no servidor (sem verificação, ou não correu)', 'check_circle_outline'],
+      ['Com aviso', 'o cliente manteve um ficheiro com dúvida', 'warning_amber ocre'],
+      ['Retirado / Não carregado', 'bloqueio: a app tirou o ficheiro / nunca chegou a subir', 'block a lacre'],
+      ['A guardar… / Guardado às 15:24', 'gravação automática; «Guardado» só com resposta do servidor', 'check_circle'],
+      ['Por guardar', 'alteração feita sem ligação; guarda-se quando voltar', 'cloud_off'],
+      ['Não guardado', 'a gravação falhou; o texto fica no campo; «Tentar de novo»', 'error_outline a lacre'],
+      ['A gerar PDF… / Exportado a {data}', 'trabalho no navegador / feito', 'spinner no botão / check_circle'],
+      ['Enviado a {data}', 'o servidor confirmou o envio', 'check_circle'],
+      ['Tentar de novo', 'a única forma de repetir (nunca «Tentar novamente», «Repetir»)', 'refresh'],
+    ];
+    html = cab('Feedback e estados: a regra', 'O estado vive no elemento que mudou. Sobe para um aviso na página só quando precisa de explicação ou de uma ação, ou toca na página inteira. O toast só confirma o que acabou fora do ecrã visível, um de cada vez, e nunca é o único sítio de um erro. Diálogo só antes de uma ação com consequências (nunca para dizer que correu bem).')
+      + M.seccao('1. No próprio elemento', 'por omissão', `<div class="seccao-corpo grelha2"><div>
+          ${am('Campo: a guardar', campo(reg('', 'A guardar…')))}${am('Campo: guardado (o servidor confirmou)', campo(reg(IC.feito, 'Guardado às 10:42')))}
+          ${am('Campo: por guardar (sem ligação)', campo(reg(IC.offline, 'Por guardar: guarda-se quando a ligação voltar.')))}
+          ${am('Campo: não guardado, com a ação no sítio', campo(erroLinha('Não guardado: a ligação falhou. O que escreveu continua no campo.', 'Tentar de novo'), true))}</div><div>
+          ${am('Botão: o trabalho acontece dentro dele', `<div class="btn cheio principal"><span class="spin"></span>A enviar…</div>`)}
+          ${am('Linha de lista: ação da linha, a enviar', linha(`<span class="acao off"><span class="t">A enviar…</span></span>`))}
+          ${am('Linha de lista: feito, na própria linha (realce desvanece)', `<div class="realce-l">${linha(reg(IC.feito, 'Pedido reenviado às 15:24'))}</div>`)}
+          ${am('Linha de lista: falhou, na própria linha', linha(erroLinha('Não foi possível reenviar.', 'Tentar de novo')))}</div></div>`)
+      + M.seccao('2. Aviso na página', 'explicação ou ação; fica até se resolver', `<div class="seccao-corpo grelha2"><div>
+          ${am('Erro de uma ação da página, junto de onde se carregou (aqui, no diálogo de envio)', R.aviso(IC.erro, '<p class="corpoForte">Não foi possível enviar.</p><p class="corpoPequeno mt4">Nada mudou e as respostas estão guardadas.</p>', ta(IC.tentar, 'Tentar de novo'), 'erro'))}</div><div>
+          ${am('Feito, com o passo seguinte', R.aviso(IC.ok, '<p class="corpoForte">Escritório criado.</p><p class="corpoPequeno mt4">Convide agora o primeiro mediador.</p>', btn('Convidar mediador', 'contorno')))}</div></div>`)
+      + M.seccao('3. Toast', 'acabou fora do ecrã visível · um de cada vez', `<div class="seccao-corpo grelha2"><div>
+          ${am('Confirmação de algo em segundo plano', TOAST(IC.ok, 'Documentos verificados.').replace('class="toast"', 'class="toast estatico"'))}
+          ${am('Confirmação de um envio feito numa folha que já fechou, sem rasto no ecrã', TOAST(IC.ok, 'Convite enviado.').replace('class="toast"', 'class="toast estatico"'))}</div><div>
+          ${am('Aponta para o elemento; a mensagem fica lá', TOAST(IC.aviso, '1 documento precisa da sua atenção.', 'Ver').replace('class="toast"', 'class="toast estatico"'))}
+          ${am('Nunca: erro com ação, sucesso que se vê no ecrã, dois ao mesmo tempo', `<p class="corpoPequeno media">«Não foi possível guardar» em toast · «Guardado!» depois de escrever num campo à vista · «Enviado» + «Verificado» empilhados.</p>`)}</div></div>`)
+      + M.seccao('Vocabulário', 'as mesmas palavras em toda a app', `<div class="seccao-corpo"><ul class="voc">${voc.map(([w, q, i]) => `<li><p class="corpoForte">${w}</p><p class="corpoPequeno media">${q}</p><p class="registo tenue">${i}</p></li>`).join('')}</ul></div>`);
+  }
+  if (e === 'coberturas') {
+    const amF = (t, h) => am(t, `<div class="pret-amostra">${h}</div>`);
+    const livreA = 'Prefiro pagar menos por mês e mais se tiver um acidente. Quem conduz sou eu.';
+    const exA = PRET.texto('automovel', ['danos_proprios', 'vidros', 'assistencia_viagem'], false, livreA);
+    const exAP = PRET.texto('acidentes_pessoais', ['morte_acidente', 'invalidez_permanente', 'incapacidade_temporaria'], false, 'Faço ciclismo ao fim de semana.');
+    const exS = PRET.texto('saude', [], true, '');
+    const guardado = (t) => `<p class="rotulo media">Texto guardado (o que o escritório recebe)</p><div class="pret-guardado corpo mt8">${t}</div>`;
+    const naFicha = (r, t) => `<p class="rotulo media mt24">Na ficha do mediador</p><div class="campos mt8">${CAMPO({ r, ob: true, v: t, est: 'cliente' })}</div>`;
+    const reab = (guard, res) => `<div class="reabrir"><div class="pret-guardado corpo">${guard}</div><div class="res">${res}</div></div>`;
+    const st = (txt, pe, erro = false) => `<div class="resposta-txt corpo${erro ? ' erro-campo' : ''}">${txt}</div><div class="pret-estado">${pe}</div>`;
+    html = cab('Coberturas pretendidas: opções, ideias e o que fica guardado', 'Tarefa 9b. O item de informação ganha ideias para decidir, uma lista de escolha múltipla com nomes que o cliente entende e «Não sei, quero que me aconselhem», que não convive com as outras. A resposta continua a ser um texto: as escolhas entram numa primeira linha fixa, o texto livre a seguir.')
+      + M.seccao('1. As listas por tipo', 'Automóvel nos renders do cliente', `<div class="seccao-corpo grelha2"><div>
+          ${amF('Acidentes Pessoais · «Coberturas pretendidas» · vazio', PRET.zona('acidentes_pessoais', {}))}</div><div>
+          ${amF('Saúde · «Coberturas e capitais pretendidos» · vazio (sem pedir dados de saúde)', PRET.zona('saude', {}))}</div></div>`)
+      + M.seccao('2. «Não sei» não convive com as outras', 'como o «Nenhuma destas» do GOV.UK', `<div class="seccao-corpo grelha2"><div>
+          ${amF('Antes: 3 escolhidas', PRET.zona('automovel', { so: 'lista', sel: ['danos_proprios', 'vidros', 'assistencia_viagem'] }))}</div><div>
+          ${amF('Depois de marcar «Não sei…»: as outras desmarcam-se (e o contrário); o texto livre fica', PRET.zona('automovel', { so: 'lista', naoSei: true, limpas: 3 }))}</div></div>`)
+      + M.seccao('3. O que fica guardado', 'um texto, legível sem a app', `<div class="seccao-corpo grelha2"><div>
+          ${amF('Automóvel: escolhas + texto livre', guardado(exA) + naFicha('Coberturas pretendidas', exA))}
+          ${amF('Saúde: só «Não sei…»', guardado(exS) + naFicha('Coberturas e capitais pretendidos', exS))}</div><div>
+          ${amF('Acidentes Pessoais: escolhas + texto livre', guardado(exAP) + naFicha('Coberturas pretendidas', exAP))}
+          ${amF('Só texto livre (sem escolhas): fica como na 003, sem a primeira linha', guardado('Danos próprios com franquia de 2%, quebra de vidros e assistência em viagem.'))}</div></div>`)
+      + M.seccao('4. Reabrir uma resposta guardada', 'a 1.ª linha volta a ser caixas marcadas', `<div class="seccao-corpo grelha2"><div>
+          ${am('Linha reconhecida: as caixas voltam marcadas, o resto vai para o campo', reab(exA, `<p class="corpoPequeno"><b>Marcadas:</b> Danos no seu carro (danos próprios), Vidros partidos, Assistência em viagem.</p><p class="corpoPequeno"><b>No campo:</b> «${livreA}»</p>`))}
+          ${am('Resposta antiga, sem a linha (003): tudo no campo, nada marcado', reab('Danos próprios com franquia de 2%, quebra de vidros e assistência em viagem.', '<p class="corpoPequeno"><b>Marcadas:</b> nenhuma.</p><p class="corpoPequeno"><b>No campo:</b> o texto todo, sem mudanças.</p>'))}</div><div>
+          ${am('Um nome que a lista já não tem: nada se perde, tudo no campo', reab('Escolhas da lista: Vidros partidos; Quebra isolada de vidros.\nQuem conduz sou eu.', '<p class="corpoPequeno"><b>Marcadas:</b> nenhuma.</p><p class="corpoPequeno"><b>No campo:</b> o texto todo, incluindo a primeira linha. O cliente pode marcar de novo; ao guardar, a linha é refeita.</p>'))}</div></div>`)
+      + M.seccao('5. Gravação: um só estado, no fim da resposta', 'vocabulário «Feedback e estados»', `<div class="seccao-corpo grelha2"><div>
+          ${am('A guardar (1 s depois da última escolha ou tecla)', st(livreA, '<p class="registo guardado">A guardar…</p>'))}
+          ${am('Guardado (o servidor confirmou)', st(livreA, `<p class="registo guardado"><span class="ic">${IC.feito}</span>Guardado às 15:24</p>`))}
+          ${am('Por guardar (sem ligação): as caixas e o campo continuam a funcionar', st(livreA, `<p class="registo guardado"><span class="ic">${IC.offline}</span>Por guardar: guarda-se quando a ligação voltar.</p>`))}</div><div>
+          ${am('Não guardado, com a ação no sítio; o resumo do item repete-o lá em cima', st(livreA, `<p class="corpoPequeno msg-erro-l"><span class="ic">${IC.erro}</span><span>Não guardado: a ligação falhou. As suas escolhas e o texto continuam aqui.</span></p><div class="pret-tentar">${ta(IC.tentar, 'Tentar de novo')}</div>`) + `<p class="corpoPequeno media mt16">Resumo do item: Dado · <b style="color:var(--tinta)">Respondido</b> · <span class="linha-estado"><span class="nao-guardado"><span class="ic">${IC.erro}</span>Não guardado</span></span></p>`)}
+          ${am('Demasiado longo (conta o texto guardado inteiro, com a linha das escolhas)', st(livreA, `<div style="display:flex;justify-content:space-between;gap:var(--s12)"><p class="corpoPequeno msg-erro-l"><span class="ic">${IC.erro}</span><span>Encurte para 1000 caracteres.</span></p><span class="registo" style="color:var(--erro)">1024 / 1000</span></div>`, true))}</div></div>`);
+  }
+  P.innerHTML = html;
+})();
+</script>
+</body>
+</html>

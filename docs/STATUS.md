@@ -1,21 +1,22 @@
 # Estado do projeto
 
-Atualizado: 2026-11-30 (**tarefa 7 fechada**; ponto de retoma: feature 004 com `/feature`)
+Atualizado: 2026-12-02 (**004a fechada**: gates 1, 2 e 3 aprovados, QA PASSA COM RESSALVAS, polimento e auditoria de feedback fechados; falta o gate 4 (merge para o `main`) e a checklist manual com a app online; ponto de retoma abaixo)
 
 ## Agora
 
-- **Tarefa 7 (regra "Hierarquia e separação" na 001/002): FECHADA a 30/11.** Pacote: `docs/design/tarefa-7-hierarquia.md` (lista P1/P2, veredicto do designer "aprovado com ressalvas", QA "passa", com o bug de acessibilidade do bloco de acesso pendente já corrigido). Pedido de acesso pendente passa a `InlineNotice` com "Responder" dentro e título "Pedido de acesso aos seus dados" (Com quem partilho e topo de Os meus pedidos). Três convenções novas aprovadas no `DESIGN.md`. `SectionHeader` com `number` e `action`; `SectionTitle` apagado. Goldens da 001/002 regenerados e `meus-pedidos-acesso-pendente-*` novo na 003. `flutter analyze` limpo, 659 testes a passar.
-- **001, 002, 003 e tarefa 7** no `main` (003 pelo PR #6, tarefa 7 pelo PR #7).
-- Uso: último registo 71% (16.º); ver `docs/usage-log.md`.
+- **004a terminada** no branch `ccr-bb0cf544-23uqpe` (continua o `ccr-5571d44a-bungwk`; **ainda não está no `main`**). Pacote: `docs/features/004-revisao-ficha/` (01 a 05, `spike-extracao.md`, `polimento.md`, `renders/`). Migrações `20261201120000_004a_review_sheet.sql` e `20261201140000_004a2_reading_fixes.sql` aplicadas e verificadas ao vivo.
+- Feito: motor de leitura sem IA (regras + plataforma no navegador, pdf.js e tesseract.js locais, 0 pedidos a terceiros), revisão do mediador por item, ficha com origens/candidatos/conflitos, coberturas, regras de leitura por escritório, revisão final, exportação PDF/Excel, etapas, telefone do mediador, verificação no envio do cliente (bloqueia só defeitos certos, avisa nas dúvidas, confirmação antes de enviar, .docx convertido), coberturas pretendidas com opções e ideias, regra "Feedback e estados" aplicada também à 001 a 003.
+- Testes: `flutter test --exclude-tags design-review` 1190 verdes; `flutter analyze` só com os 6 erros antigos de `spike/004_extraction/pdfrx_probe`. Goldens da 001 a 004a regenerados (`test/design_review/`).
+- Uso: último registo (36.º, 02/12) janela nova; ver `docs/usage-log.md`.
 
 ## Como retomar (chat novo)
 
-1. Lê `CLAUDE.md`, este ficheiro, `docs/PENDENTES-HENRIQUE.md`, `docs/decisions.md`, `docs/usage-log.md` e `docs/business/roadmap.md`. Se o Flutter faltar: `bash docs/cloud/setup-flutter.sh`. Pergunta ao Henrique a % de uso antes de lançar trabalho Opus.
-2. Confirma que o `main` tem o PR #7 (tarefa 7) e trabalha num branch novo a partir dele.
-3. **Próxima feature (004):** "Revisão do mediador, extração com IA e ficha (PDF e Excel)" (`docs/business/roadmap.md`). Correr `/feature` com bizdev e pm (sonnet); design primeiro com renders (designer opus), seguindo as regras de "Hierarquia e separação" do `DESIGN.md`.
-4. **Publicar a app no Cloudflare Pages** (adiado até o Henrique criar a conta). Token: My Profile > API Tokens > Custom Token com só Account > Cloudflare Pages > Edit, pedido por `request_credential` para `api.cloudflare.com`. Projeto `promediacao` criado pelo lead (upload direto). Chave publishable: API de gestão, `GET /v1/projects/aboducqavmsmlzslrseu/api-keys`. Depois: `flutter build web` com `SUPABASE_URL`, `SUPABASE_ANON_KEY` (publishable) e `AUTH_REDIRECT_URL`; trocar `ALLOWED_ORIGINS`, `AUTH_REDIRECT_URL` e `APP_URL` (segredos das funções), `site_url` e Redirect URLs do Auth pelo endereço `*.pages.dev`.
-5. **Fornecedor de email (Brevo) + domínio:** sem ele o email do pedido não sai. Segredos `NOTICE_EMAIL_API_KEY`, `NOTICE_EMAIL_FROM`, `NOTICE_EMAIL_API_URL`; detalhe em `supabase/functions/README.md`.
-6. Com a app online: checklists manuais do Henrique (001, 002 e 003 em `docs/features/*/05-qa.md`; a da 003 inclui iPhone/HEIC, 5 fotos reais e o tamanho após compressão, Abrir/Descarregar no navegador, arrastar ficheiros, câmara) e smoke test ao vivo de `sign-file-url` e de "Substituir" com 5 ficheiros.
+1. Sessão no ambiente cloud com o segredo do Supabase para `api.supabase.com` e o Flutter. Partir do branch `ccr-bb0cf544-23uqpe`: `git fetch origin ccr-bb0cf544-23uqpe && git checkout -B <branch da sessão> FETCH_HEAD`.
+2. Lê `CLAUDE.md`, este ficheiro, `docs/PENDENTES-HENRIQUE.md`, `docs/decisions.md` e `docs/usage-log.md`. Pergunta a % de uso antes de lançar trabalho Opus.
+3. **Gate 4 da 004a:** quando o Henrique pedir, abrir o PR do branch para o `main` (seguir o template do repositório, se existir) e, depois do merge, recomeçar o branch a partir do `main`.
+4. **Próxima feature:** ver o roadmap em `docs/business/context.md` / `docs/decisions.md` (004b com IA está adiada; prioridades registadas a 30/11). Começar pelo `/feature` com bizdev e pm.
+5. Ressalvas da 004a (`05-qa.md` e `polimento.md`): sem amostras reais nem telemóvel real; recortes dos goldens vêm de uma página fictícia; voltar a abrir o pedido verifica de novo os ficheiros por enviar; HEIC no Chrome do computador não é verificado; o designer viu os botões empilhados a 1.3 com a largura própria, mas o código já os estica (confirmar na checklist); `pdfrx_probe` do spike com 6 erros de análise (apagar o spike quando já não for preciso).
+6. Pendentes do Henrique: Cloudflare Pages, Brevo + domínio, amostras anonimizadas, checklists manuais (ver `docs/PENDENTES-HENRIQUE.md`).
 
 ## Bugs e riscos em aberto
 

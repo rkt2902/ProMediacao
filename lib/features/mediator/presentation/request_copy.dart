@@ -227,9 +227,8 @@ abstract final class RequestCopy {
   static const String reasonDeclined =
       'Recusou a partilha. Não é possível criar pedidos.';
   static const String resendGrant = 'Reenviar pedido de partilha';
-  static const String resendGrantDone =
-      'Pedido de partilha reenviado. O acesso fica pendente até o cliente '
-      'aceitar.';
+  static String resendGrantDoneAt(String hhmm) =>
+      'Pedido de partilha reenviado às $hhmm';
   static const String resendGrantFailed =
       'Não foi possível reenviar o pedido de partilha. Tente de novo.';
 
@@ -240,7 +239,7 @@ abstract final class RequestCopy {
   static const String colStage = 'Etapa';
   static const String colCreated = 'Criado';
   static const String showMore = 'Mostrar mais 25';
-  static const String loadingMore = 'A carregar…';
+  static const String loadingMore = 'A mostrar mais…';
   static const String loadMoreError =
       'Não foi possível carregar mais pedidos. Tente de novo.';
   static const String fileError =
@@ -274,7 +273,7 @@ abstract final class RequestCopy {
   static String resentEmail(String? email) =>
       'Email reenviado a ${email ?? 'o cliente'}.';
   static const String resendNetwork =
-      'Não foi possível reenviar. Verifique a ligação e tente de novo.';
+      'Não foi possível reenviar: a ligação falhou. Tente de novo.';
   static const String resendGeneric =
       'Não foi possível reenviar o email. Tente de novo.';
 

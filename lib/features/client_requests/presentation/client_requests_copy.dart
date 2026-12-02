@@ -59,7 +59,7 @@ abstract final class ClientRequestsCopy {
   static const loadFailed =
       'Não foi possível carregar os seus pedidos. Tente de novo.';
   static const showMore = 'Mostrar mais';
-  static const loadingMore = 'A carregar…';
+  static const loadingMore = 'A mostrar mais…';
   static const moreFailed =
       'Não foi possível mostrar mais pedidos. Tente de novo.';
 
@@ -71,7 +71,7 @@ abstract final class ClientRequestsCopy {
   static const backToRequests = 'Os meus pedidos';
   static String fromOfficeTitle(String office) =>
       'Pedido do escritório $office';
-  static String sentBy(String author) => 'Enviado por $author, mediadora';
+  static String sentBy(String author) => 'Enviado por $author';
   static String messageFrom(String? author) =>
       author == null ? 'Mensagem do escritório' : 'Mensagem de $author';
   static const whatIsAsked = 'O que lhe pedem';

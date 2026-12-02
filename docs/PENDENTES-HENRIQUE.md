@@ -2,7 +2,7 @@
 
 Lista única e sempre atualizada das tarefas que só o Henrique pode fazer (contas, pagamentos, decisões externas, testes com email e telemóvel reais). O lead atualiza este ficheiro no fim de cada feature e sempre que aparece ou fica feita uma tarefa. As concluídas passam para o fim, em "Feito".
 
-Atualizado: 2026-11-30
+Atualizado: 2026-12-02
 
 ## 1. Agora (desbloqueia o próximo trabalho)
 
@@ -15,13 +15,23 @@ Atualizado: 2026-11-30
   1. Recomendado: Brevo, plano gratuito (300 emails/dia).
   2. Precisa de um domínio próprio (para SPF/DKIM). Liga-se ao ponto da marca e dos domínios, mais abaixo.
   3. Dar ao lead a **chave da API** do Brevo (não a SMTP) pelo formulário seguro; o lead define `NOTICE_EMAIL_*` e aplica os templates.
+- [ ] **Juntar documentos reais anonimizados para a 004a** (tapar nome, NIF, morada, contactos e matrículas e voltar a gerar o PDF; em PDF com texto, não digitalizado). Pôr em `docs/reference/amostras-004/` ou dar ao lead. Servem para construir as regras de leitura e os testes; sem eles a leitura só fica provada com ficheiros inventados:
+  1. Condições particulares de 4 a 5 seguradoras diferentes por tipo (Automóvel, Multirriscos Habitação, Vida).
+  2. 2 a 3 declarações de sinistralidade/tempo de seguro de seguradoras diferentes.
+  3. 2 cadernetas prediais, 2 DUA/certificados de matrícula em PDF e 2 certidões de domicílio fiscal.
+  (O Cartão de Cidadão testa-se só com imagens de espécime ou inventadas, nunca com cartões reais.)
 
 ## 2. Quando a app estiver online
 
 - [ ] **Checklist manual da 001** (8 passos): `docs/features/001-fundacao/05-qa.md`, secção da checklist.
 - [ ] **Checklist manual da 002** (8 passos): `docs/features/002-novo-pedido/05-qa.md`, secção "Checklist manual".
 - [ ] Com o fornecedor de email ligado: criar um pedido e confirmar que o email chega (e que "Reenviar email" funciona e bloqueia 60 s).
+- [ ] **Checklist manual da 004a** (8 passos): `docs/features/004-revisao-ficha/05-qa.md`, secção "Checklist manual" (pedido e ficha com sessão real, verificação num telemóvel real, PDF/Excel exportados).
 - [ ] Dizer ao lead os bugs que aparecerem; são corrigidos antes da feature seguinte.
+
+## 2b. Decidir agora (sem pressa)
+
+- [ ] **Juntar a 004a ao `main`:** dizer ao lead "abre o PR da 004a" (branch `ccr-bb0cf544-23uqpe`); depois fazer o merge no GitHub. É o gate 4 da 004a.
 
 ## 3. Antes de clientes reais
 
@@ -53,6 +63,7 @@ Atualizado: 2026-11-30
 - [x] Merge do PR #3 (001) e do PR #4 (002) (27 e 28/11).
 - [x] Gates 1 a 4 da 002 (27 e 28/11).
 - [x] Merge do PR #6 (003) (30/11).
+- [x] Gates 1, 2 e 3 da 004a, mini-gates da regra de feedback, das coberturas pretendidas e do polimento (30/11 a 02/12).
 - [x] Merge do PR #7 (tarefa 7) (30/11, feito pelo lead a pedido do Henrique).
 
 ## 3. Testes manuais da 003 (quando a app estiver online)
