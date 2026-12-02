@@ -103,7 +103,7 @@ abstract final class RespondCopy {
   static const replace = 'Substituir';
   static const remove = 'Remover';
   static const cancel = 'Cancelar';
-  static const retry = 'Tentar novamente';
+  static const retry = 'Tentar de novo';
   static const delete = 'Apagar';
   static String reducing(int? size) => size == null
       ? 'A reduzir o tamanho…'
@@ -118,6 +118,9 @@ abstract final class RespondCopy {
       'Não foi possível guardar o ficheiro agora. Tente mais tarde; as '
       'outras respostas estão guardadas.';
   static String removedAnnounce(String name) => '$name removido';
+  static String itemsCount(int n) => n == 1 ? '1 item' : '$n itens';
+  static const keepFailed =
+      'Não foi possível guardar a sua escolha. Tente de novo.';
   static const removeFailed = 'Não foi possível remover. Tente de novo.';
   static const addFailed =
       'Não foi possível usar este documento. Tente de novo.';
@@ -203,6 +206,14 @@ abstract final class RespondCopy {
   static const waitingConnection =
       'Sem ligação. O texto fica aqui e grava quando a ligação voltar.';
   static const saveFailed = 'Não foi possível guardar. Tente de novo.';
+  static const notSaved = 'Não guardado';
+  static const wishesNotSaved =
+      'Não guardado: a ligação falhou. As suas escolhas e o texto continuam '
+      'aqui.';
+  static const wishesWaiting =
+      'Por guardar: guarda-se quando a ligação voltar.';
+  static String reasonNotSaved(String item) =>
+      'Não guardado: $item. Tente de novo no item.';
   static const tooLong = 'Encurte para 1000 caracteres.';
   static String counter(int n) => '$n / 1000';
 
@@ -232,6 +243,12 @@ abstract final class RespondCopy {
       '${docs == 1 ? '1 documento' : '$docs documentos'} '
       '(${files == 1 ? '1 ficheiro' : '$files ficheiros'}) e '
       '${data == 1 ? '1 dado' : '$data dados'}.';
+  static String confirmSummaryShort(int docs, int files, int data) =>
+      'Vai enviar ${docs == 1 ? '1 documento' : '$docs documentos'} '
+      '(${files == 1 ? '1 ficheiro' : '$files ficheiros'}) e '
+      '${data == 1 ? '1 dado' : '$data dados'}.';
+  static const confirmFinal =
+      'Depois de enviar, já não pode alterar as respostas.';
   static const confirmBody =
       'Depois de enviar, o escritório é avisado e passa a ver o que enviou. Já '
       'não pode alterar as respostas.';

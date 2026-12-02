@@ -307,11 +307,11 @@ void main() {
       expect(find.text('Carregado'), findsNothing);
       expect(find.textContaining('A carregar 1 ficheiro'), findsOneWidget);
       expect(find.text(RespondCopy.cancel), findsOneWidget);
-      expect(find.text('Faltam 3 itens.'), findsOneWidget);
+      expect(find.text('A enviar 1 ficheiro…'), findsOneWidget);
 
       gate.complete();
       await tester.pumpAndSettle();
-      expect(find.text('Carregado'), findsOneWidget);
+      expect(find.text('Verificado'), findsOneWidget);
       expect(find.textContaining('Respondido · 1 ficheiro'), findsOneWidget);
       expect(find.text(RespondCopy.replace), findsOneWidget);
       expect(find.text(RespondCopy.remove), findsOneWidget);
@@ -343,7 +343,7 @@ void main() {
       services.connectivity.reportReachable();
       await _tap(tester, find.text(RespondCopy.retry));
       await tester.pumpAndSettle();
-      expect(find.text('Carregado'), findsOneWidget);
+      expect(find.text('Verificado'), findsOneWidget);
       expect(find.textContaining('Não foi carregado'), findsNothing);
     });
 

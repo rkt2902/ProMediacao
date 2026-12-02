@@ -20,10 +20,14 @@ class RespondSummaryBar extends StatelessWidget {
     required this.total,
     required this.onSend,
     this.reason,
+    this.summaryText,
   });
 
   final int done;
   final int total;
+
+  /// Troca "3 de 6 respondidos" (ex.: "0 de 2 enviados de novo").
+  final String? summaryText;
 
   /// Nulo = desativado (com [reason]).
   final VoidCallback? onSend;
@@ -36,7 +40,7 @@ class RespondSummaryBar extends StatelessWidget {
     final summary = Semantics(
       liveRegion: true,
       child: Text(
-        RespondCopy.answeredSummary(done, total),
+        summaryText ?? RespondCopy.answeredSummary(done, total),
         style: AppType.corpoForte,
       ),
     );
@@ -68,7 +72,7 @@ class RespondSummaryBar extends StatelessWidget {
           ] else
             Row(
               children: [
-                summary,
+                Flexible(child: summary),
                 const SizedBox(width: AppSpace.s12),
                 Expanded(
                   child: ItemProgress(total: total, done: done),
@@ -146,9 +150,14 @@ class RespondSideMargin extends StatelessWidget {
     required this.onGoTo,
     required this.onSend,
     this.reason,
+    this.unit,
   });
 
   static const maxListed = 3;
+
+  /// Troca "itens respondidos" (itens pedidos de novo: "itens enviados de
+  /// novo").
+  final String? unit;
 
   final int done;
   final int total;
@@ -190,7 +199,7 @@ class RespondSideMargin extends StatelessWidget {
             ),
           ),
           Text(
-            RespondCopy.itemsAnswered,
+            unit ?? RespondCopy.itemsAnswered,
             style: AppType.corpo.copyWith(color: AppColors.tintaMedia),
           ),
           const SizedBox(height: AppSpace.s12),

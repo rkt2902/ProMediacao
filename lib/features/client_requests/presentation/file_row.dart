@@ -82,6 +82,12 @@ class FileRow extends StatelessWidget {
     this.progress = 0,
     this.actions = const [],
     this.showTopRule = false,
+    this.loadedIcon = Icons.check_circle,
+    this.loadedColor = AppColors.tintaTenue,
+    this.loadedBold = false,
+    this.struck = false,
+    this.extra,
+    this.leadingIcon,
   });
 
   final String name;
@@ -105,6 +111,20 @@ class FileRow extends StatelessWidget {
 
   /// Régua entre linhas da mesma caixa.
   final bool showTopRule;
+
+  /// 004a: ícone, cor e peso da palavra do passo ("Verificado", "Retirado").
+  final IconData loadedIcon;
+  final Color loadedColor;
+  final bool loadedBold;
+
+  /// Nome riscado (ficheiro retirado ou não carregado).
+  final bool struck;
+
+  /// 004a: conteúdo por baixo do estado (dúvida, bloqueio, imagens do Word).
+  final Widget? extra;
+
+  /// Ícone do ficheiro (por omissão imagem ou PDF).
+  final IconData? leadingIcon;
 
   @override
   Widget build(BuildContext context) {
@@ -131,7 +151,8 @@ class FileRow extends StatelessWidget {
           ? Icons.error_outline
           : removed
           ? Icons.delete_outline
-          : (isPdf ? Icons.picture_as_pdf_outlined : Icons.image_outlined),
+          : (leadingIcon ??
+                (isPdf ? Icons.picture_as_pdf_outlined : Icons.image_outlined)),
       size: AppSize.iconePequeno,
       color: failed ? AppColors.erro : AppColors.tintaMedia,
     );
@@ -158,13 +179,21 @@ class FileRow extends StatelessWidget {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
-                  Icons.check_circle,
+                Icon(
+                  loadedIcon,
                   size: AppSize.iconePequeno,
-                  color: AppColors.tintaTenue,
+                  color: loadedColor,
                 ),
                 const SizedBox(width: AppSpace.s4),
-                Text(loadedLabel!, style: AppType.registo),
+                Flexible(
+                  child: Text(
+                    loadedLabel!,
+                    style: AppType.registo.copyWith(
+                      color: loadedBold ? loadedColor : null,
+                      fontWeight: loadedBold ? FontWeight.w600 : null,
+                    ),
+                  ),
+                ),
               ],
             ),
         ],
@@ -199,8 +228,11 @@ class FileRow extends StatelessWidget {
           excludeFromSemantics: true,
           child: Text(
             name,
-            style: removed
-                ? AppType.corpo.copyWith(color: AppColors.tintaMedia)
+            style: removed || struck
+                ? AppType.corpo.copyWith(
+                    color: AppColors.tintaMedia,
+                    decoration: struck ? TextDecoration.lineThrough : null,
+                  )
                 : AppType.corpo,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -224,6 +256,13 @@ class FileRow extends StatelessWidget {
         ],
       ],
     );
+    // Por baixo do estado, à largura da linha (não só do texto).
+    final belowBox = extra == null
+        ? null
+        : Padding(
+            padding: const EdgeInsets.only(top: AppSpace.s8),
+            child: extra,
+          );
 
     final actionWrap = Wrap(
       spacing: AppSpace.s8,
@@ -287,7 +326,13 @@ class FileRow extends StatelessWidget {
         horizontal: AppSpace.s12,
         vertical: AppSpace.s8,
       ),
-      child: body,
+      child: belowBox == null
+          ? body
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [body, belowBox],
+            ),
     );
   }
 }

@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,6 +11,7 @@ import '../../notifications/presentation/client_frame.dart';
 import '../../requests/application/respond_controller.dart';
 import 'client_requests_copy.dart';
 import 'respond_copy.dart';
+import 'respond_dialogs.dart';
 import 'respond_skeleton.dart';
 import 'respond_view.dart';
 
@@ -30,6 +32,9 @@ class ClientRequestPage extends StatefulWidget {
 class _ClientRequestPageState extends State<ClientRequestPage> {
   RespondController? _controller;
   final ScrollController _scroll = ScrollController();
+  final StatusToastController _toast = StatusToastController();
+  final RespondActions _actions = RespondActions();
+  final ValueNotifier<double> _barHeight = ValueNotifier(0);
 
   RespondController _create() {
     final s = AppScope.of(context);
@@ -41,6 +46,7 @@ class _ClientRequestPageState extends State<ClientRequestPage> {
       connectivity: s.connectivity,
       userId: s.session.session?.userId ?? '',
       requestId: widget.requestId,
+      verifier: s.uploadVerifier,
     );
   }
 
@@ -83,7 +89,29 @@ class _ClientRequestPageState extends State<ClientRequestPage> {
   void dispose() {
     _controller?.dispose();
     _scroll.dispose();
+    _toast.dispose();
+    _barHeight.dispose();
     super.dispose();
+  }
+
+  /// Mede a barra fixa para o toast ficar `s16` acima dela.
+  Widget? _measured(Widget? bar) {
+    if (bar == null) {
+      if (_barHeight.value != 0) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _barHeight.value = 0;
+        });
+      }
+      return null;
+    }
+    return _MeasureSize(
+      onChange: (h) {
+        if (mounted && (h - _barHeight.value).abs() > 0.5) {
+          _barHeight.value = h;
+        }
+      },
+      child: bar,
+    );
   }
 
   @override
@@ -109,28 +137,42 @@ class _ClientRequestPageState extends State<ClientRequestPage> {
                 context.go(AppRoutes.client);
               }
             },
-            child: ClientFrame(
-              canLeave: _confirmLeave,
-              backLabel: RespondCopy.backToRequests,
-              backTo: AppRoutes.client,
-              offlineMessage: RespondCopy.offlineBar,
-              maxWidth: wide ? AppSize.larguraLista : AppSize.larguraLeitura,
-              bottom: controller.load == RespondLoad.ready
-                  ? RespondView.bottomBar(context, controller)
-                  : null,
-              child: Padding(
-                padding: const EdgeInsets.only(top: AppSpace.s32),
-                child: switch (controller.load) {
-                  RespondLoad.loading => const RespondSkeleton(),
-                  RespondLoad.error => InlineNotice(
-                    kind: NoticeKind.erro,
-                    message: RespondCopy.loadFailed,
-                    actionLabel: RespondCopy.loadRetry,
-                    onAction: controller.start,
-                  ),
-                  RespondLoad.notFound => const _NotFound(),
-                  RespondLoad.ready => RespondView(controller: controller),
-                },
+            child: ValueListenableBuilder<double>(
+              valueListenable: _barHeight,
+              builder: (context, barHeight, frame) => StatusToastHost(
+                controller: _toast,
+                bottomInset: barHeight,
+                child: frame!,
+              ),
+              child: ClientFrame(
+                canLeave: _confirmLeave,
+                backLabel: RespondCopy.backToRequests,
+                backTo: AppRoutes.client,
+                offlineMessage: RespondCopy.offlineBar,
+                maxWidth: wide ? AppSize.larguraLista : AppSize.larguraLeitura,
+                bottom: controller.load == RespondLoad.ready
+                    ? _measured(
+                        RespondView.bottomBar(context, controller, _actions),
+                      )
+                    : null,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: AppSpace.s32),
+                  child: switch (controller.load) {
+                    RespondLoad.loading => const RespondSkeleton(),
+                    RespondLoad.error => InlineNotice(
+                      kind: NoticeKind.erro,
+                      message: RespondCopy.loadFailed,
+                      actionLabel: RespondCopy.loadRetry,
+                      onAction: controller.start,
+                    ),
+                    RespondLoad.notFound => const _NotFound(),
+                    RespondLoad.ready => RespondView(
+                      controller: controller,
+                      toast: _toast,
+                      actions: _actions,
+                    ),
+                  },
+                ),
               ),
             ),
           );
@@ -171,5 +213,36 @@ class _NotFound extends StatelessWidget {
         const SizedBox(height: AppSpace.s48),
       ],
     );
+  }
+}
+
+/// Avisa a altura do filho depois de cada layout.
+class _MeasureSize extends SingleChildRenderObjectWidget {
+  const _MeasureSize({required this.onChange, required super.child});
+
+  final ValueChanged<double> onChange;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderMeasure(onChange);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderMeasure renderObject) =>
+      renderObject.onChange = onChange;
+}
+
+class _RenderMeasure extends RenderProxyBox {
+  _RenderMeasure(this.onChange);
+
+  ValueChanged<double> onChange;
+  double _last = -1;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    final h = size.height;
+    if (h == _last) return;
+    _last = h;
+    WidgetsBinding.instance.addPostFrameCallback((_) => onChange(h));
   }
 }
