@@ -56,10 +56,10 @@ class _DataAnswerFieldState extends State<DataAnswerField> {
               controller: _controller,
               focusNode: widget.focusNode,
               onChanged: d.edit,
-              tooLong: d.isTooLong,
+              tooLong: d.isTooLong || d.status == AnswerSaveStatus.failed,
             ),
             const SizedBox(height: AppSpace.s8),
-            AnswerStatusLine(draft: d),
+            AnswerStatusLine(draft: d, onRetry: () => d.flush()),
           ],
         );
       },
@@ -67,8 +67,9 @@ class _DataAnswerFieldState extends State<DataAnswerField> {
   }
 }
 
-/// Linha de estado da gravação (e contador). [failedText] e [onRetry] trocam
-/// o erro genérico pelo "Não guardado: …" com "Tentar de novo" (D11).
+/// Linha de estado da gravação (e contador). A falha diz "Não guardado: …"
+/// com "Tentar de novo" ([onRetry]); [failedText] e [waitingText] trocam as
+/// frases por defeito (D11).
 class AnswerStatusLine extends StatelessWidget {
   const AnswerStatusLine({
     super.key,
@@ -122,25 +123,24 @@ class AnswerStatusLine extends StatelessWidget {
         final muted = AppType.corpoPequeno.copyWith(
           color: AppColors.tintaMedia,
         );
-        line = waitingText == null
-            ? Text(
-                RespondCopy.waitingConnection,
-                key: const ValueKey('waiting'),
+        line = Row(
+          key: const ValueKey('waiting'),
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Icon(
+              Icons.cloud_off,
+              size: AppSize.iconePequeno,
+              color: AppColors.tintaMedia,
+            ),
+            const SizedBox(width: AppSpace.s8),
+            Expanded(
+              child: Text(
+                waitingText ?? RespondCopy.waitingConnection,
                 style: muted,
-              )
-            : Row(
-                key: const ValueKey('waiting'),
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Icon(
-                    Icons.cloud_off,
-                    size: AppSize.iconePequeno,
-                    color: AppColors.tintaMedia,
-                  ),
-                  const SizedBox(width: AppSpace.s8),
-                  Expanded(child: Text(waitingText!, style: muted)),
-                ],
-              );
+              ),
+            ),
+          ],
+        );
       case AnswerSaveStatus.tooLong:
         line = Row(
           key: const ValueKey('too-long'),
@@ -167,36 +167,35 @@ class AnswerStatusLine extends StatelessWidget {
           color: AppColors.erro,
           fontWeight: FontWeight.w600,
         );
-        line = failedText == null
-            ? Text(
-                RespondCopy.saveFailed,
-                key: const ValueKey('failed'),
-                style: style,
-              )
-            : Column(
-                key: const ValueKey('failed'),
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Icon(
-                        Icons.error_outline,
-                        size: AppSize.iconePequeno,
-                        color: AppColors.erro,
-                      ),
-                      const SizedBox(width: AppSpace.s8),
-                      Expanded(child: Text(failedText!, style: style)),
-                    ],
+        line = Column(
+          key: const ValueKey('failed'),
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(
+                  Icons.error_outline,
+                  size: AppSize.iconePequeno,
+                  color: AppColors.erro,
+                ),
+                const SizedBox(width: AppSpace.s8),
+                Expanded(
+                  child: Text(
+                    failedText ?? RespondCopy.dataNotSaved,
+                    style: style,
                   ),
-                  if (onRetry != null)
-                    TextAction(
-                      label: RespondCopy.retry,
-                      icon: Icons.refresh,
-                      onPressed: onRetry,
-                    ),
-                ],
-              );
+                ),
+              ],
+            ),
+            if (onRetry != null)
+              TextAction(
+                label: RespondCopy.retry,
+                icon: Icons.refresh,
+                onPressed: onRetry,
+              ),
+          ],
+        );
       case AnswerSaveStatus.idle:
         // Resposta que já vinha do servidor: "✓ Guardado às {hora}".
         line = d.savedAt != null && d.text.isNotEmpty

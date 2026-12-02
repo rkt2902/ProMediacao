@@ -16,7 +16,7 @@ enum FileRowPhase {
   /// Carregado (ou, em leitura, enviado): "JPG · 690 KB · ✓ Carregado".
   loaded,
 
-  /// "Não foi carregado: a ligação falhou." + Tentar novamente / Remover.
+  /// "Não foi carregado: a ligação falhou." + Tentar de novo / Remover.
   failed,
 
   /// Vista do mediador: "A ligação expirou." (ícone `schedule`) + "Abrir de

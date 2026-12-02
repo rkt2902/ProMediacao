@@ -1,5 +1,4 @@
 import '../../../core/format/dates.dart';
-import '../../../core/format/sizes.dart';
 import '../../requests/application/file_preparation.dart';
 import '../../requests/domain/request_models.dart';
 import '../../requests/domain/response_models.dart';
@@ -74,7 +73,7 @@ abstract final class RespondCopy {
   static const sent = 'Enviado';
   static String files(int n) => n == 1 ? '1 ficheiro' : '$n ficheiros';
   static String loadingFiles(int n) =>
-      n == 1 ? 'A carregar 1 ficheiro' : 'A carregar $n ficheiros';
+      n == 1 ? 'A enviar 1 ficheiro' : 'A enviar $n ficheiros';
 
   static const conditionsTitle = 'Condições particulares da apólice atual';
   static String conditionsNature(int documents) =>
@@ -104,15 +103,13 @@ abstract final class RespondCopy {
   static const cancel = 'Cancelar';
   static const retry = 'Tentar de novo';
   static const delete = 'Apagar';
-  static String reducing(int? size) => size == null
-      ? 'A reduzir o tamanho…'
-      : 'A reduzir o tamanho (${AppSizes.bytes(size)})…';
+  static const preparing = 'A preparar…';
   static String uploading(int percent) => 'A enviar · $percent%';
   static const loaded = 'Carregado';
   static const fromDossier = 'do seu dossiê';
   static const failedNetwork = 'Não foi carregado: a ligação falhou.';
   static const failedOffline = 'Não foi carregado: sem ligação.';
-  static const failedServer = 'Não foi carregado. Tente novamente.';
+  static const failedServer = 'Não foi carregado. Tente de novo.';
   static const storageRejected =
       'Não foi possível guardar o ficheiro agora. Tente mais tarde; as '
       'outras respostas estão guardadas.';
@@ -203,8 +200,9 @@ abstract final class RespondCopy {
   static const saving = 'A guardar…';
   static String savedAt(DateTime d) => 'Guardado às ${AppDates.time(d)}';
   static const waitingConnection =
-      'Sem ligação. O texto fica aqui e grava quando a ligação voltar.';
-  static const saveFailed = 'Não foi possível guardar. Tente de novo.';
+      'Por guardar: guarda-se quando a ligação voltar.';
+  static const dataNotSaved =
+      'Não guardado: a ligação falhou. O que escreveu continua no campo.';
   static const notSaved = 'Não guardado';
   static const wishesNotSaved =
       'Não guardado: a ligação falhou. As suas escolhas e o texto continuam '
@@ -233,7 +231,7 @@ abstract final class RespondCopy {
       'Sem ligação. Pode enviar quando a ligação voltar.';
   static const offlineReason =
       'Sem ligação. Pode carregar ficheiros quando a ligação voltar.';
-  static const reasonUploading = 'Espere que os ficheiros acabem de carregar.';
+  static String reasonUploading(int n) => 'A enviar ${files(n)}…';
   static const reasonSaving = 'Espere que as respostas acabem de guardar.';
 
   static String confirmTitle(String office) => 'Enviar ao escritório $office?';
@@ -263,9 +261,7 @@ abstract final class RespondCopy {
   static const leaveStay = 'Ficar';
 
   static const submitFailed =
-      'Não foi possível enviar. Nada mudou e as respostas estão guardadas. '
-      'Tente de novo.';
-  static const submitRetry = 'Tentar de novo';
+      'Não foi possível enviar. Nada mudou e as respostas estão guardadas.';
   static String submitMissing(String item) => 'Falta responder a $item.';
   static const goToItem = 'Ir para o item';
   static const conditionsLower = 'as condições particulares';

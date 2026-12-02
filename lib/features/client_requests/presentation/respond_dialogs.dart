@@ -28,10 +28,16 @@ Future<void> showSendSheet(
   RespondActions? actions,
 ]) async {
   if (c.sendFlags.isEmpty) {
-    return showConfirmSheet<void>(
+    await showConfirmSheet<void>(
       context,
       builder: (_) => _SendSheet(controller: c),
     );
+    // Falta um item: a página leva-o à vista e dá-lhe foco.
+    final missing = c.missingItemIds;
+    if (c.submitPhase == SubmitPhase.failed && missing.isNotEmpty) {
+      actions?.goTo?.call(missing.first);
+    }
+    return;
   }
   final target = await showConfirmSheet<String>(
     context,
@@ -39,6 +45,16 @@ Future<void> showSendSheet(
   );
   if (target != null) actions?.goTo?.call(target);
 }
+
+/// A falha que a página explica melhor do que a folha (falta um item, o
+/// pedido já foi enviado ou o acesso foi retirado): a folha fecha.
+bool _pageExplains(ResponseFailure? f) =>
+    f != null &&
+    (f.kind == ResponseFailureKind.incomplete ||
+        f.kind == ResponseFailureKind.fileMissing ||
+        f.kind == ResponseFailureKind.nothingToResubmit ||
+        f.kind == ResponseFailureKind.requestLocked ||
+        f.kind == ResponseFailureKind.accessWithdrawn);
 
 ({int docs, int files, int data}) _counts(RespondController c) {
   var docs = 0;
@@ -59,14 +75,35 @@ Future<void> showSendSheet(
   return (docs: docs, files: files, data: data);
 }
 
-class _SendSheet extends StatelessWidget {
+class _SendSheet extends StatefulWidget {
   const _SendSheet({required this.controller});
 
   final RespondController controller;
 
   @override
+  State<_SendSheet> createState() => _SendSheetState();
+}
+
+class _SendSheetState extends State<_SendSheet> {
+  bool _failed = false;
+
+  /// A folha só fecha com sucesso; com falha fica aberta, com o erro dentro
+  /// e "Tentar de novo" no botão de confirmar.
+  Future<void> _send() async {
+    final c = widget.controller;
+    setState(() => _failed = false);
+    final ok = await c.submit();
+    if (!mounted) return;
+    if (ok || _pageExplains(c.submitFailure)) {
+      Navigator.of(context).pop();
+    } else {
+      setState(() => _failed = true);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final c = controller;
+    final c = widget.controller;
     return ListenableBuilder(
       listenable: c,
       builder: (context, _) {
@@ -84,15 +121,13 @@ class _SendSheet extends StatelessWidget {
               n.data,
             ),
             body: Text(RespondCopy.confirmBody, style: AppType.corpo),
-            confirmLabel: RespondCopy.confirmSend,
+            confirmLabel: _failed ? RespondCopy.retry : RespondCopy.confirmSend,
             loadingLabel: RespondCopy.confirmSending,
             cancelLabel: RespondCopy.review,
             destructive: false,
             loading: sending,
-            onConfirm: () async {
-              await c.submit();
-              if (context.mounted) Navigator.of(context).pop();
-            },
+            errorMessage: _failed && !sending ? RespondCopy.submitFailed : null,
+            onConfirm: _send,
           ),
         );
       },
@@ -123,7 +158,7 @@ class _FlaggedSendSheetState extends State<_FlaggedSendSheet> {
     setState(() => _failed = false);
     final ok = await c.submit(sendAnyway: true);
     if (!mounted) return;
-    if (ok) {
+    if (ok || _pageExplains(c.submitFailure)) {
       Navigator.of(context).pop();
     } else {
       setState(() => _failed = true);

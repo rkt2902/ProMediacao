@@ -6,6 +6,7 @@ import '../../../app/routes.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../auth/presentation/session_colophon.dart';
+import 'notifications_body.dart' show notificationsOfflineMessage;
 import 'notifications_panel.dart';
 
 /// Moldura dos ecrãs do cliente (002): `PageFrame` com o separador "Os meus
@@ -103,30 +104,37 @@ class _ClientFrameState extends State<ClientFrame> {
         services.connectivity,
         services.notifications,
       ]),
-      builder: (context, _) => PageFrame(
-        tabLabel: 'Os meus dados',
-        maxWidth: widget.maxWidth,
-        onSignOut: _signOut,
-        onNotifications: _bell,
-        unreadNotifications: services.notifications.unread,
-        notificationsOpen: _panelOpen || widget.notificationsScreen,
-        backLabel: widget.backLabel,
-        onBack: back == null
-            ? null
-            : () async {
-                if (!await _mayLeave()) return;
-                if (context.mounted) context.go(back);
-              },
-        banner: widget.offlineMessage == null
-            ? OfflineBar(visible: !services.connectivity.online)
-            : OfflineBar(
-                visible: !services.connectivity.online,
-                message: widget.offlineMessage!,
-              ),
-        colophon: widget.colophon ? const SessionColophon() : null,
-        bottom: widget.bottom,
-        child: widget.child,
-      ),
+      builder: (context, _) {
+        final offline =
+            widget.offlineMessage ??
+            (widget.notificationsScreen
+                ? notificationsOfflineMessage(services.notifications)
+                : null);
+        return PageFrame(
+          tabLabel: 'Os meus dados',
+          maxWidth: widget.maxWidth,
+          onSignOut: _signOut,
+          onNotifications: _bell,
+          unreadNotifications: services.notifications.unread,
+          notificationsOpen: _panelOpen || widget.notificationsScreen,
+          backLabel: widget.backLabel,
+          onBack: back == null
+              ? null
+              : () async {
+                  if (!await _mayLeave()) return;
+                  if (context.mounted) context.go(back);
+                },
+          banner: offline == null
+              ? OfflineBar(visible: !services.connectivity.online)
+              : OfflineBar(
+                  visible: !services.connectivity.online,
+                  message: offline,
+                ),
+          colophon: widget.colophon ? const SessionColophon() : null,
+          bottom: widget.bottom,
+          child: widget.child,
+        );
+      },
     );
   }
 }

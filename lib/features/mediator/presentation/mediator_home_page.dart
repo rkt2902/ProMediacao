@@ -91,15 +91,7 @@ class _MediatorHomePageState extends State<MediatorHomePage> {
   void _openClient(OfficeClient c) =>
       goTo(context, AppRoutes.mediatorClient(c.clientId));
 
-  void _resend(OfficeClient c) => controller.resend(
-    c,
-    sentMessage: MediatorCopy.resent,
-    inAppMessage: MediatorCopy.resentInApp,
-    notPendingMessage: MediatorCopy.resendNotPending,
-    sendFailedMessage: MediatorCopy.resendSendFailed,
-    networkMessage: MediatorCopy.resendNetwork,
-    genericMessage: MediatorCopy.resendGeneric,
-  );
+  void _resend(OfficeClient c) => controller.resend(c);
 
   @override
   Widget build(BuildContext context) {

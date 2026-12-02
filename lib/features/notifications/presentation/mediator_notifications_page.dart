@@ -49,7 +49,11 @@ class _MediatorNotificationsPageState extends State<MediatorNotificationsPage> {
     final bp = AppBreakpoints.fromContext(context);
     final session = services.session;
     return ListenableBuilder(
-      listenable: Listenable.merge([session, services.connectivity]),
+      listenable: Listenable.merge([
+        session,
+        services.connectivity,
+        controller,
+      ]),
       builder: (context, _) => MediatorFrame(
         notificationsScreen: true,
         tabLabel: session.session?.officeName ?? MediatorCopy.fallbackOffice,
@@ -57,7 +61,12 @@ class _MediatorNotificationsPageState extends State<MediatorNotificationsPage> {
         onSignOut: session.signOut,
         backLabel: NotificationsCopy.backToClients,
         onBack: () => context.go(AppRoutes.mediator),
-        banner: OfflineBar(visible: !services.connectivity.online),
+        banner: notificationsOfflineMessage(controller) == null
+            ? OfflineBar(visible: !services.connectivity.online)
+            : OfflineBar(
+                visible: !services.connectivity.online,
+                message: notificationsOfflineMessage(controller)!,
+              ),
         child: Padding(
           padding: const EdgeInsets.only(top: AppSpace.s32),
           child: Column(

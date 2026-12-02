@@ -31,6 +31,7 @@ class _AdminHomePageState extends State<AdminHomePage> {
   String? _notice;
   String? _noticeOfficeId;
   String? _highlightId;
+  final StatusToastController _toast = StatusToastController();
 
   @override
   void didChangeDependencies() {
@@ -49,6 +50,7 @@ class _AdminHomePageState extends State<AdminHomePage> {
   @override
   void dispose() {
     _controller?.dispose();
+    _toast.dispose();
     super.dispose();
   }
 
@@ -85,11 +87,14 @@ class _AdminHomePageState extends State<AdminHomePage> {
       ),
     );
     if (ok == true && mounted) {
+      // A folha fechou e o convite não deixa rasto no ecrã (as contagens só
+      // mudam quando o mediador aceita): toast, com o `realce` na linha.
       setState(() {
-        _notice = AdminCopy.inviteSent;
+        _notice = null;
         _noticeOfficeId = null;
         _highlightId = office.id;
       });
+      _toast.show(const StatusToastMessage(message: AdminCopy.inviteSent));
     }
   }
 
@@ -98,57 +103,62 @@ class _AdminHomePageState extends State<AdminHomePage> {
     final services = AppScope.of(context);
     final c = _controller!;
     final bp = AppBreakpoints.fromContext(context);
-    return ListenableBuilder(
-      listenable: Listenable.merge([c, services.connectivity]),
-      builder: (context, _) {
-        final online = services.connectivity.online;
-        return PageFrame(
-          tabLabel: AdminCopy.tab,
-          onSignOut: services.session.signOut,
-          banner: OfflineBar(visible: !online),
-          colophon: const SessionColophon(),
-          child: Padding(
-            padding: const EdgeInsets.only(top: PageFrame.contentTop),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Semantics(
-                  header: true,
-                  child: Text(AdminCopy.title, style: AppType.tituloPara(bp)),
-                ),
-                if (_notice != null) ...[
-                  const SizedBox(height: AppSpace.s32),
-                  _successNotice(c),
-                ],
-                SizedBox(height: _notice != null ? AppSpace.s32 : AppSpace.s24),
-                if (c.state == AdminLoad.failed)
-                  InlineNotice(
-                    kind: NoticeKind.erro,
-                    message: AdminCopy.loadError,
-                    actionLabel: AdminCopy.retry,
-                    onAction: c.load,
-                  )
-                else ...[
-                  _CountsStrip(
-                    counts: c.counts,
-                    compact: bp == Breakpoint.compacto,
+    return StatusToastHost(
+      controller: _toast,
+      child: ListenableBuilder(
+        listenable: Listenable.merge([c, services.connectivity]),
+        builder: (context, _) {
+          final online = services.connectivity.online;
+          return PageFrame(
+            tabLabel: AdminCopy.tab,
+            onSignOut: services.session.signOut,
+            banner: OfflineBar(visible: !online),
+            colophon: const SessionColophon(),
+            child: Padding(
+              padding: const EdgeInsets.only(top: PageFrame.contentTop),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(AdminCopy.title, style: AppType.tituloPara(bp)),
                   ),
-                  const SizedBox(height: AppSpace.s8),
-                  Text(
-                    AdminCopy.privacyNote,
-                    style: AppType.corpoPequeno.copyWith(
-                      color: AppColors.tintaMedia,
+                  if (_notice != null) ...[
+                    const SizedBox(height: AppSpace.s32),
+                    _successNotice(c),
+                  ],
+                  SizedBox(
+                    height: _notice != null ? AppSpace.s32 : AppSpace.s24,
+                  ),
+                  if (c.state == AdminLoad.failed)
+                    InlineNotice(
+                      kind: NoticeKind.erro,
+                      message: AdminCopy.loadError,
+                      actionLabel: AdminCopy.retry,
+                      onAction: c.load,
+                    )
+                  else ...[
+                    _CountsStrip(
+                      counts: c.counts,
+                      compact: bp == Breakpoint.compacto,
                     ),
-                  ),
-                  const SizedBox(height: AppSpace.s48),
-                  _officesSection(c, bp, online),
-                  const SizedBox(height: AppSpace.s48),
+                    const SizedBox(height: AppSpace.s8),
+                    Text(
+                      AdminCopy.privacyNote,
+                      style: AppType.corpoPequeno.copyWith(
+                        color: AppColors.tintaMedia,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpace.s48),
+                    _officesSection(c, bp, online),
+                    const SizedBox(height: AppSpace.s48),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 

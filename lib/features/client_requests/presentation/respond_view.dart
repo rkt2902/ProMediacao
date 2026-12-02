@@ -100,11 +100,11 @@ class RespondView extends StatefulWidget {
     };
     final missing = c.missingCount;
     if (c.hasActiveUploads && missing <= uploadingItems.length) {
-      return RespondCopy.reasonUploading;
+      return RespondCopy.reasonUploading(c.uploadingFileCount);
     }
     if (missing > 0) return RespondCopy.reasonMissing(missing);
     return c.hasActiveUploads
-        ? RespondCopy.reasonUploading
+        ? RespondCopy.reasonUploading(c.uploadingFileCount)
         : RespondCopy.reasonSaving;
   }
 
@@ -119,6 +119,11 @@ class _RespondViewState extends State<RespondView> {
   final Set<String?> _cameraDenied = {};
   final GlobalKey _columnKey = GlobalKey();
   final GlobalKey _noticeKey = GlobalKey();
+  final FocusNode _noticeFocus = FocusNode(
+    debugLabel: 'aviso',
+    skipTraversal: true,
+  );
+  _Mode? _lastMode;
 
   /// Itens cuja caixa de ficheiros já esteve desenhada, e os que a mantêm
   /// enquanto a última linha recolhe (a caixa só sai depois dela).
@@ -141,11 +146,43 @@ class _RespondViewState extends State<RespondView> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _hydrated = true);
     widget.actions?.goTo = _goTo;
     _batchSub = c.verificationsDone.listen(_onBatchDone);
+    _lastMode = _mode;
+    c.addListener(_onControllerChange);
+  }
+
+  /// F3: depois de "Enviar", a página muda para "Enviado" com o aviso na
+  /// cabeça; o scroll fica onde estava (no fim), por isso leva-se o aviso à
+  /// vista e dá-se-lhe foco.
+  void _onControllerChange() {
+    final mode = _mode;
+    final was = _lastMode;
+    _lastMode = mode;
+    if (was == _Mode.respond &&
+        mode == _Mode.sent &&
+        c.submitPhase == SubmitPhase.submitted) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _showNotice());
+    }
+  }
+
+  void _showNotice() {
+    if (!mounted) return;
+    final ctx = _noticeKey.currentContext;
+    if (ctx == null) return;
+    Scrollable.ensureVisible(
+      ctx,
+      duration: scrollDuration(context),
+      curve: Curves.easeInOutCubic,
+      alignment: 0.1,
+    ).then((_) {
+      if (mounted) _noticeFocus.requestFocus();
+    });
   }
 
   @override
   void dispose() {
     _batchSub?.cancel();
+    c.removeListener(_onControllerChange);
+    _noticeFocus.dispose();
     if (widget.actions?.goTo == _goTo) widget.actions?.goTo = null;
     for (final t in _boxTimers.values) {
       t.cancel();
@@ -516,13 +553,16 @@ class _RespondViewState extends State<RespondView> {
             c.progress?.documentsSentAt ??
             d.documentsSentAt;
         notices.add(
-          InlineNotice(
-            key: _noticeKey,
-            icon: Icons.check_circle_outline,
-            message: at == null
-                ? 'Enviado ao escritório ${d.officeName}.'
-                : RespondCopy.sentTitle(d.officeName, at),
-            detail: RespondCopy.sentDetail,
+          Focus(
+            focusNode: _noticeFocus,
+            child: InlineNotice(
+              key: _noticeKey,
+              icon: Icons.check_circle_outline,
+              message: at == null
+                  ? 'Enviado ao escritório ${d.officeName}.'
+                  : RespondCopy.sentTitle(d.officeName, at),
+              detail: RespondCopy.sentDetail,
+            ),
           ),
         );
       }
@@ -548,19 +588,9 @@ class _RespondViewState extends State<RespondView> {
                   ),
           ),
         );
-      } else {
-        notices.add(
-          InlineNotice(
-            key: _noticeKey,
-            kind: NoticeKind.erro,
-            message: RespondCopy.submitFailed,
-            actionLabel: RespondCopy.submitRetry,
-            onAction: c.canSubmit
-                ? () => showSendSheet(context, c, widget.actions)
-                : null,
-          ),
-        );
       }
+      // Outras falhas: o erro vive dentro da folha de confirmação, aberta,
+      // com "Tentar de novo" (nunca também na cabeça da página).
     }
     return [
       for (final n in notices) ...[const SizedBox(height: AppSpace.s32), n],
@@ -1481,7 +1511,7 @@ class _RespondViewState extends State<RespondView> {
           isPdf: isPdf,
           phase: FileRowPhase.reducing,
           showTopRule: showRule,
-          statusText: RespondCopy.reducing(t.originalSize),
+          statusText: RespondCopy.preparing,
           actions: [_cancelAction(t)],
         );
       default:

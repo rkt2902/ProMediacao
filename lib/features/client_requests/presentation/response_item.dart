@@ -43,7 +43,7 @@ class ResponseItem extends StatelessWidget {
   final int fileCount;
   final ResponseItemMode mode;
 
-  /// Ficheiros a carregar agora ("A carregar 2 ficheiros").
+  /// Ficheiros a carregar agora ("A enviar 2 ficheiros").
   final int loadingFiles;
 
   /// O servidor deu o item em falta ao enviar (5.2): linha de estado a `erro`.

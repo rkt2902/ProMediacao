@@ -564,12 +564,9 @@ void main() {
         await tester.tap(find.text('Reenviar pedido').last);
         await tester.pumpAndSettle();
         expect(repo.resent, ['g2']);
-        expect(
-          find.text(
-            'Pedido reenviado a geral@construcoes-teixeira-exemplo.pt.',
-          ),
-          findsOneWidget,
-        );
+        // O resultado vive na própria linha (não num aviso da página).
+        expect(find.text('Pedido reenviado às 15:04'), findsOneWidget);
+        expect(find.byType(InlineNotice), findsNothing);
         // 15:04:10 + 60 s = 15:05:10, mostra o minuto seguinte.
         expect(find.text('Pode reenviar às 15:06'), findsOneWidget);
         expect(find.text('Reenviar pedido'), findsNWidgets(2));
@@ -636,13 +633,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(repo.resent, ['g2']);
       expect(find.textContaining('Pedido reenviado'), findsNothing);
-      expect(
-        find.text(
-          'O pedido está à espera na app do cliente '
-          '(geral@construcoes-teixeira-exemplo.pt). Não foi enviado email.',
-        ),
-        findsOneWidget,
-      );
+      expect(find.text('Está à espera na app do cliente'), findsOneWidget);
       expect(find.text('Pode reenviar às 15:06'), findsOneWidget);
     });
 
@@ -665,10 +656,37 @@ void main() {
       await pumpMediator(tester, repo, clock: clock);
       await tester.tap(find.text('Reenviar pedido').last);
       await tester.pumpAndSettle();
+      // Erro na linha, com ícone e "Tentar de novo"; sem aviso no topo.
       expect(
-        find.text('O pedido não seguiu. Tente Reenviar pedido daqui a pouco.'),
+        find.text(
+          'Não reenviado: o email não seguiu. Tente de novo daqui a pouco.',
+        ),
         findsOneWidget,
       );
+      expect(find.byIcon(Icons.error_outline), findsOneWidget);
+      expect(find.text('Tentar de novo'), findsOneWidget);
+      expect(find.byType(InlineNotice), findsNothing);
+
+      // "Tentar de novo" repete o reenvio e limpa o erro.
+      repo.resendFailure = null;
+      await tester.ensureVisible(find.text('Tentar de novo'));
+      await tester.tap(find.text('Tentar de novo'));
+      await tester.pumpAndSettle();
+      expect(find.text('Tentar de novo'), findsNothing);
+      expect(find.text('Pedido reenviado às 15:04'), findsOneWidget);
+    });
+
+    testWidgets('erro de rede: na linha, com Tentar de novo', (tester) async {
+      final repo = repoWith()
+        ..resendFailure = const MediatorFailure(MediatorFailureKind.network);
+      await pumpMediator(tester, repo, clock: clock);
+      await tester.tap(find.text('Reenviar pedido').last);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Não reenviado: a ligação falhou. Tente de novo.'),
+        findsOneWidget,
+      );
+      expect(find.text('Tentar de novo'), findsOneWidget);
     });
   });
 

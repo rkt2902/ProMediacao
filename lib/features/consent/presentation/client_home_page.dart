@@ -180,8 +180,20 @@ class _ClientHomePageState extends State<ClientHomePage> {
       _notice = ConsentCopy.withdrawn(updated.officeName);
       _noticeKey++;
     });
+    // `requestFocus` não garante o scroll: leva-se o aviso à vista antes do
+    // foco (numa lista longa o cliente estaria a ver a linha retirada).
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _noticeFocus.requestFocus();
+      if (!mounted) return;
+      final ctx = _noticeFocus.context;
+      if (ctx == null) return;
+      Scrollable.ensureVisible(
+        ctx,
+        duration: AppMotion.resolve(context, AppMotion.lento),
+        curve: AppMotion.mudar,
+        alignment: 0.1,
+      ).then((_) {
+        if (mounted) _noticeFocus.requestFocus();
+      });
     });
   }
 

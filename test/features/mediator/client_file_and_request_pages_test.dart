@@ -270,6 +270,10 @@ void main() {
         find.textContaining('Não foi possível reenviar o email'),
         findsOneWidget,
       );
+      // Um só aviso (o erro substitui o detalhe), com "Tentar de novo" dentro.
+      expect(find.byType(InlineNotice), findsOneWidget);
+      expect(find.text('Tentar de novo'), findsOneWidget);
+      expect(find.text('Reenviar email'), findsNothing);
       expect(
         find.text('Email reenviado a maria.figueiredo@exemplo.pt.'),
         findsNothing,

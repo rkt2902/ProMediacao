@@ -305,7 +305,7 @@ void main() {
       expect(find.text('cc.jpg'), findsOneWidget);
       expect(find.textContaining('A enviar ·'), findsOneWidget);
       expect(find.text('Carregado'), findsNothing);
-      expect(find.textContaining('A carregar 1 ficheiro'), findsOneWidget);
+      expect(find.textContaining('A enviar 1 ficheiro'), findsWidgets);
       expect(find.text(RespondCopy.cancel), findsOneWidget);
       expect(find.text('A enviar 1 ficheiro…'), findsOneWidget);
 
@@ -638,11 +638,34 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text(RespondCopy.confirmSend));
       await tester.pumpAndSettle();
+      // F2: a folha continua aberta, com o erro dentro e "Tentar de novo"
+      // no botão de confirmar; nenhum aviso na cabeça da página.
+      expect(find.byType(ConfirmSheet), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(ConfirmSheet),
+          matching: find.text(RespondCopy.submitFailed),
+        ),
+        findsOneWidget,
+      );
       expect(find.text(RespondCopy.submitFailed), findsOneWidget);
-      expect(find.text(RespondCopy.submitRetry), findsOneWidget);
+      expect(find.text(RespondCopy.retry), findsOneWidget);
+      expect(find.text(RespondCopy.confirmSend), findsNothing);
       // Nada mudou: o pedido continua por enviar, com os controlos.
       expect(find.text(RespondCopy.chooseFile), findsNWidgets(2));
       expect(find.text('3 de 3 respondidos'), findsOneWidget);
+
+      // "Tentar de novo" repete o envio; com sucesso a folha fecha (F3: o
+      // aviso "Enviado" fica à vista, não no topo fora da janela).
+      await tester.tap(find.text(RespondCopy.retry));
+      await tester.pumpAndSettle();
+      expect(find.byType(ConfirmSheet), findsNothing);
+      expect(find.text(RespondCopy.submitFailed), findsNothing);
+      final sent = tester.getRect(
+        find.textContaining('Enviado ao escritório').first,
+      );
+      expect(sent.top, greaterThanOrEqualTo(0));
+      expect(sent.bottom, lessThanOrEqualTo(844));
     });
 
     testWidgets('servidor dá um item em falta: "Falta responder a …"', (
@@ -843,7 +866,35 @@ void main() {
       await tester.pump();
       expect(find.text('Outra morada'), findsOneWidget);
       await tester.pump(const Duration(seconds: 2));
+      // F6: "Por guardar" com ícone, sem a palavra "grava".
       expect(find.text(RespondCopy.waitingConnection), findsOneWidget);
+      expect(find.byIcon(Icons.cloud_off), findsWidgets);
+    });
+
+    testWidgets('F6: gravação falhada: erro com ícone, campo a erro e '
+        'Tentar de novo', (tester) async {
+      final responses = _complete();
+      await pumpClient(
+        tester,
+        requests: _with(_detail()),
+        location: _route,
+        responses: responses,
+        size: const Size(390, 844),
+      );
+      responses.failNext['saveItemAnswer'] = const ResponseFailure(
+        ResponseFailureKind.unknown,
+      );
+      await tester.ensureVisible(find.byType(TextField));
+      await tester.enterText(find.byType(TextField), 'Outra morada');
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+      expect(find.text(RespondCopy.dataNotSaved), findsOneWidget);
+      expect(find.byIcon(Icons.error_outline), findsWidgets);
+      expect(find.text(RespondCopy.retry), findsOneWidget);
+      await tester.tap(find.text(RespondCopy.retry));
+      await tester.pumpAndSettle();
+      expect(find.text(RespondCopy.dataNotSaved), findsNothing);
+      expect(find.textContaining('Guardado às'), findsWidgets);
     });
 
     testWidgets('a carregar: esqueleto', (tester) async {

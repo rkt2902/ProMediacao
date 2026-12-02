@@ -19,7 +19,7 @@ abstract final class MediatorCopy {
       'Precisa de ligação para criar.';
 
   static const String showMore = 'Mostrar mais 25';
-  static const String loadingMore = 'A carregar…';
+  static const String loadingMore = 'A mostrar mais…';
 
   static const String loadError =
       'Não foi possível carregar os clientes. Tente de novo.';
@@ -73,20 +73,17 @@ abstract final class MediatorCopy {
       'O cliente foi criado, mas o pedido não seguiu. Tente Reenviar pedido '
       'daqui a pouco.';
 
-  static const String resent = 'Pedido reenviado a {email}.';
+  static String resentAt(String hhmm) => 'Pedido reenviado às $hhmm';
 
   /// `resend-request` respondeu `delivered: "none"`: nada seguiu por email.
-  static const String resentInApp =
-      'O pedido está à espera na app do cliente ({email}). Não foi enviado '
-      'email.';
+  static const String resentInApp = 'Está à espera na app do cliente';
   static const String resendNotPending =
       'Este pedido já não está pendente. A lista foi atualizada.';
   static const String resendSendFailed =
-      'O pedido não seguiu. Tente Reenviar pedido daqui a pouco.';
+      'Não reenviado: o email não seguiu. Tente de novo daqui a pouco.';
   static const String resendNetwork =
-      'Não foi possível reenviar. Verifique a ligação e tente de novo.';
-  static const String resendGeneric =
-      'Não foi possível reenviar o pedido. Tente de novo.';
+      'Não reenviado: a ligação falhou. Tente de novo.';
+  static const String resendGeneric = 'Não reenviado. Tente de novo.';
 
   static String canResendAt(DateTime at) => 'Pode reenviar às ${hhmm(at)}';
 

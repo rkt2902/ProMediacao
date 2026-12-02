@@ -129,6 +129,7 @@ class ClientsList extends StatelessWidget {
     Key? key,
   }) {
     final highlighted = controller.highlightId == item.grantId;
+    final resend = controller.resendResultFor(item.grantId);
     final Widget? action = switch (item.status) {
       ClientStatus.pendente => _ResendAction(
         controller: controller,
@@ -193,14 +194,30 @@ class ClientsList extends StatelessWidget {
                     ? '$label Sem ações disponíveis.'
                     : label)
               : null,
-          child: isTable
-              ? ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    minHeight: AppSize.linhaTabela - 2 * AppSpace.s12,
-                  ),
-                  child: body,
-                )
-              : body,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              isTable
+                  ? ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minHeight: AppSize.linhaTabela - 2 * AppSpace.s12,
+                      ),
+                      child: body,
+                    )
+                  : body,
+              if (resend != null) ...[
+                const SizedBox(height: AppSpace.s8),
+                _ResendResultLine(
+                  key: ValueKey('resend-result-${item.grantId}'),
+                  item: item,
+                  result: resend,
+                  online: online,
+                  onRetry: () => onResend(item),
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );
@@ -514,6 +531,82 @@ class _ResendAction extends StatelessWidget {
       disabledReason: !online
           ? MediatorCopy.needsConnection
           : (until != null ? MediatorCopy.canResendAt(until) : null),
+    );
+  }
+}
+
+/// Resultado do último "Reenviar pedido" na própria linha: `registo` com
+/// ícone quando correu, 600 `erro` com ícone e "Tentar de novo" quando não.
+class _ResendResultLine extends StatelessWidget {
+  const _ResendResultLine({
+    super.key,
+    required this.item,
+    required this.result,
+    required this.online,
+    required this.onRetry,
+  });
+
+  final OfficeClient item;
+  final ResendResult result;
+  final bool online;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final o = result.outcome;
+    final text = switch (o) {
+      ResendOutcome.sent => MediatorCopy.resentAt(AppDates.time(result.at)),
+      ResendOutcome.inApp => MediatorCopy.resentInApp,
+      ResendOutcome.notPending => MediatorCopy.resendNotPending,
+      ResendOutcome.sendFailed => MediatorCopy.resendSendFailed,
+      ResendOutcome.network => MediatorCopy.resendNetwork,
+      ResendOutcome.generic => MediatorCopy.resendGeneric,
+    };
+    final isError = o.isError;
+    final retry =
+        isError &&
+        o != ResendOutcome.notPending &&
+        item.status == ClientStatus.pendente;
+    return Semantics(
+      container: true,
+      liveRegion: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ExcludeSemantics(
+                child: Icon(
+                  isError ? Icons.error_outline : Icons.check_circle,
+                  size: AppSize.iconePequeno,
+                  color: isError ? AppColors.erro : AppColors.tinta,
+                ),
+              ),
+              const SizedBox(width: AppSpace.s8),
+              Expanded(
+                child: Text(
+                  text,
+                  style: isError
+                      ? AppType.corpoPequeno.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.erro,
+                        )
+                      : AppType.registo,
+                ),
+              ),
+            ],
+          ),
+          if (retry)
+            TextAction(
+              label: MediatorCopy.retry,
+              icon: Icons.refresh,
+              onPressed: online ? onRetry : null,
+              disabledReason: online ? null : MediatorCopy.needsConnection,
+            ),
+        ],
+      ),
     );
   }
 }

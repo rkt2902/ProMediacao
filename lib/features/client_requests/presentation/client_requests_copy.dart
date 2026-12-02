@@ -59,7 +59,7 @@ abstract final class ClientRequestsCopy {
   static const loadFailed =
       'Não foi possível carregar os seus pedidos. Tente de novo.';
   static const showMore = 'Mostrar mais';
-  static const loadingMore = 'A carregar…';
+  static const loadingMore = 'A mostrar mais…';
   static const moreFailed =
       'Não foi possível mostrar mais pedidos. Tente de novo.';
 
