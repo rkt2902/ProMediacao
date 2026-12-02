@@ -4,6 +4,50 @@
 >
 > Lidos: os 29 goldens do QA (`test/design_review/004_revisao_ficha/goldens/`) contra os renders (`renders/`), mediador e cliente, três tamanhos e 1.3, e 7 goldens novos (ver "Goldens"). Dono de todas as correções em `lib/`: **flutter-dev** (tarefa 4 para `lib/features/mediator/**` e `lib/core/**`; tarefa 6 para `lib/features/client_requests/**`; tarefa 3 para `lib/features/mediator/application/**`). Máximo 2 ciclos; no fim de cada um o designer regenera os goldens afetados.
 
+## Ciclo 2 (02/12): estado de cada item
+
+Goldens regenerados depois do commit `5a41dc7` (os 3 ficheiros de `test/design_review/004_revisao_ficha/`, 39 PNG, mais 3 de Clientes). **Feito** = visto no golden igual ao pedido; **aceite** = fica como está, com a razão; **por fazer** = vai ao último ciclo (P1) ou fica como ressalva (P2/P3).
+
+| # | Estado | Nota (golden) |
+| --- | --- | --- |
+| P1.1 | Feito | Médio em 2 colunas; a caixa de conflito lê-se em 2 linhas (`revisao-final-recortes-tablet`) |
+| P1.2 | Feito | "Sem recorte para este valor." + "Ver o documento" nos três tamanhos |
+| P1.3 | Feito | Nenhum texto de botão quebra (1.0 e 1.3); a 1.3 os pares empilham. Ver P2.12 (largura ao empilhar) |
+| P1.4 | Feito, com ressalva | Duas linhas em "O que falta", "Rever o campo lido", razão "Confirme o campo lido e as 3 coberturas lidas…". **Ressalva:** a linha das coberturas faz scroll ao grupo mas não dá foco à primeira por confirmar (fica para depois; com teclado, o Tab seguinte chega lá) |
+| P1.5 | Feito | `realce` no capital e na franquia, "Ver" inline, "Confirmar" a `s4`; registo "5 lidas · 3 por confirmar · 1 por associar". Ver P2.13 |
+| P1.6 | Feito | "O meu telefone" saiu do `SheetFrame`; grupo no fim de Clientes (`clientes-conta-completo-*`). Ver P3.8 a P3.10 |
+| P1.7 (novo) | **Por fazer** | A 1.3, as ações inline ficam com a letra escalada duas vezes ("Ver" e "Ler de novo" a ~22 px ao lado de texto a 19,5): `ficha-desktop-1.3`, `pedido-completo-telemovel-1.3` |
+| P2.1 | Feito; alvo **aceite** | "Ver", "Ler de novo", "Confirmar" (cliente) e "Ver regras" seguem a frase. O alvo inline fica com 48 de largura e a altura da linha (~22): o Flutter não deixa o toque passar a caixa do parágrafo. Aceite só em linhas de apoio do mediador (exceção "inline" do WCAG 2.5.8); regra e limites no `DESIGN.md`. Sem ícone quando inline (aceite: a palavra chega) |
+| P2.2 | Feito | `arrow_forward`, `done_all`, `picture_as_pdf`, `table_chart` |
+| P2.3 | Feito | "1 documento lido · Lidos a 2 dez 2026, 14:48" na ficha e na revisão final |
+| P2.4 | Feito | "Exportar fica disponível depois." no telemóvel e no tablet |
+| P2.5 | Feito | "Confirmar todos (1)" à direita em compacto |
+| P2.6 | Feito | Barra do tablet como no render |
+| P2.7 | Feito em compacto | "Confirmar" + "Corrigir" na mesma linha no telemóvel. Ver P3.11 (médio) |
+| P2.8 | Feito | Legenda em faixa própria, fundo `papel`; a legenda já não tapa o valor |
+| P2.9 | Feito | Igual ao render `regras-vazio-desktop` |
+| P2.10 | Feito em parte (ressalva) | "JPG · ⊘ Retirado" com o separador; falta o tamanho no ficheiro retirado (precisa de `sizeBytes` em `requests/application`, fora do polimento) |
+| P2.11 | Feito | "Fale com Ana Martins, do escritório Ribeira Seguros." |
+| P2.12 (novo) | Ressalva | `ButtonPair` empilhado fica com as larguras próprias (Exportar PDF/Excel a 1.3, Aceitar/Pedir de novo a 1.3) e, lado a lado na margem, não enche a coluna (sobram ~10 à direita). Correção: ao empilhar, cada filho com `BoxConstraints.tightFor(width: maxWidth)` (exceto `spread`); parâmetro `fill: true` para a margem e as barras (lado a lado, larguras iguais `(maxWidth − s12) / 2` quando cada uma cabe na metade) |
+| P2.13 (novo) | Ressalva | Na tabela de coberturas, a franquia vazia "—" também leva `realce` (Vidros, Assistência em viagem). Correção: `realce` só quando `franchise != null` |
+| P3.1 | Feito | "Só leitura…" só sem revisão |
+| P3.2 | Feito | "Abrir a ficha" à largura da margem |
+| P3.3 | Feito | "O que falta (6)" sem chevron |
+| P3.4 | Feito | Razão alinhada ao fim |
+| P3.5 | Feito | Razão do cliente em 2 linhas no tablet |
+| P3.6 | Feito | "Respondido · 1 ficheiro" enquanto a dúvida espera escolha |
+| P3.7 | Feito | "Cartão de Cidadão (verso e frente) · CC verso.pdf · CC frente.pdf" |
+| P3.8 (novo) | Ressalva | Telefone em Clientes como foi escrito ("912345678"); no cliente aparece "912 345 678". Correção: mostrar em grupos de 3 (`912 345 678`, `+351 912 345 678`) nos dois sítios, sem mudar o que se guarda |
+| P3.9 (novo) | Ressalva | "0 regras" em Clientes. Correção: sem regras, `registo` "Nenhuma" (regra "sem contagem 0" do `DESIGN.md`) |
+| P3.10 (novo) | Ressalva | A minha copy do telefone usa "ele" ("…um ficheiro que ele acha que está certo."). Correção: "Mostrado ao cliente quando a app retira um ficheiro, para o caso de achar que está certo." |
+| P3.11 (novo) | Ressalva | Revisão final em médio: "Confirmar" e "Corrigir" empilhados quando cabiam lado a lado; usar o mesmo `ButtonPair` do compacto |
+
+### Último ciclo do flutter-dev (só P1)
+
+**P1.7** — `lib/core/widgets/app_buttons.dart` (`TextAction`, ramo `inline`). Dentro de um `WidgetSpan`, o `RenderParagraph` já aplica a escala de texto ao filho; o `Text` do `TextAction` volta a aplicá-la (1,3 × 1,3). Correção: no ramo `inline`, envolver o `body` em `MediaQuery.withNoTextScaling(child: …)` e calcular a altura do `SizedBox` sem escala (`AppType.corpoPequeno.height! * AppType.corpoPequeno.fontSize!`, ou seja 22); o parágrafo escala o conjunto uma vez. Teste em `test/core/widgets/polish_widgets_test.dart`: a 1.3, o `fontSize` efetivo do "Ver" (tamanho do `RenderParagraph` do rótulo × escala do pai) é igual ao do texto da frase. Depois o designer regenera `ficha-desktop-1.3`, `ficha-telemovel-1.3`, `pedido-completo-telemovel-1.3` e `revisao-final-*-1.3`.
+
+P2.12, P2.13 e P3.8 a P3.11 são pequenos e podem ir no mesmo ciclo se o lead quiser; senão ficam como ressalvas da 004a.
+
 ## Diagnóstico
 
 A estrutura, a hierarquia e os estados estão iguais aos renders. O que falha é sobretudo de **ritmo e de espaço disponível**: ações de texto com o alvo de 48 a empurrar linhas para baixo (e "Ver" sozinho numa linha), botões cujo texto quebra (telemóvel a 1.0 e desktop a 1.3), uma linha da revisão final em três colunas no tablet que deixa a caixa de conflito com 170 de largura, e três coisas que fogem às regras da app: a ligação "O meu telefone" solta antes do colofão em todas as páginas da 004a, um estado vazio pintado como aviso e um cadeado nas Regras de leitura. Há também uma armadilha de contagem nas coberturas lidas (ver "Decisão: Confirmar por linha nas coberturas").
@@ -66,16 +110,15 @@ Sem correção (verificado e certo): coluna 640 da ficha no tablet (o render da 
 
 ## Goldens
 
-- Do QA (29): `test/design_review/004_revisao_ficha/goldens/` (`mediator_review_test.dart`, `client_review_test.dart`).
-- Novos do designer (7), em `polish_review_test.dart`: `ficha-coberturas-completo-{telemovel,tablet,desktop}` (CP com 1 confirmada, 3 por confirmar e 1 não reconhecida), `revisao-final-recortes-{telemovel,tablet,desktop}` (recortes desenhados a partir de uma página fictícia, mais um valor sem caixa) e `pedido-completo-telemovel-1.3`.
-- Regenerar só os afetados: `flutter test --update-goldens test/design_review/004_revisao_ficha/<ficheiro>_test.dart` (fora da regressão; os PNG mudam entre Linux e Windows).
-- Ciclo 2 (designer): regenerar os três ficheiros, confirmar P1 e P2, e acrescentar um golden do grupo "A sua conta e o escritório" em Clientes (P1.6) quando existir.
+- Do QA (29): `mediator_review_test.dart`, `client_review_test.dart`.
+- Do designer (10), em `polish_review_test.dart`: `ficha-coberturas-completo-{telemovel,tablet,desktop}` (CP com 1 confirmada, 3 por confirmar e 1 não reconhecida), `revisao-final-recortes-{telemovel,tablet,desktop}` (recortes desenhados a partir de uma página fictícia, mais um valor sem caixa), `pedido-completo-telemovel-1.3` e `clientes-conta-completo-{telemovel,telemovel-1.3,desktop}` (telemóvel sem telefone nem regras; desktop com telefone e 3 regras).
+- Tudo em `test/design_review/004_revisao_ficha/goldens/`. Regenerar só os afetados: `flutter test --update-goldens test/design_review/004_revisao_ficha/<ficheiro>_test.dart` (fora da regressão; os PNG mudam entre Linux e Windows).
 
 ## Para o Henrique ver
 
-Só há duas diferenças de fundo em relação ao que aprovou, as duas por decisões tomadas depois do gate 2. Mostrar depois do ciclo 1:
+Só há duas diferenças de fundo em relação ao que aprovou, as duas por decisões tomadas depois do gate 2:
 
-1. `test/design_review/004_revisao_ficha/goldens/ficha-coberturas-completo-desktop.png` (e `-telemovel`): "Confirmar" por linha nas coberturas, com "Ver" e o valor em `realce` (decisão do lead de 02/12, ajustada aqui).
-2. O grupo "A sua conta e o escritório" no fim de Clientes, com "O meu telefone" e "Regras de leitura" (P1.6): sítio novo para o telefone do mediador (D6). Golden a gerar no ciclo 2.
+1. "Confirmar" por linha nas coberturas, com "Ver" e os valores lidos em `realce` (decisão do lead de 02/12, ajustada aqui): `test/design_review/004_revisao_ficha/goldens/ficha-coberturas-completo-desktop.png` e `ficha-coberturas-completo-telemovel.png`.
+2. O grupo "A sua conta e o escritório" no fim de Clientes, com "O meu telefone" e "Regras de leitura": `test/design_review/004_revisao_ficha/goldens/clientes-conta-completo-desktop.png` e `clientes-conta-completo-telemovel.png`.
 
 O resto é paridade com os renders aprovados e não precisa de gate.

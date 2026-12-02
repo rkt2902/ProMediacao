@@ -13,20 +13,33 @@ library;
 //   (página sintética de um documento fictício, como nos renders) e um valor
 //   lido sem caixa (sem recorte).
 // - `pedido-completo-telemovel-1.3`: os botões de decisão a 1.3.
+// - `clientes-conta-*`: o grupo "A sua conta e o escritório" no fim de
+//   Clientes (P1.6): telemóvel sem telefone e sem regras, desktop com os dois.
 
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:promediacao/app/app_scope.dart';
+import 'package:promediacao/app/connectivity.dart';
+import 'package:promediacao/core/design/app_theme.dart';
+import 'package:promediacao/features/auth/data/password_prompt_store.dart';
 import 'package:promediacao/features/extraction/extraction.dart';
 import 'package:promediacao/features/mediator/domain/form_models.dart';
 import 'package:promediacao/features/mediator/presentation/final_review_page.dart';
 import 'package:promediacao/features/mediator/presentation/form_page.dart';
+import 'package:promediacao/features/mediator/presentation/mediator_home_page.dart';
 import 'package:promediacao/features/mediator/presentation/mediator_request_page.dart';
 import 'package:promediacao/features/requests/domain/response_models.dart';
 
+import '../../features/auth/auth_test_helpers.dart';
 import '../../features/mediator/application/fake_review_repositories.dart';
+import '../../features/mediator/request_test_helpers.dart' show mediatorSession;
+import '../../features/mediator/mediator_screens_test.dart'
+    show FakeMediatorRepository, fixtures;
+import '../../features/notifications/fake_notifications_repository.dart';
+import '../../features/requests/fake_requests_repository.dart';
 import '../../features/mediator/presentation/sheet_harness.dart';
 import '../../features/requests/fake_extraction_engine.dart';
 import '../003_responde_pedido/review_helpers.dart';
@@ -269,7 +282,92 @@ SheetEnv _coverageEnv() {
   return env;
 }
 
+// --- Clientes com o grupo da conta e do escritório ------------------------
+
+DateTime _now() => DateTime(2026, 12, 2, 10, 15);
+
+Future<void> _pumpClients(
+  WidgetTester tester, {
+  required Size size,
+  required double scale,
+  String? phone,
+  List<OfficeRule> rules = const [],
+}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final auth = FakeAuthRepository(session: mediatorSession);
+  final services = AppServices(
+    auth: auth,
+    prompts: MemoryPasswordPromptStore(),
+    connectivity: AppConnectivity(probe: auth.isReachable),
+    requests: FakeRequestsRepository(),
+    notifications: FakeNotificationsRepository(),
+    mediatorProfile: FakeMediatorProfileRepository()..phone = phone,
+    insurerRules: FakeInsurerRulesRepository()..rules = rules,
+  );
+  await services.session.start();
+  await tester.pumpWidget(
+    AppScope(
+      services: services,
+      child: MaterialApp(
+        theme: AppTheme.light(),
+        debugShowCheckedModeBanner: false,
+        builder: (context, c) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: TextScaler.linear(scale)),
+          child: c!,
+        ),
+        home: MediatorHomePage(
+          repository: FakeMediatorRepository(_now, fixtures()),
+          now: _now,
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  addTearDown(() async {
+    await tester.pumpWidget(const SizedBox.shrink());
+    services.dispose();
+  });
+}
+
+OfficeRule _rule(String id, String label, String target) => OfficeRule(
+  ruleId: id,
+  insurerKey: 'fidelidade',
+  insuranceTypeCode: 'multirriscos_habitacao',
+  sourceLabel: label,
+  targetKind: 'campo',
+  targetKey: target,
+  createdByName: 'Ana Martins',
+  createdAt: DateTime.utc(2026, 11, 30, 15, 40),
+);
+
 void main() {
+  for (final v in ['telemovel', 'desktop', 'telemovel-1.3']) {
+    testWidgets('clientes-conta-completo-$v', skip: skipReview, (tester) async {
+      final (size, scale) = _sizes[v]!;
+      final filled = v == 'desktop';
+      await loadReviewFonts();
+      await _pumpClients(
+        tester,
+        size: size,
+        scale: scale,
+        phone: filled ? '912345678' : null,
+        rules: filled
+            ? [
+                _rule('r1', 'Prémio Total', 'apolice.premio'),
+                _rule('r2', 'Início da Anuidade', 'apolice.inicio'),
+                _rule('r3', 'Termo', 'apolice.fim'),
+              ]
+            : const [],
+      );
+      await growToFullPage(tester);
+      await shoot(tester, 'clientes-conta-completo-$v');
+    });
+  }
+
   for (final v in ['telemovel', 'tablet', 'desktop']) {
     testWidgets('ficha-coberturas-completo-$v', skip: skipReview, (
       tester,
