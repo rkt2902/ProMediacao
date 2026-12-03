@@ -1,6 +1,6 @@
 # Estado do projeto
 
-Atualizado: 2026-12-03 (**005a**: gates 1 a 3 feitos, tarefas 1, 1c, 2 e 4 feitas, tarefa 3 em curso, falta QA e polimento; **006** gates 1 e 2 da 006a aprovados, falta plano e migração)
+Atualizado: 2026-12-03 (**PAUSA aos 94% de uso**; 005a: tarefa 3 parada a meio; 006a: gates 1 e 2 aprovados, falta plano)
 
 ## Agora
 
@@ -10,6 +10,13 @@ Atualizado: 2026-12-03 (**005a**: gates 1 a 3 feitos, tarefas 1, 1c, 2 e 4 feita
 - Feito: motor de leitura sem IA (regras + plataforma no navegador, pdf.js e tesseract.js locais, 0 pedidos a terceiros), revisão do mediador por item, ficha com origens/candidatos/conflitos, coberturas, regras de leitura por escritório, revisão final, exportação PDF/Excel, etapas, telefone do mediador, verificação no envio do cliente (bloqueia só defeitos certos, avisa nas dúvidas, confirmação antes de enviar, .docx convertido), coberturas pretendidas com opções e ideias, regra "Feedback e estados" aplicada também à 001 a 003.
 - Testes: `flutter test --exclude-tags design-review` 1190 verdes; `flutter analyze` só com os 6 erros antigos de `spike/004_extraction/pdfrx_probe`. Goldens da 001 a 004a regenerados (`test/design_review/`).
 - Uso: último registo (36.º, 02/12) janela nova; ver `docs/usage-log.md`.
+
+## Ponto de retoma (pausa de 03/12, 94%)
+
+- **005a tarefa 3 (ecrãs do cliente) parada a meio** (flutter-dev sonnet): ficheiros em commit como estavam; `flutter analyze` estava só com os 6 antigos, a suite não foi confirmada. Retomar com um flutter-dev (sonnet) a partir da linha da tarefa 3 em `docs/features/005-pedidos-cliente/04-plan.md`, a dizer-lhe para ver o que já existe em `lib/features/client_requests/**` e `lib/features/consent/presentation/**`, **tirar a secção "Propostas"** do ecrã por pedido (gate 2 da 006a) e acabar.
+- Depois: tarefa 5 (QA opus) e 6 (polimento) da 005a; gate 4 da 005a.
+- 006a: o lead escreve `docs/features/006-pedido-publico/04-plan.md` (ainda vazio) e lança o supabase-dev (opus).
+- Função `send-request-email` alterada por publicar (precisa de autorização explícita do Henrique).
 
 ## Como retomar (chat novo)
 

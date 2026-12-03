@@ -18,6 +18,7 @@ import 'package:promediacao/features/requests/domain/request_models.dart';
 import '../auth/auth_test_helpers.dart';
 import '../consent/consent_test_helpers.dart';
 import '../notifications/fake_notifications_repository.dart';
+import '../requests/fake_client_requests_repository.dart';
 import '../requests/fake_extraction_engine.dart';
 import '../requests/fake_requests_repository.dart';
 import '../requests/fake_responses_repository.dart';
@@ -88,6 +89,7 @@ Future<AppServices> pumpClient(
   FakeDocumentPicker? picker,
   FilePreparer? preparer,
   FakeExtractionEngine? engine,
+  FakeClientRequestsRepository? clientRequests,
 }) async {
   final consentRepo = consent ?? FakeConsentRepository(grants: [activeGrant()]);
   ConsentHandoff.take();
@@ -102,6 +104,7 @@ Future<AppServices> pumpClient(
     prompts: MemoryPasswordPromptStore(),
     connectivity: connectivity ?? AppConnectivity(),
     requests: requests,
+    clientRequests: clientRequests ?? FakeClientRequestsRepository(),
     notifications: notifications ?? FakeNotificationsRepository(),
     responses: responses ?? FakeResponsesRepository(),
     fileStorage: storage ?? FakeFileStorage(),
@@ -120,6 +123,8 @@ Future<AppServices> pumpClient(
         clientHome: (c) => scoped(const MyRequestsPage()),
         clientSharing: (c) => scoped(const ClientHomePage()),
         consent: (c, id) => scoped(ConsentPage(grantId: id)),
+        clientReaccept: (c, id) =>
+            scoped(ConsentPage.reaccept(officeId: id)),
         clientRequest: (c, id) => ClientRequestPage(requestId: id),
         notifications: (c) => const NotificationsPage(),
       ),

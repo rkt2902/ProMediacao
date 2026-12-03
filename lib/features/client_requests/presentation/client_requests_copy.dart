@@ -156,8 +156,7 @@ abstract final class NewClientRequestCopy {
       'Pode pedir a até $max escritórios de cada vez.';
   static const noAccess = 'Sem acesso';
   static String withdrawnOn(DateTime d) => 'Retirado a ${AppDates.dateTime(d)}';
-  static String requestedOn(DateTime d) =>
-      'Pedido a ${AppDates.dateTime(d)}';
+  static String requestedOn(DateTime d) => 'Pedido a ${AppDates.dateTime(d)}';
   static const withdrawnExplain =
       'Retirou o acesso a este escritório. Para lhe pedir um seguro, tem de '
       'lhe dar acesso de novo.';
@@ -171,15 +170,12 @@ abstract final class NewClientRequestCopy {
       'Não foi possível carregar os seus escritórios. Tente de novo.';
 
   /// "Retirado" / "Pendente" para leitura de ecrã e carimbo.
-  static String officeSemantics(
-    String name,
-    DateTime? since,
-    bool selected,
-  ) => [
-    name,
-    if (since != null) 'com acesso desde ${AppDates.date(since)}',
-    selected ? 'escolhido' : 'não escolhido',
-  ].join(', ');
+  static String officeSemantics(String name, DateTime? since, bool selected) =>
+      [
+        name,
+        if (since != null) 'com acesso desde ${AppDates.date(since)}',
+        selected ? 'escolhido' : 'não escolhido',
+      ].join(', ');
 
   // 2 Tipos
   static const sectionTypes = 'Tipos de seguro';
@@ -240,8 +236,7 @@ abstract final class NewClientRequestCopy {
     NewClientRequestBlock.dailyLimit ||
     NewClientRequestBlock.openLimit => dailyLimit,
     NewClientRequestBlock.noteTooLong => 'A nota é demasiado longa.',
-    NewClientRequestBlock.loading ||
-    NewClientRequestBlock.noActiveOffice => '',
+    NewClientRequestBlock.loading || NewClientRequestBlock.noActiveOffice => '',
   };
 
   // Avisos
@@ -282,28 +277,26 @@ abstract final class NewClientRequestCopy {
   static const backToRequest = 'Voltar ao pedido';
   static const tryAgain = 'Tentar de novo';
 
-  static String? sendError(
-    ClientRequestSendError e, {
-    String? officeName,
-  }) => switch (e) {
-    ClientRequestSendError.network =>
-      'Não foi possível fazer o pedido. Nada foi enviado e a sua escolha '
-          'mantém-se. Tente de novo.',
-    ClientRequestSendError.dailyLimit ||
-    ClientRequestSendError.openLimit => dailyLimit,
-    ClientRequestSendError.officeUnavailable =>
-      officeName == null
-          ? 'Um dos escritórios já não tem acesso aos seus dados.'
-          : 'O escritório $officeName já não tem acesso aos seus dados.',
-    ClientRequestSendError.officeNotAccepting => notAcceptingExplain,
-    ClientRequestSendError.catalogChanged =>
-      'A lista de seguros mudou. Reveja a sua escolha e tente de novo.',
-    ClientRequestSendError.emailNotConfirmed =>
-      'Confirme primeiro o email da sua conta para poder pedir.',
-    ClientRequestSendError.notAuthorized ||
-    ClientRequestSendError.unknown =>
-      'Não foi possível fazer o pedido. Nada foi enviado. Tente de novo.',
-  };
+  static String? sendError(ClientRequestSendError e, {String? officeName}) =>
+      switch (e) {
+        ClientRequestSendError.network =>
+          'Não foi possível fazer o pedido. Nada foi enviado e a sua escolha '
+              'mantém-se. Tente de novo.',
+        ClientRequestSendError.dailyLimit ||
+        ClientRequestSendError.openLimit => dailyLimit,
+        ClientRequestSendError.officeUnavailable =>
+          officeName == null
+              ? 'Um dos escritórios já não tem acesso aos seus dados.'
+              : 'O escritório $officeName já não tem acesso aos seus dados.',
+        ClientRequestSendError.officeNotAccepting => notAcceptingExplain,
+        ClientRequestSendError.catalogChanged =>
+          'A lista de seguros mudou. Reveja a sua escolha e tente de novo.',
+        ClientRequestSendError.emailNotConfirmed =>
+          'Confirme primeiro o email da sua conta para poder pedir.',
+        ClientRequestSendError.notAuthorized ||
+        ClientRequestSendError.unknown =>
+          'Não foi possível fazer o pedido. Nada foi enviado. Tente de novo.',
+      };
 
   static const limitDetail = 'Nada foi enviado. Amanhã volta a poder pedir.';
 
@@ -347,15 +340,21 @@ abstract final class ClientRequestGroupCopy {
       'abaixo; as respostas só seguem quando carregar em «Enviar ao '
       'escritório».';
   static const yourNote = 'A sua nota';
-  static const proposals = 'Propostas';
-  static const noProposals = 'Ainda sem propostas.';
-  static const noProposalsHelp =
-      'Depois de analisar o pedido, cada escritório contacta-o com as '
-      'propostas.';
-  static const loadFailed = 'Não foi possível abrir este pedido. Tente de novo.';
+  static const loadFailed =
+      'Não foi possível abrir este pedido. Tente de novo.';
   static String offline(DateTime? at) => at == null
       ? 'Sem ligação à internet. Pode não estar a ver o estado atual de cada '
             'escritório.'
       : 'Sem ligação à internet. Está a ver o estado de cada escritório '
             'carregado às ${AppDates.time(at)}; pode não estar atualizado.';
+}
+
+/// Copy da secção "Propostas" do ecrã por pedido (isolada: ver
+/// `_ProposalsSection`).
+abstract final class ProposalsCopy {
+  static const title = 'Propostas';
+  static const empty = 'Ainda sem propostas.';
+  static const help =
+      'Depois de analisar o pedido, cada escritório contacta-o com as '
+      'propostas.';
 }

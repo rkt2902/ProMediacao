@@ -255,7 +255,11 @@ class _ClientNewRequestPageState extends State<ClientNewRequestPage> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
-        children: [summary, const SizedBox(height: AppSpace.s12), button],
+        children: [
+          summary,
+          const SizedBox(height: AppSpace.s12),
+          button,
+        ],
       );
     }
     return Row(

@@ -118,7 +118,6 @@ class _MyRequestsPageState extends State<MyRequestsPage> {
   Widget build(BuildContext context) {
     final controller = _controller;
     final connectivity = AppScope.of(context).connectivity;
-    final bp = AppBreakpoints.fromContext(context);
     final grants = _grants;
     final pending = [
       for (final g in grants ?? const <ConsentGrant>[])
@@ -219,8 +218,8 @@ class _MyRequestsPageState extends State<MyRequestsPage> {
               child: PrimaryButton(
                 label: ClientRequestsCopy.newRequest,
                 principal: true,
-                expand: AppBreakpoints.fromContext(context) ==
-                    Breakpoint.compacto,
+                expand:
+                    AppBreakpoints.fromContext(context) == Breakpoint.compacto,
                 onPressed: () => context.go(AppRoutes.clientNewRequest),
               ),
             ),
@@ -362,7 +361,11 @@ class _Head extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
-        children: [text, const SizedBox(height: AppSpace.s24), button],
+        children: [
+          text,
+          const SizedBox(height: AppSpace.s24),
+          button,
+        ],
       );
     }
     return Row(
@@ -497,9 +500,8 @@ class _GroupRow extends StatelessWidget {
       button: (expand) => SecondaryButton(
         label: RespondCopy.viewRequest,
         expand: expand,
-        onPressed: () => context.go(
-          AppRoutes.clientRequestGroup(g.batchId, g.typeCode),
-        ),
+        onPressed: () =>
+            context.go(AppRoutes.clientRequestGroup(g.batchId, g.typeCode)),
       ),
     );
   }

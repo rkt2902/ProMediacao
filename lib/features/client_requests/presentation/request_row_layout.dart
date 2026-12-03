@@ -7,11 +7,7 @@ import '../../../core/design/tokens.dart';
 /// `textoMinimo`) a ação desce para baixo do texto, a toda a largura.
 /// Sem réguas próprias: vai dentro de uma `RuledList`.
 class RequestActionRow extends StatelessWidget {
-  const RequestActionRow({
-    super.key,
-    required this.text,
-    required this.button,
-  });
+  const RequestActionRow({super.key, required this.text, required this.button});
 
   final Widget text;
 

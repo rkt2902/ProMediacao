@@ -312,8 +312,7 @@ class _UnavailableRow extends StatelessWidget {
         );
         explain = NewClientRequestCopy.withdrawnExplain;
         action = NewClientRequestCopy.grantAgain;
-        onAction = () =>
-            context.go(AppRoutes.clientReaccept(office.officeId));
+        onAction = () => context.go(AppRoutes.clientReaccept(office.officeId));
     }
 
     return Padding(

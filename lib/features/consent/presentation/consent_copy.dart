@@ -54,6 +54,25 @@ abstract final class ConsentCopy {
   static const requestUnavailable =
       'Este pedido já não está disponível. Os seus pedidos estão aqui.';
 
+  // Voltar a dar acesso (005a, Novo pedido do cliente)
+  static const tabReaccept = 'Dar acesso';
+  static const backToNewRequest = 'Novo pedido';
+  static const reacceptsAccess = 'volta a ter acesso aos seus dados';
+  static const giveAccess = 'Dar acesso';
+  static String withdrewOn(DateTime d) =>
+      'Retirou o acesso a ${AppDates.dateTime(d)}';
+
+  /// "Volta a ver o pedido que já tinha com este escritório: A." (a
+  /// consequência menos óbvia, por isso fica escrita).
+  static String summaryPrevious(List<String> types) {
+    final names = types.length < 2
+        ? types.join()
+        : '${types.sublist(0, types.length - 1).join(', ')} e ${types.last}';
+    return types.length == 1
+        ? 'Volta a ver o pedido que já tinha com este escritório: $names.'
+        : 'Volta a ver os pedidos que já tinha com este escritório: $names.';
+  }
+
   // Com quem partilho (ecrã 4)
   static const homeTitle = 'Com quem partilho';
   static const pendingTitle = 'Pedido de acesso aos seus dados';

@@ -207,15 +207,33 @@ class _Body extends StatelessWidget {
           ),
         ],
         const SizedBox(height: AppSpace.s48),
-        const SectionHeader(title: ClientRequestGroupCopy.proposals),
+        const _ProposalsSection(),
+        const SizedBox(height: AppSpace.s48),
+      ],
+    );
+  }
+}
+
+/// Secção "Propostas" (vazia nesta fase). Bloco isolado: pode sair ou mudar
+/// de nome depois do gate 2 da 006a (o designer propõe tirá-la e passar a
+/// frase para o apoio de "Escritórios"). Copy própria em [ProposalsCopy].
+class _ProposalsSection extends StatelessWidget {
+  const _ProposalsSection();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const SectionHeader(title: ProposalsCopy.title),
         const SizedBox(height: AppSpace.s24),
-        Text(ClientRequestGroupCopy.noProposals, style: AppType.corpoForte),
+        Text(ProposalsCopy.empty, style: AppType.corpoForte),
         const SizedBox(height: AppSpace.s8),
         Text(
-          ClientRequestGroupCopy.noProposalsHelp,
+          ProposalsCopy.help,
           style: AppType.corpo.copyWith(color: AppColors.tintaMedia),
         ),
-        const SizedBox(height: AppSpace.s48),
       ],
     );
   }
