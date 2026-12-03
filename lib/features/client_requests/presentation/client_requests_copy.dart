@@ -293,9 +293,12 @@ abstract final class NewClientRequestCopy {
           'A lista de seguros mudou. Reveja a sua escolha e tente de novo.',
         ClientRequestSendError.emailNotConfirmed =>
           'Confirme primeiro o email da sua conta para poder pedir.',
-        ClientRequestSendError.notAuthorized ||
-        ClientRequestSendError.unknown =>
+        ClientRequestSendError.notAuthorized =>
           'Não foi possível fazer o pedido. Nada foi enviado. Tente de novo.',
+        // BUG-7: não se sabe se o servidor gravou; repetir é seguro.
+        ClientRequestSendError.unknown =>
+          'Não foi possível confirmar o pedido. Pode tentar de novo: não fica '
+              'repetido.',
       };
 
   static const limitDetail = 'Nada foi enviado. Amanhã volta a poder pedir.';

@@ -2,11 +2,9 @@
 // título em toda a app. Numa confirmação destrutiva, Enter, Espaço e a
 // primeira tecla Tab não podem disparar a ação, e o leitor de ecrã anuncia
 // o título.
-import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:promediacao/core/design/tokens.dart';
 import 'package:promediacao/core/widgets/widgets.dart';
 
 import '../test_app.dart';
@@ -106,11 +104,11 @@ void main() {
           await open(tester);
           expect(
             tester.getSemantics(find.byType(ConfirmSheet)),
-            containsSemantics(label: _title, namesRoute: true),
+            isSemantics(label: _title, namesRoute: true),
           );
           expect(
             tester.getSemantics(find.text(_title)),
-            containsSemantics(label: _title, isFocused: true),
+            isSemantics(label: _title, isFocused: true),
           );
           handle.dispose();
         });
@@ -135,57 +133,5 @@ void main() {
         });
       });
     }
-  }
-
-  // Ordem de Tab: onde cai o foco com a primeira e a segunda Tab. Em
-  // compacto o destrutivo vem primeiro no ecrã e na árvore; fora de compacto
-  // "Cancelar" vem primeiro.
-  for (final (name, w, h) in _sizes) {
-    testWidgets('$name: ordem de Tab regista onde cai o foco', (tester) async {
-      var confirmed = 0;
-      await pumpApp(
-        tester,
-        Builder(
-          builder: (context) => TextAction(
-            label: 'abrir',
-            onPressed: () => showConfirmSheet<bool>(
-              context,
-              builder: (ctx) => ConfirmSheet(
-                title: _title,
-                confirmLabel: 'Retirar acesso',
-                onConfirm: () => confirmed++,
-              ),
-            ),
-          ),
-        ),
-        width: w,
-        height: h,
-      );
-      await tester.tap(find.text('abrir'));
-      await tester.pumpAndSettle();
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.pumpAndSettle();
-      final first = FocusManager.instance.primaryFocus!;
-      String where(FocusNode n) {
-        for (final label in ['Retirar acesso', 'Cancelar']) {
-          if (find
-              .descendant(
-                of: find.byWidget(n.context!.widget),
-                matching: find.text(label),
-              )
-              .evaluate()
-              .isNotEmpty) {
-            return label;
-          }
-        }
-        return '?';
-      }
-
-      final compact = AppBreakpoints.of(w) == Breakpoint.compacto;
-      // ignore: avoid_print
-      print('$name: 1.ª Tab cai em ${where(first)} (compacto=$compact)');
-      expect(confirmed, 0);
-      expect(find.byType(ConfirmSheet), findsOneWidget);
-    });
   }
 }
