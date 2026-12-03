@@ -174,8 +174,12 @@
 --    client_request_*; 1 overload por função.
 --  * Validada a 03/12 num Postgres 16 local descartável (stub de auth e
 --    storage, ACL por defeito como o projeto): 001 a 004a2 + esta, esta duas
---    vezes sem erro; 005a_isolation_matrix e regressões no handoff do
---    supabase-dev. NÃO foi aplicada nem testada no projeto Supabase.
+--    vezes sem erro; 005a_isolation_matrix 38 PASS / 0 FAIL (e 5 FAIL com
+--    uma política permissiva de propósito: a matriz deteta a fuga);
+--    regressões 001 66/0/1 RISCO, 001de 15, 002 35, 002b 13, 003 44, 003b 11,
+--    003c 15, 004a 61, 004a2 17 (0 FAIL); duplo toque real em 2 sessões
+--    simultâneas com a mesma chave: 1 envio, a 2.ª devolve replayed = true.
+--    NÃO foi aplicada nem testada no projeto Supabase.
 --  * Idempotente e numa só transação. Nada destrutivo: só tabelas e funções
 --    novas; nenhuma função existente é alterada.
 --  * Reutiliza: itens do catálogo como a 002 (kind/label copiados pelo
