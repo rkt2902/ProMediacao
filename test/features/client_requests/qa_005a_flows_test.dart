@@ -250,7 +250,6 @@ void main() {
         // O que foi pedido continua escrito na folha, com a razão.
         expect(find.textContaining('Atlântico Mediação'), findsWidgets);
       },
-      skip: true, // BUG-1 (05-qa.md): a folha relê a escolha ao vivo.
     );
 
     testWidgets(
@@ -278,7 +277,6 @@ void main() {
           findsNothing,
         );
       },
-      skip: true, // BUG-2 (05-qa.md): _applyOffices escolhe o único que resta.
     );
   });
 

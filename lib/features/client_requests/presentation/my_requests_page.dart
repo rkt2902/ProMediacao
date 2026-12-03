@@ -136,18 +136,7 @@ class _MyRequestsPageState extends State<MyRequestsPage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (_made != null) ...[
-                  InlineNotice(
-                    key: ValueKey(_noticeKey),
-                    message: ClientRequestsCopy.madeTitle(
-                      _made!.typeNames,
-                      _made!.officeNames,
-                    ),
-                    detail: ClientRequestsCopy.madeDetail(_made!.officeCount),
-                    icon: Icons.check_circle_outline,
-                  ),
-                  const SizedBox(height: AppSpace.s24),
-                ] else if (_notice != null) ...[
+                if (_made == null && _notice != null) ...[
                   InlineNotice(
                     key: ValueKey(_noticeKey),
                     message: _notice!,
@@ -167,7 +156,22 @@ class _MyRequestsPageState extends State<MyRequestsPage> {
                   controller: controller,
                   onNewRequest: () => context.go(AppRoutes.clientNewRequest),
                 ),
-                if (controller != null) _body(context, controller),
+                // Um só aviso, depois do título e de "Novo pedido": "Pedido
+                // feito" substitui o "à espera da sua resposta".
+                if (_made != null) ...[
+                  const SizedBox(height: AppSpace.s32),
+                  InlineNotice(
+                    key: ValueKey(_noticeKey),
+                    message: ClientRequestsCopy.madeTitle(
+                      _made!.typeNames,
+                      _made!.officeNames,
+                    ),
+                    detail: ClientRequestsCopy.madeDetail(_made!.officeCount),
+                    icon: Icons.check_circle_outline,
+                  ),
+                ],
+                if (controller != null)
+                  _body(context, controller, showWaiting: _made == null),
                 const SizedBox(height: AppSpace.s48),
                 _SharingSection(activeCount: activeGrants?.length),
                 const SizedBox(height: AppSpace.s48),
@@ -179,7 +183,11 @@ class _MyRequestsPageState extends State<MyRequestsPage> {
     );
   }
 
-  Widget _body(BuildContext context, MyRequestsController c) {
+  Widget _body(
+    BuildContext context,
+    MyRequestsController c, {
+    bool showWaiting = true,
+  }) {
     switch (c.load) {
       case RequestsLoad.loading:
         return const Padding(
@@ -238,20 +246,25 @@ class _MyRequestsPageState extends State<MyRequestsPage> {
         if (!_awaiting(e)) e,
     ];
     final withdrawn = c.withdrawnEntries;
+    // Contam pedidos (um por escritório e tipo), não linhas agrupadas.
+    final toAnswerCount = toAnswer.fold<int>(0, (n, e) => n + _awaitingIn(e));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
         if (toAnswer.isNotEmpty) ...[
           const SizedBox(height: AppSpace.s32),
-          InlineNotice(
-            message: RespondCopy.waitingTitle(toAnswer.length),
-            detail: RespondCopy.waitingDetail,
-          ),
-          const SizedBox(height: AppSpace.s48),
+          if (showWaiting) ...[
+            InlineNotice(
+              message: RespondCopy.waitingTitle(toAnswerCount),
+              detail: RespondCopy.waitingDetail,
+            ),
+            const SizedBox(height: AppSpace.s48),
+          ] else
+            const SizedBox(height: AppSpace.s16),
           SectionHeader(
             title: RespondCopy.groupToAnswer,
-            count: '${toAnswer.length}',
+            count: '$toAnswerCount',
           ),
           const SizedBox(height: AppSpace.s24),
           WorkSheet(
@@ -267,6 +280,7 @@ class _MyRequestsPageState extends State<MyRequestsPage> {
           const SizedBox(height: AppSpace.s48),
           _Group(
             title: RespondCopy.groupSent,
+            count: sent.fold<int>(0, (n, e) => n + _requestsIn(e)),
             rows: [for (final e in sent) _entryRow(c, e)],
           ),
         ],
@@ -274,6 +288,7 @@ class _MyRequestsPageState extends State<MyRequestsPage> {
           const SizedBox(height: AppSpace.s48),
           _Group(
             title: RespondCopy.groupWithdrawn,
+            count: withdrawn.fold<int>(0, (n, e) => n + _requestsIn(e)),
             help: ClientRequestsCopy.withdrawnHelp,
             rows: [for (final e in withdrawn) _entryRow(c, e)],
           ),
@@ -307,6 +322,14 @@ class _MyRequestsPageState extends State<MyRequestsPage> {
   static bool _awaiting(MyRequestEntry e) => e.isGroup
       ? e.group!.awaitingCount > 0
       : e.request!.stage == RequestStage.created;
+
+  /// Pedidos por responder numa linha: um por escritório num grupo.
+  static int _awaitingIn(MyRequestEntry e) =>
+      e.isGroup ? e.group!.awaitingCount : 1;
+
+  /// Pedidos numa linha: um por escritório num grupo.
+  static int _requestsIn(MyRequestEntry e) =>
+      e.isGroup ? e.group!.officeCount : 1;
 
   Widget _entryRow(MyRequestsController c, MyRequestEntry e) => e.isGroup
       ? _GroupRow(key: ValueKey(e.key), group: e.group!)
@@ -382,10 +405,16 @@ class _Head extends StatelessWidget {
 /// Secção de pedidos: régua de secção, título com a contagem e linhas com
 /// régua (no papel).
 class _Group extends StatelessWidget {
-  const _Group({required this.title, required this.rows, this.help});
+  const _Group({
+    required this.title,
+    required this.rows,
+    required this.count,
+    this.help,
+  });
 
   final String title;
   final String? help;
+  final int count;
   final List<Widget> rows;
 
   @override
@@ -394,7 +423,7 @@ class _Group extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        SectionHeader(title: title, count: '${rows.length}'),
+        SectionHeader(title: title, count: '$count'),
         if (help != null) ...[
           const SizedBox(height: AppSpace.s12),
           Text(

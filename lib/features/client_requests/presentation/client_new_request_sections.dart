@@ -129,6 +129,17 @@ class OfficesChoice extends StatelessWidget {
               ),
             ),
           ),
+        if (c.reacceptedNotChosen case final r?)
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpace.s12),
+            child: Text(
+              NewClientRequestCopy.accessAgainNotChosen(
+                r.officeName,
+                c.maxOffices,
+              ),
+              style: AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia),
+            ),
+          ),
         if (unavailable.isNotEmpty) ...[
           const SizedBox(height: AppSpace.s32),
           UnavailableOffices(controller: c),

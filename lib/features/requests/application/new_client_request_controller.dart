@@ -68,9 +68,9 @@ enum NewClientRequestPhase {
 
 /// Erro mostrado dentro da folha de confirmação. Em todos, nada foi criado.
 enum ClientRequestSendError {
-  /// "Não foi possível fazer o pedido. Nada foi enviado e a sua escolha
-  /// mantém-se. Tente de novo." + "Tentar de novo" / "Rever antes". A
-  /// repetição usa a mesma chave (não duplica).
+  /// "Não foi possível confirmar o pedido. Pode tentar de novo: não fica
+  /// repetido." + "Tentar de novo" / "Rever antes". A repetição usa a mesma
+  /// chave (não duplica).
   network,
 
   /// "Atingiu o limite de pedidos por hoje." / "Nada foi enviado. Amanhã
@@ -101,6 +101,16 @@ enum ClientRequestSendError {
 
   /// Qualquer outra falha (genérico, "Tentar de novo").
   unknown,
+}
+
+/// Resultado de "Dar acesso de novo" no Novo pedido.
+class ReacceptedOutcome {
+  const ReacceptedOutcome(this.officeName, {required this.chosen});
+
+  final String officeName;
+
+  /// Ficou escolhido (falso se já havia o máximo de escritórios escolhidos).
+  final bool chosen;
 }
 
 /// Estado do "Novo pedido" do cliente (005a, US 1). Guarda a escolha durante
@@ -175,6 +185,9 @@ class NewClientRequestController extends ChangeNotifier {
 
   final Set<String> _selectedOffices = {};
   String? _pendingSelect;
+  bool _officesApplied = false;
+  String? _pendingReaccept;
+  ReacceptedOutcome? _reaccepted;
   String? _highlighted;
 
   /// Escolhíveis (acesso ativo), pela ordem do servidor.
@@ -195,7 +208,12 @@ class NewClientRequestController extends ChangeNotifier {
       _officesLoad == RequestsLoad.ready && activeOffices.isEmpty;
 
   /// Só um escritório com acesso: "1 Escritório", fixo e já escolhido.
-  bool get singleOffice => activeOffices.length == 1;
+  ///
+  /// Só se o escritório está escolhido: se o único que resta nunca foi
+  /// escolhido (o escolhido perdeu o acesso), a cliente escolhe-o ela.
+  bool get singleOffice =>
+      activeOffices.length == 1 &&
+      _selectedOffices.contains(activeOffices.first.officeId);
 
   bool isOfficeSelected(String officeId) => _selectedOffices.contains(officeId);
 
@@ -214,6 +232,21 @@ class NewClientRequestController extends ChangeNotifier {
     if (!isEditing || singleOffice) return true;
     return officeLimitReached && !_selectedOffices.contains(officeId);
   }
+
+  /// Como ficou o escritório a quem a cliente voltou a dar acesso: a página
+  /// anuncia-o uma vez com [takeReaccepted]. Se já havia [maxOffices]
+  /// escolhidos, volta realçado mas não escolhido ([ReacceptedOutcome.chosen]
+  /// falso) e a explicação fica visível em [reacceptedNotChosen] até a
+  /// escolha mudar.
+  ReacceptedOutcome? takeReaccepted() {
+    final r = _reaccepted;
+    _reaccepted = null;
+    return r;
+  }
+
+  /// Escritório que voltou a ter acesso mas ficou por escolher (limite).
+  ReacceptedOutcome? get reacceptedNotChosen => _reacceptedNotChosen;
+  ReacceptedOutcome? _reacceptedNotChosen;
 
   /// "Dar acesso de novo" e "Responder ao pedido de acesso" (offline:
   /// desativados).
@@ -264,6 +297,15 @@ class NewClientRequestController extends ChangeNotifier {
 
   /// Pedidos que vão ser criados ("Responde depois a 4 listas").
   int get requestCount => _selectedOffices.length * _selectedTypes.length;
+
+  /// O que foi pedido ao abrir a confirmação: a folha mostra isto, não a
+  /// escolha ao vivo (que muda se um escritório perde o acesso).
+  List<RequestableOffice> _askedOffices = const [];
+  List<InsuranceType> _askedTypes = const [];
+
+  List<RequestableOffice> get askedOffices => _askedOffices;
+  List<InsuranceType> get askedTypes => _askedTypes;
+  int get askedCount => _askedOffices.length * _askedTypes.length;
 
   // ---- Envio ----------------------------------------------------------------
 
@@ -334,6 +376,7 @@ class NewClientRequestController extends ChangeNotifier {
     // recarregar a página): o escritório fica escolhido e realçado.
     final reaccepted = _handoff.takeReaccepted();
     _highlighted = reaccepted;
+    _pendingReaccept = reaccepted;
     _pendingSelect = reaccepted ?? preselectedOfficeId;
     await Future.wait([loadOffices(), loadCatalog(), loadQuota()]);
   }
@@ -437,6 +480,7 @@ class NewClientRequestController extends ChangeNotifier {
     _sendError = null;
     _lostOfficeId = null;
     _lostOfficeName = null;
+    _reacceptedNotChosen = null;
     _emit();
   }
 
@@ -447,6 +491,8 @@ class NewClientRequestController extends ChangeNotifier {
   bool openConfirmation() {
     if (!canConfirm) return false;
     _ensureKey();
+    _askedOffices = selectedOffices;
+    _askedTypes = selectedTypes;
     _sendError = null;
     _phase = NewClientRequestPhase.confirming;
     _emit();
@@ -583,17 +629,32 @@ class NewClientRequestController extends ChangeNotifier {
   void _applyOffices() {
     final active = {for (final o in activeOffices) o.officeId};
     _selectedOffices.removeWhere((id) => !active.contains(id));
-    if (active.length == 1) {
+    // O único escritório escolhe-se sozinho só na primeira carga: depois,
+    // nada é escolhido em nome da cliente.
+    if (!_officesApplied && active.length == 1) {
       _selectedOffices
         ..clear()
         ..addAll(active);
     }
+    _officesApplied = true;
     final want = _pendingSelect;
     if (want != null && active.contains(want)) {
       _pendingSelect = null;
       if (!_selectedOffices.contains(want) &&
           _selectedOffices.length < maxOffices) {
         _selectedOffices.add(want);
+      }
+      if (want == _pendingReaccept) {
+        _pendingReaccept = null;
+        final name = [
+          for (final o in _offices)
+            if (o.officeId == want) o.officeName,
+        ].firstOrNull;
+        if (name != null) {
+          final chosen = _selectedOffices.contains(want);
+          _reaccepted = ReacceptedOutcome(name, chosen: chosen);
+          _reacceptedNotChosen = chosen ? null : _reaccepted;
+        }
       }
     }
   }
@@ -602,6 +663,7 @@ class NewClientRequestController extends ChangeNotifier {
     final id = _handoff.takeReaccepted();
     if (id == null || _disposed) return;
     _pendingSelect = id;
+    _pendingReaccept = id;
     _highlighted = id;
     unawaited(loadOffices(silent: _officesLoad == RequestsLoad.ready));
   }

@@ -588,4 +588,129 @@ void main() {
       expect(c.highlightedOfficeId, 'o-sintra');
     });
   });
+
+  group('correções do QA da 005a', () {
+    test(
+      'BUG-1: a confirmação guarda o que foi pedido, não a releitura',
+      () async {
+        final h = _Harness(
+          offices: [
+            _Fake.ribeira,
+            _Fake.atlantico,
+            _Fake.active('o-l', 'Lima'),
+          ],
+        );
+        final c = await h.started();
+        c.toggleOffice('o-atlantico');
+        c.toggleType('t1');
+        h.repo
+          ..createFailure = const ClientRequestFailure(
+            ClientRequestFailureKind.officeNotAvailable,
+            detail: 'o-atlantico',
+          )
+          ..officeList = [
+            _Fake.ribeira,
+            _Fake.active('o-l', 'Lima'),
+            _Fake.withdrawn('o-atlantico', 'Atlântico Mediação'),
+          ];
+        c.openConfirmation();
+        expect(await c.confirm(), isNull);
+        await pumpEventQueue();
+        expect(c.selectedOffices, isEmpty, reason: 'a escolha ao vivo mudou');
+        expect([for (final o in c.askedOffices) o.officeId], ['o-atlantico']);
+        expect(c.askedTypes.map((t) => t.code), ['t1']);
+        expect(c.askedCount, 1);
+      },
+    );
+
+    test('BUG-2: o único que resta não é escolhido em silêncio, mas pode '
+        'ser escolhido', () async {
+      final h = _Harness(offices: [_Fake.ribeira, _Fake.atlantico]);
+      final c = await h.started();
+      c.toggleOffice('o-atlantico');
+      c.toggleType('t1');
+      h.repo
+        ..createFailure = const ClientRequestFailure(
+          ClientRequestFailureKind.officeNotAvailable,
+          detail: 'o-atlantico',
+        )
+        ..officeList = [
+          _Fake.ribeira,
+          _Fake.withdrawn('o-atlantico', 'Atlântico Mediação'),
+        ];
+      c.openConfirmation();
+      await c.confirm();
+      await pumpEventQueue();
+      expect(c.isOfficeSelected('o-ribeira'), isFalse);
+      expect(c.selectedOffices, isEmpty);
+      expect(c.block, NewClientRequestBlock.chooseOffice);
+      expect(c.singleOffice, isFalse, reason: 'tem de poder escolher');
+      c.cancelConfirmation();
+      c.toggleOffice('o-ribeira');
+      expect(c.isOfficeSelected('o-ribeira'), isTrue);
+      expect(c.block, isNull);
+    });
+
+    test(
+      'BUG-2: só um escritório desde o início: escolhido na 1.ª carga',
+      () async {
+        final h = _Harness(offices: [_Fake.ribeira, _Fake.sintra]);
+        final c = await h.started();
+        expect(c.isOfficeSelected('o-ribeira'), isTrue);
+        expect(c.singleOffice, isTrue);
+      },
+    );
+
+    test(
+      'BUG-5: ao voltar, o escritório fica escolhido e é anunciado',
+      () async {
+        final h = _Harness();
+        final c = await h.started();
+        h.repo.officeList = [
+          _Fake.ribeira,
+          _Fake.atlantico,
+          _Fake.active('o-sintra', 'Sintra Seguros'),
+        ];
+        h.handoff.putReaccepted('o-sintra');
+        await pumpEventQueue();
+        final r = c.takeReaccepted()!;
+        expect(r.officeName, 'Sintra Seguros');
+        expect(r.chosen, isTrue);
+        expect(c.reacceptedNotChosen, isNull);
+        expect(c.takeReaccepted(), isNull, reason: 'anunciado uma só vez');
+      },
+    );
+
+    test('BUG-5: com 3 escritórios já escolhidos, volta por escolher e '
+        'explica-se', () async {
+      final h = _Harness(
+        offices: [
+          _Fake.ribeira,
+          _Fake.atlantico,
+          _Fake.active('o-a', 'A Seguros'),
+          _Fake.sintra,
+        ],
+      );
+      final c = await h.started();
+      for (final id in ['o-ribeira', 'o-atlantico', 'o-a']) {
+        c.toggleOffice(id);
+      }
+      expect(c.officeLimitReached, isTrue);
+      h.repo.officeList = [
+        _Fake.ribeira,
+        _Fake.atlantico,
+        _Fake.active('o-a', 'A Seguros'),
+        _Fake.active('o-sintra', 'Sintra Seguros'),
+      ];
+      h.handoff.putReaccepted('o-sintra');
+      await pumpEventQueue();
+      expect(c.highlightedOfficeId, 'o-sintra');
+      expect(c.isOfficeSelected('o-sintra'), isFalse);
+      final r = c.takeReaccepted()!;
+      expect(r.chosen, isFalse);
+      expect(c.reacceptedNotChosen?.officeName, 'Sintra Seguros');
+      c.toggleOffice('o-a');
+      expect(c.reacceptedNotChosen, isNull, reason: 'a escolha mudou');
+    });
+  });
 }

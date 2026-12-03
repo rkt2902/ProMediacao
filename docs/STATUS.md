@@ -1,6 +1,6 @@
 # Estado do projeto
 
-Atualizado: 2026-12-03 (**PAUSA aos 94% de uso**; 005a: tarefa 3 parada a meio; 006a: gates 1 e 2 aprovados, falta plano)
+Atualizado: 2026-12-03 (**005a**: tarefas 1 a 5 feitas, QA PASSA COM RESSALVAS e os 6 bugs corrigidos; falta o reteste curto do qa, o polimento (tarefa 6) e o gate 4. **006a**: gates 1 e 2 aprovados, falta plano)
 
 ## Agora
 
@@ -11,12 +11,12 @@ Atualizado: 2026-12-03 (**PAUSA aos 94% de uso**; 005a: tarefa 3 parada a meio; 
 - Testes: `flutter test --exclude-tags design-review` 1190 verdes; `flutter analyze` só com os 6 erros antigos de `spike/004_extraction/pdfrx_probe`. Goldens da 001 a 004a regenerados (`test/design_review/`).
 - Uso: último registo (36.º, 02/12) janela nova; ver `docs/usage-log.md`.
 
-## Ponto de retoma (pausa de 03/12, 94%)
+## Ponto de retoma (03/12, parado entre 50% e 70% de uso)
 
-- **005a tarefa 3 (ecrãs do cliente) parada a meio** (flutter-dev sonnet): ficheiros em commit como estavam; `flutter analyze` estava só com os 6 antigos, a suite não foi confirmada. Retomar com um flutter-dev (sonnet) a partir da linha da tarefa 3 em `docs/features/005-pedidos-cliente/04-plan.md`, a dizer-lhe para ver o que já existe em `lib/features/client_requests/**` e `lib/features/consent/presentation/**`, **tirar a secção "Propostas"** do ecrã por pedido (gate 2 da 006a) e acabar.
-- Depois: tarefa 5 (QA opus) e 6 (polimento) da 005a; gate 4 da 005a.
-- 006a: o lead escreve `docs/features/006-pedido-publico/04-plan.md` (ainda vazio) e lança o supabase-dev (opus).
-- Função `send-request-email` alterada por publicar (precisa de autorização explícita do Henrique).
+1. **005a, reteste:** qa (sonnet chega) repete os passos dos BUG-1 a BUG-6 do `docs/features/005-pedidos-cliente/05-qa.md` e atualiza o veredicto. Passagem manual com teclado nas confirmações destrutivas (o foco inicial do `ConfirmSheet` passou para o título em toda a app).
+2. **005a, tarefa 6:** polimento e goldens (designer opus), ver a linha 6 do `04-plan.md`; inclui as regras novas do `DESIGN.md` (etiquetas, Pedir/Enviar).
+3. **005a, gate 4:** PR do branch `ccr-bd31650b-6ydnwu` para o `main` com o resumo do `05-qa.md`; checklist manual do Henrique (8 passos no `05-qa.md`, inclui o 409 `not_mediator_batch` com sessão real).
+4. **006a:** o lead escreve `docs/features/006-pedido-publico/04-plan.md` (ainda o template), depois supabase-dev (opus): migração e matriz do resumo semi-anonimizado.
 
 ## Como retomar (chat novo)
 
@@ -24,7 +24,6 @@ Atualizado: 2026-12-03 (**PAUSA aos 94% de uso**; 005a: tarefa 3 parada a meio; 
 2. Lê `CLAUDE.md`, este ficheiro, `docs/PENDENTES-HENRIQUE.md`, `docs/decisions.md` e `docs/usage-log.md`. Pergunta a % de uso antes de lançar trabalho Opus.
 3. **005a:** seguir o `docs/features/005-pedidos-cliente/04-plan.md` (estado de cada tarefa na tabela).
 3b. **006a:** escrever `docs/features/006-pedido-publico/04-plan.md` (sem `04-plan.md` preenchido = ainda não feito), depois supabase-dev (opus) com a migração e a matriz do resumo.
-3c. Função `send-request-email` alterada (tarefa 1c) por publicar: precisa da autorização explícita do Henrique.
 4. (004b com IA continua adiada; roadmap em `docs/business/roadmap.md`.)
 5. Ressalvas da 004a (`05-qa.md` e `polimento.md`): sem amostras reais nem telemóvel real; recortes dos goldens vêm de uma página fictícia; voltar a abrir o pedido verifica de novo os ficheiros por enviar; HEIC no Chrome do computador não é verificado; o designer viu os botões empilhados a 1.3 com a largura própria, mas o código já os estica (confirmar na checklist); `pdfrx_probe` do spike com 6 erros de análise (apagar o spike quando já não for preciso).
 6. Pendentes do Henrique: Cloudflare Pages, Brevo + domínio, amostras anonimizadas, checklists manuais (ver `docs/PENDENTES-HENRIQUE.md`).

@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -44,6 +45,23 @@ class _ClientNewRequestPageState extends State<ClientNewRequestPage> {
       s.clientRequestsHandoff,
       preselectedOfficeId: widget.officeId,
     )..start();
+    _controller!.addListener(_announceReaccepted);
+  }
+
+  /// Ao voltar de "Dar acesso de novo": anuncia como ficou o escritório.
+  void _announceReaccepted() {
+    final r = c.takeReaccepted();
+    if (r == null || !mounted) return;
+    SemanticsService.sendAnnouncement(
+      View.of(context),
+      r.chosen
+          ? NewClientRequestCopy.accessAgainAnnounce(r.officeName)
+          : NewClientRequestCopy.accessAgainNotChosen(
+              r.officeName,
+              c.maxOffices,
+            ),
+      Directionality.of(context),
+    );
   }
 
   @override
@@ -56,6 +74,7 @@ class _ClientNewRequestPageState extends State<ClientNewRequestPage> {
   /// a escolha como estava.
   Future<void> _ask() async {
     if (!c.openConfirmation()) return;
+    final origin = FocusManager.instance.primaryFocus;
     await showConfirmSheet<void>(
       context,
       builder: (sheet) => _ConfirmBody(
@@ -66,7 +85,16 @@ class _ClientNewRequestPageState extends State<ClientNewRequestPage> {
         },
       ),
     );
-    if (c.phase == NewClientRequestPhase.confirming) c.cancelConfirmation();
+    if (c.phase == NewClientRequestPhase.confirming) {
+      c.cancelConfirmation();
+      // Com a folha aberta o botão estava desativado e não aceitava o foco:
+      // devolve-o ao botão de origem quando voltar a estar ativo.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && origin != null && origin.context != null) {
+          origin.requestFocus();
+        }
+      });
+    }
   }
 
   @override
@@ -381,8 +409,8 @@ class _ConfirmBody extends StatelessWidget {
     return ListenableBuilder(
       listenable: c,
       builder: (context, _) {
-        final offices = c.selectedOffices;
-        final types = [for (final t in c.selectedTypes) t.name];
+        final offices = c.askedOffices;
+        final types = [for (final t in c.askedTypes) t.name];
         final single = offices.length == 1;
         final error = c.sendError;
         final retry = error == null || NewClientRequestCopy.canRetry(error);
@@ -439,7 +467,7 @@ class _ConfirmBody extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpace.s16),
                 Text(
-                  NewClientRequestCopy.confirmOutro(single, c.requestCount),
+                  NewClientRequestCopy.confirmOutro(single, c.askedCount),
                   style: AppType.corpo,
                 ),
               ],

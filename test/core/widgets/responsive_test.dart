@@ -289,7 +289,7 @@ void main() {
     );
 
     for (final (name, w, h) in _sizes) {
-      testWidgets('$name: decisão sem overflow, foco inicial em Cancelar', (
+      testWidgets('$name: decisão sem overflow, foco inicial no título', (
         tester,
       ) async {
         await pumpApp(tester, launcher(), width: w, height: h);
@@ -298,12 +298,21 @@ void main() {
         expect(tester.takeException(), isNull);
         final compact = AppBreakpoints.of(w) == Breakpoint.compacto;
         expect(find.byType(BottomSheet).evaluate().length, compact ? 1 : 0);
-        if (!compact) {
-          // Enter com o foco inicial cancela, nunca retira o acesso.
-          await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-          await tester.pumpAndSettle();
-          expect(find.byType(ConfirmSheet), findsNothing);
-        }
+        if (!compact) {}
+        // O foco inicial é o título (BUG-6): Enter não retira o acesso nem
+        // fecha a folha.
+        final focus = FocusManager.instance.primaryFocus!;
+        expect(_isInside(focus), isFalse);
+        expect(
+          find.descendant(
+            of: find.byWidget(focus.context!.widget),
+            matching: find.text('Retirar o acesso?'),
+          ),
+          findsOneWidget,
+        );
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pumpAndSettle();
+        expect(find.byType(ConfirmSheet), findsOneWidget);
       });
 
       testWidgets('$name: só de leitura, texto longo com scroll', (
@@ -360,6 +369,21 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
       expect(find.byType(ConfirmSheet), findsNothing);
+    });
+
+    testWidgets('"Cancelar" devolve o foco ao botão de origem (BUG-6)', (
+      tester,
+    ) async {
+      await pumpApp(tester, launcher(), width: 1280, height: 800);
+      await tester.pump();
+      final origin = FocusManager.instance.primaryFocus!;
+      await tester.tap(find.text('abrir'));
+      await tester.pumpAndSettle();
+      expect(FocusManager.instance.primaryFocus, isNot(origin));
+      await tester.tap(find.text('Cancelar'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ConfirmSheet), findsNothing);
+      expect(FocusManager.instance.primaryFocus, origin);
     });
 
     testWidgets('ao fechar, o foco volta ao botão de origem', (tester) async {

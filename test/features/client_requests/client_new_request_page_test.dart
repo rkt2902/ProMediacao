@@ -115,7 +115,7 @@ void main() {
     await _tap(tester, 'Pedir ao escritório');
     await _tap(tester, 'Pedir');
     expect(
-      find.textContaining('Nada foi enviado e a sua escolha mantém-se'),
+      find.textContaining('Pode tentar de novo: não fica repetido'),
       findsOneWidget,
     );
     expect(find.byType(ClientRequestGroupPage), findsNothing);

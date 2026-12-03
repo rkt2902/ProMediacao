@@ -24,7 +24,6 @@ Atualizado: 2026-12-02
 ## 2. Quando a app estiver online
 
 - [ ] **Teste de porta falsa da 006** (30 dias, auto e casa): seguir `docs/features/006-pedido-publico/porta-falsa.md` (texto, formulário Tally, montagem no Cloudflare Pages). Antes de publicar: preencher os `[ ]` do texto (nome do escritório, n.º ASF, tipo de mediador, seguradoras, remuneração), ler o DPA da Tally e ter a política de privacidade do jurista (ver a lista de verificação no fim do ficheiro). Depois responder à mão aos pedidos e dar ao lead os números ao fim de 30 dias.
-- [ ] **Autorizar a publicação da função `send-request-email` atualizada** (tarefa 1c da 005a: recusa pedidos feitos pelo cliente). O lead não a pôde publicar sem a tua autorização explícita.
 
 - [ ] **Checklist manual da 001** (8 passos): `docs/features/001-fundacao/05-qa.md`, secção da checklist.
 - [ ] **Checklist manual da 002** (8 passos): `docs/features/002-novo-pedido/05-qa.md`, secção "Checklist manual".
@@ -56,6 +55,8 @@ Atualizado: 2026-12-02
 
 ## Feito
 
+- [x] Autorizar a publicação da `send-request-email` corrigida (03/12).
+- [x] Gate 2 da 006a e gate 3 da 005a (03/12).
 - [x] Gate 1 da 005: âmbito completo em três fases, um pedido por escritório, bloquear cliente e Turnstile (03/12).
 - [x] Juntar a 004a ao `main` (PR #9, 02/12).
 - [x] Aplicar as migrações 001, 001b e 001c (26/11).

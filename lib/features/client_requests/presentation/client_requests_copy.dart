@@ -280,8 +280,8 @@ abstract final class NewClientRequestCopy {
   static String? sendError(ClientRequestSendError e, {String? officeName}) =>
       switch (e) {
         ClientRequestSendError.network =>
-          'Não foi possível fazer o pedido. Nada foi enviado e a sua escolha '
-              'mantém-se. Tente de novo.',
+          'Não foi possível confirmar o pedido. Pode tentar de novo: não fica '
+              'repetido.',
         ClientRequestSendError.dailyLimit ||
         ClientRequestSendError.openLimit => dailyLimit,
         ClientRequestSendError.officeUnavailable =>
@@ -308,6 +308,12 @@ abstract final class NewClientRequestCopy {
   // Ao voltar de "Dar acesso de novo"
   static String accessAgainAnnounce(String office) =>
       'O escritório $office voltou a ter acesso e está escolhido.';
+
+  /// Já havia [max] escritórios escolhidos: o escritório volta realçado, mas
+  /// por escolher.
+  static String accessAgainNotChosen(String office, int max) =>
+      'O escritório $office voltou a ter acesso, mas não está escolhido: já '
+      'escolheu $max escritórios. Para o escolher, tire um dos outros.';
 }
 
 /// Copy do ecrã por pedido (005a, 03-design.md ecrã 4).
