@@ -51,3 +51,4 @@ Regra no `CLAUDE.md` (secção "Limite de uso"): o lead pergunta a % ao Henrique
 | 2026-12-03 (37.º, pré-gate 1 da 005) | menos de 30% | não indicado (registo anterior: janela nova a 02/12) | Chat novo: retoma pelo STATUS, 004a já no main (PR #9), bizdev 005 (sonnet, ~39k). A seguir: pm 005 (sonnet), gate 1, designer (opus) |
 | 2026-12-03 (38.º, gate 1 da 005) | menos de 30% | não | Desde o 37.º: pm 005 (sonnet, ~53k). A seguir: designer modo 1 da 005a (opus) e ajuste da spec com o gate 1 (pm, sonnet) |
 | 2026-12-03 (39.º, gate 2 da 005a) | menos de 50% | não | Desde o 38.º (<30%): designer modo 1 da 005a (opus, ~90k, ~24 min, 98 renders) e ajuste da spec (pm sonnet, ~8k). A seguir: supabase-dev 005a (opus) |
+| 2026-12-03 (40.º, roadmap revisto) | menos de 60% | não | Desde o 39.º (<50%): supabase-dev 005a em curso (opus). Lançado o bizdev da 006 pedido público (sonnet) em paralelo |
