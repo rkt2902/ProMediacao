@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mediador: pedido feito pelo cliente · referência 005a</title>
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/base.css">
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/pedidos.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/respostas.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/hierarquia.css">
+<link rel="stylesheet" href="cliente.css">
+</head>
+<!-- ?ecra=ficha | pedido; ?folha=notificacoes abre o painel por cima da ficha. O mediador nunca vê a que outros escritórios a cliente pediu. -->
+<body data-colofao="mediador">
+<main class="frame principal-pag"><div class="in" id="pagina"></div></main>
+<div class="veu folha"></div>
+<aside class="folha folha-lateral superficie" role="dialog" aria-modal="true" id="painel"></aside>
+<main class="frame pag-notif form-pagina"><div class="in" id="pagina-notif"></div></main>
+<script src="../../../002-novo-pedido/renders/src/catalogo.js"></script>
+<script src="../../../003-responde-pedido/renders/src/respostas.js"></script>
+<script src="cliente.js"></script>
+<script src="../../../002-novo-pedido/renders/src/estado.js"></script>
+<script>
+(function () {
+  const q = new URLSearchParams(location.search);
+  const ecra = q.get('ecra') || 'ficha';
+  const aberto = document.body.dataset.folha === 'notificacoes';
+  const P = document.getElementById('pagina');
+  const MARIA = 'Maria do Carmo Figueiredo';
+
+  // ---------- Notificações ----------
+  const N = [
+    [`${MARIA} iniciou um pedido de Acidentes Pessoais`, ENVIO, true],
+    [`${MARIA} iniciou um pedido de Pets`, ENVIO, true],
+    ['Rui Teixeira Lopes enviou o pedido de Multirriscos Habitação', '28 nov 2026, 09:31', false],
+    ['Construções Vale Verde, Lda. enviou o pedido de Acidentes de Trabalho (prémio variável)', '26 nov 2026, 16:12', false],
+  ];
+  const ln = N.map(([t, d, nova]) => `<div class="notif ${nova ? '' : 'lida'}" role="link"><span class="marca" aria-hidden="true"></span>
+    <div style="min-width:0"><p class="corpoForte t1">${t}</p><p class="registo tenue mt4">${nova ? 'Por ler · ' : ''}${d}</p></div><span class="ic">${IC.seguir}</span></div>`).join('');
+  document.getElementById('painel').innerHTML = `<div class="cab-folha"><div class="meta"><h2 class="subtitulo">Notificações</h2><span class="registo tenue">2 por ler</span></div>${ta(IC.tirar, 'Fechar')}</div><div class="corpo-folha">${ln}</div>`;
+  document.getElementById('pagina-notif').innerHTML = C.voltar('Clientes') + C.pastaMed(true) + `<div class="meta mt32"><h1 class="titulo">Notificações</h1><span class="registo tenue">2 por ler</span></div><div class="mt8">${ln}</div>`;
+
+  // ---------- Ficha do cliente ----------
+  if (ecra === 'ficha') {
+    const L = [
+      ['Acidentes Pessoais', 'cliente', '', 1, 'Criado', ENVIO],
+      ['Pets', 'cliente', '', 2, 'Documentos enviados', ENVIO],
+      ['Doenças Graves', 'cliente', '', 3, 'Em análise', '29 nov 2026, 17:05'],
+      ['Automóvel', 'mediador', 'Condições particulares', 1, 'Criado', '27 nov 2026, 10:14'],
+      ['Vida', 'mediador', '', 2, 'Documentos enviados', '27 nov 2026, 10:14'],
+    ];
+    const linha = ([t, origem, et, n, palavra, d]) => {
+      const trilho = F.trilho(n, palavra);
+      const quem = origem === 'mediador' ? `<span class="corpoPequeno media">Mediador · Ana Martins</span>` : '';
+      return `<div class="lin"><div><div class="tipo-l"><span class="acao"><span class="corpoForte ligacao" style="font-size:17px;line-height:26px">${t}</span></span>${origem === 'cliente' ? C.tag('Pedido pelo cliente') : ''}${et ? C.tag(et) : ''}</div>
+          <div class="so-medio meta mt4">${trilho}</div></div>
+        <div class="c-etapa">${trilho}</div>
+        <div class="c-criado"><div class="pilha"><span class="registo tenue">${d}</span>${quem}</div></div></div>`;
+    };
+    P.innerHTML = C.voltar('Clientes') + C.pastaMed(aberto) + `
+      <div class="cabeca mt32 ficha-cab"><div style="min-width:0"><h1 class="titulo">${MARIA}</h1>
+        <p class="corpoPequeno media mt4" style="overflow-wrap:anywhere">maria.figueiredo@exemplo.pt</p>
+        <div class="estado">${F.carimbo('ativo', 'Ativo', IC.ok)}<span class="registo tenue">Desde 12 nov 2026, 10:04</span></div></div>
+        <div class="botoes-cab"><div class="btn cheio">Novo pedido</div></div></div>
+      <div class="so-compacto"><div class="btn cheio principal largo mt16">Novo pedido</div></div>
+      <section class="seccao"><div class="seccao-cab"><h2 class="subtitulo">Pedidos deste escritório</h2><span class="registo tenue">5 em curso</span></div>
+      <div class="tabela tp mt16"><div class="lin cab rotulo media"><span>Tipo</span><span class="c-etapa">Etapa</span><span class="c-criado">Criado</span></div>${L.map(linha).join('')}</div></section>`;
+    return;
+  }
+
+  // ---------- Pedido aberto (origem cliente, etapa 1, a cliente a meio da resposta) ----------
+  const itens = tipo('Acidentes Pessoais').itens;
+  P.innerHTML = C.voltar(MARIA) + C.pastaMed(aberto) + `<article class="col-leitura">
+    <header class="cabeca-pag"><h1 class="titulo mt32">Acidentes Pessoais</h1>
+      <p class="corpo ident mt4">De ${MARIA}</p>
+      <div class="meta quem mt4">${C.tag('Pedido pelo cliente')}<span class="registo tenue">${ENVIO}</span></div>
+      <div class="mt16">${F.trilho(1, 'Etapa 1 de 4: Pedido criado')}</div></header>
+    <section class="mensagem mt32"><div class="de"><h2 class="rotulo media">Nota de ${MARIA}</h2><span class="registo tenue">${ENVIO}</span></div><p class="corpo txt-msg">${NOTA}</p></section>
+    <section class="aviso mt32"><div class="linha"><span class="ic g">${IC.pendente}</span><div><p class="corpoForte">Ainda não enviado</p>
+      <p class="corpo media mt4">2 de 4 itens respondidos. Os ficheiros e as respostas aparecem aqui depois do envio; até lá são rascunho e não se mostram.</p>
+      <div class="mt12" style="max-width:var(--larguraFormulario)">${R.prog(2, 4)}</div></div></div></section>
+    <section class="seccao"><div class="seccao-cab"><h2 class="subtitulo">Lista pedida</h2><span class="registo tenue">1 documento · 3 dados</span></div>
+      <p class="corpoPequeno media mt12">A lista habitual de Acidentes Pessoais: num pedido feito pelo cliente, a lista é a do tipo de seguro.</p>
+      <div class="itens seccao-corpo" style="margin-top:var(--s16)">${itens.map(([k, x]) => `<div class="item sem-acao">${F.natureza(k)}<p class="corpo txt">${x}</p></div>`).join('')}</div></section>
+    <section class="seccao"><div class="seccao-cab"><h2 class="subtitulo">Etapas</h2></div><div class="seccao-corpo">${F.etapas('3 dez 2026')}</div></section>
+  </article>`;
+})();
+</script>
+<script src="../../../002-novo-pedido/renders/src/colofao.js"></script>
+</body>
+</html>

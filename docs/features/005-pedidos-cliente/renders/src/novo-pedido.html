@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Novo pedido (cliente) · referência 005a</title>
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/base.css">
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/pedidos.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/respostas.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/hierarquia.css">
+<link rel="stylesheet" href="cliente.css">
+</head>
+<!-- Estados (?estado=): normal, inicio, um, acesso-dado, sem-escritorios, limite, a-carregar, erro, offline,
+     confirmar, a-pedir, erro-envio, limite-envio -->
+<body data-colofao="cliente">
+<div id="offline"></div>
+<main class="frame"><div class="in" id="pagina"></div></main>
+<div class="barra-fixa" id="barra"></div>
+<div id="dialogo"></div>
+<script src="../../../002-novo-pedido/renders/src/catalogo.js"></script>
+<script src="../../../003-responde-pedido/renders/src/respostas.js"></script>
+<script src="cliente.js"></script>
+<script src="../../../002-novo-pedido/renders/src/estado.js"></script>
+<script>
+(function () {
+  const e = document.body.dataset.estado;
+  const P = document.getElementById('pagina');
+  const off = e === 'offline';
+  const um = e === 'um';
+  const dialogo = ['confirmar', 'a-pedir', 'erro-envio', 'limite-envio'].includes(e);
+  const limite = e === 'limite';
+  if (off) document.getElementById('offline').innerHTML = F.offline('Sem ligação à internet. Pode continuar a escolher; pedir fica disponível quando a ligação voltar.');
+
+  // Escolha por estado
+  let sel = ['Acidentes Pessoais', 'Pets'];
+  if (['inicio', 'a-carregar', 'erro', 'sem-escritorios'].includes(e)) sel = [];
+  if (um) sel = ['Acidentes Pessoais'];
+  let escs = um ? ['R'] : e === 'acesso-dado' ? ['R', 'V', 'L'] : ['R', 'V'];
+  if (e === 'inicio' || e === 'a-carregar') escs = [];
+
+  const cab = `<header class="cabeca-pag col-leitura"><h1 class="titulo mt32">Novo pedido</h1>
+    <p class="corpo ident mt8">Diga que seguro quer e a que escritório o pede. Depois de pedir, responde à lista do que o escritório precisa, como nos outros pedidos.</p></header>`;
+  const topo = C.voltar('Os meus pedidos') + C.pasta(1);
+
+  // ---------- Sem escritórios com acesso: a página mostra só o que falta para poder pedir ----------
+  const semAcesso = (lista) => `<div class="sem-acesso-g"><div class="grupo-cab"><h3 class="rotulo media">Sem acesso</h3><span class="registo tenue">${lista.length}</span></div>${lista.join('')}</div>`;
+  const retirado = `<div class="esc-sem"><p class="corpo nome-e">${ESC.L}</p>
+      <div class="estado mt8">${F.carimbo('inativo', 'Retirado', IC.retirado)}<span class="registo tenue">Retirado a 26 nov 2026, 15:02</span></div>
+      <p class="corpoPequeno media mt8">Retirou o acesso a este escritório. Para lhe pedir um seguro, tem de lhe dar acesso de novo.</p>
+      ${btn('Dar acesso de novo', off ? 'desativado' : 'contorno')}</div>`;
+  const pendente = `<div class="esc-sem"><p class="corpo nome-e">${ESC.D}</p>
+      <div class="estado mt8">${F.carimbo('pendente', 'Pendente', IC.pendente)}<span class="registo tenue">Pedido a 1 dez 2026, 09:30</span></div>
+      <p class="corpoPequeno media mt8">Este escritório pediu acesso aos seus dados e ainda não respondeu.</p>
+      ${btn('Responder ao pedido de acesso')}</div>`;
+  if (e === 'sem-escritorios') {
+    P.innerHTML = topo + cab + `<section class="col-leitura mt48">
+      <p class="corpoForte">Ainda não pode pedir: nenhum escritório tem acesso aos seus dados.</p>
+      <p class="corpo media mt4">Só pode pedir um seguro a um escritório com acesso. Pode dar acesso de novo a um escritório a quem o retirou, ou responder a um pedido de acesso.</p>
+      ${semAcesso([retirado, pendente])}</section>`;
+    document.getElementById('barra').remove();
+    return;
+  }
+
+  // ---------- 1. Tipos de seguro ----------
+  const EM_CURSO = {
+    'Vida': 'Em curso com Ribeira Seguros',
+    'Doenças Graves': 'Em curso com Ribeira Seguros',
+    'Saúde': `Em curso com ${ESC.V}`,
+    'Automóvel': 'Em curso com Ribeira Seguros',
+  };
+  const inerte = e === 'a-pedir' ? 'inerte' : '';
+  let s1;
+  if (e === 'a-carregar') s1 = `<div class="tipos" aria-busy="true" aria-label="A carregar os tipos de seguro">${C.skel([60, 45, 55, 70, 65, 40, 60, 50, 80, 85, 30, 60, 35])}</div>`;
+  else if (e === 'erro') s1 = R.aviso(IC.erro, '<p class="corpo">Não foi possível carregar os tipos de seguro. Tente de novo.</p>', btn('Tentar de novo'), 'erro');
+  else s1 = `<div class="tipos ${inerte}" role="group" aria-label="Tipos de seguro">` + CATALOGO.map((t) => {
+    const on = sel.includes(t.nome);
+    return `<div class="tipo ${on ? 'on' : ''}">${C.ck(on)}<div class="tx"><p class="corpo">${t.nome}</p>${EM_CURSO[t.nome] ? `<p class="registo tenue">${EM_CURSO[t.nome]}</p>` : ''}</div></div>`;
+  }).join('') + `</div>`;
+  const apoio1 = `<p class="corpoPequeno media apoio">Escolha um ou mais, até 5. Cada escritório recebe um pedido por seguro.</p>`;
+
+  // ---------- 2. Escritórios ----------
+  let s2;
+  const linhaEsc = (k, novo) => {
+    const on = escs.includes(k);
+    const desde = novo ? 'Com acesso desde 3 dez 2026, 10:09' : k === 'R' ? 'Com acesso desde 12 nov 2026' : 'Com acesso desde 18 nov 2026';
+    return `<div class="tipo ${on ? 'on' : ''} ${novo ? 'realce-linha' : ''}">${C.ck(on)}<div class="tx"><p class="corpo">${ESC[k]}</p><p class="registo tenue">${desde}</p></div></div>`;
+  };
+  if (e === 'a-carregar') s2 = `<p class="corpoPequeno media apoio">Só aparecem os escritórios com acesso aos seus dados.</p><div class="escs" aria-busy="true">${C.skel([45, 80])}</div>`;
+  else if (um) s2 = `<p class="corpoPequeno media apoio">Só aparece o escritório com acesso aos seus dados.</p>
+      <div class="fixo"><p class="corpoForte">${ESC.R}</p><p class="registo tenue">Com acesso desde 12 nov 2026</p></div>${semAcesso([retirado])}`;
+  else s2 = `<p class="corpoPequeno media apoio">Só aparecem os escritórios com acesso aos seus dados, até 3. Cada um recebe o seu pedido e não sabe dos outros.</p>
+      <div class="escs ${inerte}" role="group" aria-label="Escritórios">${linhaEsc('R')}${linhaEsc('V')}${e === 'acesso-dado' ? linhaEsc('L', true) : ''}</div>
+      ${e === 'acesso-dado' ? '' : semAcesso([retirado])}`;
+
+  // ---------- 3. Nota ----------
+  const nota = ['inicio', 'a-carregar', 'erro'].includes(e) ? '' : NOTA;
+  const s3 = `<div class="campo"><label class="rotulo">${um ? 'Para o escritório (opcional)' : 'Para os escritórios (opcional)'}</label>
+      <div class="caixa area"><span class="valor corpo">${nota || '&nbsp;'}</span></div>
+      <div class="pe"><p class="corpoPequeno media">${um ? 'Vai com o pedido.' : 'Vai com o pedido, para cada escritório escolhido.'} Não escreva aqui dados de saúde: se forem precisos, a lista pede-os.</p><span class="registo tenue" style="white-space:nowrap">${nota.length} / 500</span></div></div>`;
+
+  // ---------- O que lhe vão pedir ----------
+  const nEsc = escs.length;
+  const folha = (nome) => {
+    const t = tipo(nome);
+    return `<div class="previa"><div class="previa-cab"><h3 class="corpoForte">${t.nome}</h3><span class="registo tenue">${nEsc === 1 ? 'Para 1 escritório' : `Para ${nEsc} escritórios`}</span></div>
+      ${t.nota ? `<div class="mt12">${C.nota(IC.info, t.nota)}</div>` : ''}
+      <div class="itens mt16">${t.itens.map(([k, x]) => `<div class="item sem-acao">${F.natureza(k)}<p class="corpo txt">${x}${k === 'D' && /Cartão de Cidadão/.test(x) ? '<span class="registo no-dossie">Já tem no seu dossiê</span>' : ''}</p></div>`).join('')}</div></div>`;
+  };
+  let previa;
+  if (e === 'a-carregar') previa = `<div class="previa" aria-busy="true"><div class="esq l-corpo w40"></div>${[70, 40, 55].map((w) => `<div class="esq l-corpo mt16" style="width:${w}%"></div>`).join('')}</div>`;
+  else if (!sel.length) previa = `<div class="previa-vazia"><p class="corpo media">Escolha pelo menos um seguro para ver aqui o que lhe vão pedir.</p></div>`;
+  else previa = sel.map(folha).join('');
+  const direita = `<section class="sn"><div class="sn-cab"><h2 class="subtitulo">O que lhe vão pedir</h2></div>
+    <div class="mt12"><p class="corpoPequeno media">A lista habitual de cada seguro. Depois de pedir, responde a cada escritório em separado; o que já tem no seu dossiê é sugerido.</p>
+    <div class="mt16">${previa}</div></div></section>`;
+
+  const avisoLimite = limite ? R.aviso(IC.aviso, '<p class="corpoForte">Atingiu o limite de pedidos por hoje.</p><p class="corpoPequeno mt4">Pode fazer até 5 pedidos por dia. Amanhã volta a poder pedir; os pedidos que já fez estão em «Os meus pedidos».</p>', '', 'mt32 col-leitura') : '';
+
+  P.innerHTML = topo + cab + avisoLimite + `<div class="np mt48"><div>
+      ${C.sn(1, um ? 'Escritório' : 'Escritórios', s2, 'escritorios')}
+      ${C.sn(2, 'Tipos de seguro', (e === 'a-carregar' || e === 'erro' ? '' : apoio1) + s1, 'tipos')}
+      ${C.sn(3, 'Nota', s3)}</div>
+    <div>${direita}</div></div>`;
+
+  // ---------- Barra fixa ----------
+  const tipos = sel.length === 2 ? `${sel[0]} e ${sel[1]}` : sel[0];
+  const destino = nEsc === 1 ? 'ao escritório Ribeira Seguros' : `a ${nEsc} escritórios`;
+  const listas = sel.length * nEsc;
+  let resumo, razao = '';
+  if (!sel.length || !nEsc) { resumo = `<p class="corpoForte">${nEsc ? `Nenhum seguro escolhido, ${destino}` : 'Nada escolhido'}</p>`; razao = !nEsc && !sel.length ? 'Escolha o escritório e pelo menos um seguro.' : 'Escolha pelo menos um seguro.'; }
+  else resumo = `<p class="corpoForte">${tipos}, ${destino}</p><p class="corpoPequeno media">Responde depois a ${listas === 1 ? '1 lista' : `${listas} listas: uma por seguro e escritório`}.</p>`;
+  if (off) razao = 'Sem ligação. Pode pedir quando a ligação voltar.';
+  if (limite) razao = 'Atingiu o limite de pedidos por hoje.';
+  const rotulo = nEsc === 1 ? 'Pedir ao escritório' : nEsc ? `Pedir a ${nEsc} escritórios` : 'Pedir';
+  const ativo = !razao && e !== 'a-carregar';
+  document.getElementById('barra').innerHTML = `<div class="frame"><div class="in">
+      <div class="resumo bloco">${resumo}</div>
+      <div class="lado"><div class="btn principal ${ativo ? 'cheio' : 'desativado'}">${rotulo}</div>${razao ? `<p class="razao">${razao}</p>` : ''}</div></div></div>`;
+
+  // ---------- Confirmação (folha inferior em compacto, diálogo de 480 em médio/largo) ----------
+  if (dialogo) {
+    const erroEnvio = e === 'erro-envio' ? R.aviso(IC.erro, '<p class="corpo">Não foi possível fazer o pedido. Nada foi enviado e a sua escolha mantém-se. Tente de novo.</p>', '', 'erro') : '';
+    const erroLimite = e === 'limite-envio' ? R.aviso(IC.erro, '<p class="corpoForte">Atingiu o limite de pedidos por hoje.</p><p class="corpoPequeno mt4">Nada foi enviado. Amanhã volta a poder pedir.</p>', '', 'erro') : '';
+    const botoes = e === 'a-pedir' ? `<div class="btn cheio principal"><span class="spin"></span>A pedir…</div><div class="btn desativado principal">Rever antes</div>`
+      : e === 'erro-envio' ? `<div class="btn cheio principal">Tentar de novo</div><div class="btn contorno principal">Rever antes</div>`
+      : e === 'limite-envio' ? `<div class="btn contorno principal">Voltar ao pedido</div>`
+      : `<div class="btn cheio principal">Pedir</div><div class="btn contorno principal">Rever antes</div>`;
+    document.getElementById('dialogo').innerHTML = C.dlg(`${erroEnvio}${erroLimite}<h2 class="subtitulo">Pedir Acidentes Pessoais e Pets a 2 escritórios?</h2>
+      <p class="corpo mt12">Cada escritório recebe um pedido por seguro, com a sua nota:</p>
+      <ul class="destinos mt12"><li><p class="corpoForte">${ESC.R}</p><p class="corpoPequeno media">Acidentes Pessoais e Pets</p></li><li><p class="corpoForte">${ESC.V}</p><p class="corpoPequeno media">Acidentes Pessoais e Pets</p></li></ul>
+      <p class="corpo mt16">Os escritórios são avisados e nenhum sabe dos outros. Depois, responde aqui à lista de cada um: 4 listas.</p>
+      <div class="par-dlg mt24">${botoes}</div>`);
+  }
+})();
+</script>
+<script src="../../../002-novo-pedido/renders/src/colofao.js"></script>
+</body>
+</html>

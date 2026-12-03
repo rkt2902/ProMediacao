@@ -1,0 +1,112 @@
+/* Referência visual da 005a (o cliente faz pedidos). Por cima de base.css e pedidos.css (002), respostas.css e
+   hierarquia.css (003). Só tokens de docs/design/DESIGN.md; a 005a não propõe tokens novos. */
+
+/* Ícones: subconjunto com os da 001 a 004 (mesma família, declarado depois, ganha). */
+@font-face {
+  font-family: "MaterialIcons";
+  src: url("fonts/MaterialIcons-subset.otf") format("opentype");
+}
+
+.btn .ic { margin-right: var(--s8); }
+
+/* Cabeça de página com a ação principal à direita (médio/largo); em compacto o botão desce a toda a largura */
+.cab-acao { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--s24); }
+.cab-acao > div:first-child { min-width: 0; }
+.cab-acao .btn { flex: none; }
+@media (max-width: 639px) { .cab-acao { display: block; } .cab-acao .btn { display: flex; width: 100%; min-height: var(--alvoPrincipal); margin-top: var(--s24); } }
+
+/* Secção numerada do formulário (como o Novo pedido da 002 depois do polimento: régua de secção + número + título) */
+.sn { margin-top: var(--s48); border-top: var(--seccao) solid var(--tinta); padding-top: var(--s16); }
+.np > div > .sn:first-child, .np > .sn:first-child { margin-top: 0; }
+.sn-cab { display: flex; align-items: baseline; gap: var(--s12); }
+.sn-cab .num { font-family: var(--serif); font-size: 21px; line-height: 28px; font-weight: 600; color: var(--tintaTenue); font-variant-numeric: tabular-nums; width: var(--s16); flex: none; }
+.sn-corpo { margin-left: calc(var(--s16) + var(--s12)); margin-top: var(--s12); }
+@media (max-width: 639px) { .sn-corpo { margin-left: 0; } }
+.sn-corpo > .apoio + .tipos, .sn-corpo > .apoio + .escs, .sn-corpo > .apoio + .campo, .sn-corpo > .apoio + .fixo { margin-top: var(--s16); }
+
+/* Escritórios: lista de verificação com réguas (CheckRow), nome em corpo, data em registo */
+.escs { border-top: var(--fino) solid var(--regua); }
+.escs .tipo .tx > .corpo { overflow-wrap: anywhere; }
+/* Um só escritório: caixa fixa (não há escolha a fazer) */
+.fixo { padding: var(--s12) var(--s16); background: var(--folha); border: var(--fino) solid var(--regua); border-radius: var(--r-controlo); }
+/* Sem acesso: grupo à parte, sem caixa de seleção; carimbo, explicação e a ação do cliente */
+.sem-acesso-g { margin-top: var(--s32); }
+.esc-sem { padding: var(--s16) 0; border-bottom: var(--fino) solid var(--regua); }
+.esc-sem .nome-e { color: var(--tintaMedia); overflow-wrap: anywhere; }
+.esc-sem .btn { margin-top: var(--s12); }
+@media (max-width: 639px) { .esc-sem .btn { display: flex; width: 100%; } }
+.realce-linha.tipo { padding-left: var(--s8); padding-right: var(--s8); }
+
+/* Tipo escolhido: a quantidade de itens por baixo do nome; em curso: registo por baixo */
+.tipo .tx .qtd { color: var(--tintaMedia); }
+.tipos.limite .tipo:not(.on) .tx > .corpo { color: var(--tintaMedia); }
+
+/* "O que lhe vão pedir": folha por tipo, só leitura (RequestSheet em leitura sobre folha, como o Novo pedido) */
+.previa .no-dossie { color: var(--tintaTenue); }
+.item .txt .registo { display: block; }
+.previa-vazia { padding: var(--s24); border: var(--fino) dashed var(--reguaForte); border-radius: var(--r-superficie); }
+
+/* Barra fixa: resumo numa linha com reticências */
+.barra-fixa .resumo .corpoForte { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.barra-fixa .lado .razao { text-align: right; }
+@media (max-width: 639px) { .barra-fixa .lado .razao { text-align: left; } }
+.inerte { pointer-events: none; }
+.inerte .ck.on { background: var(--tintaMedia); border-color: var(--tintaMedia); }
+.caixa.area .valor { white-space: pre-line; overflow: visible; }
+
+/* Diálogo de confirmação: lista de escritórios com réguas */
+.destinos { list-style: none; border-top: var(--fino) solid var(--regua); }
+.destinos li { padding: var(--s12) 0; border-bottom: var(--fino) solid var(--regua); }
+.destinos li .corpoForte { overflow-wrap: anywhere; }
+.dialogo .aviso, .folha-inferior .aviso { margin-bottom: var(--s16); }
+.folha-inferior { max-height: 90vh; overflow: auto; }
+
+/* Linha de pedido do cliente: nome + etiqueta na mesma linha */
+.nome-tag { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s12); row-gap: var(--s4); }
+.trabalho .ped:last-child { border-bottom: 0; }
+.trabalho.lista-ped { padding-top: 0; padding-bottom: 0; }
+.ped .destino { overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* Ecrã por pedido: linha por escritório (nome, estado, ação) */
+.esc-l { display: flex; gap: var(--s24); align-items: flex-start; padding: var(--s16) 0; border-bottom: var(--fino) solid var(--regua); }
+.esc-l .texto { flex: 1 1 auto; min-width: 0; }
+.esc-l .texto .corpoForte { overflow-wrap: anywhere; }
+.esc-l .acoes { flex: none; }
+@media (max-width: 639px) { .esc-l { flex-direction: column; gap: var(--s16); align-items: stretch; } .esc-l .acoes .btn { width: 100%; } }
+.lista-esc { border-top: var(--fino) solid var(--regua); }
+.enviado-em { display: inline-flex; align-items: center; gap: var(--s4); }
+.enviado-em .ic { color: var(--tinta); }
+
+/* Consentimento (dar acesso de novo): como o da 001 */
+.resumo .linha { display: flex; gap: var(--s12); align-items: flex-start; }
+.texto-c ol { list-style: none; }
+.texto-c li + li, .texto-c p + ol, .texto-c ol + p, .texto-c p + p { margin-top: var(--s16); }
+
+/* Mediador: tabela de pedidos da ficha (Tipo | Etapa 200 | Criado 248), como na 002 */
+.tp .lin { grid-template-columns: minmax(0, 1fr) var(--colunaEtapa) var(--colunaData); }
+.tp .so-medio { display: none; }
+@media (max-width: 1100px) {
+  .tp .lin { grid-template-columns: minmax(0, 1fr) var(--colunaData); }
+  .tp .c-etapa { display: none; }
+  .tp .so-medio { display: flex; }
+}
+@media (max-width: 639px) {
+  .tp .lin.cab { display: none; }
+  .tp { border-top: var(--fino) solid var(--regua); }
+  .tp .lin { display: block; padding: var(--s16) 0; }
+  .tp .c-criado { margin-top: var(--s8); }
+  .tp .so-medio { margin-top: var(--s8); }
+}
+.tipo-l { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s12); row-gap: var(--s4); }
+.tipo-l .acao { padding: 0; min-width: 0; }
+.ficha-cab .estado { margin-top: var(--s12); }
+.sino.aberto { background: var(--cartolina); border-radius: var(--r-controlo); }
+.pag-notif { display: none; }
+@media (max-width: 639px) {
+  [data-folha="notificacoes"] main.principal-pag, [data-folha="notificacoes"] .veu, [data-folha="notificacoes"] .folha-lateral, [data-folha="notificacoes"] .colofao { display: none; }
+  [data-folha="notificacoes"] .pag-notif { display: block; }
+}
+/* Resumo de texto (sem progresso) na barra fixa: duas linhas, também em compacto */
+@media (max-width: 639px) { .barra-fixa .resumo.bloco { display: block; } }
+/* Coluna Etapa (200): palavra sempre por baixo dos segmentos (polimento N3 da 002) */
+.tp .c-etapa .trilho { flex-direction: column; align-items: flex-start; gap: var(--s4); }
