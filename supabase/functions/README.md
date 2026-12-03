@@ -61,6 +61,7 @@ Erros: `{ "error": { "code": "...", ... } }`. Para a app, todos os que não são
 | 400 | `invalid_input` | `batch_id` em falta ou não é UUID | erro genérico |
 | 404 | `not_found` | batch não existe ou é de outro escritório (não distingue) | aviso de email não enviado |
 | 409 | `client_not_available` | o batch é deste escritório mas a concessão já não está ativa | "Este cliente já não partilha dados consigo." (sem reenviar) |
+| 409 | `not_mediator_batch` | o lote tem algum pedido com `origin <> 'mediador'` (ex.: pedido do cliente, 005a): não se envia nada nem se gasta o limite | não mostrar "Reenviar email" para pedidos do cliente; se vier, aviso genérico de email não enviado |
 | 429 | `too_soon` + `retry_after_seconds` | outro envio para este destinatário há menos de 60 s (inclui convites da 001) | "Pode reenviar às {hora}" |
 | 502 | `send_failed` + `retry_after_seconds: 60` | o fornecedor recusou ou não respondeu | aviso + reenviar depois de 60 s |
 | 503 | `email_unavailable` | fornecedor de email ou `APP_URL` por configurar (estado atual); nada enviado, limite não gasto | aviso de email não enviado |

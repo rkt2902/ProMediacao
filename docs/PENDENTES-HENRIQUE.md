@@ -23,6 +23,9 @@ Atualizado: 2026-12-02
 
 ## 2. Quando a app estiver online
 
+- [ ] **Teste de porta falsa da 006** (30 dias, auto e casa): publicar a página preparada pelo bizdev (ver `docs/features/006-pedido-publico/porta-falsa.md`) e responder à mão aos pedidos que chegarem.
+- [ ] **Autorizar a publicação da função `send-request-email` atualizada** (tarefa 1c da 005a: recusa pedidos feitos pelo cliente). O lead não a pôde publicar sem a tua autorização explícita.
+
 - [ ] **Checklist manual da 001** (8 passos): `docs/features/001-fundacao/05-qa.md`, secção da checklist.
 - [ ] **Checklist manual da 002** (8 passos): `docs/features/002-novo-pedido/05-qa.md`, secção "Checklist manual".
 - [ ] Com o fornecedor de email ligado: criar um pedido e confirmar que o email chega (e que "Reenviar email" funciona e bloqueia 60 s).
