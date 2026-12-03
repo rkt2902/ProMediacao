@@ -107,17 +107,20 @@ FakeRequestsRepository catalogRepo() => FakeRequestsRepository(
   ],
 );
 
-RequestableOffice _active(String id, String name, DateTime since,
-    {List<String> open = const []}) =>
-    RequestableOffice(
-      officeId: id,
-      officeName: name,
-      access: OfficeAccess.active,
-      selectable: true,
-      grantId: 'g-$id',
-      accessSince: since,
-      openTypeCodes: open,
-    );
+RequestableOffice _active(
+  String id,
+  String name,
+  DateTime since, {
+  List<String> open = const [],
+}) => RequestableOffice(
+  officeId: id,
+  officeName: name,
+  access: OfficeAccess.active,
+  selectable: true,
+  grantId: 'g-$id',
+  accessSince: since,
+  openTypeCodes: open,
+);
 
 final _lima = RequestableOffice(
   officeId: 'o-lima',

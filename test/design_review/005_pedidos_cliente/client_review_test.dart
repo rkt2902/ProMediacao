@@ -21,7 +21,6 @@ import 'package:promediacao/features/requests/domain/request_models.dart';
 
 import '../../features/client_requests/client_requests_test_helpers.dart';
 import '../../features/requests/fake_client_requests_repository.dart';
-import '../../features/requests/fake_requests_repository.dart';
 import '../../features/requests/fake_responses_repository.dart';
 import 'review_fixtures.dart';
 
@@ -60,8 +59,11 @@ Future<void> _fill(WidgetTester tester, {bool two = true}) async {
   await tester.pumpAndSettle();
 }
 
-Future<void> _openConfirm(WidgetTester tester, (Size, double) v,
-    {FakeClientRequestsRepository? repo}) async {
+Future<void> _openConfirm(
+  WidgetTester tester,
+  (Size, double) v, {
+  FakeClientRequestsRepository? repo,
+}) async {
   await _newRequest(tester, v, repo: repo);
   await _fill(tester);
   await _tap(tester, 'Pedir a 2 escritórios');

@@ -1,7 +1,7 @@
 # DESIGN.md: direção de arte
 
 > Fonte de verdade do agente designer. Os tokens e componentes vivem no design system; aqui fica a intenção, as regras e o que já foi rejeitado.
-> Estado: **aprovada no gate 2 da feature 001** (2026-11-26), incluindo as fontes. Revista no mesmo dia para a decisão **web-first e responsiva** (`docs/decisions.md`). Acrescentos do gate 2 da feature 002 (2026-11-27): tokens de etapas, natureza dos itens, mensagem e notificações, carimbo "Acesso retirado" e os componentes de pedido (marcados "(proposto, 002)"). Os tokens existem em `lib/core/design/`; os marcados "(proposto)" ainda não, e o flutter-dev cria-os. Nenhum ecrã usa valores soltos: se faltar um token, propõe-se aqui primeiro.
+> Estado: **aprovada no gate 2 da feature 001** (2026-11-26), incluindo as fontes. Acrescentos do polimento da 005a (2026-12-04): vocabulário "Pedir"/"Pedido feito" contra "Enviar ao escritório", etiquetas de origem "Pedido por si"/"Pedido pelo cliente" (D4 do gate 2 da 005a), rótulos de botão que cabem a 320 e a 1.3, número e palavra não separáveis. Revista no mesmo dia para a decisão **web-first e responsiva** (`docs/decisions.md`). Acrescentos do gate 2 da feature 002 (2026-11-27): tokens de etapas, natureza dos itens, mensagem e notificações, carimbo "Acesso retirado" e os componentes de pedido (marcados "(proposto, 002)"). Os tokens existem em `lib/core/design/`; os marcados "(proposto)" ainda não, e o flutter-dev cria-os. Nenhum ecrã usa valores soltos: se faltar um token, propõe-se aqui primeiro.
 
 ## Personalidade
 
@@ -225,6 +225,17 @@ Origem: pedido do Henrique a 2026-11-30 ("feedback bom e consistente em toda a a
 | Enviado a {data} / Exportado a {data} | O servidor confirmou | `check_circle` |
 | Tentar de novo | A única forma de repetir (nunca "Tentar novamente", "Repetir", "Recarregar") | `refresh` |
 
+**Criar um pedido contra enviar respostas** (D4 do gate 2 da 005a, 2026-12-03): são dois verbos diferentes, porque pedir não é o fim e a cliente não pode achar que já acabou.
+
+| Palavra | Quando | Ícone |
+| --- | --- | --- |
+| Pedir / Pedir a {n} escritórios / Pedir ao escritório | A cliente cria o pedido (botão da barra e da confirmação) | sem ícone |
+| A pedir… | Criação em curso | spinner no botão |
+| Pedido feito | O servidor criou o pedido (aviso no destino: "Pedido feito: {tipos}, a {n} escritórios." / "Pedido feito ao escritório {nome}.") | `check_circle_outline` |
+| Enviar ao escritório | Só o envio das respostas da cliente (003); nunca para criar um pedido | sem ícone |
+
+"Enviar pedido", "A enviar…" e "Pedido enviado" não se usam para a criação pela cliente. Do lado do mediador, criar um pedido continua a ser "Criar pedido" / "Criar {n} pedidos" (002).
+
 "Carregar" é a palavra do upload do cliente ("Carregar outro", "Carregado"); não se usa para dados a chegar ("A carregar…" passa a skeleton, ou ao verbo da ação: "A mostrar mais…"). "Guardar", nunca "gravar". Contagens no fim do passo: "1 de 2 verificados", "A enviar 2 ficheiros · a verificar 3 ficheiros…".
 
 **`StatusToast` (proposto, 004a):** fundo `tinta`, texto `corpo` `sobreTinta`, ícone `iconePequeno` `sobreTinta` (`check_circle_outline` para feito, `warning_amber` para "precisa da sua atenção"), ação `TextAction` sublinhada em `sobreTinta`, raio `controlo`, altura mínima `alvoMinimo`, padding `s4` `s8` `s4` `s16`, sem sombra (o contraste com `papel` chega). Posição: em compacto e médio à largura da coluna, a `s16` acima da barra fixa (ou do fundo da janela); em largo, encostado à esquerda da moldura, a `s24` do fundo, largura do conteúdo até `dialogo` 480. Entra e sai só com opacidade (`base` / `entrar`, `base` / `sair`; nada desliza); com "reduzir movimento", corte seco. Token proposto: **`AppMotion.toast` = 6000 ms** (tempo visível).
@@ -272,6 +283,9 @@ Decisão de 2026-11-26: a app é usada no navegador. Regras para todos os ecrãs
 - Elementos pequenos dentro de um alvo maior (contador do sino, carimbos) têm altura própria e nunca esticam com o alvo nem atravessam réguas.
 - A sombra nunca pinta a superfície (polimento da 003, 2026-11-30): `AppShadow.superficie` fica por fora do recorte da folha ou do diálogo, e o fundo visível é sempre `folha` puro.
 - Elementos fixos (margem lateral, barras) funcionam em todas as plataformas do navegador: num PC o Flutter não liga o `PrimaryScrollController` ao scroll, por isso o comportamento fixo nunca depende dele. Os goldens de desktop correm com plataforma de desktop.
+- **Origem de um pedido** (D4 do gate 2 da 005a, 2026-12-03): um pedido criado pela cliente leva sempre um `TagLabel` ao lado do nome do tipo, **"Pedido por si"** do lado da cliente e **"Pedido pelo cliente"** do lado do mediador (é a mesma etiqueta, escrita para quem lê). Os pedidos criados pelo escritório não levam etiqueta de origem: são o caso normal. No mediador, a etiqueta substitui "Origem: cliente" e a coluna Criado fica só com a data (quem criou já está na etiqueta); os do escritório mantêm "Mediador · {nome}". A cabeça de um pedido da cliente diz de onde vem e para onde vai: "Pedido ao escritório {nome}" na cliente (em vez de "Do escritório"), "De {cliente}" no mediador (em vez de "Para"). Do lado do mediador, nada diz se o pedido foi feito também a outros escritórios, nem o número.
+- **O rótulo de um botão cabe a 320 e a 1.3** (polimento da 005a): a regra "Texto de botão nunca quebra" faz com que um rótulo longo fique cortado na largura da coluna. Por isso cada rótulo é verificado na coluna mais estreita onde aparece (320 a 1.0, 390 a 1.3, a coluna de 400 do Novo pedido em largo a 1.3) e, se não couber, encurta-se a copy (o contexto à volta já diz o resto). Nunca reticências nem letra mais pequena num botão.
+- **Número e palavra não se separam** (polimento da 005a): em contagens dentro de frases ("4 listas", "a 2 escritórios", "3 itens"), o espaço entre o número e a palavra é não separável (U+00A0), para a quebra de linha não deixar o número sozinho no fim da linha.
 - Entrada: um só formulário (email + palavra-passe) para todos os perfis; o link mágico é alternativa do cliente, com `SecondaryButton` à largura da coluna e "Só para clientes." escrito, nunca um link pequeno. Convites opcionais (ex.: criar palavra-passe) têm "Agora não" como `SecondaryButton` do mesmo tamanho, e nunca aparecem antes de uma decisão de consentimento.
 
 ## Referências

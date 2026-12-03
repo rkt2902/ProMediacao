@@ -16,14 +16,13 @@ import '../../features/mediator/request_test_helpers.dart';
 import '../../features/requests/fake_requests_repository.dart';
 import 'review_fixtures.dart';
 
-RequestItem _item(String id, int p, ItemKind kind, String label) =>
-    RequestItem(
-      id: id,
-      position: p,
-      kind: kind,
-      label: label,
-      source: ItemSource.catalog,
-    );
+RequestItem _item(String id, int p, ItemKind kind, String label) => RequestItem(
+  id: id,
+  position: p,
+  kind: kind,
+  label: label,
+  source: ItemSource.catalog,
+);
 
 RequestDetail _clientDetail() => RequestDetail(
   id: 'r-ap',
@@ -91,7 +90,12 @@ FakeRequestsRepository _fileRepo() => FakeRequestsRepository()
       docs: 2,
       data: 1,
     ),
-    _row('r-auto', 'automovel', 'Automóvel', DateTime.utc(2026, 11, 27, 10, 14)),
+    _row(
+      'r-auto',
+      'automovel',
+      'Automóvel',
+      DateTime.utc(2026, 11, 27, 10, 14),
+    ),
     _row(
       'r-mh',
       'multirriscos_habitacao',
