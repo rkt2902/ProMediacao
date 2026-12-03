@@ -131,7 +131,7 @@
 .conta-g .linha-c { display: flex; justify-content: space-between; align-items: center; gap: var(--s24); padding: var(--s12) 0; border-bottom: var(--fino) solid var(--regua); }
 .conta-g .linha-c .tx { min-width: 0; }
 .conta-g .linha-c .dir { display: flex; align-items: center; gap: var(--s12); flex: none; }
-@media (max-width: 639px) { .conta-g .linha-c { flex-direction: column; align-items: flex-start; gap: var(--s4); } .conta-g .linha-c .dir { margin-left: calc(-1 * var(--s4)); } }
+@media (max-width: 639px) { .conta-g .linha-c { flex-direction: column; align-items: flex-start; gap: var(--s4); }  }
 .conta-g .linha-c.realce-linha { margin-left: calc(-1 * var(--s8)); margin-right: calc(-1 * var(--s8)); }
 
 /* Tabela de clientes (resumida, como na 004a) */
@@ -143,7 +143,7 @@
 /* Lista de pedidos públicos: Pedido | Distrito 160 | Ofertas 152 | Publicado 200 */
 .filtros { display: flex; flex-wrap: wrap; gap: var(--s16); }
 .filtros .campo { width: var(--colunaData); }
-@media (max-width: 639px) { .filtros .campo { width: 100%; } }
+@media (max-width: 639px) { .filtros { flex-wrap: nowrap; gap: var(--s12); } .filtros .campo { width: auto; flex: 1 1 0; min-width: 0; } }
 .tpp .lin { grid-template-columns: minmax(0, 1fr) var(--colunaAcao) var(--colunaEstado) var(--colunaEtapa); align-items: start; }
 .tpp .lin:not(.cab) { padding: var(--s16) 0; }
 .tpp .ref { white-space: nowrap; }
@@ -204,3 +204,7 @@
 .par-barra { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--s12); }
 .par-barra > .btn:first-child { order: 2; }
 @media (max-width: 639px) { .par-barra { grid-auto-flow: row; } .par-barra > .btn:first-child { order: 0; } .par-barra > .btn { width: 100%; min-height: var(--alvoPrincipal); } }
+.acao.perigo-t { color: var(--erro); }
+.folha-lateral .barra.adesao-barra .aviso { width: 100%; margin-bottom: 0; }
+.pilha-b { display: flex; flex-direction: column; gap: var(--s8); width: 100%; }
+.folha-lateral .barra.adesao-barra { gap: var(--s12); }

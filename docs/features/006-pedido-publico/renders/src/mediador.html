@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mediador: adesão e pedidos públicos · referência 006a</title>
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/base.css">
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/pedidos.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/respostas.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/hierarquia.css">
+<link rel="stylesheet" href="../../../005-pedidos-cliente/renders/src/cliente.css">
+<link rel="stylesheet" href="publico.css">
+</head>
+<!-- ?ecra=clientes | lista | resumo.
+     clientes: ?estado=desligado | ligado (acabou de ligar: realce na linha e a entrada nova por baixo da cabeça);
+               ?folha=adesao abre "Receber pedidos públicos" (folha lateral; página inteira no telemóvel), com ?passo=
+               normal | erro (validação) | a-ligar | erro-ligar | fim (o fim da folha: termos e botões) | alterar | desligar;
+               ?folha=notificacoes abre o sino.
+     lista: ?estado=normal | vazio | a-carregar | erro | offline | sem-adesao.
+     resumo: ?estado=normal | indisponivel | a-carregar. -->
+<body data-colofao="mediador">
+<div id="offline"></div>
+<main class="frame principal-pag"><div class="in" id="pagina"></div></main>
+<div class="veu folha"></div>
+<aside class="folha folha-lateral superficie" role="dialog" aria-modal="true" id="painel"></aside>
+<main class="frame pag-adesao form-pagina"><div class="in" id="pagina-adesao"></div></main>
+<main class="frame pag-notif form-pagina"><div class="in" id="pagina-notif"></div></main>
+<div id="dialogo"></div>
+<script src="../../../002-novo-pedido/renders/src/catalogo.js"></script>
+<script src="../../../003-responde-pedido/renders/src/respostas.js"></script>
+<script src="../../../005-pedidos-cliente/renders/src/cliente.js"></script>
+<script src="publico.js"></script>
+<script src="../../../002-novo-pedido/renders/src/estado.js"></script>
+<script>
+(function () {
+  const q = new URLSearchParams(location.search);
+  const ecra = q.get('ecra') || 'clientes';
+  const passo = q.get('passo') || 'normal';
+  const folha = document.body.dataset.folha;
+  const e = document.body.dataset.estado;
+  const P = document.getElementById('pagina');
+  const off = e === 'offline';
+  if (off) document.getElementById('offline').innerHTML = F.offline('Sem ligação à internet. Está a ver a lista carregada às 10:52; pode não estar atualizada.');
+  const sec = (t, n, corpo) => `<section class="seccao"><div class="seccao-cab"><h2 class="subtitulo">${t}</h2>${n ? `<span class="registo tenue">${n}</span>` : ''}</div>${corpo}</section>`;
+
+  // ---------- Notificações ----------
+  const N = [
+    ['Novo pedido público: Automóvel, Braga', '3 dez 2026, 10:40', true],
+    ['Novo pedido público: Multirriscos Habitação, Porto', '2 dez 2026, 18:05', true],
+    ['Maria do Carmo Figueiredo iniciou um pedido de Pets', '2 dez 2026, 10:14', false],
+  ];
+  const ln = N.map(([t, d, nova]) => `<div class="notif ${nova ? '' : 'lida'}" role="link"><span class="marca" aria-hidden="true"></span>
+    <div style="min-width:0"><p class="corpoForte t1">${t}</p><p class="registo tenue mt4">${nova ? 'Por ler · ' : ''}${d}</p></div><span class="ic">${IC.seguir}</span></div>`).join('');
+  if (folha === 'notificacoes') {
+    document.getElementById('painel').innerHTML = `<div class="cab-folha"><div class="meta"><h2 class="subtitulo">Notificações</h2><span class="registo tenue">2 por ler</span></div>${ta(IC.tirar, 'Fechar')}</div><div class="corpo-folha">${ln}</div>`;
+    document.getElementById('pagina-notif').innerHTML = C.voltar('Clientes') + C.pastaMed(true) + `<div class="meta mt32"><h1 class="titulo">Notificações</h1><span class="registo tenue">2 por ler</span></div><div class="mt8">${ln}</div>`;
+  }
+
+  // ---------- Adesão: "Receber pedidos públicos" ----------
+  const alterar = passo === 'alterar' || passo === 'desligar';
+  const erroV = passo === 'erro';
+  const adesao = (compacto) => {
+    const dist = ['Braga', 'Porto', 'Viana do Castelo'];
+    const tipos = erroV ? [] : ['Automóvel', 'Multirriscos Habitação'];
+    const ck = (nome, on) => `<div class="tipo ${on ? 'on' : ''}">${C.ck(on)}<div class="tx"><p class="corpo">${nome}</p></div></div>`;
+    return `${alterar ? '' : `<p class="corpo">Clientes sem relação com o escritório descrevem o que precisam num resumo, sem nome, contactos nem documentos. O escritório vê os resumos dos tipos e distritos que escolher.</p>
+      <p class="corpoPequeno media mt8">Os dados de um cliente só chegam ao escritório se ele o escolher. Vale para todo o escritório: todos os mediadores veem os pedidos e qualquer um pode alterar isto.</p>`}
+      <div class="grupo-a"${alterar ? ' style="margin-top:0"' : ''}><div class="grupo-cab"><h3 class="rotulo media">O escritório</h3></div>
+        <div class="mt16"><div class="campo"><label class="rotulo">Distrito do escritório</label>${P6.esc('Porto')}</div>
+        <div class="campo ${erroV ? 'erro' : ''}"><label class="rotulo">N.º de registo na ASF</label><div class="caixa"><span class="valor">${erroV ? '40728511' : '407 285 113'}</span></div>
+          ${erroV ? `<p class="msg-erro"><span class="ic">${IC.erro}</span><span>Escreva o n.º de registo como aparece no registo da ASF.</span></p>` : ''}
+          <p class="corpoPequeno media">Os clientes veem-no ao lado do nome do escritório.</p></div></div></div>
+      <div class="grupo-a"><div class="grupo-cab"><h3 class="rotulo media">Tipos de seguro</h3><span class="registo tenue">${tipos.length ? tipos.length : ''}</span></div>
+        ${erroV ? `<p class="msg-erro mt8"><span class="ic">${IC.erro}</span><span>Escolha pelo menos um tipo de seguro.</span></p>` : ''}
+        <div class="tipos" style="border-top:0">${ck('Automóvel', tipos.includes('Automóvel'))}${ck('Multirriscos Habitação', tipos.includes('Multirriscos Habitação'))}</div>
+        <p class="corpoPequeno media mt8">Por agora, só estes dois tipos têm pedido público.</p></div>
+      <div class="grupo-a" id="distritos"><div class="grupo-cab"><h3 class="rotulo media">Distritos</h3><span class="registo tenue">${dist.length} escolhidos</span></div>
+        <p class="corpoPequeno media mt8">Por omissão, o distrito do escritório. Os pedidos mostram o distrito do risco.</p>
+        <div class="tipos dist mt8">${DISTRITOS.map((d) => ck(d, dist.includes(d))).join('')}</div></div>
+      ${alterar ? '' : `<div class="grupo-a" id="termos"><div class="grupo-cab"><h3 class="rotulo media">Termos dos escritórios</h3></div>
+        <ul class="termos">${['Não pôr contactos nas ofertas nem pedir contactos ao cliente antes de ele escolher.', 'Não tentar identificar o cliente a partir do resumo.', 'Não copiar nem recolher resumos de forma automática.', 'Dar ofertas honestas, que o escritório possa confirmar com os dados completos.'].map((t) => `<li><span class="ic">${IC.check}</span><p class="corpo">${t}</p></li>`).join('')}</ul>
+        <div class="linha-acao mt8">${ta('', 'Ler os termos completos')}<span class="registo tenue">Versão 2026-12-03 · rascunho</span></div></div>`}
+      ${alterar ? `<div class="form-fundo"><p class="corpoPequeno media">Deixar de receber esconde de imediato os pedidos públicos a todo o escritório.</p><div style="margin-left:calc(-1 * var(--s4))">${ta('', 'Deixar de receber pedidos públicos', 'perigo-t')}</div></div>` : ''}
+      ${compacto ? `<div class="mt32">${barraAdesao(true)}</div>` : ''}`;
+  };
+  const barraAdesao = (compacto) => {
+    const erroL = passo === 'erro-ligar' ? R.aviso(IC.erro, '<p class="corpo">Não foi possível ligar. Nada foi alterado. Tente de novo.</p>', '', `erro ${compacto ? 'mt16' : ''}`) : '';
+    const principal = alterar ? 'Guardar alterações' : passo === 'a-ligar' ? '<span class="spin"></span>A ligar…' : passo === 'erro-ligar' ? 'Tentar de novo' : 'Ligar e aceitar os termos';
+    const cls = compacto ? 'principal largo' : 'principal';
+    return `${compacto ? erroL : ''}<div class="pilha-b"><div class="btn cheio principal largo">${principal}</div><div class="btn ${passo === 'a-ligar' ? 'desativado' : 'contorno'} principal largo">Cancelar</div></div>`;
+  };
+  if (folha === 'adesao') {
+    const titulo = alterar ? 'Pedidos públicos' : 'Receber pedidos públicos';
+    const erroL = passo === 'erro-ligar' ? R.aviso(IC.erro, '<p class="corpo">Não foi possível ligar. Nada foi alterado. Tente de novo.</p>', '', 'erro') : '';
+    document.getElementById('painel').innerHTML = `<div class="cab-folha"><h2 class="subtitulo">${titulo}</h2>${ta(IC.tirar, 'Fechar')}</div>
+      <div class="corpo-folha adesao" id="corpo-folha">${adesao(false)}</div>
+      <div class="barra adesao-barra" style="flex-direction:column">${erroL}${barraAdesao(false)}</div>`;
+    document.getElementById('pagina-adesao').innerHTML = C.voltar('Clientes') + C.pastaMed() + `<div class="col-leitura"><h1 class="titulo mt32">${titulo}</h1><div class="mt16">${adesao(true)}</div></div>`;
+    if (passo === 'fim') setTimeout(() => { const c = document.getElementById('corpo-folha'); c.scrollTop = c.scrollHeight; }, 0);
+    if (passo === 'desligar') document.getElementById('dialogo').innerHTML = `<div class="veu" style="display:block;z-index:12"></div><div class="superficie dialogo" style="z-index:13" role="dialog" aria-modal="true">
+      <h2 class="subtitulo">Deixar de receber pedidos públicos?</h2>
+      <p class="corpo mt12">Os mediadores do escritório deixam de ver os pedidos públicos de imediato. Pode voltar a ligar quando quiser.</p>
+      <div class="par-dlg mt24"><div class="btn cheio principal">Deixar de receber</div><div class="btn contorno principal">Manter ligado</div></div></div>`;
+  }
+
+  // ---------- Clientes (004a) com a linha "Pedidos públicos" no grupo "A sua conta e o escritório" ----------
+  if (ecra === 'clientes') {
+    const ligado = e === 'ligado' || folha === 'notificacoes' || alterar;
+    const CL = [
+      ['João Pedro Albuquerque de Vasconcelos Sampaio', 'joao.pedro.albuquerque.vasconcelos@correio-exemplo.pt', F.carimbo('pendente', 'Pendente', IC.pendente), 'Enviado a 26 nov 2026, 15:04', '', ta('', 'Reenviar pedido')],
+      ['Rita Fonseca (exemplo)', 'rita.fonseca@exemplo.pt', F.carimbo('inativo', 'Recusado', IC.recusado), 'Recusado a 20 nov 2026, 09:12', '', ''],
+      ['Maria do Carmo Figueiredo', 'maria.figueiredo@exemplo.pt', F.carimbo('ativo', 'Ativo', IC.ok), 'Desde 12 nov 2026', '<span class="corpo media">2 em curso</span>', ta(IC.acrescentar, 'Novo pedido')],
+    ];
+    const linhaC = ([n, em, car, d, ped, ac]) => `<div class="lin"><div style="min-width:0"><p class="corpoForte um-l">${n}</p><p class="corpoPequeno media um-l">${em}</p></div>
+      <div class="c-est"><div class="pilha">${car}<span class="registo tenue">${d}</span></div></div><div class="c-ped">${ped}</div><div class="c-acao acao-cel">${ac}</div></div>`;
+    const entrada = ligado ? `<div class="entrada-pp mt24"><div class="tx"><p class="corpoForte">Pedidos públicos</p><span class="corpoPequeno media">6 abertos nos seus tipos e distritos</span></div>${ta(IC.seta, 'Ver pedidos públicos')}</div>` : '';
+    const linhaPP = ligado
+      ? `<div class="linha-c ${e === 'ligado' ? 'realce-linha' : ''}"><div class="tx"><p class="corpoForte">Pedidos públicos</p><p class="corpoPequeno media">Resumos de clientes sem acesso, nos tipos e distritos que escolheu.</p></div><div class="dir"><span class="registo tenue">Ligado · 2 tipos · 3 distritos</span>${ta('', 'Alterar')}</div></div>`
+      : `<div class="linha-c"><div class="tx"><p class="corpoForte">Pedidos públicos</p><p class="corpoPequeno media">Ainda não recebe pedidos públicos: resumos de clientes sem acesso, sem nome nem contactos.</p></div><div class="dir"><span class="registo tenue">Desligado</span>${ta('', 'Receber pedidos públicos')}</div></div>`;
+    P.innerHTML = C.pastaMed(folha === 'notificacoes') + `
+      <div class="cabeca mt32"><div><h1 class="titulo">Clientes</h1><p class="registo tenue mt4">3 clientes · 1 pendente · 1 recusado</p></div>
+        <div class="botoes-cab"><div class="btn contorno">Criar cliente</div><div class="btn cheio">Novo pedido</div></div></div>
+      <div class="so-compacto"><div class="btn cheio principal largo mt16">Novo pedido</div></div>
+      ${entrada}
+      <div class="tabela tc mt32"><div class="lin cab rotulo media"><span>Cliente</span><span class="c-est">Estado</span><span class="c-ped">Pedidos</span><span class="c-acao"></span></div>${CL.map(linhaC).join('')}</div>
+      <div class="conta-g mt48" id="conta"><div class="grupo-cab" style="padding-top:0"><h2 class="rotulo media">A sua conta e o escritório</h2></div>
+        <div class="linha-c"><div class="tx"><p class="corpoForte">O meu telefone</p><p class="corpoPequeno media">Mostrado ao cliente quando a app retira um ficheiro, para o caso de achar que está certo.</p></div><div class="dir"><span class="registo tenue">912 345 678</span>${ta('', 'Alterar')}</div></div>
+        <div class="linha-c"><div class="tx"><p class="corpoForte">Regras de leitura</p><p class="corpoPequeno media">O que o escritório ensinou à app sobre as condições particulares.</p></div><div class="dir"><span class="registo tenue">3 regras</span>${ta(IC.seta, 'Ver')}</div></div>
+        ${linhaPP}</div>`;
+    return;
+  }
+
+  // ---------- Lista de pedidos públicos ----------
+  const L = [
+    ['Automóvel', PUB.ref, 'SUV · 2019 a 2020 · híbrido · danos próprios · 30 a 39 anos', 'Braga', 0, 'hoje', '8 dez 2026'],
+    ['Multirriscos Habitação', 'R3P-9XA', 'Apartamento · 75 a 100 m² · 2000 a 2009 · arrendatário · 25 a 29 anos', 'Porto', 1, 'há 1 dia', '7 dez 2026'],
+    ['Automóvel', 'M8T-2HC', 'Renault Clio · 2021 a 2022 · gasolina · só responsabilidade civil · 18 a 24 anos', 'Porto', 0, 'há 1 dia', '7 dez 2026'],
+    ['Automóvel', 'B6W-7LD', 'Citadino · antes de 2005 · gasóleo · só responsabilidade civil · 60 a 69 anos', 'Viana do Castelo', 2, 'há 2 dias', '6 dez 2026'],
+    ['Multirriscos Habitação', 'Z4N-8QE', 'Moradia geminada ou em banda · 150 a 175 m² · proprietário · 40 a 49 anos', 'Braga', 1, 'há 3 dias', '5 dez 2026'],
+    ['Automóvel', 'H2V-5JR', 'Volkswagen Golf · 2017 a 2018 · gasóleo · todos os riscos · 40 a 49 anos', 'Porto', 0, 'há 4 dias', '4 dez 2026'],
+  ];
+  const ofertasN = (n) => `<div class="ofertas-n"><span class="corpoPequeno"><span class="so-compacto">Ofertas: </span>${n} de 3</span>${R.prog(n, 3)}</div>`;
+  const linhaL = ([t, ref, res, dist, n, quando, ate]) => `<div class="lin"><div style="min-width:0"><div class="nome-tag"><span class="corpoForte ligacao">${t}</span><span class="registo tenue ref">Ref. ${ref}</span></div>
+      <p class="corpoPequeno media mt4">${res}</p><p class="corpoPequeno media mt4 so-medio">${dist} · publicado ${quando}</p></div>
+    <div class="c-dist"><p class="corpo">${dist}</p></div>
+    <div class="c-of">${ofertasN(n)}<p class="registo tenue mt4 so-medio">Ofertas até ${ate}</p></div>
+    <div class="c-pub"><p class="corpoPequeno">${quando[0].toUpperCase() + quando.slice(1)}</p><p class="registo tenue mt4">Ofertas até ${ate}</p></div></div>`;
+  const topoL = C.voltar('Clientes') + C.pastaMed();
+  const cabL = `<header class="cabeca-pag col-leitura"><h1 class="titulo mt32">Pedidos públicos</h1>
+    <p class="corpo ident mt8">Resumos publicados por clientes sem acesso ao escritório. Não mostram nome, contactos nem documentos.</p>
+    <div class="linha-acao mt8"><span class="registo tenue">Automóvel e Multirriscos Habitação · Braga, Porto e Viana do Castelo</span>${ta('', 'Alterar tipos e distritos')}</div></header>`;
+
+  if (ecra === 'lista') {
+    if (e === 'sem-adesao') {
+      P.innerHTML = topoL + `<section class="col-leitura"><h1 class="titulo mt32">Pedidos públicos</h1>
+        <p class="corpoForte mt24">Ainda não recebe pedidos públicos.</p>
+        <p class="corpo media mt4">Clientes sem relação com o escritório publicam um resumo do que precisam, sem nome nem contactos. Escolha os tipos e os distritos de que quer receber.</p>
+        <div class="btn cheio principal mt24">Receber pedidos públicos</div></section>`;
+      return;
+    }
+    const filtros = `<div class="filtros mt32"><div class="campo"><label class="rotulo">Tipo</label>${P6.esc('Todos')}</div><div class="campo"><label class="rotulo">Distrito</label>${P6.esc('Todos')}</div></div>`;
+    const cabT = `<div class="lin cab rotulo media"><span>Pedido</span><span class="c-dist">Distrito</span><span class="c-of">Ofertas</span><span class="c-pub">Publicado</span></div>`;
+    let corpo;
+    if (e === 'vazio') corpo = `<div class="mt32 regua-t" style="padding-top:var(--s24)"><p class="corpoForte">Sem pedidos públicos nos seus tipos e distritos.</p>
+      <p class="corpo media mt4">Os pedidos novos aparecem aqui e no sino. Pode receber de mais distritos.</p><div class="btn contorno mt16">Alterar tipos e distritos</div></div>`;
+    else if (e === 'a-carregar') corpo = filtros + `<div class="tabela tpp mt24" aria-busy="true">${cabT}${[70, 55, 80, 60].map((w) => `<div class="lin"><div><div class="esq l-corpo" style="width:40%"></div><div class="esq l-peq mt8" style="width:${w}%"></div></div><div class="c-dist"><div class="esq l-corpo w60"></div></div><div class="c-of"><div class="esq l-peq w60"></div><div class="esq mt8" style="height:4px;width:100%"></div></div><div class="c-pub"><div class="esq l-peq w50"></div><div class="esq l-peq w80 mt8"></div></div></div>`).join('')}</div>`;
+    else if (e === 'erro') corpo = filtros + R.aviso(IC.erro, '<p class="corpo">Não foi possível carregar os pedidos públicos. Tente de novo.</p>', btn('Tentar de novo'), 'erro mt24');
+    else corpo = filtros + `<div class="tabela tpp mt24">${cabT}${L.map(linhaL).join('')}</div>
+      <div class="mais-pag"><span class="registo tenue">A mostrar 6 de 23</span>${ta('', off ? 'Mostrar mais' : 'Mostrar mais', off ? 'off' : '')}</div>${off ? '<p class="razao">Sem ligação. Pode mostrar mais quando a ligação voltar.</p>' : ''}`;
+    P.innerHTML = topoL + cabL + corpo;
+    return;
+  }
+
+  // ---------- Resumo de um pedido público ----------
+  const topoR = C.voltar('Pedidos públicos') + C.pastaMed();
+  if (e === 'indisponivel') {
+    P.innerHTML = topoR + `<section class="col-leitura"><h1 class="titulo mt32">Este pedido já não está disponível</h1>
+      <p class="corpo mt8">Veja os pedidos públicos abertos nos seus tipos e distritos.</p>
+      <div class="btn contorno principal mt24">Ver pedidos públicos</div></section>`;
+    return;
+  }
+  if (e === 'a-carregar') {
+    P.innerHTML = topoR + `<div class="col-leitura" aria-busy="true"><div class="esq l-titulo w50 mt32"></div><div class="esq l-corpo w80 mt8"></div><div class="mt32">${P6.fichaSkel()}</div></div>`;
+    return;
+  }
+  P.innerHTML = topoR + `<article class="col-leitura">
+    <header class="cabeca-pag"><h1 class="titulo mt32">Pedido público</h1>
+      <p class="corpo ident mt8">Um resumo publicado por um cliente. Não mostra nome, contactos nem documentos.</p></header>
+    <div class="mt32">${P6.ficha('auto')}</div>
+    <div class="mt48"><div class="grupo-ic"><span class="ic">${IC.naoVer}</span><h2 class="rotulo media">O que o escritório não vê</h2></div>
+      <div class="linhas-g"><p class="corpo">Quem é o cliente. Os dados dele só chegam ao escritório se ele escolher o escritório; a partir daí, é um pedido normal.</p>
+      <p class="corpo">Os outros pedidos deste cliente, e o que os outros escritórios fizerem com este.</p></div></div>
+  </article>`;
+})();
+</script>
+<script src="../../../002-novo-pedido/renders/src/colofao.js"></script>
+</body>
+</html>
