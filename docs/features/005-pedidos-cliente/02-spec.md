@@ -19,7 +19,7 @@ Já existe (não se especifica): `requests.origin` com `'cliente'`, `request_rec
 | Fase | Conteúdo | Stories |
 | --- | --- | --- |
 | 005a | Cliente existente cria pedido a escritório(s) onde já tem concessão ativa; ecrã por pedido com "a quem foi enviado" | 1, 5 |
-| 005b | Ligação do escritório, registo por ligação, consentimento a escritório novo, limites e travões | 2, 3, 4, 6 |
+| 005b | Ligação do escritório, registo por ligação com Turnstile, consentimento a escritório novo, limites, "Recusar" e "Bloquear cliente" | 2, 3, 4, 6 |
 | 005c | Pedido a vários escritórios no mesmo envio, incluindo cola de uma 2.ª ligação | 1 (3 escritórios), 3.3 |
 
 Sem dependências cruzadas entre 005a e 005b; a 005c precisa de ambas. Cada fase passa por QA e gate próprio. Matriz de isolamento (story 7) cresce a cada fase.
@@ -39,7 +39,11 @@ Sem dependências cruzadas entre 005a e 005b; a 005c precisa de ambas. Cada fase
    - 2.2 Dado "Regenerar", Então confirmação ("A ligação anterior deixa de funcionar"); a anterior responde "Ligação inválida" de imediato.
    - 2.3 Dado "Pausar", Então a ligação não aceita registos nem novos pedidos de quem a usa, mas clientes já ativos não são afetados.
    - 2.4 Dado um pedido vindo da ligação, Então o mediador só vê o seu pedido e o cliente (nome, email, após consentimento); nunca que existem outros pedidos do cliente a outros escritórios (D4).
-   - 2.5 Dado uma recusa (decisão 3), Então o cliente vê no seu pedido "Este escritório não pode aceitar este pedido", sem motivo.
+   - 2.5 Dado um pedido do cliente, Quando o mediador carrega "Recusar" (confirmação antes), Então o pedido fica "Recusado", é final (sem motivo), o cliente vê "Este escritório não pode aceitar este pedido" nessa linha do ecrã por pedido e o cliente pode criar um pedido novo.
+   - 2.6 Dado a ficha de um cliente, Quando o mediador carrega "Bloquear cliente" (confirmação: "O cliente deixa de poder enviar-lhe pedidos. Os pedidos em curso mantêm-se"), Então o servidor recusa novos pedidos desse cliente a esse escritório; a concessão e os dados mantêm-se, e o bloqueio é só deste escritório (nenhum outro o sabe).
+   - 2.7 Dado um cliente bloqueado, Quando tenta enviar, Então vê "Este escritório não está a aceitar novos pedidos seus neste momento" (sem a palavra "bloqueado" nem motivo); o escritório aparece em "Novo pedido" como indisponível e não escolhível; os pedidos já em curso continuam a poder ser respondidos e recusados individualmente.
+   - 2.8 Dado um cliente bloqueado que volta a usar a ligação ou se regista de novo com o mesmo email, Então o resultado é o de 2.7 (nunca contorna o bloqueio, nem cria conta duplicada).
+   - 2.9 Dado "Desbloquear" (na ficha, com a etiqueta "Bloqueado" visível só ao mediador), Então o cliente pode voltar a enviar pedidos de imediato, sem aviso ao cliente; bloquear e desbloquear ficam auditados (quem, quando; sem motivo).
 
 3. **Cliente novo pela ligação.** Como pessoa sem conta, quero abrir a ligação do escritório e registar-me, para pedir um seguro sem esperar convite.
    - 3.1 Dado a ligação válida, Quando a abro sem sessão, Então vejo só o nome do escritório, o que acontece aos meus dados e "Continuar com o email"; nada mais do escritório é revelado. Ligação inválida, pausada ou regenerada: "Esta ligação já não está disponível. Peça outra ao escritório", sem distinguir os casos.
@@ -47,6 +51,8 @@ Sem dependências cruzadas entre 005a e 005b; a 005c precisa de ambas. Cada fase
    - 3.3 Dado o link mágico confirmado (confirmação de email obrigatória), Então entro na app, vejo o texto de consentimento com o **nome do escritório** (versão atual), e só ao aceitar fica a concessão ativa; sem aceitar não há pedido, nem o escritório me vê. "Recusar" cancela e nada fica visível ao escritório.
    - 3.4 Dado cliente já existente (mesmo email), Quando abre a ligação de um escritório novo, Então entra com sessão (ou link mágico) e passa direto ao consentimento desse escritório; mesma conta, sem duplicar.
    - 3.5 Dado o consentimento, Então abre "Novo pedido" com esse escritório já escolhido; o cliente pode ainda escolher outros onde tem concessão (005c).
+   - 3.7 Dado a página da ligação sem sessão, Então mostra a verificação Cloudflare Turnstile antes de "Continuar com o email"; o servidor valida o token na função de registo (um token em falta, inválido ou reutilizado é recusado com "Não foi possível verificar. Tente de novo", sem criar conta nem enviar link). Só no registo e no pedido de link por ligação, não em quem já tem sessão.
+   - 3.8 Dado a configuração do Turnstile (chave ainda por criar), Então há 3 modos documentados numa só configuração: `ativo` (chaves reais, produção), `teste` (chaves de teste da Cloudflare, que passam sempre; para desenvolvimento e QA) e `desligado` (só em ambientes de teste). Em produção sem chave válida o registo por ligação **falha fechado** (recusa tudo); nunca fica aberto por omissão. A nota de como passar a `ativo` vai para `docs/PENDENTES-HENRIQUE.md` pelo lead.
    - 3.6 Dado uma 2.ª ligação, Quando o cliente cola o código/ligação em "Adicionar escritório", Então vê o consentimento desse escritório, e o escritório passa a ser escolhível; um código inválido dá a mensagem de 3.1.
 
 4. **Consentimento por escritório.** Como cliente, quero decidir escritório a escritório, para ser sempre dono dos meus dados.
@@ -79,6 +85,11 @@ Sem dependências cruzadas entre 005a e 005b; a 005c precisa de ambas. Cada fase
    | MA | ler pedidos de C2 destinados a B, ou saber que existem | 0 linhas |
    | MA | ler `request_recipients`, `batch_id` ou outras concessões de C2 com B | 0 linhas / sem informação cruzada |
    | MB | ler pedidos destinados a A | 0 linhas |
+   | MA | bloquear C2 | permitido só quanto a A; C2 continua a poder pedir a B |
+   | C2 (bloqueado por A) | criar pedido a A; criar pedido a B | recusado; permitido |
+   | C2 (bloqueado por A) | ler/alterar o bloqueio, ou saber que existe | 0 linhas |
+   | MB | ver ou alterar bloqueios de A | 0 linhas / recusado |
+   | Anónimo, registo com Turnstile em falta ou inválido | registar | recusado, sem conta nem link |
    | MA | gerir a ligação de B; ver ligação de outro escritório | recusado |
    | Anónimo | resolver código válido | só o nome do escritório; nada mais |
    | Anónimo | resolver >N códigos por minuto | limitado; nunca revela se um código existiu |
@@ -123,6 +134,8 @@ Sem dependências cruzadas entre 005a e 005b; a 005c precisa de ambas. Cada fase
 | Concessão dada pelo cliente a um escritório novo | Cliente; mediador do escritório (só a sua) | Cliente (após ver o texto), via função | 1 aberta por cliente e escritório (índice 001); só com email confirmado e ligação válida | Alteração (001) |
 | Pedido `origin = 'cliente'` + destinatário | Cliente titular; mediador do destinatário com concessão ativa | Cliente, via função (limites e concessão validados) | Mediador de B nunca lê pedido de A; `batch_id` não revela irmãos a mediadores | Alteração (002) |
 | Ecrã por pedido (agrupamento) | Cliente titular | Derivado, só leitura | Só linhas do próprio cliente | Novo (leitura) |
+| Bloqueio de cliente por escritório | Só mediadores desse escritório | Mediador desse escritório, via função | Cliente e admin: 0 linhas; efeito aplicado no servidor ao criar pedido e ao registar | Novo |
+| Recusa de pedido | Cliente titular (estado); mediador do destinatário | Mediador do destinatário, via função | Só pedidos do seu escritório; final | Novo |
 | Notificação ao mediador de pedido novo | Mediador destinatário | Servidor | 0 linhas para cliente, admin, outro escritório | Alteração (003) |
 | Auditoria (criação, registo, bloqueio de limite) | Mediadores do escritório (o seu); cliente (o seu); admin agregado | Só servidor | Só INSERT; sem dados de saúde | Alteração |
 | Contadores de limite | Admin (agregado) | Servidor | Sem dados pessoais | Novo |
@@ -130,17 +143,20 @@ Sem dependências cruzadas entre 005a e 005b; a 005c precisa de ambas. Cada fase
 ## Riscos e pré-requisitos de uso real
 
 - Parecer jurídico (consentimento por escritório, dados de saúde, pedido a vários): sem ele, só dados de teste (regra em vigor).
+- Turnstile: a chave da Cloudflare ainda está por criar (Henrique); até lá usa-se o modo `teste` e a produção fica fechada (3.8).
 - Email real (Brevo, domínio): sem ele o link mágico a clientes novos não sai fora de contas de teste; o Send Email Hook ainda por fechar.
 - Suporte: pedidos frios chegam a mediadores sem triagem (mitiga: limites, pausa, recusa). O admin não vê dados e não consegue ajudar em casos concretos.
 - Confiança dos mediadores: confirmar com os da fase B que aceitam clientes de outra ligação, antes de abrir a 005b/c a clientes reais.
 - Métrica (bizdev): 005a 30% dos pedidos novos de clientes recorrentes nascem do cliente e >=3 clientes diferentes em 60 dias; 005b/c 2 de 3 a 5 mediadores aceitam e 20% dos clientes com mais de uma ligação pedem a um 2.º escritório em 90 dias.
 
-## Decisões em aberto
+## Decisões do gate 1 (03/12)
 
-| Decisão | A | B | C | Recomendação |
-| --- | --- | --- | --- | --- |
-| 1. Modelo do pedido a vários escritórios | 1 pedido por tipo e escritório, ligados por `batch_id` (RLS da 002/003 intacta; D4 por construção; o cliente responde a cada um, ajudado pelo arquivo) | 1 pedido com N destinatários e estado por destinatário (responde uma vez; mexe nas regras de ficheiros e etapas da 003, custo e risco de fuga maiores) | 1 pedido com N destinatários mas o envio copia as respostas | A. Mais seguro e barato; o "sem reenviar tudo" fica nas sugestões do arquivo. Rever na 006 se as propostas pedirem um pedido único |
-| 2. Ligação do escritório | Código aleatório longo, sem prazo, regenerável e pausável | Expira em 30 dias e renova-se | Uma ligação por convite (uso único) | A. Simples de partilhar por cartão/WhatsApp; os limites do 6 cobrem o abuso |
-| 3. Recusa do pedido pelo mediador | "Recusar" por pedido, sem motivo, o cliente vê o estado (2.5) | Também "Bloquear cliente" (impede novos pedidos desse cliente ao escritório) | Sem recusa; o mediador ignora | A na 005b. B só se aparecer abuso real |
-| 4. Verificação humana no registo | Só email confirmado e limites do 6 | Acrescentar captcha (Cloudflare Turnstile) na página da ligação | Aprovação manual do mediador para cada cliente novo | A. Turnstile (B) se os limites falharem; C mata o ganho de autonomia |
-| 5. Ordem das fases | 005a, 005b, 005c por gates separados | 005a+005b juntas, 005c depois | Tudo num só gate | A. Ordem do bizdev: a 005a prova valor na fase A sozinha, e a 005b/c abre superfície de abuso e fica atrás do parecer jurídico |
+Todas decididas; sem decisões em aberto.
+
+| Decisão | Resultado | Onde na spec |
+| --- | --- | --- |
+| 1. Modelo do pedido a vários escritórios | A: 1 pedido por tipo e escritório, ligados por `batch_id`. Rever na 006 se as propostas pedirem um pedido único | Modelo, 5.4, matriz |
+| 2. Ligação do escritório | A: código aleatório longo, sem prazo, regenerável e pausável | 2.1 a 2.3 |
+| 3. Recusa e bloqueio | "Recusar" por pedido, sem motivo, **e** "Bloquear cliente" por escritório (o cliente vê só "não está a aceitar novos pedidos seus", sem a palavra bloqueado; o mediador desbloqueia na ficha; não contorna por nova ligação ou registo). 005b | 2.5 a 2.9, matriz, dados |
+| 4. Verificação no registo | Email confirmado + limites + Cloudflare Turnstile validado no servidor; modos `ativo`/`teste`/`desligado`, produção sem chave falha fechado (chave por criar pelo Henrique). 005b | 3.7, 3.8, riscos |
+| 5. Fases | A: 005a, 005b e 005c com gates separados | Fases de entrega |
