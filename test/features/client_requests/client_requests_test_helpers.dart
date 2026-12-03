@@ -123,8 +123,7 @@ Future<AppServices> pumpClient(
         clientHome: (c) => scoped(const MyRequestsPage()),
         clientSharing: (c) => scoped(const ClientHomePage()),
         consent: (c, id) => scoped(ConsentPage(grantId: id)),
-        clientReaccept: (c, id) =>
-            scoped(ConsentPage.reaccept(officeId: id)),
+        clientReaccept: (c, id) => scoped(ConsentPage.reaccept(officeId: id)),
         clientRequest: (c, id) => ClientRequestPage(requestId: id),
         notifications: (c) => const NotificationsPage(),
       ),

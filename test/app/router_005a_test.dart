@@ -240,15 +240,6 @@ void main() {
     expect(find.text('envio: b1 vida'), findsOneWidget);
   });
 
-  testWidgets('ecrãs provisórios até à tarefa 3', (tester) async {
-    await _pump(
-      tester,
-      AppRoutes.clientNewRequest,
-      builders: const RouteBuilders(),
-    );
-    expect(find.text('Novo pedido'), findsOneWidget);
-  });
-
   testWidgets('1 escritório: ecrã de resposta com o aviso, uma vez', (
     tester,
   ) async {

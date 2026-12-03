@@ -19,7 +19,7 @@ import 'respond_copy.dart';
 
 /// Ecrã por pedido (005a, 03-design.md ecrã 4): um envio e um tipo a 2 ou
 /// mais escritórios, com uma linha por escritório (estado e ação), a nota da
-/// cliente e "Propostas" (vazio nesta fase).
+/// cliente (as propostas saíram: a frase vive no apoio de "Escritórios").
 class ClientRequestGroupPage extends StatefulWidget {
   const ClientRequestGroupPage({
     super.key,
@@ -207,33 +207,6 @@ class _Body extends StatelessWidget {
           ),
         ],
         const SizedBox(height: AppSpace.s48),
-        const _ProposalsSection(),
-        const SizedBox(height: AppSpace.s48),
-      ],
-    );
-  }
-}
-
-/// Secção "Propostas" (vazia nesta fase). Bloco isolado: pode sair ou mudar
-/// de nome depois do gate 2 da 006a (o designer propõe tirá-la e passar a
-/// frase para o apoio de "Escritórios"). Copy própria em [ProposalsCopy].
-class _ProposalsSection extends StatelessWidget {
-  const _ProposalsSection();
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const SectionHeader(title: ProposalsCopy.title),
-        const SizedBox(height: AppSpace.s24),
-        Text(ProposalsCopy.empty, style: AppType.corpoForte),
-        const SizedBox(height: AppSpace.s8),
-        Text(
-          ProposalsCopy.help,
-          style: AppType.corpo.copyWith(color: AppColors.tintaMedia),
-        ),
       ],
     );
   }

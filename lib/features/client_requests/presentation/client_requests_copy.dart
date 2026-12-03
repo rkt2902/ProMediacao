@@ -320,7 +320,8 @@ abstract final class ClientRequestGroupCopy {
   static const officesHint =
       'Cada escritório recebeu o seu pedido e não sabe dos outros. Responda à '
       'lista de cada um, em separado: as respostas só seguem quando carregar '
-      'em «Enviar ao escritório».';
+      'em «Enviar ao escritório». Depois de analisar o pedido, cada '
+      'escritório contacta-o com as propostas.';
   static const officeNotified = 'O escritório foi avisado.';
   static const dossierNote =
       'O que enviar a um escritório fica no seu dossiê e é sugerido na lista '
@@ -347,14 +348,4 @@ abstract final class ClientRequestGroupCopy {
             'escritório.'
       : 'Sem ligação à internet. Está a ver o estado de cada escritório '
             'carregado às ${AppDates.time(at)}; pode não estar atualizado.';
-}
-
-/// Copy da secção "Propostas" do ecrã por pedido (isolada: ver
-/// `_ProposalsSection`).
-abstract final class ProposalsCopy {
-  static const title = 'Propostas';
-  static const empty = 'Ainda sem propostas.';
-  static const help =
-      'Depois de analisar o pedido, cada escritório contacta-o com as '
-      'propostas.';
 }
