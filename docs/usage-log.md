@@ -59,3 +59,4 @@ Regra no `CLAUDE.md` (secção "Limite de uso"): o lead pergunta a % ao Henrique
 | 2026-12-03 (45.º) | menos de 40% | não | Desde o 44.º: fim da tarefa 3 da 005a (sonnet, ~338k no total, incluindo antes da pausa). A seguir: QA da 005a (opus), perguntar a % depois |
 | 2026-12-03 (46.º) | 50% a 70% | não | Desde o 45.º: QA 005a (opus, ~93k, ~17 min), publicação da 1c pelo lead. A seguir: correção dos 6 bugs (sonnet) e parar |
 | 2026-12-03 (47.º, paragem) | 50% a 70% (último indicado) | não | Desde o 46.º: correção dos 6 bugs da 005a (sonnet). Parado como planeado; a seguir reteste (sonnet), polimento (opus) e plano da 006a |
+| 2026-12-04 (48.º) | 0% (janela reiniciada) | sim | Retoma: reteste da 005a (qa sonnet) e polimento (designer opus) em paralelo; o lead escreve o plano da 006a; depois supabase-dev 006a (opus). Perguntar a % depois dos dois Opus |
