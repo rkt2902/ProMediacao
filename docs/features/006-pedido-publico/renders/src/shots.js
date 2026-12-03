@@ -8,9 +8,9 @@ module.exports = [
   ['registo', 'registo.html', ALL],
   ['registo-completo', 'registo.html', TEL, true],
   ['registo-inicio', 'registo.html?estado=inicio', ALL],
-  ['registo-verificacao-erro', 'registo.html?estado=verificacao-erro', ALL],
+  ['registo-verificacao-erro', 'registo.html?estado=verificacao-erro#dados', ALL],
   ['registo-enviado', 'registo.html?estado=enviado', ALL],
-  ['registo-rede', 'registo.html?estado=rede', ALL],
+  ['registo-rede', 'registo.html?estado=rede#dados', ALL],
   ['registo-offline', 'registo.html?estado=offline', ALL],
   ['entrar', 'registo.html?ecra=entrar', ALL],
   // 2. Novo pedido: escolher o caminho (cliente com escritórios com acesso)

@@ -78,7 +78,7 @@
   const botao = off ? `<div class="btn desativado principal largo mt24">Continuar com o email</div><p class="razao mt8">Sem ligação. Tente quando voltar a ligação.</p>`
     : `<div class="btn cheio principal largo mt24">${e === 'rede' ? 'Tentar de novo' : 'Continuar com o email'}</div>`;
 
-  const formulario = `<div class="stack16 mt24">
+  const formulario = `<div class="stack16 mt24" id="dados">
       <div class="campo"><label class="rotulo">Nome</label><div class="caixa"><span class="valor ${vazio ? 'vazio' : ''}">${vazio ? '.' : JOANA.nome}</span></div>
         <p class="corpoPequeno ajuda-campo">Como quer ser tratado pelos escritórios a quem der acesso.</p></div>
       <div class="campo"><label class="rotulo">Email</label><div class="caixa"><span class="valor ${vazio ? 'vazio' : ''}">${vazio ? '.' : JOANA.email}</span></div></div>

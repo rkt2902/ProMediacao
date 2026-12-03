@@ -32,7 +32,8 @@
   if (off) document.getElementById('offline').innerHTML = F.offline('Sem ligação à internet. As suas respostas estão guardadas; publicar fica disponível quando a ligação voltar.');
 
   const cab = `<header class="cabeca-pag col-leitura"><h1 class="titulo mt32">Assim o veem os escritórios</h1>
-    <p class="corpo ident mt8">Confira antes de publicar. Depois de publicado, este resumo não muda.</p></header>`;
+    <p class="corpo ident mt8">Confira antes de publicar. Depois de publicado, este resumo não muda.</p>
+    <div class="nao-largo mt16">${C.nota(IC.naoVer, `Os escritórios veem só este resumo. Nunca veem o seu nome, contactos, morada${k === 'auto' ? ', matrícula' : ''} nem documentos.`)}</div></header>`;
 
   let ficha;
   if (e === 'a-gerar') ficha = `<p class="corpo media">A gerar o resumo…</p><div class="mt16">${P6.fichaSkel()}</div>`;

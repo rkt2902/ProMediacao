@@ -13,6 +13,7 @@ import '../../../core/format/dates.dart';
 import '../../../core/format/sizes.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../requests/application/answer_draft.dart';
+import '../../requests/application/client_request_result.dart';
 import '../../requests/application/file_upload.dart';
 import '../../requests/application/respond_controller.dart';
 import '../../requests/data/document_picker.dart';
@@ -47,9 +48,15 @@ class RespondView extends StatefulWidget {
     required this.controller,
     this.toast,
     this.actions,
+    this.made,
   });
 
   final RespondController controller;
+
+  /// "Pedido feito" (005a): o resultado do servidor, só quando se chegou
+  /// aqui logo depois de pedir (1 tipo e 1 escritório); mostra o aviso uma
+  /// só vez.
+  final ClientRequestResult? made;
 
   /// Toast do fim das verificações (2.18); nulo = sem toast.
   final StatusToastController? toast;
@@ -366,6 +373,7 @@ class _RespondViewState extends State<RespondView> {
     final bp = AppBreakpoints.fromContext(context);
     final wide = bp == Breakpoint.largo;
     final mode = _mode;
+    final byClient = d.origin == RequestOrigin.cliente;
 
     final column = Column(
       key: _columnKey,
@@ -374,7 +382,9 @@ class _RespondViewState extends State<RespondView> {
       children: [
         _head(d, bp, mode),
         ..._notices(d, mode),
-        if (d.message != null) ...[
+        // Pedido do escritório: a mensagem é para quem lê e vem antes da
+        // lista; pedido da cliente: a sua nota é apoio e vem depois dela.
+        if (d.message != null && !byClient) ...[
           const SizedBox(height: AppSpace.s32),
           MessageNote(
             label: RespondCopy.messageFrom(d.authorName),
@@ -384,6 +394,14 @@ class _RespondViewState extends State<RespondView> {
         ],
         const SizedBox(height: AppSpace.s48),
         ..._asked(d, bp, mode),
+        if (d.message != null && byClient) ...[
+          const SizedBox(height: AppSpace.s32),
+          MessageNote(
+            label: RespondCopy.yourNote,
+            dateLabel: AppDates.dateTime(d.createdAt),
+            text: d.message!,
+          ),
+        ],
         const SizedBox(height: AppSpace.s48),
         const SectionHeader(title: RespondCopy.stages),
         const SizedBox(height: AppSpace.s24),
@@ -457,7 +475,9 @@ class _RespondViewState extends State<RespondView> {
         ),
         const SizedBox(height: AppSpace.s8),
         Text(
-          RespondCopy.fromOffice(d.officeName),
+          d.origin == RequestOrigin.cliente
+              ? RespondCopy.toOffice(d.officeName)
+              : RespondCopy.fromOffice(d.officeName),
           style: AppType.corpo.copyWith(color: AppColors.tintaMedia),
         ),
         const SizedBox(height: AppSpace.s4),
@@ -466,7 +486,10 @@ class _RespondViewState extends State<RespondView> {
           runSpacing: AppSpace.s4,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Text(RespondCopy.mediatorLine(d.authorName), style: muted),
+            if (d.origin == RequestOrigin.cliente)
+              const TagLabel(RespondCopy.byYou)
+            else
+              Text(RespondCopy.mediatorLine(d.authorName), style: muted),
             Text(
               AppDates.dateTime(d.createdAt),
               style: AppType.registo.copyWith(color: AppColors.tintaMedia),
@@ -505,6 +528,15 @@ class _RespondViewState extends State<RespondView> {
   /// Avisos logo a seguir à cabeça: enviado, acesso retirado, falha.
   List<Widget> _notices(RequestDetail d, _Mode mode) {
     final notices = <Widget>[];
+    if (widget.made != null && d.origin == RequestOrigin.cliente) {
+      notices.add(
+        InlineNotice(
+          icon: Icons.check_circle_outline,
+          message: RespondCopy.madeTitle(d.officeName),
+          detail: RespondCopy.madeDetail,
+        ),
+      );
+    }
     if (mode == _Mode.respond && c.reopenMode) {
       final n = c.reopenedItems.length;
       notices.add(

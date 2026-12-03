@@ -8,7 +8,8 @@ import '../../requests/domain/response_models.dart';
 abstract final class RespondCopy {
   // ---- Os meus pedidos ------------------------------------------------------
   static const myRequestsIntro =
-      'Pedidos dos escritórios com quem partilha os seus dados.';
+      'Os pedidos dos escritórios com quem partilha os seus dados, e os que '
+      'lhes fez.';
   static String waitingTitle(int n) => n == 1
       ? 'Tem 1 pedido à espera da sua resposta.'
       : 'Tem $n pedidos à espera da sua resposta.';
@@ -31,6 +32,16 @@ abstract final class RespondCopy {
 
   // ---- Cabeça ---------------------------------------------------------------
   static String fromOffice(String office) => 'Pedido do escritório $office';
+
+  /// Pedido feito pela cliente (005a): a cabeça diz a quem foi.
+  static String toOffice(String office) => 'Pedido ao escritório $office';
+  static const byYou = 'Pedido por si';
+  static String madeTitle(String office) =>
+      'Pedido feito ao escritório $office.';
+  static const madeDetail =
+      'O escritório foi avisado. Agora responda à lista abaixo e envie-a '
+      'quando estiver completa.';
+  static const yourNote = 'A sua nota';
   static String mediatorLine(String? author) => author ?? 'Escritório';
   static String messageFrom(String? author) =>
       author == null ? 'Mensagem do escritório' : 'Mensagem de $author';

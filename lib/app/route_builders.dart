@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../features/admin/presentation/admin_home_page.dart';
+import '../features/client_requests/presentation/client_new_request_page.dart';
+import '../features/client_requests/presentation/client_request_group_page.dart';
 import '../features/client_requests/presentation/client_request_page.dart';
 import '../features/client_requests/presentation/my_requests_page.dart';
 import '../features/consent/presentation/client_home_page.dart';
@@ -15,7 +17,6 @@ import '../features/mediator/presentation/mediator_request_page.dart';
 import '../features/mediator/presentation/new_request_page.dart';
 import '../features/notifications/presentation/mediator_notifications_page.dart';
 import '../features/notifications/presentation/notifications_page.dart';
-import 'pending_pages.dart';
 
 /// Como se chegou ao Novo pedido.
 class NewRequestArgs {
@@ -98,8 +99,7 @@ class RouteBuilders {
   /// Regras de leitura do escritório (`/mediador/regras-de-leitura`).
   final WidgetBuilder readingRules;
 
-  // 005a: ecrãs do cliente (tarefa 3, `lib/features/client_requests` e
-  // `lib/features/consent/presentation`).
+  // 005a: ecrãs do cliente.
 
   /// Novo pedido (`/cliente/novo-pedido`).
   final Widget Function(BuildContext context, ClientNewRequestArgs args)
@@ -144,15 +144,12 @@ class RouteBuilders {
       );
   static Widget _readingRules(BuildContext c) => const ReadingRulesPage();
 
-  // TAREFA 3: trocar estes três pelos ecrãs finais (`ClientNewRequestPage`,
-  // `ConsentPage` na variante "voltar a dar acesso",
-  // `ClientRequestGroupPage`) e apagar `pending_pages.dart`.
   static Widget _clientNewRequest(BuildContext c, ClientNewRequestArgs a) =>
-      PendingPage(label: 'Novo pedido', detail: a.officeId);
+      ClientNewRequestPage(officeId: a.officeId);
   static Widget _clientReaccept(BuildContext c, String officeId) =>
-      PendingPage(label: 'Dar acesso de novo', detail: officeId);
+      ConsentPage.reaccept(officeId: officeId);
   static Widget _clientRequestGroup(BuildContext c, String bid, String code) =>
-      PendingPage(label: 'Pedido', detail: '$bid $code');
+      ClientRequestGroupPage(batchId: bid, typeCode: code);
 }
 
 /// Documento ao lado da ficha (telemóvel): pedido, ficheiro e o campo de

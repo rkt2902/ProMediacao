@@ -14,9 +14,12 @@ import '../../consent/presentation/consent_copy.dart';
 import '../../notifications/presentation/client_frame.dart';
 import '../../requests/application/my_requests_controller.dart';
 import '../../requests/application/requests_load.dart';
+import '../../requests/application/client_request_result.dart';
+import '../../requests/domain/client_request_models.dart';
 import '../../requests/domain/request_models.dart';
 import '../../requests/domain/response_models.dart';
 import 'client_requests_copy.dart';
+import 'request_row_layout.dart';
 import 'respond_copy.dart';
 
 /// Ecrã 4 (03-design.md): "Os meus pedidos", o ecrã inicial do cliente.
@@ -36,6 +39,7 @@ class _MyRequestsPageState extends State<MyRequestsPage> {
   MyRequestsController? _controller;
   List<ConsentGrant>? _grants;
   String? _notice;
+  ClientRequestResult? _made;
   int _noticeKey = 0;
   bool _current = false;
 
@@ -58,12 +62,22 @@ class _MyRequestsPageState extends State<MyRequestsPage> {
     final notice = services.session.takeNotice();
     if (notice != null) {
       _notice = notice;
+      _made = null;
+      _noticeKey++;
+    }
+    // "Pedido feito" (vários seguros): lido uma só vez, só com a resposta do
+    // servidor já no handoff.
+    final made = services.clientRequestsHandoff.takeForMyRequests();
+    if (made != null) {
+      _made = made;
+      _notice = null;
       _noticeKey++;
     }
     _controller ??= MyRequestsController(
       services.requests,
       services.connectivity,
       responses: services.responses,
+      clientRequests: services.clientRequests,
     );
     final controller = _controller!;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -123,7 +137,18 @@ class _MyRequestsPageState extends State<MyRequestsPage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (_notice != null) ...[
+                if (_made != null) ...[
+                  InlineNotice(
+                    key: ValueKey(_noticeKey),
+                    message: ClientRequestsCopy.madeTitle(
+                      _made!.typeNames,
+                      _made!.officeNames,
+                    ),
+                    detail: ClientRequestsCopy.madeDetail(_made!.officeCount),
+                    icon: Icons.check_circle_outline,
+                  ),
+                  const SizedBox(height: AppSpace.s24),
+                ] else if (_notice != null) ...[
                   InlineNotice(
                     key: ValueKey(_noticeKey),
                     message: _notice!,
@@ -139,12 +164,9 @@ class _MyRequestsPageState extends State<MyRequestsPage> {
                   ),
                   const SizedBox(height: AppSpace.s48),
                 ],
-                Semantics(
-                  header: true,
-                  child: Text(
-                    ClientRequestsCopy.title,
-                    style: AppType.tituloPara(bp),
-                  ),
+                _Head(
+                  controller: controller,
+                  onNewRequest: () => context.go(AppRoutes.clientNewRequest),
                 ),
                 if (controller != null) _body(context, controller),
                 const SizedBox(height: AppSpace.s48),
@@ -191,30 +213,36 @@ class _MyRequestsPageState extends State<MyRequestsPage> {
               ClientRequestsCopy.emptyHelp,
               style: AppType.corpo.copyWith(color: AppColors.tintaMedia),
             ),
+            const SizedBox(height: AppSpace.s24),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: PrimaryButton(
+                label: ClientRequestsCopy.newRequest,
+                principal: true,
+                expand: AppBreakpoints.fromContext(context) ==
+                    Breakpoint.compacto,
+                onPressed: () => context.go(AppRoutes.clientNewRequest),
+              ),
+            ),
           ],
         ),
       );
     }
 
-    final active = c.active;
+    final active = c.activeEntries;
     final toAnswer = [
-      for (final r in active)
-        if (r.stage == RequestStage.created) r,
+      for (final e in active)
+        if (_awaiting(e)) e,
     ];
     final sent = [
-      for (final r in active)
-        if (r.stage != RequestStage.created) r,
+      for (final e in active)
+        if (!_awaiting(e)) e,
     ];
-    final withdrawn = c.withdrawn;
+    final withdrawn = c.withdrawnEntries;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        const SizedBox(height: AppSpace.s8),
-        Text(
-          RespondCopy.myRequestsIntro,
-          style: AppType.corpo.copyWith(color: AppColors.tintaMedia),
-        ),
         if (toAnswer.isNotEmpty) ...[
           const SizedBox(height: AppSpace.s32),
           InlineNotice(
@@ -232,14 +260,7 @@ class _MyRequestsPageState extends State<MyRequestsPage> {
             child: RuledList(
               topRule: false,
               bottomRule: false,
-              children: [
-                for (final r in toAnswer)
-                  _RequestRow(
-                    key: ValueKey(r.id),
-                    request: r,
-                    progress: c.progressFor(r.id),
-                  ),
-              ],
+              children: [for (final e in toAnswer) _entryRow(c, e)],
             ),
           ),
         ],
@@ -247,8 +268,7 @@ class _MyRequestsPageState extends State<MyRequestsPage> {
           const SizedBox(height: AppSpace.s48),
           _Group(
             title: RespondCopy.groupSent,
-            requests: sent,
-            progress: c.progressFor,
+            rows: [for (final e in sent) _entryRow(c, e)],
           ),
         ],
         if (withdrawn.isNotEmpty) ...[
@@ -256,8 +276,7 @@ class _MyRequestsPageState extends State<MyRequestsPage> {
           _Group(
             title: RespondCopy.groupWithdrawn,
             help: ClientRequestsCopy.withdrawnHelp,
-            requests: withdrawn,
-            progress: c.progressFor,
+            rows: [for (final e in withdrawn) _entryRow(c, e)],
           ),
         ],
         if (c.loadMoreFailed) ...[
@@ -283,22 +302,88 @@ class _MyRequestsPageState extends State<MyRequestsPage> {
       ],
     );
   }
+
+  /// "Por responder": pedido solto na etapa 1, ou grupo com algum escritório
+  /// por responder.
+  static bool _awaiting(MyRequestEntry e) => e.isGroup
+      ? e.group!.awaitingCount > 0
+      : e.request!.stage == RequestStage.created;
+
+  Widget _entryRow(MyRequestsController c, MyRequestEntry e) => e.isGroup
+      ? _GroupRow(key: ValueKey(e.key), group: e.group!)
+      : _RequestRow(
+          key: ValueKey(e.key),
+          request: e.request!,
+          progress: c.progressFor(e.request!.id),
+        );
+}
+
+/// Cabeça: título, apoio e "Novo pedido" (à direita em médio e largo; por
+/// baixo do apoio, a toda a largura, em compacto). Sem pedidos, a ação passa
+/// para o corpo (uma só ação principal).
+class _Head extends StatelessWidget {
+  const _Head({required this.controller, required this.onNewRequest});
+
+  final MyRequestsController? controller;
+  final VoidCallback onNewRequest;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = controller;
+    final bp = AppBreakpoints.fromContext(context);
+    final compact = bp == Breakpoint.compacto;
+    final ready = c != null && c.load == RequestsLoad.ready;
+    final empty = ready && c.isEmpty;
+    final showIntro = ready && !empty;
+    final title = Semantics(
+      header: true,
+      child: Text(ClientRequestsCopy.title, style: AppType.tituloPara(bp)),
+    );
+    final intro = Text(
+      RespondCopy.myRequestsIntro,
+      style: AppType.corpo.copyWith(color: AppColors.tintaMedia),
+    );
+    final text = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        title,
+        if (showIntro) ...[const SizedBox(height: AppSpace.s8), intro],
+      ],
+    );
+    if (empty) return text;
+    final button = PrimaryButton(
+      label: ClientRequestsCopy.newRequest,
+      principal: compact,
+      expand: compact,
+      onPressed: onNewRequest,
+    );
+    if (compact) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [text, const SizedBox(height: AppSpace.s24), button],
+      );
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: text),
+        const SizedBox(width: AppSpace.s24),
+        button,
+      ],
+    );
+  }
 }
 
 /// Secção de pedidos: régua de secção, título com a contagem e linhas com
 /// régua (no papel).
 class _Group extends StatelessWidget {
-  const _Group({
-    required this.title,
-    required this.requests,
-    required this.progress,
-    this.help,
-  });
+  const _Group({required this.title, required this.rows, this.help});
 
   final String title;
   final String? help;
-  final List<MyRequest> requests;
-  final RequestProgress? Function(String id) progress;
+  final List<Widget> rows;
 
   @override
   Widget build(BuildContext context) {
@@ -306,7 +391,7 @@ class _Group extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        SectionHeader(title: title, count: '${requests.length}'),
+        SectionHeader(title: title, count: '${rows.length}'),
         if (help != null) ...[
           const SizedBox(height: AppSpace.s12),
           Text(
@@ -315,17 +400,107 @@ class _Group extends StatelessWidget {
           ),
         ],
         const SizedBox(height: AppSpace.s16),
-        RuledList(
-          children: [
-            for (final r in requests)
-              _RequestRow(
-                key: ValueKey(r.id),
-                request: r,
-                progress: progress(r.id),
-              ),
-          ],
-        ),
+        RuledList(children: rows),
       ],
+    );
+  }
+}
+
+/// Nome do tipo com a etiqueta "Pedido por si" ao lado (pedidos da cliente).
+class _TypeTitle extends StatelessWidget {
+  const _TypeTitle({required this.name, required this.byYou});
+
+  final String name;
+  final bool byYou;
+
+  @override
+  Widget build(BuildContext context) {
+    final title = Semantics(
+      header: true,
+      child: Text(name, style: AppType.corpoForte),
+    );
+    if (!byYou) return title;
+    return Wrap(
+      spacing: AppSpace.s12,
+      runSpacing: AppSpace.s4,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [title, const TagLabel(ClientRequestsCopy.byYou)],
+    );
+  }
+}
+
+/// Linha agrupada (spec 5.4): um envio e um tipo a 2 ou mais escritórios.
+class _GroupRow extends StatelessWidget {
+  const _GroupRow({super.key, required this.group});
+
+  final MyRequestGroup group;
+
+  @override
+  Widget build(BuildContext context) {
+    final g = group;
+    final dateStyle = AppType.registo.copyWith(color: AppColors.tintaMedia);
+    final muted = AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia);
+    final offices = ClientRequestsCopy.groupOffices(
+      g.officeCount,
+      g.officeNames,
+    );
+    final awaiting = g.awaitingCount;
+    final Widget status;
+    if (g.allWithdrawn) {
+      status = Wrap(
+        spacing: AppSpace.s12,
+        runSpacing: AppSpace.s4,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          const StatusStamp(status: StampStatus.acessoRetirado),
+          Text(RespondCopy.requestedOn(g.createdAt), style: dateStyle),
+        ],
+      );
+    } else {
+      status = Wrap(
+        spacing: AppSpace.s12,
+        runSpacing: AppSpace.s4,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Text(
+            awaiting > 0
+                ? ClientRequestsCopy.groupAwaiting(awaiting, g.officeCount)
+                : ClientRequestsCopy.groupAllSent,
+            style: AppType.corpoPequeno,
+          ),
+          Text(RespondCopy.requestedOn(g.createdAt), style: dateStyle),
+        ],
+      );
+    }
+    return RequestActionRow(
+      text: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _TypeTitle(name: g.typeName, byYou: true),
+          const SizedBox(height: AppSpace.s4),
+          Tooltip(
+            message: g.officeNames.join(', '),
+            excludeFromSemantics: true,
+            child: Text(
+              offices,
+              style: muted,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              semanticsLabel: offices,
+            ),
+          ),
+          const SizedBox(height: AppSpace.s8),
+          status,
+        ],
+      ),
+      button: (expand) => SecondaryButton(
+        label: RespondCopy.viewRequest,
+        expand: expand,
+        onPressed: () => context.go(
+          AppRoutes.clientRequestGroup(g.batchId, g.typeCode),
+        ),
+      ),
     );
   }
 }
@@ -340,11 +515,14 @@ class _RequestRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final r = request;
     final p = progress;
-    final compact = AppBreakpoints.fromContext(context) == Breakpoint.compacto;
     final toAnswer = r.stage == RequestStage.created && !r.accessWithdrawn;
     final muted = AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia);
     final dateStyle = AppType.registo.copyWith(color: AppColors.tintaMedia);
     final answered = p?.answeredCount ?? 0;
+    final byYou = r.origin == RequestOrigin.cliente;
+    final officeLine = byYou
+        ? ClientRequestsCopy.toOffice(r.officeName)
+        : ClientRequestsCopy.fromOffice(r.officeName);
 
     final Widget status;
     if (r.accessWithdrawn) {
@@ -421,20 +599,17 @@ class _RequestRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Semantics(
-          header: true,
-          child: Text(r.typeName, style: AppType.corpoForte),
-        ),
+        _TypeTitle(name: r.typeName, byYou: byYou),
         const SizedBox(height: AppSpace.s4),
         Tooltip(
           message: r.officeName,
           excludeFromSemantics: true,
           child: Text(
-            ClientRequestsCopy.fromOffice(r.officeName),
+            officeLine,
             style: muted,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            semanticsLabel: ClientRequestsCopy.fromOffice(r.officeName),
+            semanticsLabel: officeLine,
           ),
         ),
         const SizedBox(height: AppSpace.s8),
@@ -452,40 +627,12 @@ class _RequestRow extends StatelessWidget {
     final label = !toAnswer
         ? RespondCopy.viewRequest
         : (answered == 0 ? RespondCopy.respond : RespondCopy.keepGoing);
-    Widget button(bool expand) => SecondaryButton(
-      label: label,
-      expand: expand,
-      onPressed: () => context.go(AppRoutes.clientRequest(r.id)),
-    );
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpace.s16),
-      child: LayoutBuilder(
-        builder: (context, c) {
-          final sideBySide =
-              !compact &&
-              c.maxWidth - AppSize.colunaAcao - AppSpace.s24 >=
-                  AppSize.textoMinimo;
-          if (!sideBySide) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                text,
-                const SizedBox(height: AppSpace.s16),
-                button(true),
-              ],
-            );
-          }
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(child: text),
-              const SizedBox(width: AppSpace.s24),
-              button(false),
-            ],
-          );
-        },
+    return RequestActionRow(
+      text: text,
+      button: (expand) => SecondaryButton(
+        label: label,
+        expand: expand,
+        onPressed: () => context.go(AppRoutes.clientRequest(r.id)),
       ),
     );
   }
