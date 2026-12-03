@@ -15,6 +15,7 @@ import '../features/mediator/presentation/mediator_request_page.dart';
 import '../features/mediator/presentation/new_request_page.dart';
 import '../features/notifications/presentation/mediator_notifications_page.dart';
 import '../features/notifications/presentation/notifications_page.dart';
+import 'pending_pages.dart';
 
 /// Como se chegou ao Novo pedido.
 class NewRequestArgs {
@@ -27,6 +28,14 @@ class NewRequestArgs {
   /// Veio da ficha: o regresso é o nome do cliente e volta à ficha; senão é
   /// "Clientes".
   final bool fromClientFile;
+}
+
+/// Como se chegou ao Novo pedido do cliente (005a).
+class ClientNewRequestArgs {
+  const ClientNewRequestArgs({this.officeId});
+
+  /// Escritório já escolhido (`?escritorio=`); nulo = escolha livre.
+  final String? officeId;
 }
 
 /// Ecrãs por papel (podem ser trocados nos testes).
@@ -47,6 +56,9 @@ class RouteBuilders {
     this.mediatorFinalReview = _mediatorFinalReview,
     this.mediatorFormDocument = _mediatorFormDocument,
     this.readingRules = _readingRules,
+    this.clientNewRequest = _clientNewRequest,
+    this.clientReaccept = _clientReaccept,
+    this.clientRequestGroup = _clientRequestGroup,
   });
 
   final WidgetBuilder adminHome;
@@ -86,6 +98,21 @@ class RouteBuilders {
   /// Regras de leitura do escritório (`/mediador/regras-de-leitura`).
   final WidgetBuilder readingRules;
 
+  // 005a: ecrãs do cliente (tarefa 3, `lib/features/client_requests` e
+  // `lib/features/consent/presentation`).
+
+  /// Novo pedido (`/cliente/novo-pedido`).
+  final Widget Function(BuildContext context, ClientNewRequestArgs args)
+  clientNewRequest;
+
+  /// "Dar acesso de novo" a partir do Novo pedido
+  /// (`/cliente/novo-pedido/dar-acesso/:officeId`).
+  final Widget Function(BuildContext context, String officeId) clientReaccept;
+
+  /// Ecrã por pedido (`/cliente/envios/:batchId/:typeCode`).
+  final Widget Function(BuildContext context, String batchId, String typeCode)
+  clientRequestGroup;
+
   static Widget _admin(BuildContext c) => const AdminHomePage();
   static Widget _mediator(BuildContext c) => const MediatorHomePage();
   static Widget _consent(BuildContext c, String id) => ConsentPage(grantId: id);
@@ -116,6 +143,16 @@ class RouteBuilders {
         fieldKey: a.fieldKey,
       );
   static Widget _readingRules(BuildContext c) => const ReadingRulesPage();
+
+  // TAREFA 3: trocar estes três pelos ecrãs finais (`ClientNewRequestPage`,
+  // `ConsentPage` na variante "voltar a dar acesso",
+  // `ClientRequestGroupPage`) e apagar `pending_pages.dart`.
+  static Widget _clientNewRequest(BuildContext c, ClientNewRequestArgs a) =>
+      PendingPage(label: 'Novo pedido', detail: a.officeId);
+  static Widget _clientReaccept(BuildContext c, String officeId) =>
+      PendingPage(label: 'Dar acesso de novo', detail: officeId);
+  static Widget _clientRequestGroup(BuildContext c, String bid, String code) =>
+      PendingPage(label: 'Pedido', detail: '$bid $code');
 }
 
 /// Documento ao lado da ficha (telemóvel): pedido, ficheiro e o campo de

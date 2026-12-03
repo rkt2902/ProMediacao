@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pedido público: formulário · referência 006a</title>
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/base.css">
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/pedidos.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/respostas.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/hierarquia.css">
+<link rel="stylesheet" href="../../../005-pedidos-cliente/renders/src/cliente.css">
+<link rel="stylesheet" href="publico.css">
+</head>
+<!-- Estados (?estado=): normal (Automóvel preenchido), casa (Multirriscos Habitação preenchido), inicio (nenhum tipo),
+     sem-escritorios (aberto logo, sem escritórios com acesso), incompleto (carregou no botão com 2 respostas em falta),
+     escolher-distrito (lista aberta), limite, offline, a-carregar, erro -->
+<body data-colofao="cliente">
+<div id="offline"></div>
+<main class="frame"><div class="in" id="pagina"></div></main>
+<div class="barra-fixa" id="barra"></div>
+<div id="dialogo"></div>
+<script src="../../../002-novo-pedido/renders/src/catalogo.js"></script>
+<script src="../../../003-responde-pedido/renders/src/respostas.js"></script>
+<script src="../../../005-pedidos-cliente/renders/src/cliente.js"></script>
+<script src="publico.js"></script>
+<script src="../../../002-novo-pedido/renders/src/estado.js"></script>
+<script>
+(function () {
+  const e = document.body.dataset.estado;
+  const P = document.getElementById('pagina');
+  const off = e === 'offline';
+  const casa = e === 'casa';
+  const semEsc = e === 'sem-escritorios';
+  const inc = e === 'incompleto';
+  const escD = e === 'escolher-distrito';
+  const limite = e === 'limite';
+  const nada = ['inicio', 'a-carregar', 'erro'].includes(e);
+  if (off) document.getElementById('offline').innerHTML = F.offline('Sem ligação à internet. Pode continuar a responder: as respostas ficam guardadas neste dispositivo. Ver o resumo precisa de ligação.');
+
+  const tipoSel = nada ? '' : casa ? 'Multirriscos Habitação' : 'Automóvel';
+  const topo = C.voltar(semEsc ? 'Os meus pedidos' : 'Novo pedido') + C.pasta(semEsc ? 0 : 1);
+  const ident = semEsc ? 'Ainda não partilha dados com nenhum escritório. Pode receber ofertas sem se identificar.'
+    : 'Escolha as respostas que descrevem o seguro que quer. Depois vê o resumo, antes de publicar.';
+  const nota = `<div class="nao-largo mt16">${C.nota(IC.naoVer, 'Os escritórios veem só estas respostas. Nunca veem o seu nome, contactos, morada, matrícula nem documentos.')}</div>`;
+  const avisoLimite = limite ? R.aviso(IC.aviso, '<p class="corpoForte">Atingiu o limite de pedidos públicos. Pode voltar a publicar a 18 dez 2026.</p><p class="corpoPequeno mt4">Pode ter até 2 pedidos públicos em curso por seguro e publicar até 5 em 30 dias. Os que já fez estão em «Os meus pedidos».</p>', '', 'mt32 col-leitura') : '';
+  const cab = `<header class="cabeca-pag col-leitura"><h1 class="titulo mt32">Pedido público</h1><p class="corpo ident mt8">${ident}</p>${nota}</header>${avisoLimite}`;
+
+  // ---------- 1. Tipo de seguro ----------
+  const outros = semEsc ? `<p class="corpoPequeno media mt12">Por agora, o pedido público é só para estes dois seguros.</p>`
+    : `<p class="corpoPequeno media mt12">Os outros seguros ainda não estão disponíveis em pedido público. Pode pedi-los a um escritório com acesso aos seus dados.</p><div class="mt4" style="margin-left:calc(-1 * var(--s4))">${ta(IC.seta, 'Pedir a um escritório com acesso')}</div>`;
+  const s1 = `<p class="corpoPequeno media apoio">Um seguro por pedido.</p><div class="mt16">${P6.linhas(['Automóvel', 'Multirriscos Habitação'], tipoSel)}</div>${outros}`;
+
+  // ---------- Perguntas ----------
+  const listaD = (sel) => `<div class="lista-esc-aberta" role="listbox">${['Beja', 'Braga', 'Bragança', 'Castelo Branco', 'Coimbra', 'Évora', 'Faro'].map((d) => `<div class="op ${d === sel ? 'on' : ''} ${d === 'Bragança' ? 'foco-op' : ''}">${P6.rd(d === sel)}${d}</div>`).join('')}</div>`;
+  let secs;
+  if (casa) {
+    secs = C.sn(2, 'A casa', [
+      P6.perg('Distrito onde fica a casa', P6.esc('Bragança')),
+      P6.perg('Zona', P6.linha(['Urbana', 'Rural'], 'Rural')),
+      P6.perg('Tipo de imóvel', P6.linhas(['Apartamento', 'Moradia isolada', 'Moradia geminada ou em banda'], 'Moradia isolada')),
+      P6.perg('Área', P6.esc('150 a 175 m²'), { ajuda: 'A área útil, aproximada.' }),
+      P6.perg('Ano de construção', P6.esc('1990 a 1999')),
+      P6.perg('Últimas obras de canalização ou eletricidade', P6.linhas(['Nos últimos 30 anos', 'Há mais de 30 anos', 'Não sei'], 'Há mais de 30 anos')),
+      P6.perg('Alarme ou outra segurança', P6.linha(['Sim', 'Não'], 'Não')),
+    ].join(''), 'casa')
+    + C.sn(3, 'Quem faz o seguro', [
+      P6.perg('É proprietário ou arrendatário?', P6.linha(['Proprietário', 'Arrendatário'], 'Proprietário')),
+      P6.perg('A sua idade', P6.esc('50 a 59 anos')),
+    ].join(''))
+    + C.sn(4, 'Capitais', `<p class="corpoPequeno media apoio">Escolha o valor mais próximo. O escritório confirma-o depois, com os dados completos.</p><div class="mt16">${[
+      P6.perg('Capital do edifício', P6.esc('175.000 a 200.000 €'), { ajuda: 'O custo de reconstruir a casa, não o preço de venda. Só para proprietários.' }),
+      P6.perg('Capital do recheio', P6.esc('25.000 a 30.000 €'), { ajuda: 'O valor do que tem em casa: móveis, eletrodomésticos, roupa.' }),
+    ].join('')}</div>`);
+  } else if (!nada) {
+    secs = C.sn(2, 'Onde e quem', [
+      P6.perg('Distrito onde o carro fica', P6.esc('Braga', escD ? 'ativa' : '') + (escD ? `<div class="nao-compacto">${listaD('Braga')}</div>` : '')),
+      P6.perg('A sua idade', P6.esc('30 a 39 anos'), { ajuda: 'O seguro fica em seu nome.' }),
+      P6.perg('Há quantos anos tem carta', P6.linhas(['Menos de 2', '2 a 4', '5 a 9', '10 ou mais'], '10 ou mais')),
+    ].join(''), 'onde')
+    + C.sn(3, 'O carro', [
+      P6.perg('Marca e modelo', P6.esc('Mitsubishi Eclipse Cross'), { ajuda: 'Escreva para procurar. Se não o encontrar, escolha o tipo de carro.' }),
+      P6.perg('Ano da matrícula', P6.esc(inc ? '' : '2019 a 2020', inc ? 'erro' : ''), { erro: inc ? 'Escolha o ano da matrícula.' : '' }),
+      P6.perg('Combustível', P6.linhas(['Gasolina', 'Gasóleo', 'Híbrido', 'Elétrico'], inc ? '' : 'Híbrido', inc), { erro: inc ? 'Escolha o combustível.' : '' }),
+      P6.perg('Uso', P6.linha(['Particular', 'Profissional'], 'Particular')),
+      P6.perg('Dorme numa garagem?', P6.linha(['Sim', 'Não'], 'Sim')),
+    ].join(''), 'carro')
+    + C.sn(4, 'O seguro', [
+      P6.perg('Sinistros nos últimos 3 anos', P6.linha(['Nenhum', '1', '2 ou mais'], 'Nenhum'), { ajuda: 'Acidentes ou danos que participou ao seguro.' }),
+      P6.perg('Cobertura que quer', P6.linhas([
+        ['Só responsabilidade civil', 'O mínimo obrigatório: os danos que causar a outros.'],
+        ['Com danos próprios (com franquia)', 'Também os danos no seu carro; paga uma parte de cada sinistro.'],
+        ['Todos os riscos', 'A cobertura mais completa.'],
+      ], 'Com danos próprios (com franquia)')),
+      P6.perg('Mês de renovação', P6.esc('Março'), { opcional: true, ajuda: 'Quando acaba o seguro que tem agora.' }),
+    ].join(''));
+  }
+
+  let corpo;
+  if (e === 'a-carregar') corpo = C.sn(1, 'Tipo de seguro', `<div class="opcoes-r" aria-busy="true">${C.skel([45, 70])}</div>`) + C.sn(2, '&nbsp;', `<div aria-busy="true">${[60, 40, 70].map((w) => `<div class="esq l-peq mt16" style="width:${w}%"></div><div class="esq mt8" style="height:var(--campo);width:100%"></div>`).join('')}</div>`);
+  else if (e === 'erro') corpo = C.sn(1, 'Tipo de seguro', R.aviso(IC.erro, '<p class="corpo">Não foi possível carregar as perguntas. As respostas que já deu estão guardadas. Tente de novo.</p>', btn('Tentar de novo'), 'erro'));
+  else if (nada) corpo = C.sn(1, 'Tipo de seguro', s1) + `<div class="vazio-tracejado mt48"><p class="corpo media">Escolha o tipo de seguro para ver as perguntas: são 11, todas de escolha, sem nada para escrever.</p></div>`;
+  else corpo = C.sn(1, 'Tipo de seguro', s1) + secs;
+
+  const direita = `<aside class="so-largo lado-fixo"><section class="sn" style="margin-top:0"><div class="sn-cab"><h2 class="subtitulo">O que os escritórios veem</h2></div>
+    <div class="mt16 dois">
+      ${P6.grupoIc(IC.ver, 'Veem', ['As respostas desta página, já simplificadas.', 'O distrito, nunca a morada.', 'A faixa de idade, nunca a data de nascimento.'])}
+      ${P6.grupoIc(IC.naoVer, 'Nunca veem', ['O seu nome, email e telefone.', 'A morada, a matrícula e o NIF.', 'Os seus documentos e os seus outros pedidos.'])}
+    </div>
+    <p class="corpoPequeno media mt16">Antes de publicar, vê o resumo tal como eles o vão ver.</p></section></aside>`;
+
+  P.innerHTML = topo + cab + `<div class="np mt48"><div>${corpo}</div>${direita}</div>`;
+
+  // ---------- Barra fixa ----------
+  const n = inc ? 9 : 11;
+  let resumo = tipoSel ? `<p class="corpoForte">${tipoSel} · ${n} de 11 respostas</p><p class="corpoPequeno media nao-compacto">Os escritórios veem só estas respostas, sem o seu nome.</p>` : `<p class="corpoForte">Nenhum seguro escolhido</p>`;
+  let razao = '';
+  if (nada) razao = 'Escolha o tipo de seguro.';
+  if (off) razao = 'Sem ligação. Pode ver o resumo quando a ligação voltar.';
+  if (limite) razao = 'Atingiu o limite de pedidos públicos.';
+  const erro = inc ? `<p class="msg-erro" style="justify-content:flex-end"><span class="ic">${IC.erro}</span><span>Faltam 2 respostas: Ano da matrícula e Combustível.</span></p>` : '';
+  const ativo = !razao;
+  document.getElementById('barra').innerHTML = `<div class="frame"><div class="in">
+    <div class="resumo bloco">${resumo}</div>
+    <div class="lado"><div class="btn principal ${ativo ? 'cheio' : 'desativado'}"><span class="ic">${IC.seta}</span>Ver como os escritórios o veem</div>${razao ? `<p class="razao">${razao}</p>` : ''}${erro}</div></div></div>`;
+
+  // Lista de distritos em compacto: folha inferior
+  if (escD) document.getElementById('dialogo').innerHTML = `<div class="veu dlg so-compacto" style="display:block"></div>
+    <div class="superficie folha-inferior folha-esc so-compacto" role="dialog" aria-modal="true"><div class="cab-f"><h2 class="subtitulo">Distrito onde o carro fica</h2>${ta(IC.tirar, 'Fechar')}</div>
+    ${DISTRITOS.slice(0, 11).map((d) => `<div class="op ${d === 'Braga' ? 'on' : ''}">${P6.rd(d === 'Braga')}${d}</div>`).join('')}</div>`;
+})();
+</script>
+<script src="../../../002-novo-pedido/renders/src/colofao.js"></script>
+<script>if (document.body.dataset.estado === 'sem-escritorios') P6.colofaoJoana();</script>
+</body>
+</html>

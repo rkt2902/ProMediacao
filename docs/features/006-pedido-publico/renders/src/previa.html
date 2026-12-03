@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pedido público: pré-visualização · referência 006a</title>
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/base.css">
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/pedidos.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/respostas.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/hierarquia.css">
+<link rel="stylesheet" href="../../../005-pedidos-cliente/renders/src/cliente.css">
+<link rel="stylesheet" href="publico.css">
+</head>
+<!-- Estados (?estado=): normal (Automóvel, Braga, o modelo simplificado), casa (Multirriscos, Bragança, "moradia isolada"
+     simplificada), a-gerar, erro-gerar, a-publicar, erro-publicar, limite-publicar, offline -->
+<body data-colofao="cliente">
+<div id="offline"></div>
+<main class="frame"><div class="in" id="pagina"></div></main>
+<div class="barra-fixa" id="barra"></div>
+<script src="../../../002-novo-pedido/renders/src/catalogo.js"></script>
+<script src="../../../003-responde-pedido/renders/src/respostas.js"></script>
+<script src="../../../005-pedidos-cliente/renders/src/cliente.js"></script>
+<script src="publico.js"></script>
+<script src="../../../002-novo-pedido/renders/src/estado.js"></script>
+<script>
+(function () {
+  const e = document.body.dataset.estado;
+  const P = document.getElementById('pagina');
+  const off = e === 'offline';
+  const k = e === 'casa' ? 'casa' : 'auto';
+  const r = RESUMO[k];
+  if (off) document.getElementById('offline').innerHTML = F.offline('Sem ligação à internet. As suas respostas estão guardadas; publicar fica disponível quando a ligação voltar.');
+
+  const cab = `<header class="cabeca-pag col-leitura"><h1 class="titulo mt32">Assim o veem os escritórios</h1>
+    <p class="corpo ident mt8">Confira antes de publicar. Depois de publicado, este resumo não muda.</p></header>`;
+
+  let ficha;
+  if (e === 'a-gerar') ficha = `<p class="corpo media">A gerar o resumo…</p><div class="mt16">${P6.fichaSkel()}</div>`;
+  else if (e === 'erro-gerar') ficha = R.aviso(IC.erro, '<p class="corpo">Não foi possível gerar o resumo. As suas respostas estão guardadas. Tente de novo.</p>', btn('Tentar de novo'), 'erro');
+  else ficha = P6.ficha(k, { cliente: true, ref: 'Ref. atribuída ao publicar' });
+
+  const lado = `<div class="dois">
+    ${P6.grupoIc(IC.ver, 'Quem vê este resumo', [`Escritórios aderentes que recebem pedidos de ${r.tipo} em ${r.distrito}.`, 'Não o veem os escritórios que já têm acesso aos seus dados.', 'Cada escritório pode dar uma oferta; no máximo 3.'])}
+    ${P6.grupoIc(IC.naoVer, 'Fica consigo até escolher', ['O seu nome, email e telefone.', 'A morada, a matrícula e os documentos.', 'Só os partilha se escolher uma oferta, e só com esse escritório.'])}
+  </div>`;
+
+  const autoriza = `<section class="seccao col-leitura"><div class="seccao-cab"><h2 class="subtitulo">Autorização</h2></div>
+    <div class="seccao-corpo"><p class="corpo">Ao publicar, autoriza que este resumo seja mostrado aos escritórios aderentes que recebem pedidos de ${r.tipo} em ${r.distrito}, até o pedido fechar. Pode cancelar quando quiser: os escritórios deixam de o ver.</p>
+    <div class="linha-acao mt8">${ta('', 'Ler o texto completo')}<span class="registo tenue">Versão do texto: 2026-12-03 · rascunho</span></div></div></section>`;
+
+  P.innerHTML = C.voltar('Alterar respostas') + C.pasta(1) + cab + `<div class="prev mt32"><div>${ficha}</div><div>${lado}</div></div>${autoriza}`;
+
+  // ---------- Barra fixa: a frase da autorização e os dois botões iguais ----------
+  let aviso = '', publicar = 'Publicar', pCls = 'cheio', alterar = 'contorno', razao = '';
+  if (e === 'a-publicar') { publicar = '<span class="spin"></span>A publicar…'; alterar = 'desativado'; }
+  if (e === 'erro-publicar') { aviso = R.aviso(IC.erro, '<p class="corpo">Não foi possível publicar. Nada foi publicado e as suas respostas mantêm-se. Tente de novo.</p>', '', 'erro'); publicar = 'Tentar de novo'; }
+  if (e === 'a-gerar') { pCls = 'desativado'; razao = 'Pode publicar quando o resumo estiver pronto.'; }
+  if (e === 'erro-gerar') { pCls = 'desativado'; razao = 'Sem resumo, não é possível publicar.'; }
+  if (off) { pCls = 'desativado'; razao = 'Sem ligação. Pode publicar quando a ligação voltar.'; }
+  let botoes = `<div class="par-barra"><div class="btn principal ${pCls}">${publicar}</div><div class="btn principal ${alterar}">Alterar respostas</div></div>`;
+  if (e === 'limite-publicar') {
+    aviso = R.aviso(IC.erro, '<p class="corpoForte">Atingiu o limite de pedidos públicos. Pode voltar a publicar a 18 dez 2026.</p><p class="corpoPequeno mt4">Nada foi publicado. As suas respostas ficam guardadas neste dispositivo.</p>', '', 'erro');
+    botoes = `<div class="par-barra"><div class="btn principal contorno">Ver os meus pedidos</div></div>`;
+  }
+  document.getElementById('barra').innerHTML = `<div class="frame"><div class="in bloco-b">${aviso}
+    <div class="linha-barra">${e === 'limite-publicar' ? '' : `<div class="autoriza"><p class="corpoForte nao-compacto">Ao publicar, autoriza que os escritórios aderentes vejam este resumo.</p><p class="corpoPequeno media nao-compacto">Fica registado com data e hora.</p><p class="corpoPequeno so-compacto">Ao publicar, autoriza que os escritórios aderentes vejam este resumo. Fica registado com data e hora.</p></div>`}
+    <div class="lado">${botoes}${razao ? `<p class="razao">${razao}</p>` : ''}</div></div></div></div>`;
+})();
+</script>
+<script src="../../../002-novo-pedido/renders/src/colofao.js"></script>
+</body>
+</html>

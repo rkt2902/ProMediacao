@@ -1,3 +1,5 @@
+import '../features/requests/application/client_request_result.dart';
+
 /// Caminhos da app. Em web são URLs limpos (sem `#`): os links mágicos e de
 /// recuperação abrem no navegador.
 abstract final class AppRoutes {
@@ -127,4 +129,51 @@ abstract final class AppRoutes {
   /// ficha e do fim de Clientes. Fica debaixo de /mediador (só o mediador
   /// a abre).
   static const mediatorReadingRules = '/mediador/regras-de-leitura';
+
+  // ---- 005a O cliente pede um seguro ---------------------------------------
+
+  /// Novo pedido do cliente (a partir de "Os meus pedidos"). Com
+  /// `?escritorio={id}` o escritório já vem escolhido (se tiver acesso).
+  /// Regresso: "Os meus pedidos" ([client]).
+  static const clientNewRequest = '/cliente/novo-pedido';
+
+  static String clientNewRequestFor({String? officeId}) => officeId == null
+      ? clientNewRequest
+      : '$clientNewRequest?escritorio=${Uri.encodeQueryComponent(officeId)}';
+
+  /// "Dar acesso de novo" (consentimento da 001, variante "voltar a dar
+  /// acesso") aberto a partir do Novo pedido. Rota filha do Novo pedido: o
+  /// Novo pedido fica por baixo com a escolha intacta; com a resposta do
+  /// servidor, o consentimento chama
+  /// `services.clientRequestsHandoff.putReaccepted(officeId)` e faz
+  /// `context.go(AppRoutes.clientNewRequest)`.
+  static const clientReacceptPattern =
+      '/cliente/novo-pedido/dar-acesso/:officeId';
+
+  static String clientReaccept(String officeId) =>
+      '$clientNewRequest/dar-acesso/${Uri.encodeComponent(officeId)}';
+
+  /// Ecrã por pedido (um envio e um tipo, só com 2+ escritórios). Abrir uma
+  /// linha leva a [clientRequest]. Regresso: "Os meus pedidos".
+  static const clientRequestGroupPattern = '/cliente/envios/:batchId/:typeCode';
+
+  static String clientRequestGroup(String batchId, String typeCode) =>
+      '$client/envios/${Uri.encodeComponent(batchId)}/'
+      '${Uri.encodeComponent(typeCode)}';
+
+  /// Destino depois de "Pedido feito" (o resultado já está no
+  /// `ClientRequestsHandoff`): 1 tipo e 1 escritório -> ecrã de resposta
+  /// desse pedido; 1 tipo e vários escritórios -> ecrã por pedido; vários
+  /// tipos -> "Os meus pedidos".
+  static String afterClientRequest(ClientRequestResult result) =>
+      switch (result.destination) {
+        ClientRequestDestinationKind.respond => clientRequest(
+          result.requests.first.requestId,
+        ),
+        ClientRequestDestinationKind.group => clientRequestGroup(
+          result.batchId,
+          result.requests.first.typeCode,
+        ),
+        ClientRequestDestinationKind.myRequests => client,
+      };
 }

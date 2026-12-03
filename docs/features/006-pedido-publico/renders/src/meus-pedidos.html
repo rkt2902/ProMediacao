@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Os meus pedidos com pedidos públicos · referência 006a</title>
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/base.css">
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/pedidos.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/respostas.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/hierarquia.css">
+<link rel="stylesheet" href="../../../005-pedidos-cliente/renders/src/cliente.css">
+<link rel="stylesheet" href="publico.css">
+</head>
+<!-- Estados (?estado=): normal (Maria do Carmo: pedidos dos escritórios e 3 pedidos públicos), vazio (Joana, acabada de
+     registar: entra aqui pelo link do email). A carregar, erro e offline são os da 002/003/005a. -->
+<body data-colofao="cliente">
+<main class="frame"><div class="in" id="pagina"></div></main>
+<script src="../../../002-novo-pedido/renders/src/catalogo.js"></script>
+<script src="../../../003-responde-pedido/renders/src/respostas.js"></script>
+<script src="../../../005-pedidos-cliente/renders/src/cliente.js"></script>
+<script src="publico.js"></script>
+<script src="../../../002-novo-pedido/renders/src/estado.js"></script>
+<script>
+(function () {
+  const e = document.body.dataset.estado;
+  const P = document.getElementById('pagina');
+  const vazio = e === 'vazio';
+  const sec = (t, n, corpo, cls = '') => `<section class="seccao"><div class="seccao-cab"><h2 class="subtitulo">${t}</h2>${n ? `<span class="registo tenue">${n}</span>` : ''}</div><div class="seccao-corpo ${cls}">${corpo}</div></section>`;
+  const nomeTag = (t, tag) => `<div class="nome-tag"><p class="corpoForte">${t}</p>${tag ? C.tag(tag) : ''}</div>`;
+  const novo = `<div class="btn cheio">Novo pedido</div>`;
+  const cab = `<header class="cabeca-pag cab-acao"><div><h1 class="titulo mt32">Os meus pedidos</h1>
+    <p class="corpo ident mt4">${vazio ? 'Os seguros que pedir e os pedidos dos escritórios com quem partilhar os seus dados.' : 'Os pedidos dos escritórios com quem partilha os seus dados, e os que fez.'}</p></div>${vazio ? '' : novo}</header>`;
+
+  if (vazio) {
+    P.innerHTML = C.pasta(0) + `<div class="col-leitura">${cab}
+      <section class="mt48 regua-t" style="padding-top:var(--s24)"><p class="corpoForte">Ainda não tem pedidos.</p>
+        <p class="corpo media mt4">Pode pedir um seguro sem se identificar: descreve o que precisa e os escritórios da sua zona dão-lhe uma oferta. Só partilha os seus dados com o escritório que escolher.</p>
+        <div class="btn cheio mt24 nao-compacto">Novo pedido</div><div class="btn cheio principal largo mt24 so-compacto">Novo pedido</div></section>
+      ${sec('Com quem partilho', '', '<p class="corpo">Ainda não partilha os seus dados com nenhum escritório.</p>')}</div>`;
+    return;
+  }
+
+  // Pedido público: etiqueta, zona, estado e prazo; abre o ecrã do pedido público
+  const pub = (t, dist, est, data, ic) => `<div class="ped"><div class="texto">
+      ${nomeTag(t, 'Pedido público')}<p class="corpoPequeno media mt4">Em ${dist}, sem o seu nome</p>
+      <div class="meta mt8"><span class="corpoPequeno estado-pp"><span class="ic">${ic}</span>${est}</span><span class="registo tenue">Publicado a ${data}</span></div></div>
+    <div class="acoes">${btn('Ver o pedido')}</div></div>`;
+  const doEscritorio = (t, esc, data, feitos, total) => `<div class="ped"><div class="texto">
+      ${nomeTag(t)}<p class="corpoPequeno media mt4 destino">Do escritório ${esc}</p>
+      <div class="meta mt8"><span class="corpoPequeno">${feitos === 0 ? `Ainda não respondeu · ${total} itens` : `${feitos} de ${total} itens respondidos`}</span><span class="registo tenue">Pedido a ${data}</span></div>
+      <div class="mt8">${R.prog(feitos, total, 'curto')}</div></div>
+    <div class="acoes">${btn(feitos === 0 ? 'Responder' : 'Continuar')}</div></div>`;
+
+  const aviso = R.aviso(IC.info, '<p class="corpoForte">Tem 2 pedidos à espera da sua resposta.</p><p class="corpoPequeno mt4">As respostas guardam-se sozinhas; só seguem para o escritório quando carregar em «Enviar ao escritório».</p>', '', 'mt32');
+  P.innerHTML = C.pasta(1) + `<div class="col-leitura">${cab}${aviso}
+    ${sec('Por responder', '2', `<div class="lista" style="border-top:0">${doEscritorio('Automóvel', ESC.R, '27 nov 2026', 3, 6)}${doEscritorio('Saúde', ESC.V, '22 nov 2026', 0, 4)}</div>`, 'trabalho lista-ped')}
+    ${sec('Pedidos públicos', '3', `<p class="corpoPequeno media">Veem-nos só os escritórios aderentes da zona, sem o seu nome. Não os veem os escritórios que já têm acesso aos seus dados.</p>
+      <div class="lista mt8">${pub('Multirriscos Habitação', 'Porto', `À espera de ofertas, até ${PUB.ate}`, '3 dez 2026', IC.pendente)}${pub('Automóvel', 'Porto', 'Terminou sem ofertas a 30 nov 2026', '25 nov 2026', IC.pendente)}${pub('Automóvel', 'Porto', 'Cancelado a 24 nov 2026', '22 nov 2026', IC.recusado)}</div>`)}
+    ${sec('Com quem partilho', '', `<p class="corpo">Partilha os seus dados com 2 escritórios. Os documentos que enviar ficam no seu dossiê.</p><div class="btn contorno mt16">Ver com quem partilho</div>`)}</div>`;
+})();
+</script>
+<script src="../../../002-novo-pedido/renders/src/colofao.js"></script>
+<script>if (document.body.dataset.estado === 'vazio') P6.colofaoJoana();</script>
+</body>
+</html>

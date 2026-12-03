@@ -325,6 +325,53 @@ GoRouter buildRouter(
           ),
         ),
       ),
+      // 005a: Novo pedido do cliente, com "Dar acesso de novo" como rota
+      // filha (o Novo pedido fica por baixo, com a escolha intacta), e o ecrã
+      // por pedido.
+      GoRoute(
+        path: AppRoutes.clientNewRequest,
+        pageBuilder: (c, s) => fadePage(
+          c,
+          s,
+          Builder(
+            builder: (c) => builders.clientNewRequest(
+              c,
+              ClientNewRequestArgs(
+                officeId: _param(s.uri.queryParameters['escritorio']),
+              ),
+            ),
+          ),
+        ),
+        routes: [
+          GoRoute(
+            path: 'dar-acesso/:officeId',
+            pageBuilder: (c, s) => fadePage(
+              c,
+              s,
+              Builder(
+                builder: (c) => builders.clientReaccept(
+                  c,
+                  s.pathParameters['officeId'] ?? '',
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+      GoRoute(
+        path: AppRoutes.clientRequestGroupPattern,
+        pageBuilder: (c, s) => fadePage(
+          c,
+          s,
+          Builder(
+            builder: (c) => builders.clientRequestGroup(
+              c,
+              s.pathParameters['batchId'] ?? '',
+              s.pathParameters['typeCode'] ?? '',
+            ),
+          ),
+        ),
+      ),
       GoRoute(
         path: AppRoutes.clientSharing,
         pageBuilder: (c, s) =>

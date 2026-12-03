@@ -134,8 +134,8 @@ class ClientRequestQuota {
     this.maxOpen = 10,
     this.openCount = 0,
     this.noteMax = defaultNoteMax,
-    bool? canSend,
-  }) : _canSend = canSend;
+    this._canSend,
+  });
 
   static const int defaultMaxOffices = 3;
   static const int defaultMaxTypes = 5;
