@@ -134,6 +134,7 @@ Future<PageHarness> pumpPage(
 RequestDetail sampleDetail({
   String id = 'r1',
   bool policy = true,
+  RequestOrigin origin = RequestOrigin.mediador,
   RequestStage stage = RequestStage.created,
   DateTime? documentsSentAt,
   String? message =
@@ -147,7 +148,7 @@ RequestDetail sampleDetail({
   typeCode: 'automovel',
   typeName: 'Automóvel',
   typeNote: 'Se o condutor habitual não for o tomador, envie também o CC.',
-  origin: RequestOrigin.mediador,
+  origin: origin,
   stage: stage,
   documentsSentAt: documentsSentAt,
   allowPolicyConditions: policy,

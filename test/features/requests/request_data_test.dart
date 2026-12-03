@@ -236,6 +236,10 @@ void main() {
         RequestFailureKind.clientNotAvailable,
       );
       expect(
+        _fn(409, {'code': 'not_mediator_batch'}).kind,
+        RequestFailureKind.emailNotSent,
+      );
+      expect(
         _fn(403, {'code': 'forbidden'}).kind,
         RequestFailureKind.notAuthorized,
       );

@@ -8,7 +8,7 @@ import '../../requests/domain/request_models.dart';
 import 'request_copy.dart';
 
 /// Cabeça do pedido do mediador (003, "Hierarquia e separação", nível 1):
-/// título, "Para {cliente}", quem e quando, etiquetas e o trilho da etapa.
+/// título, "Para {cliente}" ("De {cliente}" se foi o cliente a pedir), quem e quando, etiquetas e o trilho da etapa.
 /// Na etapa 3 e 4 acrescenta "Exportado em … · PDF e Excel".
 class RequestHead extends StatelessWidget {
   const RequestHead({super.key, required this.detail, this.exportedLine});
@@ -23,6 +23,7 @@ class RequestHead extends StatelessWidget {
     final bp = AppBreakpoints.fromContext(context);
     final muted = AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia);
     final d = detail;
+    final fromClient = d.origin == RequestOrigin.cliente;
     final sent = d.stage.number >= RequestStage.documentsSent.number;
     final stageLabel =
         'Etapa ${d.stage.number} de 4: ${RequestCopy.stageLong(d.stage)}';
@@ -39,7 +40,9 @@ class RequestHead extends StatelessWidget {
         ),
         const SizedBox(height: AppSpace.s8),
         Text(
-          RequestCopy.forClient(d.clientName),
+          fromClient
+              ? RequestCopy.fromClient(d.clientName)
+              : RequestCopy.forClient(d.clientName),
           style: AppType.corpo.copyWith(color: AppColors.tintaMedia),
         ),
         const SizedBox(height: AppSpace.s8),
@@ -48,13 +51,12 @@ class RequestHead extends StatelessWidget {
           runSpacing: AppSpace.s8,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Text(RequestCopy.createdBy(d.authorName), style: muted),
+            // Pedido do cliente: a etiqueta já diz quem criou.
+            if (!fromClient)
+              Text(RequestCopy.createdBy(d.authorName), style: muted),
+            if (fromClient) const TagLabel(RequestCopy.originClient),
             Text(AppDates.dateTime(d.createdAt), style: AppType.registo),
-            TagLabel(
-              d.origin == RequestOrigin.mediador
-                  ? RequestCopy.originMediator
-                  : RequestCopy.originClient,
-            ),
+            if (!fromClient) const TagLabel(RequestCopy.originMediator),
             if (d.allowPolicyConditions)
               const TagLabel(RequestCopy.policyConditions),
           ],

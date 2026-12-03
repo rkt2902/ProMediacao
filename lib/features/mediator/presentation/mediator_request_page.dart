@@ -154,6 +154,12 @@ class _NotSent extends StatelessWidget {
   final ResponsesViewController responses;
   final String? currentUserName;
 
+  Widget _note(RequestDetail d) => MessageNote(
+    label: RequestCopy.noteLabel(d, currentUserName),
+    text: d.message!,
+    dateLabel: AppDates.dateTime(d.createdAt),
+  );
+
   @override
   Widget build(BuildContext context) {
     final muted = AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia);
@@ -169,22 +175,28 @@ class _NotSent extends StatelessWidget {
       children: [
         RequestHead(detail: d),
         const SizedBox(height: AppSpace.s32),
-        RequestNotSent(responses: responses),
-        if (d.message != null) ...[
+        // Pedido do cliente: a nota vem antes do trabalho (render do gate 2).
+        if (d.origin == RequestOrigin.cliente && d.message != null) ...[
+          _note(d),
           const SizedBox(height: AppSpace.s32),
-          MessageNote(
-            label: d.authorName == null || d.authorName == currentUserName
-                ? RequestCopy.ownMessage
-                : RequestCopy.messageFrom(d.authorName),
-            text: d.message!,
-            dateLabel: AppDates.dateTime(d.createdAt),
-          ),
+        ],
+        RequestNotSent(responses: responses),
+        if (d.origin != RequestOrigin.cliente && d.message != null) ...[
+          const SizedBox(height: AppSpace.s32),
+          _note(d),
         ],
         const SizedBox(height: AppSpace.s48),
         SectionHeader(
           title: RequestCopy.requestedList,
           count: RequestCopy.counts(d.documentCount, d.dataCount),
         ),
+        if (d.origin == RequestOrigin.cliente) ...[
+          const SizedBox(height: AppSpace.s12),
+          Text(
+            RequestCopy.clientListNote(d.typeName),
+            style: AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia),
+          ),
+        ],
         const SizedBox(height: AppSpace.s24),
         RequestSheet(
           notes: notes,
