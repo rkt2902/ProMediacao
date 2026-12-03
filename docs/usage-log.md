@@ -49,3 +49,4 @@ Regra no `CLAUDE.md` (secção "Limite de uso"): o lead pergunta a % ao Henrique
 | 2026-12-02 (35.º, fim do ciclo 2 do polimento) | 80% ou mais | não | Desde o 34.º: designer ciclo 2 (opus, retomado, ~57k a mais). Parado; o último ciclo do polimento e a auditoria de feedback ficam para a janela seguinte |
 | 2026-12-02 (36.º) | ~0% (janela reiniciada) | sim | Em curso: último ciclo do polimento (sonnet). A seguir: correção da auditoria de feedback (sonnet), depois fecho da 004a |
 | 2026-12-03 (37.º, pré-gate 1 da 005) | menos de 30% | não indicado (registo anterior: janela nova a 02/12) | Chat novo: retoma pelo STATUS, 004a já no main (PR #9), bizdev 005 (sonnet, ~39k). A seguir: pm 005 (sonnet), gate 1, designer (opus) |
+| 2026-12-03 (38.º, gate 1 da 005) | menos de 30% | não | Desde o 37.º: pm 005 (sonnet, ~53k). A seguir: designer modo 1 da 005a (opus) e ajuste da spec com o gate 1 (pm, sonnet) |

@@ -31,7 +31,7 @@ Atualizado: 2026-12-02
 
 ## 2b. Decidir agora (sem pressa)
 
-- [ ] Gate 1 da 005 (pedidos do cliente): escolher o âmbito (D1 a D4 em `docs/features/005-pedidos-cliente/01-business.md`).
+- [ ] **Chave do Cloudflare Turnstile** (para o registo por ligação da 005b; não bloqueia a 005a): no Cloudflare → Turnstile → Add site (domínio da app; `localhost` para testes) → dar ao lead a *site key* e a *secret key* pelo formulário seguro, nunca no chat. Junta-se à conta do Cloudflare do ponto acima.
 
 ## 3. Antes de clientes reais
 
@@ -53,6 +53,7 @@ Atualizado: 2026-12-02
 
 ## Feito
 
+- [x] Gate 1 da 005: âmbito completo em três fases, um pedido por escritório, bloquear cliente e Turnstile (03/12).
 - [x] Juntar a 004a ao `main` (PR #9, 02/12).
 - [x] Aplicar as migrações 001, 001b e 001c (26/11).
 - [x] Criar o utilizador admin e correr `supabase/seed/001_first_admin.sql` (26/11).
