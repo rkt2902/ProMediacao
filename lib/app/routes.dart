@@ -137,9 +137,22 @@ abstract final class AppRoutes {
   /// Regresso: "Os meus pedidos" ([client]).
   static const clientNewRequest = '/cliente/novo-pedido';
 
-  static String clientNewRequestFor({String? officeId}) => officeId == null
-      ? clientNewRequest
-      : '$clientNewRequest?escritorio=${Uri.encodeQueryComponent(officeId)}';
+  ///
+  /// 006a: com `?via=escolha` chegou pela página de escolha
+  /// ([clientRequestChoice]) e o regresso passa a ser essa página
+  /// ([clientNewRequestBack]).
+  static String clientNewRequestFor({
+    String? officeId,
+    bool fromChoice = false,
+  }) => _withQuery(clientNewRequest, {
+    'escritorio': officeId,
+    if (fromChoice) viaParam: viaChoice,
+  });
+
+  /// Regresso do Novo pedido da 005a: a escolha do caminho quando se chegou
+  /// por ela; senão "Os meus pedidos".
+  static String clientNewRequestBack({required bool fromChoice}) =>
+      fromChoice ? clientRequestChoice : client;
 
   /// "Dar acesso de novo" (consentimento da 001, variante "voltar a dar
   /// acesso") aberto a partir do Novo pedido. Rota filha do Novo pedido: o
@@ -176,4 +189,83 @@ abstract final class AppRoutes {
         ),
         ClientRequestDestinationKind.myRequests => client,
       };
+
+  // ---- 006a Pedido público ---------------------------------------------------
+
+  /// Parâmetro de origem: `?via=escolha` = chegou pela página de escolha do
+  /// caminho (o regresso volta lá). As páginas guardam-no ao arrancar: o
+  /// regresso de "Dar acesso de novo" (005a) volta sem ele.
+  static const viaParam = 'via';
+  static const viaChoice = 'escolha';
+
+  /// "Criar conta de cliente" (registo aberto, sem sessão). Com sessão leva
+  /// ao ecrã inicial do papel.
+  static const register = '/criar-conta';
+
+  /// "Novo pedido": escolher o caminho (ecrã 2). Sem nenhum escritório (nem
+  /// retirado nem pendente) a página vai logo para o formulário do pedido
+  /// público. Regresso: "Os meus pedidos".
+  static const clientRequestChoice = '/cliente/pedir';
+
+  /// Formulário do pedido público (ecrã 3). `?tipo={código}` escolhe já o
+  /// tipo (p.ex. "Fazer novo pedido público"); `?via=escolha` como em
+  /// [clientNewRequestFor]. Regresso: [clientPublicRequestFormBack].
+  static const clientPublicRequestForm = '/cliente/pedido-publico';
+
+  static String clientPublicRequestFormFor({
+    String? typeCode,
+    bool fromChoice = false,
+  }) => _withQuery(clientPublicRequestForm, {
+    'tipo': typeCode,
+    if (fromChoice) viaParam: viaChoice,
+  });
+
+  static String clientPublicRequestFormBack({required bool fromChoice}) =>
+      fromChoice ? clientRequestChoice : client;
+
+  /// Pré-visualização "Assim o veem os escritórios" (ecrã 4). Rota filha do
+  /// formulário: o formulário fica por baixo com as respostas; "Alterar
+  /// respostas" volta a [clientPublicRequestFormFor] (mesmo `via`). As
+  /// respostas vêm do rascunho (`PublicRequestDrafts`): aberta sem respostas
+  /// submetidas, volta ao formulário.
+  static const clientPublicRequestPreview = '/cliente/pedido-publico/resumo';
+
+  static String clientPublicRequestPreviewFor({bool fromChoice = false}) =>
+      _withQuery(clientPublicRequestPreview, {
+        if (fromChoice) viaParam: viaChoice,
+      });
+
+  /// Pedido público do cliente (ecrã 5). Regresso: "Os meus pedidos".
+  /// Depois de "Pedido publicado", o ecrã lê o aviso de
+  /// `services.publicRequestsHandoff.takePublished(id)`.
+  static const clientPublicRequestPattern =
+      '/cliente/pedidos-publicos/:publicRequestId';
+
+  static String clientPublicRequest(String publicRequestId) =>
+      '$client/pedidos-publicos/${Uri.encodeComponent(publicRequestId)}';
+
+  /// Lista "Pedidos públicos" do mediador (ecrã 8). Regresso: "Clientes".
+  static const mediatorPublicRequests = '/mediador/pedidos-publicos';
+
+  /// Resumo de um pedido público (mediador); também a notificação
+  /// `pedido_publico` (object_type `public_request`). Regresso: a lista.
+  static const mediatorPublicRequestPattern =
+      '/mediador/pedidos-publicos/:publicRequestId';
+
+  static String mediatorPublicRequest(String publicRequestId) =>
+      '$mediatorPublicRequests/${Uri.encodeComponent(publicRequestId)}';
+
+  /// "Receber pedidos públicos" em página inteira (compacto). Em médio e
+  /// largo é a folha lateral sobre Clientes, sem rota. Rota filha de
+  /// [mediator]: Clientes fica por baixo.
+  static const mediatorPublicAdhesion = '/mediador/receber-pedidos-publicos';
+
+  static String _withQuery(String path, Map<String, String?> query) {
+    final parts = [
+      for (final MapEntry(:key, :value) in query.entries)
+        if (value != null && value.isNotEmpty)
+          '$key=${Uri.encodeQueryComponent(value)}',
+    ];
+    return parts.isEmpty ? path : '$path?${parts.join('&')}';
+  }
 }

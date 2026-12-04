@@ -39,10 +39,7 @@ class SupabasePublicRequestsRepository
   @override
   Future<List<PublicRequestText>> texts() => _guard(() async {
     final rows = _rows(await _rpc('get_public_request_texts', null));
-    return [
-      for (final r in rows)
-        if (PublicRequestText.fromRow(r) case final t?) t,
-    ];
+    return [for (final r in rows) ?PublicRequestText.fromRow(r)];
   });
 
   // ---- Cliente --------------------------------------------------------------
@@ -63,10 +60,9 @@ class SupabasePublicRequestsRepository
       throw const PublicRequestFailure(PublicRequestFailureKind.unknown);
     }
     rows.sort(
-      (a, b) =>
-          (_int(a['field_position']) ?? 0).compareTo(
-            _int(b['field_position']) ?? 0,
-          ),
+      (a, b) => (_int(a['field_position']) ?? 0).compareTo(
+        _int(b['field_position']) ?? 0,
+      ),
     );
     return [for (final r in rows) PublicSummaryLine.fromPreviewRow(r)];
   });

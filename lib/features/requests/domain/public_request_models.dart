@@ -107,10 +107,7 @@ class PublicRequestField {
       label: _text(m['label']) ?? key,
       required: m['required'] == true,
       defaultValue: _text(m['default_value']),
-      onlyIf:
-          cond is Map &&
-              cond['field'] is String &&
-              cond['value'] is String
+      onlyIf: cond is Map && cond['field'] is String && cond['value'] is String
           ? PublicRequestCondition(
               field: cond['field'] as String,
               value: cond['value'] as String,
@@ -164,7 +161,8 @@ class PublicRequestType {
     // valor inválido é falsa).
     return {
       for (final f in fields)
-        if (valid.containsKey(f.key) && f.appliesTo(valid)) f.key: valid[f.key]!,
+        if (valid.containsKey(f.key) && f.appliesTo(valid))
+          f.key: valid[f.key]!,
     };
   }
 

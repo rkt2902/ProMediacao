@@ -4,19 +4,37 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 
 import '../data/public_request_draft_store.dart';
-import '../domain/public_request_models.dart';
 import 'client_request_result.dart' show newIdempotencyKey;
 
+/// O que o formulário mandou para a pré-visualização: o tipo e as respostas
+/// já limpas (só campos que existem, só valores da lista).
+@immutable
+class PublicRequestSubmission {
+  const PublicRequestSubmission({
+    required this.typeCode,
+    required this.typeName,
+    required this.answers,
+  });
+
+  final String typeCode;
+  final String typeName;
+  final Map<String, String> answers;
+
+  String get fingerprint => publicRequestFingerprint(typeCode, answers);
+}
+
 /// O rascunho do pedido público de uma pessoa: o tipo escolhido, as
-/// respostas de cada tipo (trocar de tipo não apaga as do outro) e a chave
-/// de idempotência da publicação com a impressão digital das respostas a
-/// que pertence.
+/// respostas de cada tipo (trocar de tipo não apaga as do outro), o que foi
+/// mandado para a pré-visualização ([submission], esquecido a cada mudança)
+/// e a chave de idempotência da publicação com a impressão digital das
+/// respostas a que pertence.
 @immutable
 class PublicRequestDraft {
   const PublicRequestDraft({
     this.typeCode,
     this.typeName,
     this.answers = const {},
+    this.submission,
     this.publishKey,
     this.publishFingerprint,
   });
@@ -30,6 +48,10 @@ class PublicRequestDraft {
 
   /// Respostas por tipo.
   final Map<String, Map<String, String>> answers;
+
+  /// Nulo antes de "Ver como os escritórios o veem" e depois de qualquer
+  /// mudança no formulário.
+  final PublicRequestSubmission? submission;
   final String? publishKey;
   final String? publishFingerprint;
 
@@ -43,25 +65,27 @@ class PublicRequestDraft {
     String? typeCode,
     String? typeName,
     Map<String, Map<String, String>>? answers,
+    PublicRequestSubmission? submission,
     String? publishKey,
     String? publishFingerprint,
     bool clearKey = false,
+    bool clearSubmission = false,
   }) => PublicRequestDraft(
     typeCode: typeCode ?? this.typeCode,
     typeName: typeName ?? this.typeName,
     answers: answers ?? this.answers,
+    submission: clearSubmission ? null : submission ?? this.submission,
     publishKey: clearKey ? null : publishKey ?? this.publishKey,
     publishFingerprint: clearKey
         ? null
         : publishFingerprint ?? this.publishFingerprint,
   );
 
+  /// Novas respostas de [typeCode] (a submissão anterior deixa de valer).
   PublicRequestDraft withAnswers(String typeCode, Map<String, String> value) =>
       copyWith(
-        answers: {
-          ...answers,
-          typeCode: Map.unmodifiable(value),
-        },
+        answers: {...answers, typeCode: Map.unmodifiable(value)},
+        clearSubmission: true,
       );
 
   Map<String, Object?> toJson() => {
@@ -69,6 +93,12 @@ class PublicRequestDraft {
     'type': typeCode,
     'type_name': typeName,
     'answers': answers,
+    if (submission case final sub?)
+      'submission': {
+        'type': sub.typeCode,
+        'type_name': sub.typeName,
+        'answers': sub.answers,
+      },
     'key': publishKey,
     'fp': publishFingerprint,
   };
@@ -76,23 +106,32 @@ class PublicRequestDraft {
   /// Rascunho guardado; qualquer coisa estranha dá o rascunho vazio.
   static PublicRequestDraft fromJson(Object? v) {
     if (v is! Map || v['v'] != 1) return empty;
+    Map<String, String> strings(Object? value) => Map.unmodifiable({
+      if (value is Map)
+        for (final e in value.entries)
+          if (e.key is String && e.value is String)
+            e.key as String: e.value as String,
+    });
     final raw = v['answers'];
-    final answers = <String, Map<String, String>>{};
-    if (raw is Map) {
-      for (final MapEntry(:key, :value) in raw.entries) {
-        if (key is! String || value is! Map) continue;
-        answers[key] = Map.unmodifiable({
-          for (final e in value.entries)
-            if (e.key is String && e.value is String)
-              e.key as String: e.value as String,
-        });
-      }
-    }
+    final answers = <String, Map<String, String>>{
+      if (raw is Map)
+        for (final MapEntry(:key, :value) in raw.entries)
+          if (key is String && value is Map) key: strings(value),
+    };
     String? s(Object? x) => x is String && x.isNotEmpty ? x : null;
+    final sub = v['submission'];
+    final subType = sub is Map ? s(sub['type']) : null;
     return PublicRequestDraft(
       typeCode: s(v['type']),
       typeName: s(v['type_name']),
       answers: answers,
+      submission: sub is Map && subType != null
+          ? PublicRequestSubmission(
+              typeCode: subType,
+              typeName: s(sub['type_name']) ?? subType,
+              answers: strings(sub['answers']),
+            )
+          : null,
       publishKey: s(v['key']),
       publishFingerprint: s(v['fp']),
     );
@@ -114,11 +153,8 @@ String publicRequestFingerprint(String typeCode, Map<String, String> answers) {
 /// guardado no dispositivo ([PublicRequestDraftStore]) por pessoa; outra
 /// pessoa nunca vê o rascunho de outra.
 class PublicRequestDrafts {
-  PublicRequestDrafts(
-    this._store,
-    this._userId, {
-    String Function()? newKey,
-  }) : _newKey = newKey ?? newIdempotencyKey;
+  PublicRequestDrafts(this._store, this._userId, {String Function()? newKey})
+    : _newKey = newKey ?? newIdempotencyKey;
 
   final PublicRequestDraftStore _store;
   final String? Function() _userId;
