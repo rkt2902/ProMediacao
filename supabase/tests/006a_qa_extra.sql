@@ -362,6 +362,9 @@ begin
       || ' ' || pg_temp.qa006x_err(format('select public.register_client_account(%L, %L, %L, %L)', gen_random_uuid(), v_tag || '-r2@example.invalid', 'R2', v_notice));
   reset role;
   -- r3: utilizador do Auth novo com o email de um perfil que já existe (C2)
+  -- (o Auth real tem email único: o utilizador de c2 muda de email no Auth,
+  --  o perfil de c2 fica com o email antigo)
+  update auth.users set email = v_tag || '-c2-auth@example.invalid' where id = v_c2;
   update auth.users set email = v_tag || '-c2@example.invalid' where id = v_r3;
   perform pg_temp.qa006x_act(null, 'service_role');
   v_t := v_t || ' ' || public.register_client_account(v_r3, v_tag || '-c2@example.invalid', 'R3', v_notice);
