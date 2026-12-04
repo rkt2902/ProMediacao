@@ -12,8 +12,9 @@ import '../../consent/domain/consent_models.dart';
 import '../../consent/presentation/client_home_page.dart';
 import '../../consent/presentation/consent_copy.dart';
 import '../../notifications/presentation/client_frame.dart';
+import '../../public_requests/presentation/my_public_requests_section.dart';
+import '../../requests/application/my_public_requests_controller.dart';
 import '../../requests/application/my_requests_controller.dart';
-import '../../requests/application/requests_load.dart';
 import '../../requests/application/client_request_result.dart';
 import '../../requests/domain/client_request_models.dart';
 import '../../requests/domain/request_models.dart';
@@ -37,6 +38,7 @@ class MyRequestsPage extends StatefulWidget {
 
 class _MyRequestsPageState extends State<MyRequestsPage> {
   MyRequestsController? _controller;
+  MyPublicRequestsController? _publicController;
   List<ConsentGrant>? _grants;
   String? _notice;
   ClientRequestResult? _made;
@@ -80,9 +82,14 @@ class _MyRequestsPageState extends State<MyRequestsPage> {
       clientRequests: services.clientRequests,
     );
     final controller = _controller!;
+    final publicController = _publicController ??= MyPublicRequestsController(
+      services.publicRequests,
+      services.connectivity,
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       controller.start();
+      publicController.start();
       _loadGrants();
     });
   }
@@ -106,11 +113,13 @@ class _MyRequestsPageState extends State<MyRequestsPage> {
   @override
   void dispose() {
     _controller?.dispose();
+    _publicController?.dispose();
     super.dispose();
   }
 
   void _retry() {
     _controller?.start();
+    _publicController?.start();
     _loadGrants();
   }
 
@@ -129,7 +138,11 @@ class _MyRequestsPageState extends State<MyRequestsPage> {
       child: Padding(
         padding: const EdgeInsets.only(top: AppSpace.s32),
         child: ListenableBuilder(
-          listenable: Listenable.merge([?controller, connectivity]),
+          listenable: Listenable.merge([
+            ?controller,
+            ?_publicController,
+            connectivity,
+          ]),
           builder: (context, _) {
             final online = connectivity.online;
             return Column(
@@ -154,7 +167,8 @@ class _MyRequestsPageState extends State<MyRequestsPage> {
                 ],
                 _Head(
                   controller: controller,
-                  onNewRequest: () => context.go(AppRoutes.clientNewRequest),
+                  hasPublic: _hasPublic || _publicLoading,
+                  onNewRequest: () => context.go(AppRoutes.clientRequestChoice),
                 ),
                 // Um só aviso, depois do título e de "Novo pedido": "Pedido
                 // feito" substitui o "à espera da sua resposta".
@@ -173,7 +187,10 @@ class _MyRequestsPageState extends State<MyRequestsPage> {
                 if (controller != null)
                   _body(context, controller, showWaiting: _made == null),
                 const SizedBox(height: AppSpace.s48),
-                _SharingSection(activeCount: activeGrants?.length),
+                _SharingSection(
+                  activeCount: activeGrants?.length,
+                  neverShared: grants != null && grants.isEmpty,
+                ),
                 const SizedBox(height: AppSpace.s48),
               ],
             );
@@ -182,6 +199,15 @@ class _MyRequestsPageState extends State<MyRequestsPage> {
       ),
     );
   }
+
+  /// Há pedidos públicos (a secção própria existe).
+  bool get _hasPublic {
+    final p = _publicController;
+    return p != null && p.load == RequestsLoad.ready && p.items.isNotEmpty;
+  }
+
+  /// Os pedidos públicos ainda não chegaram (o vazio espera por eles).
+  bool get _publicLoading => _publicController?.load == RequestsLoad.loading;
 
   Widget _body(
     BuildContext context,
@@ -207,13 +233,28 @@ class _MyRequestsPageState extends State<MyRequestsPage> {
       case RequestsLoad.ready:
         break;
     }
+    final publicSection = MyPublicRequestsSection(
+      controller: _publicController!,
+    );
+    if (c.isEmpty && _publicLoading) {
+      return const Padding(
+        padding: EdgeInsets.only(top: AppSpace.s24),
+        child: SkeletonRows(count: 2),
+      );
+    }
+    if (c.isEmpty && _hasPublic) {
+      // Só pedidos públicos: a secção própria, sem o vazio.
+      return publicSection;
+    }
     if (c.isEmpty) {
       return Padding(
-        padding: const EdgeInsets.only(top: AppSpace.s24),
+        padding: const EdgeInsets.only(top: AppSpace.s32),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
+            const AppRule(),
+            const SizedBox(height: AppSpace.s32),
             Text(ClientRequestsCopy.emptyTitle, style: AppType.corpoForte),
             const SizedBox(height: AppSpace.s8),
             Text(
@@ -228,7 +269,7 @@ class _MyRequestsPageState extends State<MyRequestsPage> {
                 principal: true,
                 expand:
                     AppBreakpoints.fromContext(context) == Breakpoint.compacto,
-                onPressed: () => context.go(AppRoutes.clientNewRequest),
+                onPressed: () => context.go(AppRoutes.clientRequestChoice),
               ),
             ),
           ],
@@ -276,6 +317,7 @@ class _MyRequestsPageState extends State<MyRequestsPage> {
             ),
           ),
         ],
+        publicSection,
         if (sent.isNotEmpty) ...[
           const SizedBox(height: AppSpace.s48),
           _Group(
@@ -344,9 +386,16 @@ class _MyRequestsPageState extends State<MyRequestsPage> {
 /// baixo do apoio, a toda a largura, em compacto). Sem pedidos, a ação passa
 /// para o corpo (uma só ação principal).
 class _Head extends StatelessWidget {
-  const _Head({required this.controller, required this.onNewRequest});
+  const _Head({
+    required this.controller,
+    required this.onNewRequest,
+    required this.hasPublic,
+  });
 
   final MyRequestsController? controller;
+
+  /// Há pedidos públicos: o ecrã não está vazio.
+  final bool hasPublic;
   final VoidCallback onNewRequest;
 
   @override
@@ -355,14 +404,14 @@ class _Head extends StatelessWidget {
     final bp = AppBreakpoints.fromContext(context);
     final compact = bp == Breakpoint.compacto;
     final ready = c != null && c.load == RequestsLoad.ready;
-    final empty = ready && c.isEmpty;
-    final showIntro = ready && !empty;
+    final empty = ready && c.isEmpty && !hasPublic;
+    final showIntro = ready;
     final title = Semantics(
       header: true,
       child: Text(ClientRequestsCopy.title, style: AppType.tituloPara(bp)),
     );
     final intro = Text(
-      RespondCopy.myRequestsIntro,
+      empty ? ClientRequestsCopy.emptyIntro : RespondCopy.myRequestsIntro,
       style: AppType.corpo.copyWith(color: AppColors.tintaMedia),
     );
     final text = Column(
@@ -672,9 +721,12 @@ class _RequestRow extends StatelessWidget {
 /// "Com quem partilho": passagem para o ecrã da 001, com a frase-resumo
 /// (só quando o servidor já a deu).
 class _SharingSection extends StatelessWidget {
-  const _SharingSection({required this.activeCount});
+  const _SharingSection({required this.activeCount, this.neverShared = false});
 
   final int? activeCount;
+
+  /// Nunca partilhou com nenhum escritório (006a).
+  final bool neverShared;
 
   @override
   Widget build(BuildContext context) {
@@ -685,7 +737,12 @@ class _SharingSection extends StatelessWidget {
         const SectionHeader(title: ClientRequestsCopy.sharingTitle),
         const SizedBox(height: AppSpace.s16),
         if (activeCount != null) ...[
-          Text(ConsentCopy.summary(activeCount!), style: AppType.corpo),
+          Text(
+            neverShared
+                ? ClientRequestsCopy.neverSharedYet
+                : ConsentCopy.summary(activeCount!),
+            style: AppType.corpo,
+          ),
           const SizedBox(height: AppSpace.s8),
         ],
         Text(

@@ -298,10 +298,13 @@ void main() {
     expect(find.text('Clientes', skipOffstage: false), findsOneWidget);
   });
 
-  testWidgets('placeholders por omissão até às tarefas 3 e 4', (tester) async {
+  testWidgets('placeholders do mediador por omissão até à tarefa 4', (
+    tester,
+  ) async {
     await _pump(
       tester,
-      AppRoutes.clientPublicRequest('p1'),
+      AppRoutes.mediatorPublicRequest('p1'),
+      role: AppRole.mediador,
       builders: RouteBuilders(clientHome: (c) => const Text('Os meus pedidos')),
     );
     expect(find.text('Pedido público: p1'), findsOneWidget);

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../features/admin/presentation/admin_home_page.dart';
+import '../features/auth/presentation/public_registration_page.dart';
 import '../features/client_requests/presentation/client_new_request_page.dart';
 import '../features/client_requests/presentation/client_request_group_page.dart';
 import '../features/client_requests/presentation/client_request_page.dart';
@@ -17,6 +18,10 @@ import '../features/mediator/presentation/mediator_request_page.dart';
 import '../features/mediator/presentation/new_request_page.dart';
 import '../features/notifications/presentation/mediator_notifications_page.dart';
 import '../features/notifications/presentation/notifications_page.dart';
+import '../features/public_requests/presentation/new_request_choice_page.dart';
+import '../features/public_requests/presentation/public_request_form_page.dart';
+import '../features/public_requests/presentation/public_request_page.dart';
+import '../features/public_requests/presentation/public_request_preview_page.dart';
 import 'pending_pages.dart';
 
 /// Como se chegou ao Novo pedido.
@@ -141,7 +146,8 @@ class RouteBuilders {
   final Widget Function(BuildContext context, String batchId, String typeCode)
   clientRequestGroup;
 
-  // 006a: pedido público (até às tarefas 3 e 4, em `PendingPage`).
+  // 006a: pedido público (cliente e registo: ecrãs finais; mediador: ainda
+  // em `PendingPage`, tarefa 4).
 
   /// "Criar conta de cliente" (`/criar-conta`, sem sessão).
   final WidgetBuilder register;
@@ -205,24 +211,23 @@ class RouteBuilders {
   static Widget _readingRules(BuildContext c) => const ReadingRulesPage();
 
   static Widget _clientNewRequest(BuildContext c, ClientNewRequestArgs a) =>
-      ClientNewRequestPage(officeId: a.officeId);
+      ClientNewRequestPage(officeId: a.officeId, fromChoice: a.fromChoice);
   static Widget _clientReaccept(BuildContext c, String officeId) =>
       ConsentPage.reaccept(officeId: officeId);
   static Widget _clientRequestGroup(BuildContext c, String bid, String code) =>
       ClientRequestGroupPage(batchId: bid, typeCode: code);
 
-  static Widget _register(BuildContext c) =>
-      const PendingPage('Criar conta de cliente');
+  static Widget _register(BuildContext c) => const PublicRegistrationPage();
   static Widget _clientRequestChoice(BuildContext c) =>
-      const PendingPage('Novo pedido');
+      const NewRequestChoicePage();
   static Widget _clientPublicRequestForm(
     BuildContext c,
     PublicRequestFormArgs a,
-  ) => PendingPage('Pedido público', detail: a.typeCode);
+  ) => PublicRequestFormPage(typeCode: a.typeCode, fromChoice: a.fromChoice);
   static Widget _clientPublicRequestPreview(BuildContext c, bool fromChoice) =>
-      const PendingPage('Assim o veem os escritórios');
+      PublicRequestPreviewPage(fromChoice: fromChoice);
   static Widget _clientPublicRequest(BuildContext c, String id) =>
-      PendingPage('Pedido público', detail: id);
+      PublicRequestPage(publicRequestId: id);
   static Widget _mediatorPublicRequests(BuildContext c) =>
       const PendingPage('Pedidos públicos');
   static Widget _mediatorPublicRequest(BuildContext c, String id) =>

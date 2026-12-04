@@ -27,6 +27,7 @@ class CheckRow extends StatefulWidget {
     this.trailing,
     this.below,
     this.autofocus = false,
+    this.radio = false,
   });
 
   final String label;
@@ -41,6 +42,12 @@ class CheckRow extends StatefulWidget {
   final Widget? below;
   final bool autofocus;
 
+  /// Modo rádio (006a): mesmo desenho, ícone `radio_button_checked` /
+  /// `radio_button_unchecked`. Escolher uma linha já escolhida não faz nada
+  /// (`onChanged` só recebe `true`). A semântica é de grupo exclusivo; quem
+  /// agrupa as linhas dá o nome ao grupo.
+  final bool radio;
+
   @override
   State<CheckRow> createState() => _CheckRowState();
 }
@@ -51,7 +58,13 @@ class _CheckRowState extends State<CheckRow> {
 
   bool get _enabled => widget.onChanged != null;
 
-  void _toggle() => widget.onChanged?.call(!widget.checked);
+  void _toggle() {
+    if (widget.radio) {
+      if (!widget.checked) widget.onChanged?.call(true);
+      return;
+    }
+    widget.onChanged?.call(!widget.checked);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -74,6 +87,7 @@ class _CheckRowState extends State<CheckRow> {
               enabled: _enabled,
               focused: _focused,
               duration: dur,
+              radio: widget.radio,
             ),
             const SizedBox(width: AppSpace.s12),
             Expanded(
@@ -122,6 +136,7 @@ class _CheckRowState extends State<CheckRow> {
         Semantics(
           container: true,
           checked: widget.checked,
+          inMutuallyExclusiveGroup: widget.radio ? true : null,
           enabled: _enabled,
           label: spoken,
           onTap: _enabled ? _toggle : null,
@@ -166,8 +181,10 @@ class _Box extends StatelessWidget {
     required this.enabled,
     required this.focused,
     required this.duration,
+    this.radio = false,
   });
 
+  final bool radio;
   final bool checked;
   final bool enabled;
   final bool focused;
@@ -187,6 +204,49 @@ class _Box extends StatelessWidget {
     } else {
       fill = AppColors.folha;
       border = AppColors.reguaForte;
+    }
+    if (radio) {
+      final color = !enabled
+          ? AppColors.tintaTenue
+          : (checked ? AppColors.tinta : AppColors.reguaForte);
+      return SizedBox(
+        width: AppSize.icone,
+        height: AppSize.icone,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned.fill(
+              child: Icon(
+                checked
+                    ? Icons.radio_button_checked
+                    : Icons.radio_button_unchecked,
+                key: const ValueKey('radio'),
+                size: AppSize.icone,
+                color: color,
+              ),
+            ),
+            Positioned(
+              left: -ring,
+              right: -ring,
+              top: -ring,
+              bottom: -ring,
+              child: IgnorePointer(
+                child: AnimatedContainer(
+                  duration: duration,
+                  curve: AppMotion.mudar,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: focused ? AppColors.foco : AppColors.nenhuma,
+                      width: AppStroke.foco,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
     }
     return SizedBox(
       width: AppSize.icone,

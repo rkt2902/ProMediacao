@@ -24,6 +24,13 @@ abstract final class AuthCopy {
   static const sessionEnded =
       'A sua sessão terminou. Entre de novo para continuar.';
 
+  // Criar conta (006a)
+  static const noAccountQuestion = 'Ainda não tem conta?';
+  static const noAccountHelp =
+      'Pode pedir um seguro sem se identificar e só partilhar os seus dados '
+      'com o escritório que escolher.';
+  static const createAccount = 'Criar conta de cliente';
+
   // Alternativa por link (só clientes)
   static const linkQuestion = 'Prefere entrar sem palavra-passe?';
   static const linkHelp =

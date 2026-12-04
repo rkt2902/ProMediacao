@@ -95,9 +95,18 @@ abstract final class ClientRequestsCopy {
 
   static const emptyTitle = 'Ainda não tem pedidos.';
   static const emptyHelp =
-      'Pode pedir um seguro a um escritório com quem partilha os seus dados. '
-      'Quando um escritório lhe pedir documentos, esse pedido também aparece '
-      'aqui.';
+      'Pode pedir um seguro sem se identificar: descreve o que precisa e os '
+      'escritórios da sua zona dão-lhe uma oferta. Só partilha os seus dados '
+      'com o escritório que escolher.';
+
+  /// Apoio da cabeça quando ainda não há nada (006a).
+  static const emptyIntro =
+      'Os seguros que pedir e os pedidos dos escritórios com quem partilhar '
+      'os seus dados.';
+
+  /// "Com quem partilho" de quem nunca partilhou (006a).
+  static const neverSharedYet =
+      'Ainda não partilha os seus dados com nenhum escritório.';
   static const loadFailed =
       'Não foi possível carregar os seus pedidos. Tente de novo.';
   static const showMore = 'Mostrar mais';
@@ -145,6 +154,9 @@ abstract final class NewClientRequestCopy {
       'Diga que seguro quer e a que escritório o pede. Depois de pedir, '
       'responde à lista do que o escritório precisa, como nos outros pedidos.';
   static const back = 'Os meus pedidos';
+
+  /// 006a: o regresso quando se chegou pela escolha do caminho.
+  static const backToChoice = 'Novo pedido';
   static const retry = 'Tentar de novo';
 
   // 1 Escritórios

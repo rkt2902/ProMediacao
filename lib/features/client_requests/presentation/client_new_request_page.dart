@@ -20,9 +20,18 @@ import 'client_requests_copy.dart';
 ///
 /// [officeId]: escritório já escolhido (`?escritorio=`), se tiver acesso.
 class ClientNewRequestPage extends StatefulWidget {
-  const ClientNewRequestPage({super.key, this.officeId});
+  const ClientNewRequestPage({
+    super.key,
+    this.officeId,
+    this.fromChoice = false,
+  });
 
   final String? officeId;
+
+  /// 006a: chegou pela escolha do caminho (`?via=escolha`): o regresso é
+  /// "Novo pedido" (a escolha). Fixa-se no primeiro build: o regresso de
+  /// "Dar acesso de novo" volta sem `via`.
+  final bool fromChoice;
 
   @override
   State<ClientNewRequestPage> createState() => _ClientNewRequestPageState();
@@ -30,8 +39,16 @@ class ClientNewRequestPage extends StatefulWidget {
 
 class _ClientNewRequestPageState extends State<ClientNewRequestPage> {
   NewClientRequestController? _controller;
+  late bool _fromChoice = widget.fromChoice;
 
   NewClientRequestController get c => _controller!;
+
+  @override
+  void didUpdateWidget(ClientNewRequestPage old) {
+    super.didUpdateWidget(old);
+    // Fixado no primeiro build: só passa de falso a verdadeiro.
+    if (widget.fromChoice) _fromChoice = true;
+  }
 
   @override
   void didChangeDependencies() {
@@ -108,8 +125,10 @@ class _ClientNewRequestPageState extends State<ClientNewRequestPage> {
         final showBar =
             c.officesLoad != RequestsLoad.error && !c.hasNoActiveOffice;
         return ClientFrame(
-          backLabel: NewClientRequestCopy.back,
-          backTo: AppRoutes.client,
+          backLabel: _fromChoice
+              ? NewClientRequestCopy.backToChoice
+              : NewClientRequestCopy.back,
+          backTo: AppRoutes.clientNewRequestBack(fromChoice: _fromChoice),
           offlineMessage: NewClientRequestCopy.offlineBar,
           maxWidth: bp == Breakpoint.largo
               ? AppSize.larguraLista

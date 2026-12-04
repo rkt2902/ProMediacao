@@ -13,6 +13,7 @@ import 'package:promediacao/features/consent/presentation/consent_page.dart';
 import 'package:promediacao/features/notifications/presentation/notifications_page.dart';
 import 'package:promediacao/features/requests/application/file_preparation.dart';
 import 'package:promediacao/features/requests/application/upload_verification.dart';
+import 'package:promediacao/features/requests/data/public_request_draft_store.dart';
 import 'package:promediacao/features/requests/domain/request_models.dart';
 
 import '../auth/auth_test_helpers.dart';
@@ -20,6 +21,7 @@ import '../consent/consent_test_helpers.dart';
 import '../notifications/fake_notifications_repository.dart';
 import '../requests/fake_client_requests_repository.dart';
 import '../requests/fake_extraction_engine.dart';
+import '../requests/fake_public_requests_repository.dart';
 import '../requests/fake_requests_repository.dart';
 import '../requests/fake_responses_repository.dart';
 import 'fake_document_picker.dart';
@@ -90,6 +92,7 @@ Future<AppServices> pumpClient(
   FilePreparer? preparer,
   FakeExtractionEngine? engine,
   FakeClientRequestsRepository? clientRequests,
+  FakePublicRequestsRepository? publicRequests,
 }) async {
   final consentRepo = consent ?? FakeConsentRepository(grants: [activeGrant()]);
   ConsentHandoff.take();
@@ -105,6 +108,8 @@ Future<AppServices> pumpClient(
     connectivity: connectivity ?? AppConnectivity(),
     requests: requests,
     clientRequests: clientRequests ?? FakeClientRequestsRepository(),
+    publicRequests: publicRequests ?? FakePublicRequestsRepository(),
+    publicRequestDraftStore: MemoryPublicRequestDraftStore(),
     notifications: notifications ?? FakeNotificationsRepository(),
     responses: responses ?? FakeResponsesRepository(),
     fileStorage: storage ?? FakeFileStorage(),
