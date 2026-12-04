@@ -130,7 +130,7 @@ void main() {
     testWidgets('ligado: "{n} abertos" e "Ver pedidos públicos" leva à lista', (
       tester,
     ) async {
-      final h = await _pumpHome(tester, settings: _on);
+      await _pumpHome(tester, settings: _on);
       expect(
         find.text(MediatorPublicCopy.entryOpen(4)),
         findsOneWidget,
