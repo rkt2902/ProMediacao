@@ -1,6 +1,6 @@
 # Estado do projeto
 
-Atualizado: 2026-12-04 (**005a terminada**: QA PASSA COM RESSALVAS, polimento fechado, PR #10 aberto para o `main` (gate 4, merge do Henrique). **006a**: gate 3 feito; tarefas 1b e 2 em curso)
+Atualizado: 2026-12-04 (**sem créditos**; 005a no PR #10 à espera do merge; 006a: tarefas 1, 1b, 2 e 3 feitas, **tarefa 4 parada a meio**)
 
 ## Agora
 
@@ -11,12 +11,12 @@ Atualizado: 2026-12-04 (**005a terminada**: QA PASSA COM RESSALVAS, polimento fe
 - Testes: `flutter test --exclude-tags design-review` 1190 verdes; `flutter analyze` só com os 6 erros antigos de `spike/004_extraction/pdfrx_probe`. Goldens da 001 a 004a regenerados (`test/design_review/`).
 - Uso: último registo (36.º, 02/12) janela nova; ver `docs/usage-log.md`.
 
-## Ponto de retoma (04/12)
+## Ponto de retoma (04/12, parado por falta de créditos)
 
-1. **005a, gate 4:** PR #10 (https://github.com/rkt2902/ProMediacao/pull/10) à espera do merge do Henrique. Depois do merge, recomeçar o branch a partir do `main` e manter o trabalho da 006a por cima.
-2. **006a, tarefa 1b** (supabase-dev opus, `register-client`): em curso ou feita; se feita, o lead publica a função, define os segredos de teste do Turnstile e aplica o que o handoff disser (gate 3 da 1b, com resumo ao Henrique).
-3. **006a, tarefa 2** (flutter-dev opus): em curso; o registo fica para quando a 1b tiver o contrato (retomar o agente ou lançar outro com a linha 2 do plano e "só a parte do registo").
-4. Depois: tarefas 3 e 4 (sonnet), QA (opus), polimento (opus) da 006a.
+1. **006a, tarefa 4 (lado do mediador) parada a meio** (flutter-dev sonnet), em commit `3d79dd1` como estava: `pending_pages.dart` já apagado e `route_builders.dart` alterado, ficheiros novos em `lib/features/mediator/presentation/public_*` e alterações em `account_group.dart`, `mediator_home_page.dart` e `mediator_open.dart`. **Pode não compilar.** Retomar com um flutter-dev (sonnet) a partir da linha 4 de `docs/features/006-pedido-publico/04-plan.md`: ver o que já existe, acabar, `flutter analyze` e `flutter test --exclude-tags design-review`.
+2. **006a, tarefa 5:** QA (opus); inclui testar ao vivo o registo completo (`register-client` em modo `teste`), o rascunho do formulário em `shared_preferences` num computador partilhado e o Turnstile num browser real.
+3. **006a, tarefa 6:** polimento e goldens (designer opus) e as regras novas no `DESIGN.md`.
+4. **005a, gate 4:** PR #10 à espera do merge do Henrique. Antes do merge, confirmar que os testes estão verdes no último commit (o branch leva o trabalho da 006a por cima).
 
 ## Como retomar (chat novo)
 
