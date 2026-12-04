@@ -1,6 +1,6 @@
 # Estado do projeto
 
-Atualizado: 2026-12-03 (**005a**: tarefas 1 a 5 feitas, QA PASSA COM RESSALVAS e os 6 bugs corrigidos; falta o reteste curto do qa, o polimento (tarefa 6) e o gate 4. **006a**: gates 1 e 2 aprovados, falta plano)
+Atualizado: 2026-12-04 (**005a**: QA e reteste PASSA COM RESSALVAS, polimento ciclo 1 aplicado; falta regenerar goldens e o gate 4. **006a**: gate 3 feito (migração aplicada, matriz 42/0); falta 1b (registo) e tarefas 2 a 6)
 
 ## Agora
 
@@ -11,12 +11,12 @@ Atualizado: 2026-12-03 (**005a**: tarefas 1 a 5 feitas, QA PASSA COM RESSALVAS e
 - Testes: `flutter test --exclude-tags design-review` 1190 verdes; `flutter analyze` só com os 6 erros antigos de `spike/004_extraction/pdfrx_probe`. Goldens da 001 a 004a regenerados (`test/design_review/`).
 - Uso: último registo (36.º, 02/12) janela nova; ver `docs/usage-log.md`.
 
-## Ponto de retoma (03/12, parado entre 50% e 70% de uso)
+## Ponto de retoma (04/12, parado entre 40% e 70% de uso)
 
-1. **005a, reteste:** qa (sonnet chega) repete os passos dos BUG-1 a BUG-6 do `docs/features/005-pedidos-cliente/05-qa.md` e atualiza o veredicto. Passagem manual com teclado nas confirmações destrutivas (o foco inicial do `ConfirmSheet` passou para o título em toda a app).
-2. **005a, tarefa 6:** polimento e goldens (designer opus), ver a linha 6 do `04-plan.md`; inclui as regras novas do `DESIGN.md` (etiquetas, Pedir/Enviar).
-3. **005a, gate 4:** PR do branch `ccr-bd31650b-6ydnwu` para o `main` com o resumo do `05-qa.md`; checklist manual do Henrique (8 passos no `05-qa.md`, inclui o 409 `not_mediator_batch` com sessão real).
-4. **006a:** o lead escreve `docs/features/006-pedido-publico/04-plan.md` (ainda o template), depois supabase-dev (opus): migração e matriz do resumo semi-anonimizado.
+1. **005a, goldens:** designer regenera só os goldens afetados pelo polimento e pela nova ordem dos botões (opção segura primeiro em todas as confirmações): `novo-pedido-*`, `pedido-*`, `meus-pedidos-pedido-feito-telemovel-1.3` da 005, e os de compacto com `ConfirmSheet` na 001 (`retirar-acesso-telemovel`), 003 (`responder-confirmar-telemovel`, `mediador-por-enviar-telemovel`) e 004a (`grep -l ConfirmSheet test/design_review`). Confirma e fecha o `polimento.md`.
+2. **005a, gate 4:** PR de `ccr-bd31650b-6ydnwu` para o `main` com o resumo do `docs/features/005-pedidos-cliente/05-qa.md` (o PR leva também a 006a até aqui: migração aplicada, docs). Checklist manual do Henrique no `05-qa.md`.
+3. **006a, tarefa 1b:** supabase-dev (opus) escreve `register-client` (Turnstile em modo `teste`), linha 1b de `docs/features/006-pedido-publico/04-plan.md`; o lead publica e aplica os passos do Auth.
+4. **006a, tarefa 2:** flutter-dev (opus) contra o contrato no cabeçalho de `supabase/migrations/20261204120000_006a_public_requests.sql`.
 
 ## Como retomar (chat novo)
 
