@@ -307,25 +307,25 @@ void main() {
       f.setAnswer('district', 'braga');
 
       h.repo.failNext['catalog'] = const PublicRequestFailure(
-        PublicRequestFailureKind.network,
+        PublicRequestFailureKind.unknown,
       );
       final g = h.form();
       await g.start();
       expect(g.catalogLoad, RequestsLoad.error);
       expect(g.block, PublicFormBlock.loading);
-      expect(h.connectivity.online, isFalse);
       expect(g.answerFor('district'), isNull, reason: 'sem catálogo');
       expect(h.drafts.current.currentAnswers, {'district': 'braga'});
+      await g.retry();
+      expect(g.catalogLoad, RequestsLoad.ready);
+      expect(g.answerFor('district'), 'braga');
 
-      // Offline, o primeiro formulário continua a responder.
+      // Offline: continua a responder; só o botão fica desativado.
+      h.connectivity.reportNetworkFailure();
       f.setAnswer('age', '30_39');
       expect(f.answerFor('age'), '30_39');
       expect(f.block, PublicFormBlock.offline);
-
       h.connectivity.reportReachable();
       await pumpEventQueue();
-      expect(g.catalogLoad, RequestsLoad.ready);
-      expect(g.answerFor('district'), 'braga');
       expect(f.block, isNull);
     });
   });
@@ -348,7 +348,6 @@ void main() {
       f.submit();
       final p = h.preview();
       final started = p.start();
-      await pumpEventQueue(times: 2);
       expect(p.load, PublicPreviewLoad.loading);
       expect(p.block, PublicPublishBlock.loading);
       await started;

@@ -4,7 +4,10 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../features/auth/application/client_link_controller.dart';
 import '../features/auth/application/session_controller.dart';
 import '../features/auth/data/password_prompt_store.dart';
+import '../features/auth/data/supabase_registration_repository.dart';
 import '../features/auth/domain/auth_repository.dart';
+import '../features/auth/domain/registration_models.dart';
+import '../features/auth/domain/registration_repository.dart';
 import '../features/notifications/application/notifications_controller.dart';
 import '../features/notifications/data/supabase_notifications_repository.dart';
 import '../features/extraction/extraction.dart';
@@ -65,6 +68,8 @@ class AppServices {
     this._publicRequests,
     this._officePublicRequests,
     PublicRequestDraftStore? publicRequestDraftStore,
+    this._registration,
+    this.turnstile = TurnstileConfig.environment,
     ExtractionEngine Function()? engineFactory,
   }) : _engineFactory = engineFactory ?? ExtractionEngine.new,
        connectivity = connectivity ?? AppConnectivity(probe: auth.isReachable),
@@ -221,7 +226,17 @@ class AppServices {
   /// novo" ao Novo pedido (lidos uma só vez).
   final ClientRequestsHandoff clientRequestsHandoff = ClientRequestsHandoff();
 
-  // ---- 006a: pedido público -------------------------------------------------
+  // ---- 006a: registo aberto e pedido público --------------------------------
+
+  RegistrationRepository? _registration;
+
+  /// "Criar conta de cliente" (função `register-client`, sem sessão).
+  RegistrationRepository get registration => _registration ??=
+      SupabaseRegistrationRepository(Supabase.instance.client);
+
+  /// Chave de site do Turnstile (`--dart-define=TURNSTILE_SITE_KEY`; por
+  /// defeito a de teste). O widget da página usa `turnstile.siteKey`.
+  final TurnstileConfig turnstile;
 
   PublicRequestsRepository? _publicRequests;
   OfficePublicRequestsRepository? _officePublicRequests;
