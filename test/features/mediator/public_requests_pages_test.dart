@@ -7,6 +7,7 @@ import 'package:promediacao/app/app_scope.dart';
 import 'package:promediacao/app/connectivity.dart';
 import 'package:promediacao/app/routes.dart';
 import 'package:promediacao/core/design/app_theme.dart';
+import 'package:promediacao/features/mediator/presentation/request_parts.dart';
 import 'package:promediacao/features/auth/data/password_prompt_store.dart';
 import 'package:promediacao/features/mediator/presentation/public_request_summary_page.dart';
 import 'package:promediacao/features/mediator/presentation/public_requests_adhesion_sheet.dart';
@@ -25,7 +26,7 @@ Future<(AppServices, GoRouter)> _pump(
   WidgetTester tester,
   Widget page,
   FakePublicRequestsRepository repo, {
-  Size size = const Size(1280, 800),
+  Size size = const Size(1280, 3000),
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -88,6 +89,7 @@ FakePublicRequestsRepository _enabled() =>
         districts: ['braga'],
         termsVersion: '2026-12-03',
         termsCurrentVersion: '2026-12-03',
+        termsOutdated: false,
       );
 
 void main() {
@@ -161,10 +163,10 @@ void main() {
         const PublicRequestsListPage(),
         repo,
       );
-      await tester.tap(find.textContaining('Automóvel').first);
+      await tester.tap(find.byType(NameLink).first);
       await tester.pumpAndSettle();
       expect(
-        router.routerDelegate.currentConfiguration.uri.path,
+        router.routerDelegate.currentConfiguration.last.matchedLocation,
         AppRoutes.mediatorPublicRequest('a'),
       );
     });
@@ -262,7 +264,6 @@ void main() {
         const PublicRequestsAdhesionSheet(asPage: true),
         repo,
       );
-      await tester.ensureVisible(find.text(MediatorPublicCopy.connect));
       await tester.tap(find.text(MediatorPublicCopy.connect));
       await tester.pumpAndSettle();
       expect(repo.saveCalls, isEmpty);

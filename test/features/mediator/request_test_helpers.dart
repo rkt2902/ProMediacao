@@ -13,6 +13,7 @@ import 'package:promediacao/features/requests/domain/request_models.dart';
 
 import '../auth/auth_test_helpers.dart';
 import '../notifications/fake_notifications_repository.dart';
+import '../requests/fake_public_requests_repository.dart';
 import '../requests/fake_requests_repository.dart';
 import '../requests/fake_responses_repository.dart';
 
@@ -71,6 +72,7 @@ Future<PageHarness> pumpPage(
     responses: responses ?? FakeResponsesRepository(),
     notifications: notifications ?? FakeNotificationsRepository(),
     mediatorFileUrls: fileUrls ?? FakeSignedFileUrls(DateTime.now),
+    officePublicRequests: FakePublicRequestsRepository(),
   );
   await services.session.start();
   beforePump?.call(services);

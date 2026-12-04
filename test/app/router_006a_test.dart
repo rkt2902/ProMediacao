@@ -297,17 +297,4 @@ void main() {
     expect(find.text('adesão'), findsOneWidget);
     expect(find.text('Clientes', skipOffstage: false), findsOneWidget);
   });
-
-  testWidgets('placeholders do mediador por omissão até à tarefa 4', (
-    tester,
-  ) async {
-    await _pump(
-      tester,
-      AppRoutes.mediatorPublicRequest('p1'),
-      role: AppRole.mediador,
-      builders: RouteBuilders(clientHome: (c) => const Text('Os meus pedidos')),
-    );
-    expect(find.text('Pedido público: p1'), findsOneWidget);
-    expect(find.byType(AppScope), findsOneWidget);
-  });
 }
