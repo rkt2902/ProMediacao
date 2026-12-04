@@ -232,15 +232,12 @@ class _AccountRow extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 text,
-                Row(
-                  children: [
-                    if (value != null)
-                      Expanded(child: Text(value!, style: AppType.registo))
-                    else
-                      const Spacer(),
-                    action,
-                  ],
-                ),
+                if (value != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppSpace.s4),
+                    child: Text(value!, style: AppType.registo),
+                  ),
+                Align(alignment: Alignment.centerLeft, child: action),
               ],
             )
           : Row(
