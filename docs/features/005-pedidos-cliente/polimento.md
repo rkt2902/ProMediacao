@@ -66,6 +66,8 @@ P1 = defeito visível ou armadilha de uso (ciclo 1). P2 = paridade com os render
 
 Se for A ou B, acrescento a regra ao `DESIGN.md` ("Componentes partilhados", `ConfirmSheet`) e regenero `novo-pedido-confirmar-telemovel*`, `novo-pedido-erro-envio-telemovel` e `novo-pedido-a-pedir-telemovel`.
 
+**Decidido: A** (Henrique, 04/12/2026). A regra já está no `DESIGN.md` (`ConfirmSheet`, "Ordem dos botões").
+
 ## Goldens
 
 - `test/design_review/005_pedidos_cliente/` (tag `design-review`, fora da regressão; os PNG mudam entre Linux e Windows):
@@ -78,6 +80,34 @@ Se for A ou B, acrescento a regra ao `DESIGN.md` ("Componentes partilhados", `Co
 - Regenerar só os afetados: `flutter test --update-goldens --tags design-review test/design_review/005_pedidos_cliente/<ficheiro>_test.dart`.
 - Depois do ciclo 1: P1.1 e P2.1 → `novo-pedido-completo-*`, `novo-pedido-um-escritorio-desktop`, `novo-pedido-sem-escritorios-*`; P2.2 → `novo-pedido-erro-envio-*`; P3.3 e P3.4 → `novo-pedido-confirmar-telemovel-1.3`, `meus-pedidos-pedido-feito-telemovel-1.3`.
 
+## Ciclo 2 (04/12)
+
+Correções do flutter-dev no commit `e1742ab`. Regenerados só os goldens afetados (`--update-goldens --tags design-review`, filtrados por nome):
+
+- 005a, `client_review_test.dart`: 27 PNG mudaram (`novo-pedido-inicio-*`, `-completo-*`, `-confirmar-*`, `-a-pedir-*`, `-erro-envio-*`, `novo-pedido-desktop`, `-um-escritorio-*`, `-sem-escritorios-desktop`, `-limite-desktop`, `-offline-desktop` e `meus-pedidos-pedido-feito-telemovel-1.3`). Os `pedido-*` e `pedido-estados-*` correram e ficaram iguais, como devia (nenhum ponto lhes toca).
+- 001: `retirar-acesso-telemovel`. 003: `responder-confirmar-telemovel`. O `mediador-por-enviar-telemovel` correu e ficou igual: o golden mostra o aviso "Ainda não enviado" e não abre nenhuma folha.
+- 004a: nenhum golden abre uma `ConfirmSheet` (as três folhas da 004a, em `form_page`, `export_flow` e `showActionSheet`, não têm golden), por isso não há nada a regenerar.
+- No teste mudou uma linha: o toque em "Pedir a 2 escritórios" usa agora o espaço que não quebra entre o número e a palavra (`'Pedir a 2\u{00A0}escritórios'`). Sem isso, os 9 casos que abrem a confirmação não encontravam o botão.
+
+| # | Estado | O que se vê agora |
+| --- | --- | --- |
+| P1.1 | Resolvido | "Responder ao pedido" cabe inteiro numa linha a 1.3, no telemóvel e na coluna de 400 (`novo-pedido-completo-telemovel-1.3`, `-desktop-1.3`). Tem cerca de 200 de largura, por isso cabe a 320 com folga. |
+| P2.1 | Resolvido | A introdução passa a ter 640 em largo e quebra em 2 linhas ("…responde à lista do / que o escritório precisa…"), como no render. O vazio "sem escritórios" ficou com a mesma coluna. |
+| P2.2 | Resolvido | Sem ligação, a folha diz "Sem ligação. Não foi possível confirmar o pedido; quando a ligação voltar, carregue em «Tentar de novo»: não fica repetido." Isto bate certo com a faixa ("pedir fica disponível quando a ligação voltar") e com a linha da barra ("Pode pedir quando a ligação voltar"). "Tentar de novo" continua ativo. |
+| P2.3 | Resolvido | Em compacto, "Rever antes"/"Cancelar" (secundário, em cima) e por baixo "Pedir"/"Enviar"/"Retirar acesso" (cheio), com `s12` entre os dois, em `novo-pedido-confirmar-telemovel` e `-1.3`, `-a-pedir-telemovel`, `-erro-envio-telemovel`, `retirar-acesso-telemovel` e `responder-confirmar-telemovel`. A 1.3 nada fica cortado: os dois botões estão inteiros por cima da margem de baixo. Em largo a ordem continua "Rever antes" à esquerda e a ação à direita. A carregar, "Rever antes" fica desativado e o spinner fica dentro do botão de baixo. |
+| P3.1 | Resolvido | "Este escritório pediu acesso aos seus dados e está à espera da sua resposta." |
+| P3.2 | Resolvido | A barra diz "Nada escolhido". |
+| P3.3 | Resolvido na 005a | Na confirmação a 1.3, "4 listas" fica junto ("…à lista de cada um: / 4 listas."), e o mesmo acontece com "2 escritórios" no título, no aviso "Pedido feito" e na barra. **Sobra fora da 005a:** na confirmação da 003, `RespondCopy.confirmSummary` deixa o "4" sozinho no fim da linha ("Automóvel: 4 / documentos (8 ficheiros)", em `responder-confirmar-telemovel`). |
+| P3.4 | Resolvido | A 1.3, a linha agrupada mostra os dois nomes em 3 linhas ("…Vale do Sousa & Filhos, Lda. e / Ribeira Seguros"), sem reticências. |
+| P3.5 | Sem golden | É navegação (`context.push`) e fica coberta pelo teste do flutter-dev em `client_request_group_page_test.dart`. Não foi vista em render. |
+| P3.6 | Resolvido | Com a `DashedBox` em `lib/core/widgets/`, a caixa tracejada de `novo-pedido-inicio-desktop` ficou igual à de antes. |
+
+**O que sobra (fora da 005a, não reabre o polimento):**
+
+- **flutter-dev**, num ajuste pequeno da 003: pôr o espaço que não quebra (regra "Número e palavra não se separam" do `DESIGN.md`) nas contagens de `lib/features/client_requests/presentation/respond_copy.dart`: `confirmSummary` e `confirmSummaryShort` ("$docs documentos", "$files ficheiros", "$data dados"), `reasonMissing` ("Faltam $n itens") e `andMore`. Depois, regenerar `responder-confirmar-*` da 003.
+
+**O polimento da 005a está fechado.** Os dois ciclos foram feitos e todos os pontos P1 a P3 estão resolvidos ou verificados.
+
 ## Para o Henrique ver
 
-Nada mudou de fundo em relação ao que aprovou. Só uma coisa pede escolha dele: a ordem dos botões nas folhas de confirmação em compacto (P2.3, acima). O resto é paridade com os renders e não precisa de gate.
+Nada mudou de fundo em relação ao que aprovou. A única escolha que era dele (P2.3, a ordem dos botões nas folhas em compacto) já está decidida (A) e aplicada nas folhas da 001, da 003 e da 005a. O resto é paridade com os renders e não precisa de gate.

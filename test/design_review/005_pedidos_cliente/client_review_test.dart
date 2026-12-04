@@ -66,7 +66,7 @@ Future<void> _openConfirm(
 }) async {
   await _newRequest(tester, v, repo: repo);
   await _fill(tester);
-  await _tap(tester, 'Pedir a 2 escritórios');
+  await _tap(tester, 'Pedir a 2\u{00A0}escritórios');
 }
 
 void main() {
