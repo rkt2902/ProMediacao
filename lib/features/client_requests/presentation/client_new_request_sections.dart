@@ -8,7 +8,6 @@ import '../../../core/design/typography.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../consent/presentation/consent_copy.dart';
 import '../../consent/presentation/consent_widgets.dart';
-import '../../mediator/presentation/request_parts.dart' show DashedBox;
 import '../../requests/application/new_client_request_controller.dart';
 import '../../requests/domain/client_request_models.dart';
 import '../../requests/domain/request_models.dart';

@@ -140,11 +140,14 @@ class _ClientNewRequestPageState extends State<ClientNewRequestPage> {
           ),
         ),
         const SizedBox(height: AppSpace.s8),
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: AppSize.larguraLeitura),
-          child: Text(
-            NewClientRequestCopy.intro,
-            style: AppType.corpo.copyWith(color: AppColors.tintaMedia),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: AppSize.larguraLeitura),
+            child: Text(
+              NewClientRequestCopy.intro,
+              style: AppType.corpo.copyWith(color: AppColors.tintaMedia),
+            ),
           ),
         ),
       ],
@@ -375,11 +378,14 @@ class _NoActiveOffice extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpace.s8),
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: AppSize.larguraLeitura),
-          child: Text(
-            NewClientRequestCopy.noOfficeBody,
-            style: AppType.corpo.copyWith(color: AppColors.tintaMedia),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: AppSize.larguraLeitura),
+            child: Text(
+              NewClientRequestCopy.noOfficeBody,
+              style: AppType.corpo.copyWith(color: AppColors.tintaMedia),
+            ),
           ),
         ),
         if (controller.unavailableOffices.isNotEmpty) ...[
@@ -406,8 +412,9 @@ class _ConfirmBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = controller;
+    final connectivity = AppScope.of(context).connectivity;
     return ListenableBuilder(
-      listenable: c,
+      listenable: Listenable.merge([c, connectivity]),
       builder: (context, _) {
         final offices = c.askedOffices;
         final types = [for (final t in c.askedTypes) t.name];
@@ -426,6 +433,7 @@ class _ConfirmBody extends StatelessWidget {
           errorText = NewClientRequestCopy.sendError(
             error,
             officeName: c.lostOfficeName,
+            online: connectivity.online,
           );
         }
         return PopScope(

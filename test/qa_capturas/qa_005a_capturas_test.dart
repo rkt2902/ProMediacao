@@ -164,7 +164,7 @@ void main() {
       await _tap(tester, 'Acidentes Pessoais');
       await _tap(tester, 'Pets');
       await tester.enterText(find.byType(EditableText), _note);
-      await _tap(tester, 'Pedir a 2 escritórios');
+      await _tap(tester, 'Pedir a\u{00A0}2 escritórios');
       await _shoot(tester, 'novo-pedido-confirmar-${e.key}');
     });
 

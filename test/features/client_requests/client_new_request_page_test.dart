@@ -68,10 +68,10 @@ void main() {
       await _tap(tester, 'Ribeira Seguros');
       await _tap(tester, 'Atlântico Mediação');
       await _tap(tester, 'Vida');
-      expect(find.text('Pedir a 2 escritórios'), findsOneWidget);
-      await _tap(tester, 'Pedir a 2 escritórios');
+      expect(find.text('Pedir a 2 escritórios'), findsOneWidget);
+      await _tap(tester, 'Pedir a 2 escritórios');
       expect(
-        find.textContaining('Pedir Vida a 2 escritórios?'),
+        find.textContaining('Pedir Vida a 2 escritórios?'),
         findsOneWidget,
       );
       expect(repo.createCalls, isEmpty, reason: 'só confirma depois');
@@ -115,7 +115,7 @@ void main() {
     await _tap(tester, 'Pedir ao escritório');
     await _tap(tester, 'Pedir');
     expect(
-      find.textContaining('Pode tentar de novo: não fica repetido'),
+      find.textContaining('carregue em «Tentar de novo»: não fica repetido'),
       findsOneWidget,
     );
     expect(find.byType(ClientRequestGroupPage), findsNothing);
@@ -189,7 +189,7 @@ void main() {
     expect(find.text('Escritório'), findsOneWidget);
     await _tap(tester, 'Vida');
     expect(find.text('Pedir ao escritório'), findsOneWidget);
-    expect(find.text('Responde depois a 1 lista.'), findsOneWidget);
+    expect(find.text('Responde depois a 1 lista.'), findsOneWidget);
   });
 
   testWidgets('sem ligação: pode escolher mas não pedir', (tester) async {

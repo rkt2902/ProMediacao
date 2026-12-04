@@ -349,20 +349,21 @@ void main() {
       );
     }
 
-    testWidgets('compacto: folha inferior, destrutivo em cima do Cancelar', (
-      tester,
-    ) async {
-      await pumpApp(tester, launcher(), width: 390);
-      await tester.tap(find.text('abrir'));
-      await tester.pumpAndSettle();
-      expect(find.byType(BottomSheet), findsOneWidget);
-      final confirm = tester.getTopLeft(find.text('Retirar acesso')).dy;
-      final cancel = tester.getTopLeft(find.text('Cancelar')).dy;
-      expect(confirm, lessThan(cancel));
-      await tester.tap(find.text('Cancelar'));
-      await tester.pumpAndSettle();
-      expect(find.byType(BottomSheet), findsNothing);
-    });
+    testWidgets(
+      'compacto: folha inferior, Cancelar em cima e a ação por baixo',
+      (tester) async {
+        await pumpApp(tester, launcher(), width: 390);
+        await tester.tap(find.text('abrir'));
+        await tester.pumpAndSettle();
+        expect(find.byType(BottomSheet), findsOneWidget);
+        final confirm = tester.getTopLeft(find.text('Retirar acesso')).dy;
+        final cancel = tester.getTopLeft(find.text('Cancelar')).dy;
+        expect(cancel, lessThan(confirm));
+        await tester.tap(find.text('Cancelar'));
+        await tester.pumpAndSettle();
+        expect(find.byType(BottomSheet), findsNothing);
+      },
+    );
 
     testWidgets('largo: diálogo de 480 com botões lado a lado', (tester) async {
       await pumpApp(tester, launcher(short: true), width: 1280);

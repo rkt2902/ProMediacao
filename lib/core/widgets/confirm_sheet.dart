@@ -126,14 +126,15 @@ class ConfirmSheet extends StatelessWidget {
             ),
             const SizedBox(height: AppSpace.s24),
             if (compact)
-              // Destrutivo em cima, empilhados.
+              // Opção segura em cima, ação por baixo (perto do polegar): a
+              // mesma ordem de leitura e de Tab que em médio e largo.
               Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  ?confirmButton,
+                  cancelButton,
                   if (confirmButton != null)
                     const SizedBox(height: AppSpace.s12),
-                  cancelButton,
+                  ?confirmButton,
                 ],
               )
             else

@@ -517,7 +517,7 @@ class _GroupRow extends StatelessWidget {
             child: Text(
               offices,
               style: muted,
-              maxLines: 2,
+              maxLines: MediaQuery.textScalerOf(context).scale(1) > 1 ? 3 : 2,
               overflow: TextOverflow.ellipsis,
               semanticsLabel: offices,
             ),

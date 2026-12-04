@@ -78,7 +78,7 @@ Future<void> _makeRequest(WidgetTester tester, Size size) async {
   await _tap(tester, 'Atlântico Mediação');
   await _tap(tester, 'Vida');
   await _tap(tester, 'Automóvel');
-  await _tap(tester, 'Pedir a 2 escritórios');
+  await _tap(tester, 'Pedir a 2 escritórios');
   await _tap(tester, 'Pedir');
 }
 
@@ -201,7 +201,7 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.text('Pedir a 4 escritórios'), findsNothing);
+      expect(find.text('Pedir a 4 escritórios'), findsNothing);
     });
   });
 

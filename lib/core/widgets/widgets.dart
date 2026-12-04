@@ -8,6 +8,7 @@ export 'app_pressable.dart';
 export 'check_row.dart';
 export 'document_crop.dart';
 export 'colophon.dart';
+export 'dashed_box.dart';
 export 'confirm_sheet.dart';
 export 'entering.dart';
 export 'exiting_list.dart';

@@ -305,7 +305,7 @@ class _OfficeRow extends StatelessWidget {
       button: (expand) => SecondaryButton(
         label: action,
         expand: expand,
-        onPressed: () => context.go(AppRoutes.clientRequest(r.requestId)),
+        onPressed: () => context.push(AppRoutes.clientRequest(r.requestId)),
       ),
     );
   }

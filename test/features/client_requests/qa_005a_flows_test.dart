@@ -103,7 +103,7 @@ void main() {
           await _tap(tester, 'Ribeira Seguros');
           await _tap(tester, 'Atlântico Mediação');
           await _tap(tester, 'Vida');
-          await _tap(tester, 'Pedir a 2 escritórios');
+          await _tap(tester, 'Pedir a 2 escritórios');
           await _tap(tester, 'Pedir', settle: false);
           // A pedir: o botão fica ocupado; um 2.º toque não chama de novo.
           expect(find.text(NewClientRequestCopy.asking), findsOneWidget);
@@ -164,7 +164,7 @@ void main() {
       await _tap(tester, 'Ribeira Seguros');
       await _tap(tester, 'Atlântico Mediação');
       await _tap(tester, 'Vida');
-      await _tap(tester, 'Pedir a 2 escritórios');
+      await _tap(tester, 'Pedir a 2 escritórios');
       await _tap(tester, 'Pedir');
       expect(find.text(NewClientRequestCopy.tryAgain), findsOneWidget);
       expect(repo.sent, hasLength(1), reason: 'o servidor já tinha criado');
@@ -203,7 +203,7 @@ void main() {
           _Fake.active('o-lima', 'Lima Seguros'),
           _Fake.withdrawn('o-atlantico', 'Atlântico Mediação'),
         ];
-      await _tap(tester, 'Pedir a 2 escritórios');
+      await _tap(tester, 'Pedir a 2 escritórios');
       await _tap(tester, 'Pedir');
       expect(
         find.text(
@@ -306,8 +306,8 @@ void main() {
         await _tap(tester, 'Vida');
         await _tap(tester, 'Automóvel');
         expect(tester.takeException(), isNull);
-        await _tap(tester, 'Pedir a 2 escritórios');
-        expect(find.textContaining('a 2 escritórios?'), findsOneWidget);
+        await _tap(tester, 'Pedir a 2 escritórios');
+        expect(find.textContaining('a 2 escritórios?'), findsOneWidget);
         // Na confirmação o nome inteiro, sem reticências.
         final name = tester.widget<Text>(find.text(_long).last);
         expect(name.overflow, isNot(TextOverflow.ellipsis));
@@ -339,7 +339,7 @@ void main() {
           find.text(ClientRequestGroupCopy.withdrawnExplain),
           findsOneWidget,
         );
-        expect(find.text('Por responder · 4 itens'), findsOneWidget);
+        expect(find.text('Por responder · 4 itens'), findsOneWidget);
         expect(find.byType(ItemProgress), findsOneWidget);
         expectNoLayoutErrors(tester);
       });

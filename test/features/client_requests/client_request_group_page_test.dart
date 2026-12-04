@@ -60,7 +60,7 @@ void main() {
       expect(find.text('2 de 4 itens respondidos'), findsOneWidget);
       expect(find.text('Continuar'), findsOneWidget);
       expect(find.text('Responder'), findsOneWidget);
-      expect(find.text('Por responder · 4 itens'), findsOneWidget);
+      expect(find.text('Por responder · 4 itens'), findsOneWidget);
       expect(find.text('A sua nota'), findsOneWidget);
       expect(find.text('Propostas'), findsNothing);
       expect(find.textContaining('ACESSO RETIRADO'), findsOneWidget);

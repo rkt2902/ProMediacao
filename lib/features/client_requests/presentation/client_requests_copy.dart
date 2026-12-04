@@ -2,6 +2,9 @@ import '../../../core/format/dates.dart';
 import '../../requests/application/new_client_request_controller.dart';
 import '../../requests/domain/request_models.dart';
 
+/// Espaço que não quebra: um número fica sempre com a sua palavra.
+const _nb = '\u00A0';
+
 /// Copy dos ecrãs do cliente "Os meus pedidos" e "Pedido" (03-design.md,
 /// ecrãs 4 e 5). Tratamento formal.
 abstract final class ClientRequestsCopy {
@@ -32,14 +35,14 @@ abstract final class ClientRequestsCopy {
   /// souberem todos).
   static String groupOffices(int n, List<String> names) =>
       names.length == n && n > 0
-      ? 'A $n escritórios: ${joinNames(names)}'
-      : 'A $n escritórios';
+      ? 'A $n${_nb}escritórios: ${joinNames(names)}'
+      : 'A $n${_nb}escritórios';
 
   /// "Por responder em 2 escritórios" / "Por responder em 1 de 2
   /// escritórios".
   static String groupAwaiting(int awaiting, int total) => awaiting >= total
-      ? 'Por responder em $total escritórios'
-      : 'Por responder em $awaiting de $total escritórios';
+      ? 'Por responder em $total${_nb}escritórios'
+      : 'Por responder em $awaiting de $total${_nb}escritórios';
   static const groupAllSent = 'Respostas enviadas a todos os escritórios';
 
   /// "A, B e C".
@@ -51,7 +54,7 @@ abstract final class ClientRequestsCopy {
   /// Aviso depois de pedir vários seguros.
   static String madeTitle(List<String> types, List<String> offices) =>
       'Pedido feito: ${joinNames(types)}, '
-      '${offices.length == 1 ? 'ao escritório ${offices.first}' : 'a ${offices.length} escritórios'}.';
+      '${offices.length == 1 ? 'ao escritório ${offices.first}' : 'a ${offices.length}${_nb}escritórios'}.';
   static String madeDetail(int offices) => offices == 1
       ? 'O escritório foi avisado. Agora responda à lista de cada seguro; as '
             'respostas só seguem quando carregar em «Enviar ao escritório».'
@@ -161,11 +164,11 @@ abstract final class NewClientRequestCopy {
       'Retirou o acesso a este escritório. Para lhe pedir um seguro, tem de '
       'lhe dar acesso de novo.';
   static const pendingExplain =
-      'Este escritório pediu acesso aos seus dados e ainda não respondeu.';
+      'Este escritório pediu acesso aos seus dados e está à espera da sua resposta.';
   static const notAcceptingExplain =
       'Este escritório não está a aceitar novos pedidos seus neste momento.';
   static const grantAgain = 'Dar acesso de novo';
-  static const answerAccess = 'Responder ao pedido de acesso';
+  static const answerAccess = 'Responder ao pedido';
   static const officesError =
       'Não foi possível carregar os seus escritórios. Tente de novo.';
 
@@ -216,14 +219,14 @@ abstract final class NewClientRequestCopy {
     return '$t, a ${offices.length} escritórios';
   }
 
-  static const summaryEmpty = 'Ainda nada escolhido';
+  static const summaryEmpty = 'Nada escolhido';
   static String lists(int n) => n == 1
-      ? 'Responde depois a 1 lista.'
-      : 'Responde depois a $n listas: uma por seguro e escritório.';
+      ? 'Responde depois a 1${_nb}lista.'
+      : 'Responde depois a $n${_nb}listas: uma por seguro e escritório.';
   static String ask(int offices) => switch (offices) {
     0 => 'Pedir',
     1 => 'Pedir ao escritório',
-    _ => 'Pedir a $offices escritórios',
+    _ => 'Pedir a $offices${_nb}escritórios',
   };
   static const asking = 'A pedir…';
   static String blockReason(NewClientRequestBlock b) => switch (b) {
@@ -259,7 +262,7 @@ abstract final class NewClientRequestCopy {
     final t = ClientRequestsCopy.joinNames(types);
     return offices.length == 1
         ? 'Pedir $t ao escritório ${offices.first}?'
-        : 'Pedir $t a ${offices.length} escritórios?';
+        : 'Pedir $t a ${offices.length}${_nb}escritórios?';
   }
 
   static String confirmIntro(bool single, bool hasNote) {
@@ -269,37 +272,43 @@ abstract final class NewClientRequestCopy {
 
   static String confirmOutro(bool single, int lists) => single
       ? 'O escritório é avisado. Depois, responde aqui à lista de cada seguro: '
-            '$lists ${lists == 1 ? 'lista' : 'listas'}.'
+            '$lists$_nb${lists == 1 ? 'lista' : 'listas'}.'
       : 'Os escritórios são avisados e nenhum sabe dos outros. Depois, '
-            'responde aqui à lista de cada um: $lists listas.';
+            'responde aqui à lista de cada um: $lists${_nb}listas.';
   static const confirmAsk = 'Pedir';
   static const review = 'Rever antes';
   static const backToRequest = 'Voltar ao pedido';
   static const tryAgain = 'Tentar de novo';
 
-  static String? sendError(ClientRequestSendError e, {String? officeName}) =>
-      switch (e) {
-        ClientRequestSendError.network =>
-          'Não foi possível confirmar o pedido. Pode tentar de novo: não fica '
-              'repetido.',
-        ClientRequestSendError.dailyLimit ||
-        ClientRequestSendError.openLimit => dailyLimit,
-        ClientRequestSendError.officeUnavailable =>
-          officeName == null
-              ? 'Um dos escritórios já não tem acesso aos seus dados.'
-              : 'O escritório $officeName já não tem acesso aos seus dados.',
-        ClientRequestSendError.officeNotAccepting => notAcceptingExplain,
-        ClientRequestSendError.catalogChanged =>
-          'A lista de seguros mudou. Reveja a sua escolha e tente de novo.',
-        ClientRequestSendError.emailNotConfirmed =>
-          'Confirme primeiro o email da sua conta para poder pedir.',
-        ClientRequestSendError.notAuthorized =>
-          'Não foi possível fazer o pedido. Nada foi enviado. Tente de novo.',
-        // BUG-7: não se sabe se o servidor gravou; repetir é seguro.
-        ClientRequestSendError.unknown =>
-          'Não foi possível confirmar o pedido. Pode tentar de novo: não fica '
-              'repetido.',
-      };
+  static String? sendError(
+    ClientRequestSendError e, {
+    String? officeName,
+    bool online = true,
+  }) => switch (e) {
+    ClientRequestSendError.network when !online =>
+      'Sem ligação. Não foi possível confirmar o pedido; quando a ligação '
+          'voltar, carregue em «Tentar de novo»: não fica repetido.',
+    ClientRequestSendError.network =>
+      'Não foi possível confirmar o pedido. Pode tentar de novo: não fica '
+          'repetido.',
+    ClientRequestSendError.dailyLimit ||
+    ClientRequestSendError.openLimit => dailyLimit,
+    ClientRequestSendError.officeUnavailable =>
+      officeName == null
+          ? 'Um dos escritórios já não tem acesso aos seus dados.'
+          : 'O escritório $officeName já não tem acesso aos seus dados.',
+    ClientRequestSendError.officeNotAccepting => notAcceptingExplain,
+    ClientRequestSendError.catalogChanged =>
+      'A lista de seguros mudou. Reveja a sua escolha e tente de novo.',
+    ClientRequestSendError.emailNotConfirmed =>
+      'Confirme primeiro o email da sua conta para poder pedir.',
+    ClientRequestSendError.notAuthorized =>
+      'Não foi possível fazer o pedido. Nada foi enviado. Tente de novo.',
+    // BUG-7: não se sabe se o servidor gravou; repetir é seguro.
+    ClientRequestSendError.unknown =>
+      'Não foi possível confirmar o pedido. Pode tentar de novo: não fica '
+          'repetido.',
+  };
 
   static const limitDetail = 'Nada foi enviado. Amanhã volta a poder pedir.';
 
@@ -336,7 +345,7 @@ abstract final class ClientRequestGroupCopy {
       'O que enviar a um escritório fica no seu dossiê e é sugerido na lista '
       'do outro.';
   static String toAnswer(int items) =>
-      'Por responder · $items ${items == 1 ? 'item' : 'itens'}';
+      'Por responder · $items$_nb${items == 1 ? 'item' : 'itens'}';
   static const respond = 'Responder';
   static const keepGoing = 'Continuar';
   static const view = 'Ver';
