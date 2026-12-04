@@ -33,13 +33,15 @@ Atualizado: 2026-12-02
 
 ## 2b. Decidir agora (sem pressa)
 
+- [ ] **Rever o aviso de privacidade do registo** (rascunho escrito por um agente; tabela `public_request_texts`, `aviso_privacidade` 2026-12-03) e levá-lo ao jurista. Uma versão nova é uma linha nova.
+
 - [ ] **Gate 4 da 005a: rever e fazer o merge do PR #10** (https://github.com/rkt2902/ProMediacao/pull/10). Squash sugerido: `feat: pedidos iniciados pelo cliente (005a)`.
 - [ ] **Checklist manual da 005a** (8 passos): `docs/features/005-pedidos-cliente/05-qa.md`, quando a app estiver online.
 
 - [ ] **Rever as listas do pedido público (006a):** os 36 modelos de automóvel "comuns" (os outros aparecem só pelo segmento, para não identificar a pessoa) e os distritos de baixa densidade (Beja, Bragança, Castelo Branco, Évora, Guarda, Portalegre). Estão na migração `supabase/migrations/20261204120000_006a_public_requests.sql` (tabela `public_request_options`); diz ao lead o que mudar.
 - [ ] **Confirmar o formato do n.º ASF** do escritório (assumido: 9 dígitos).
 
-- [ ] **Chave do Cloudflare Turnstile** (para o registo por ligação da 005b; não bloqueia a 005a): no Cloudflare → Turnstile → Add site (domínio da app; `localhost` para testes) → dar ao lead a *site key* e a *secret key* pelo formulário seguro, nunca no chat. Junta-se à conta do Cloudflare do ponto acima.
+- [ ] **Chave do Cloudflare Turnstile** (para o registo aberto da 006a; hoje está em modo `teste`, que deixa passar todos; com a chave, o lead põe `TURNSTILE_MODE=ativo` e `TURNSTILE_SECRET_KEY`): no Cloudflare → Turnstile → Add site (domínio da app; `localhost` para testes) → dar ao lead a *site key* e a *secret key* pelo formulário seguro, nunca no chat. Junta-se à conta do Cloudflare do ponto acima.
 
 ## 3. Antes de clientes reais
 
