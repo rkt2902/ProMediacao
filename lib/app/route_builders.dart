@@ -16,13 +16,15 @@ import '../features/mediator/presentation/reading_rules_page.dart';
 import '../features/mediator/presentation/mediator_home_page.dart';
 import '../features/mediator/presentation/mediator_request_page.dart';
 import '../features/mediator/presentation/new_request_page.dart';
+import '../features/mediator/presentation/public_request_summary_page.dart';
+import '../features/mediator/presentation/public_requests_adhesion_sheet.dart';
+import '../features/mediator/presentation/public_requests_list_page.dart';
 import '../features/notifications/presentation/mediator_notifications_page.dart';
 import '../features/notifications/presentation/notifications_page.dart';
 import '../features/public_requests/presentation/new_request_choice_page.dart';
 import '../features/public_requests/presentation/public_request_form_page.dart';
 import '../features/public_requests/presentation/public_request_page.dart';
 import '../features/public_requests/presentation/public_request_preview_page.dart';
-import 'pending_pages.dart';
 
 /// Como se chegou ao Novo pedido.
 class NewRequestArgs {
@@ -146,8 +148,7 @@ class RouteBuilders {
   final Widget Function(BuildContext context, String batchId, String typeCode)
   clientRequestGroup;
 
-  // 006a: pedido público (cliente e registo: ecrãs finais; mediador: ainda
-  // em `PendingPage`, tarefa 4).
+  // 006a: pedido público (cliente, registo e mediador).
 
   /// "Criar conta de cliente" (`/criar-conta`, sem sessão).
   final WidgetBuilder register;
@@ -229,11 +230,11 @@ class RouteBuilders {
   static Widget _clientPublicRequest(BuildContext c, String id) =>
       PublicRequestPage(publicRequestId: id);
   static Widget _mediatorPublicRequests(BuildContext c) =>
-      const PendingPage('Pedidos públicos');
+      const PublicRequestsListPage();
   static Widget _mediatorPublicRequest(BuildContext c, String id) =>
-      PendingPage('Pedido público', detail: id);
+      PublicRequestSummaryPage(publicRequestId: id);
   static Widget _mediatorPublicAdhesion(BuildContext c) =>
-      const PendingPage('Receber pedidos públicos');
+      const PublicRequestsAdhesionSheet(asPage: true);
 }
 
 /// Documento ao lado da ficha (telemóvel): pedido, ficheiro e o campo de

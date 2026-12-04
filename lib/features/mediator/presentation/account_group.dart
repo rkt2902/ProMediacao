@@ -1,13 +1,19 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_scope.dart';
 import '../../../app/routes.dart';
+import '../../../core/design/motion.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/typography.dart';
 import '../../../core/format/phone.dart';
 import '../../../core/widgets/widgets.dart';
+import '../../requests/application/public_requests_entry_controller.dart';
 import '../application/insurer_rules_controller.dart';
 import '../domain/review_failure.dart';
+import 'public_requests_adhesion_sheet.dart';
+import 'public_requests_copy.dart';
 import 'request_parts.dart';
 import 'sheet_copy.dart';
 
@@ -15,9 +21,12 @@ import 'sheet_copy.dart';
 /// uma vez vive no fim de Clientes, não como ligação solta antes do colofão.
 /// O telefone do mediador (D6) e as regras de leitura do escritório (D9).
 class AccountOfficeGroup extends StatefulWidget {
-  const AccountOfficeGroup({super.key, this.online = true});
+  const AccountOfficeGroup({super.key, this.online = true, this.publicEntry});
 
   final bool online;
+
+  /// 006a: a linha "Pedidos públicos" (sem ele, a linha não aparece).
+  final PublicRequestsEntryController? publicEntry;
 
   @override
   State<AccountOfficeGroup> createState() => _AccountOfficeGroupState();
@@ -26,6 +35,7 @@ class AccountOfficeGroup extends StatefulWidget {
 class _AccountOfficeGroupState extends State<AccountOfficeGroup> {
   MediatorPhoneController? _phone;
   InsurerRulesController? _rules;
+  Timer? _highlightTimer;
 
   @override
   void didChangeDependencies() {
@@ -39,9 +49,26 @@ class _AccountOfficeGroupState extends State<AccountOfficeGroup> {
 
   @override
   void dispose() {
+    _highlightTimer?.cancel();
     _phone?.dispose();
     _rules?.dispose();
     super.dispose();
+  }
+
+  /// Abre a adesão; se o servidor alterou algo, Clientes volta a ler a linha.
+  Future<void> _openAdhesion() async {
+    final entry = widget.publicEntry!;
+    final saved = await openPublicRequestsAdhesion(context);
+    if (saved) await entry.refresh();
+  }
+
+  /// O realce da linha dura uma vez (`AppMotion.realce`) e é limpo no fim.
+  void _scheduleHighlightClear(PublicRequestsEntryController entry) {
+    if (_highlightTimer != null) return;
+    _highlightTimer = Timer(AppMotion.realce, () {
+      _highlightTimer = null;
+      entry.clearHighlight();
+    });
   }
 
   /// "O meu telefone" (D6): opcional. O erro fica dentro da folha; o sucesso
@@ -70,11 +97,18 @@ class _AccountOfficeGroupState extends State<AccountOfficeGroup> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([_phone!, _rules!]),
+      listenable: Listenable.merge([
+        _phone!,
+        _rules!,
+        if (widget.publicEntry != null) widget.publicEntry!,
+      ]),
       builder: (context, _) {
         final phone = _phone!.phone;
         final hasPhone = phone != null && phone.trim().isNotEmpty;
         final rules = _rules!;
+        final entry = widget.publicEntry;
+        final showPublic = entry != null && entry.settings != null;
+        if (showPublic && entry.highlight) _scheduleHighlightClear(entry);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
@@ -116,6 +150,26 @@ class _AccountOfficeGroupState extends State<AccountOfficeGroup> {
                   onPressed: () =>
                       goTo(context, AppRoutes.mediatorReadingRules),
                 ),
+                if (showPublic)
+                  _AccountRow(
+                    title: MediatorPublicCopy.accountTitle,
+                    support: entry.enabled
+                        ? MediatorPublicCopy.accountOnSupport
+                        : MediatorPublicCopy.accountOffSupport,
+                    value: entry.enabled
+                        ? MediatorPublicCopy.accountOn(
+                            entry.typeCount,
+                            entry.districtCount,
+                          )
+                        : MediatorPublicCopy.accountOff,
+                    actionLabel: entry.enabled
+                        ? MediatorPublicCopy.accountChange
+                        : MediatorPublicCopy.accountReceive,
+                    actionIcon: null,
+                    semanticsLabel: MediatorPublicCopy.accountTitle,
+                    highlight: entry.highlight,
+                    onPressed: _openAdhesion,
+                  ),
               ],
             ),
           ],
@@ -134,7 +188,11 @@ class _AccountRow extends StatelessWidget {
     required this.actionIcon,
     required this.semanticsLabel,
     required this.onPressed,
+    this.highlight = false,
   });
+
+  /// Fundo `realce` que se desvanece (uma vez), depois de ligar ou guardar.
+  final bool highlight;
 
   final String title;
   final String support;
@@ -166,6 +224,7 @@ class _AccountRow extends StatelessWidget {
       onPressed: onPressed,
     );
     return RuledRow(
+      highlight: highlight,
       padding: const EdgeInsets.symmetric(vertical: AppSpace.s12),
       child: compact
           ? Column(
