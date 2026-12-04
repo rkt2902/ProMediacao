@@ -233,10 +233,11 @@ abstract final class PublicRequestsCopy {
       'Não foi possível gerar o resumo. As suas respostas estão guardadas. '
       'Tente de novo.';
   static const publishNetwork =
-      'Não foi possível publicar. Nada foi publicado e as suas respostas '
-      'mantêm-se. Tente de novo.';
+      'Não foi possível confirmar a publicação. Pode tentar de novo: não fica '
+      'repetido.';
   static const publishUnknown =
-      'Não foi possível publicar. Nada foi publicado. Tente de novo.';
+      'Não foi possível confirmar a publicação. Pode tentar de novo: não fica '
+      'repetido.';
   static const publishConsent =
       'O texto da autorização mudou. Leia a versão nova e carregue em '
       'Publicar de novo.';

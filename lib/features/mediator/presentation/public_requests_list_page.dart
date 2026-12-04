@@ -176,6 +176,7 @@ class _PublicRequestsListPageState extends State<PublicRequestsListPage> {
   }
 
   Widget _filters() {
+    final compact = AppBreakpoints.fromContext(context) == Breakpoint.compacto;
     final loadingNames = c.typeOptions.isEmpty && c.settings == null;
     final type = ChoiceField(
       label: MediatorPublicCopy.filterType,
@@ -205,14 +206,23 @@ class _PublicRequestsListPageState extends State<PublicRequestsListPage> {
         constraints: const BoxConstraints(
           maxWidth: 2 * AppSize.larguraFormulario + AppSpace.s24,
         ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(child: type),
-            const SizedBox(width: AppSpace.s16),
-            Expanded(child: district),
-          ],
-        ),
+        child: compact
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  type,
+                  const SizedBox(height: AppSpace.s16),
+                  district,
+                ],
+              )
+            : Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: type),
+                  const SizedBox(width: AppSpace.s16),
+                  Expanded(child: district),
+                ],
+              ),
       ),
     );
   }

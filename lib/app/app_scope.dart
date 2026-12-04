@@ -266,7 +266,13 @@ class AppServices {
         ? session.session?.userId
         : null;
     if (id == _userId) return;
+    final previousId = _userId;
     _userId = id;
+    // "Sair" explícito apaga o rascunho deste dispositivo; a sessão que
+    // expira sozinha deixa-o ficar.
+    if (id == null && previousId != null && !session.sessionEnded) {
+      publicRequestDrafts.deleteStored(previousId);
+    }
     _notifications?.reset();
     requestsHandoff.clear();
     clientRequestsHandoff.clear();

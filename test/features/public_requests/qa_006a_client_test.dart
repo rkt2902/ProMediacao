@@ -57,29 +57,24 @@ void main() {
       expect(store.values.keys, ['u-cliente']);
     });
 
-    test(
-      'BUG-1: "Sair" apaga o rascunho guardado neste dispositivo',
-      () async {
-        final (s, store) = await _services();
-        await s.publicRequestDrafts.load();
-        s.publicRequestDrafts.save(
-          const PublicRequestDraft(
-            typeCode: 'automovel',
-            answers: {
-              'automovel': {'district': 'braga', 'age': '30_39'},
-            },
-          ),
-        );
-        await pumpEventQueue();
-        await s.session.signOut();
-        await pumpEventQueue();
-        // Hoje só a memória é esquecida (`forget`); o guardado fica no
-        // armazenamento do navegador com o id da pessoa na chave.
-        expect(store.values, isEmpty);
-      },
-      skip:
-          'BUG-1 aberto (tarefa 2: app_scope.dart / public_request_drafts.dart)',
-    );
+    test('BUG-1: "Sair" apaga o rascunho guardado neste dispositivo', () async {
+      final (s, store) = await _services();
+      await s.publicRequestDrafts.load();
+      s.publicRequestDrafts.save(
+        const PublicRequestDraft(
+          typeCode: 'automovel',
+          answers: {
+            'automovel': {'district': 'braga', 'age': '30_39'},
+          },
+        ),
+      );
+      await pumpEventQueue();
+      await s.session.signOut();
+      await pumpEventQueue();
+      // Hoje só a memória é esquecida (`forget`); o guardado fica no
+      // armazenamento do navegador com o id da pessoa na chave.
+      expect(store.values, isEmpty);
+    });
   });
 
   group('publicar com a resposta perdida', () {
@@ -155,7 +150,6 @@ void main() {
           isNot(contains('Nada foi publicado')),
         );
       },
-      skip: 'BUG-2 aberto (designer decide o texto; tarefa 3 muda a copy)',
     );
   });
 }

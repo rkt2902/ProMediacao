@@ -119,62 +119,50 @@ Future<void> _pumpMediator(
 void main() {
   group('cliente a 1.3', () {
     for (final w in _widths) {
-      testWidgets(
-        'pré-visualização e pedido publicado a ${w.toInt()}',
-        (tester) async {
-          _scale(tester);
-          final repo = FakePublicRequestsRepository();
-          final s = await pumpClient(
-            tester,
-            requests: FakeRequestsRepository(),
-            publicRequests: repo,
-            location: '/cliente',
-            size: Size(w, 1600),
-          );
-          await _submitDraft(s);
-          GoRouter.of(
-            tester.element(find.byType(Navigator).first),
-          ).go(AppRoutes.clientPublicRequestPreview);
-          await tester.pumpAndSettle();
-          expect(tester.takeException(), isNull);
-          expect(find.byType(PublicSummarySheet), findsOneWidget);
-          final preview = _sheetPairs(tester);
+      testWidgets('pré-visualização e pedido publicado a ${w.toInt()}', (
+        tester,
+      ) async {
+        _scale(tester);
+        final repo = FakePublicRequestsRepository();
+        final s = await pumpClient(
+          tester,
+          requests: FakeRequestsRepository(),
+          publicRequests: repo,
+          location: '/cliente',
+          size: Size(w, 1600),
+        );
+        await _submitDraft(s);
+        GoRouter.of(
+          tester.element(find.byType(Navigator).first),
+        ).go(AppRoutes.clientPublicRequestPreview);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.byType(PublicSummarySheet), findsOneWidget);
+        final preview = _sheetPairs(tester);
 
-          await tester.ensureVisible(
-            find.text(PublicRequestsCopy.publish).last,
-          );
-          await tester.pumpAndSettle();
-          await tester.tap(find.text(PublicRequestsCopy.publish).last);
-          await tester.pumpAndSettle();
-          expect(tester.takeException(), isNull);
-          expect(find.text(PublicRequestsCopy.publishedTitle), findsOneWidget);
-          // 3.2: o mesmo resumo da pré-visualização.
-          expect(_sheetPairs(tester), preview);
-        },
-        // BUG-3: a barra "Publicar" da pré-visualização (Row + ButtonPair
-        // sem Flexible) parte o layout em médio e largo, também a 1.0.
-        skip: w >= 768,
-      );
+        await tester.ensureVisible(find.text(PublicRequestsCopy.publish).last);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(PublicRequestsCopy.publish).last);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.text(PublicRequestsCopy.publishedTitle), findsOneWidget);
+        // 3.2: o mesmo resumo da pré-visualização.
+        expect(_sheetPairs(tester), preview);
+      });
     }
   });
 
   group('mediador a 1.3', () {
     for (final w in _widths) {
-      testWidgets(
-        'lista a ${w.toInt()}',
-        (tester) async {
-          _scale(tester);
-          final repo = FakePublicRequestsRepository()
-            ..settingsValue = _on
-            ..mediatorItems = [mediatorRequest('a'), mediatorRequest('b')];
-          await _pumpMediator(tester, const PublicRequestsListPage(), repo, w);
-          expect(tester.takeException(), isNull);
-          expect(find.textContaining('@'), findsNothing);
-        },
-        // BUG-4: os filtros Tipo e Distrito (ChoiceField lado a lado)
-        // transbordam a 320 (também a 1.0) e a 390 com texto a 1.3.
-        skip: w <= 390,
-      );
+      testWidgets('lista a ${w.toInt()}', (tester) async {
+        _scale(tester);
+        final repo = FakePublicRequestsRepository()
+          ..settingsValue = _on
+          ..mediatorItems = [mediatorRequest('a'), mediatorRequest('b')];
+        await _pumpMediator(tester, const PublicRequestsListPage(), repo, w);
+        expect(tester.takeException(), isNull);
+        expect(find.textContaining('@'), findsNothing);
+      });
 
       testWidgets('resumo a ${w.toInt()}: as mesmas linhas do cliente', (
         tester,

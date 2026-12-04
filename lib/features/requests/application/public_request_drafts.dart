@@ -243,6 +243,9 @@ class PublicRequestDrafts {
     );
   }
 
+  /// "Sair" explícito: apaga também o guardado neste dispositivo.
+  void deleteStored(String userId) => unawaited(_store.delete(userId));
+
   /// Outra sessão: nada do rascunho anterior fica em memória (o guardado no
   /// dispositivo é por pessoa).
   void forget() {

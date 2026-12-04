@@ -429,7 +429,7 @@ class _PublicRequestPreviewPageState extends State<PublicRequestPreviewPage> {
             children: [
               Expanded(child: text),
               const SizedBox(width: AppSpace.s24),
-              pair,
+              Flexible(child: pair),
             ],
           ),
       ],
