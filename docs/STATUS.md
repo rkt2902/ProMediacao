@@ -1,6 +1,6 @@
 # Estado do projeto
 
-Atualizado: 2026-12-04 (**005a**: QA e reteste PASSA COM RESSALVAS, polimento ciclo 1 aplicado; falta regenerar goldens e o gate 4. **006a**: gate 3 feito (migração aplicada, matriz 42/0); falta 1b (registo) e tarefas 2 a 6)
+Atualizado: 2026-12-04 (**005a terminada**: QA PASSA COM RESSALVAS, polimento fechado, PR #10 aberto para o `main` (gate 4, merge do Henrique). **006a**: gate 3 feito; tarefas 1b e 2 em curso)
 
 ## Agora
 
@@ -11,12 +11,12 @@ Atualizado: 2026-12-04 (**005a**: QA e reteste PASSA COM RESSALVAS, polimento ci
 - Testes: `flutter test --exclude-tags design-review` 1190 verdes; `flutter analyze` só com os 6 erros antigos de `spike/004_extraction/pdfrx_probe`. Goldens da 001 a 004a regenerados (`test/design_review/`).
 - Uso: último registo (36.º, 02/12) janela nova; ver `docs/usage-log.md`.
 
-## Ponto de retoma (04/12, parado entre 40% e 70% de uso)
+## Ponto de retoma (04/12)
 
-1. **005a, goldens:** designer regenera só os goldens afetados pelo polimento e pela nova ordem dos botões (opção segura primeiro em todas as confirmações): `novo-pedido-*`, `pedido-*`, `meus-pedidos-pedido-feito-telemovel-1.3` da 005, e os de compacto com `ConfirmSheet` na 001 (`retirar-acesso-telemovel`), 003 (`responder-confirmar-telemovel`, `mediador-por-enviar-telemovel`) e 004a (`grep -l ConfirmSheet test/design_review`). Confirma e fecha o `polimento.md`.
-2. **005a, gate 4:** PR de `ccr-bd31650b-6ydnwu` para o `main` com o resumo do `docs/features/005-pedidos-cliente/05-qa.md` (o PR leva também a 006a até aqui: migração aplicada, docs). Checklist manual do Henrique no `05-qa.md`.
-3. **006a, tarefa 1b:** supabase-dev (opus) escreve `register-client` (Turnstile em modo `teste`), linha 1b de `docs/features/006-pedido-publico/04-plan.md`; o lead publica e aplica os passos do Auth.
-4. **006a, tarefa 2:** flutter-dev (opus) contra o contrato no cabeçalho de `supabase/migrations/20261204120000_006a_public_requests.sql`.
+1. **005a, gate 4:** PR #10 (https://github.com/rkt2902/ProMediacao/pull/10) à espera do merge do Henrique. Depois do merge, recomeçar o branch a partir do `main` e manter o trabalho da 006a por cima.
+2. **006a, tarefa 1b** (supabase-dev opus, `register-client`): em curso ou feita; se feita, o lead publica a função, define os segredos de teste do Turnstile e aplica o que o handoff disser (gate 3 da 1b, com resumo ao Henrique).
+3. **006a, tarefa 2** (flutter-dev opus): em curso; o registo fica para quando a 1b tiver o contrato (retomar o agente ou lançar outro com a linha 2 do plano e "só a parte do registo").
+4. Depois: tarefas 3 e 4 (sonnet), QA (opus), polimento (opus) da 006a.
 
 ## Como retomar (chat novo)
 
@@ -29,6 +29,8 @@ Atualizado: 2026-12-04 (**005a**: QA e reteste PASSA COM RESSALVAS, polimento ci
 6. Pendentes do Henrique: Cloudflare Pages, Brevo + domínio, amostras anonimizadas, checklists manuais (ver `docs/PENDENTES-HENRIQUE.md`).
 
 ## Bugs e riscos em aberto
+
+- 003: `respond_copy.dart` ainda sem espaço não separável entre número e palavra (`confirmSummary`, `confirmSummaryShort`, `reasonMissing`, `andMore`); depois regenerar `responder-confirmar-*` da 003 (sobra do polimento da 005a, baixa).
 
 - 001: bug 14 (aviso offline só depois de um pedido falhar). O bug 16 (botões anunciados duas vezes, `app_pressable.dart:72`) não foi replicado nos widgets novos, mas continua no da 001.
 - 003: ver ressalvas do `05-qa.md`: teto de 2 MB por imagem por confirmar com fotos reais (D2: se alguma passar, recomprimir a q70); `url_launcher` em falta para abrir/descarregar fora da web; HEIC escolhido em "Escolher ficheiro" não é lido na app nativa; cancelar durante a troca deixa a troca feita; objeto novo órfão se o antigo sair noutro aparelho (limpeza passada 1 h); o aviso de saída só cobre uploads ativos.

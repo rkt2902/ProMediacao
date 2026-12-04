@@ -33,6 +33,9 @@ Atualizado: 2026-12-02
 
 ## 2b. Decidir agora (sem pressa)
 
+- [ ] **Gate 4 da 005a: rever e fazer o merge do PR #10** (https://github.com/rkt2902/ProMediacao/pull/10). Squash sugerido: `feat: pedidos iniciados pelo cliente (005a)`.
+- [ ] **Checklist manual da 005a** (8 passos): `docs/features/005-pedidos-cliente/05-qa.md`, quando a app estiver online.
+
 - [ ] **Rever as listas do pedido público (006a):** os 36 modelos de automóvel "comuns" (os outros aparecem só pelo segmento, para não identificar a pessoa) e os distritos de baixa densidade (Beja, Bragança, Castelo Branco, Évora, Guarda, Portalegre). Estão na migração `supabase/migrations/20261204120000_006a_public_requests.sql` (tabela `public_request_options`); diz ao lead o que mudar.
 - [ ] **Confirmar o formato do n.º ASF** do escritório (assumido: 9 dígitos).
 
