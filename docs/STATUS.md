@@ -1,6 +1,6 @@
 # Estado do projeto
 
-Atualizado: 2026-12-05 (005a no PR #10 à espera do merge; 006a: tarefas 1 a 5 feitas, QA PASSA COM RESSALVAS; **polimento (tarefa 6) em curso**; riscos R1 a R5 à espera do Henrique)
+Atualizado: 2026-12-05 (005a no PR #10 à espera do merge; 006a: tarefas 1 a 5 feitas; polimento ciclo 1 em correção; **gate 3 da 006a2 e P2.1 à espera do Henrique**)
 
 ## Agora
 
@@ -13,8 +13,8 @@ Atualizado: 2026-12-05 (005a no PR #10 à espera do merge; 006a: tarefas 1 a 5 f
 
 ## Ponto de retoma (05/12)
 
-1. **006a, tarefa 6:** polimento e goldens (designer opus) e regras novas no `DESIGN.md`; correções vão ao dono (flutter-dev sonnet), máx. 2 ciclos.
-2. **Riscos do QA da 006a à espera do Henrique** (`docs/features/006-pedido-publico/05-qa.md`, secção Riscos): R1 (P3 fixado na publicação, rec. A), R3 (pendente também exclui), R2 (hora exata no sino até à 006c), R4 (conta só no 1.º início de sessão), R5 (fechar o modo `teste` até haver chave real), registo ao vivo com email descartável. R1, R3 e R4 pedem migração (supabase-dev opus) + gate 3 curto.
+1. **Gate 3 curto da 006a2, à espera do Henrique:** migração `supabase/migrations/20261205120000_006a2_qa_fixes.sql` (R1/R3 P3 fixado na publicação, R4 registo pendente, R6 IPv6 /64; resumo no cabeçalho, nada destrutivo para dados, remove `register_client_account`). Com o OK: aplicar, **publicar logo a seguir** `register-client`, correr as queries do handoff (no fim do cabeçalho/`05-qa.md`) e `006a_isolation_matrix.sql` (42/0) e `006a_qa_extra.sql` (29 PASS, 0 FAIL, 1 RISCO K03), registar em `docs/decisions.md`.
+2. **Polimento 006a, ciclo 1:** flutter-dev (sonnet) a aplicar P1/P2/P3 de `docs/features/006-pedido-publico/polimento.md` **exceto P2.1** (ordem dos botões Publicar/Alterar respostas, decisão do Henrique: rec. "Alterar respostas" primeiro em todos os tamanhos). Depois: designer põe `_sheetBroken = false` e regenera só os goldens afetados (ciclo 2).
 3. **006a, gate 4** depois de 1 e 2.
 4. **005a, gate 4:** PR #10 à espera do merge do Henrique. Antes do merge, confirmar testes verdes no último commit (o branch leva a 006a por cima).
 

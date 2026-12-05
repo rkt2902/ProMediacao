@@ -10,14 +10,14 @@ Publicadas no projeto `aboducqavmsmlzslrseu` com verificação de JWT. `resend-r
 | `send-request-email` (002, publicada a 27/11) | mediador | `{ batch_id }`: email curto ao cliente titular com os pedidos de uma criação; serve também o "Reenviar email" |
 | `sign-file-url` (003b, POR PUBLICAR) | mediador ou cliente | `{ file_id, download? }`: URL assinada de 60 s para "Abrir"/"Descarregar" um ficheiro de um pedido |
 
-## `register-client` (feature 006a, tarefa 1b, POR PUBLICAR): registo aberto do cliente
+## `register-client` (feature 006a, tarefa 1b; publicada a 04/12 em modo `teste`, **fechada desde 05/12** sem `TURNSTILE_MODE`; versão 006a2 por publicar no gate 3): registo aberto do cliente
 
-Contrato completo no cabeçalho de `register-client/index.ts`; decisões puras em `register-client/logic.ts` (teste: `node --experimental-strip-types supabase/tests/006a_register_check.mjs`). Base de dados: migração `20261204130000_006a1b_register.sql` (aplicar antes de publicar).
+Contrato completo no cabeçalho de `register-client/index.ts`; decisões puras em `register-client/logic.ts` (teste: `node --experimental-strip-types supabase/tests/006a_register_check.mjs`). Base de dados: migrações `20261204130000_006a1b_register.sql` e `20261205120000_006a2_qa_fixes.sql` (aplicar a 006a2 e publicar a função logo a seguir: a 006a2 remove `register_client_account`, que a versão antiga chama).
 
 Chamar **sem sessão**, com a chave anon: `functions.invoke('register-client', body: ...)`.
 
 - `{ "action": "notice" }` → `200 { "ok": true, "notice": { "version", "content", "is_draft", "needs_legal_review" } }`: o aviso de privacidade em vigor ("Ler o aviso de privacidade", "Versão {version} · rascunho").
-- `{ "email", "full_name", "privacy_version", "turnstile_token" }` (`action` = `"register"` por defeito) → **sempre** `200 { "ok": true, "resend_after_seconds": 60 }`: conta nova, cliente existente, mediador, admin e acima dos limites recebem exatamente isto. A conta (papel fixo `cliente`), a aceitação da versão e o link mágico tratam-se depois de responder. Mediador e admin: nada é criado, alterado nem enviado. "Enviar outra vez" = pedido novo com um token Turnstile novo.
+- `{ "email", "full_name", "privacy_version", "turnstile_token" }` (`action` = `"register"` por defeito) → **sempre** `200 { "ok": true, "resend_after_seconds": 60 }`: conta nova, cliente existente, mediador, admin e acima dos limites recebem exatamente isto. Depois de responder grava-se só um registo pendente (`register_client_pending`, caduca em 24 h) e envia-se o link mágico; o perfil (papel fixo `cliente`) e a aceitação da versão só nascem quando a pessoa entra pelo link (trigger em `auth.users`, 006a2, R4 do QA). Mediador e admin: nada é criado, alterado nem enviado. "Enviar outra vez" = pedido novo com um token Turnstile novo.
 
 | HTTP | `code` | Quando | O que a app faz |
 | --- | --- | --- | --- |
