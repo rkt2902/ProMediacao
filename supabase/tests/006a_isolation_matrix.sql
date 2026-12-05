@@ -4,7 +4,8 @@
 -- Data     : 2026-12-04
 -- Spec     : docs/features/006-pedido-publico/02-spec.md (story 9, linhas que se
 --            aplicam à 006a; stories 2, 3.1 a 3.3, 4.1 a 4.3, 5.1 a 5.5, 7.1)
--- Requer   : 001 a 005a e 20261204120000_006a_public_requests.
+-- Requer   : 001 a 005a, 20261204120000_006a_public_requests e (desde 05/12)
+--            20261205120000_006a2_qa_fixes (P3 fixado na publicação).
 --
 -- COMO CORRER (SQL Editor do Supabase, ou API de gestão, como postgres)
 --   Colar o ficheiro inteiro e correr. TERMINA SEMPRE EM ERRO, de propósito: o
@@ -569,7 +570,7 @@ begin
     'sem_ofertas/t request_closed/55000 em_curso=0 MA:0/1', v_t);
 
   -- ---------------------------------------------------------------------------
-  -- 10. P3 dinâmico e adesão desligada (4.3)
+  -- 10. P3 fixado na publicação (006a2) e adesão desligada (4.3)
   -- ---------------------------------------------------------------------------
   perform pg_temp.qa006_act(v_c2);
   select x.public_request_id into r_c2 from public.publish_public_request(gen_random_uuid(), 'automovel', v_auto2, v_pub) x;
@@ -583,8 +584,10 @@ begin
       || ' ' || pg_temp.qa006_val(format('select count(*) from public.list_public_requests() where public_request_id = %L', r_c2));
   perform pg_temp.qa006_act(v_mb);
   v_t := v_t || ' MB:' || pg_temp.qa006_val(format('select count(*) from public.get_public_request_summary(%L)', r_c2));
-  v_out := v_out || pg_temp.qa006_chk('P3', 'MA, MB', 'C2 dá acesso a A: A deixa de ver o pedido público de C2 de imediato; B continua',
-    '1 0 0 MB:1', v_t);
+  -- 006a2 (R1): a exclusão é a do momento da publicação. A recebe o acesso
+  -- DEPOIS: continua a ver (o pedido não desaparece e não denuncia o cliente).
+  v_out := v_out || pg_temp.qa006_chk('P3', 'MA, MB', 'C2 dá acesso a A depois de publicar: A continua a ver o pedido (exclusão fixada na publicação); B continua',
+    '1 1 1 MB:1', v_t);
 
   reset role;
   select r.ref into v_ref2 from public.public_requests r where r.id = r3;
