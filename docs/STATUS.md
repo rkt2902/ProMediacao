@@ -1,6 +1,6 @@
 # Estado do projeto
 
-Atualizado: 2026-12-04 (**sem créditos**; 005a no PR #10 à espera do merge; 006a: tarefas 1, 1b, 2 e 3 feitas, tarefa 4 feita, **QA em curso**)
+Atualizado: 2026-12-05 (005a no PR #10 à espera do merge; 006a: tarefas 1 a 5 feitas, QA PASSA COM RESSALVAS; **polimento (tarefa 6) em curso**; riscos R1 a R5 à espera do Henrique)
 
 ## Agora
 
@@ -11,12 +11,12 @@ Atualizado: 2026-12-04 (**sem créditos**; 005a no PR #10 à espera do merge; 00
 - Testes: `flutter test --exclude-tags design-review` 1190 verdes; `flutter analyze` só com os 6 erros antigos de `spike/004_extraction/pdfrx_probe`. Goldens da 001 a 004a regenerados (`test/design_review/`).
 - Uso: último registo (36.º, 02/12) janela nova; ver `docs/usage-log.md`.
 
-## Ponto de retoma (04/12, parado por falta de créditos)
+## Ponto de retoma (05/12)
 
-1. *(feita: 006a tarefa 4, lado do mediador, commit 308d4e9, 1505 testes verdes)*
-2. **006a, tarefa 5:** QA (opus); inclui testar ao vivo o registo completo (`register-client` em modo `teste`), o rascunho do formulário em `shared_preferences` num computador partilhado e o Turnstile num browser real.
-3. **006a, tarefa 6:** polimento e goldens (designer opus) e as regras novas no `DESIGN.md`.
-4. **005a, gate 4:** PR #10 à espera do merge do Henrique. Antes do merge, confirmar que os testes estão verdes no último commit (o branch leva o trabalho da 006a por cima).
+1. **006a, tarefa 6:** polimento e goldens (designer opus) e regras novas no `DESIGN.md`; correções vão ao dono (flutter-dev sonnet), máx. 2 ciclos.
+2. **Riscos do QA da 006a à espera do Henrique** (`docs/features/006-pedido-publico/05-qa.md`, secção Riscos): R1 (P3 fixado na publicação, rec. A), R3 (pendente também exclui), R2 (hora exata no sino até à 006c), R4 (conta só no 1.º início de sessão), R5 (fechar o modo `teste` até haver chave real), registo ao vivo com email descartável. R1, R3 e R4 pedem migração (supabase-dev opus) + gate 3 curto.
+3. **006a, gate 4** depois de 1 e 2.
+4. **005a, gate 4:** PR #10 à espera do merge do Henrique. Antes do merge, confirmar testes verdes no último commit (o branch leva a 006a por cima).
 
 ## Como retomar (chat novo)
 
