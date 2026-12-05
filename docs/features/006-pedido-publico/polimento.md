@@ -79,9 +79,9 @@ P1 = defeito visível ou armadilha de uso. P2 = paridade com os renders ou com a
   - "Partilha os seus dados com 1 escritório": o repositório de consentimentos falso só tem uma concessão.
   - A sombra do diálogo com contorno duro: o `flutter_test` desliga o desfoque.
 
-## Decisão em aberto
+## Decisão (fechada no ciclo 2)
 
-**P2.1, ordem de Publicar / Alterar respostas em compacto** (muda o render aprovado `previa-*-telemovel`, que tinha "Publicar" em cima):
+**P2.1, ordem de Publicar / Alterar respostas em compacto.** Decidido pelo Henrique: **A**. A mesma ordem em todos os tamanhos e a mesma largura nos dois botões. Isto substitui o render aprovado `previa-*-telemovel`, que tinha "Publicar" em cima. As opções eram:
 
 - **A) (recomendado)** A mesma ordem em todos os tamanhos: "Alterar respostas" primeiro e "Publicar" depois (em compacto, por baixo). É a regra das folhas de confirmação decidida a 04/12, a ordem de Tab deixa de mudar com o zoom, e "Publicar" fica perto do polegar.
 - B) Manter "Publicar" em cima em compacto, só com larguras iguais. A ordem de Tab continua a mudar entre compacto e largo.
@@ -99,7 +99,7 @@ P1 = defeito visível ou armadilha de uso. P2 = paridade com os renders ou com a
     - `mediador-adesao-telemovel`;
     - `mediador-resumo-telemovel-1.3`;
     - `mediador-sino`: telemóvel e desktop (folha lateral).
-    - `mediador-adesao-tablet` e `-desktop` estão desligados por `_sheetBroken = true`. Depois do P1.1, passa a `false` e gera-se.
+    - `mediador-adesao-tablet` e `-desktop`: gerados desde o ciclo 2 (`_sheetBroken = false`, depois do P1.1).
   - Fixtures em `review_fixtures.dart`: o catálogo real da migração 006a e o `ReviewPublicRepo` (resumo generalizado, referência `7KQ-4M2`).
 - Gerar: `flutter test --tags design-review test/design_review/006a --update-goldens`. Para regenerar só os afetados, acrescentar `--name "<prefixo>"`.
 - Depois do ciclo 1:
@@ -111,3 +111,34 @@ P1 = defeito visível ou armadilha de uso. P2 = paridade com os renders ou com a
   - P2.4 → `pedido-sem-ofertas-*`;
   - P2.5 → `novo-pedido-*`;
   - P3 → os do ecrã de cada ponto.
+
+## Ciclo 2 (05/12)
+
+Correções nos commits `eb39324`, `d5d96e1` e `c781c6b`. Goldens regenerados só nos ecrãs afetados: `mediador-adesao-*` (agora também em tablet e desktop), `previa-*`, `formulario-*`, `pedido-sem-ofertas-*`, `pedido-publicado-*`, `novo-pedido-*`, `mediador-lista-*`, `mediador-resumo-*` e `meus-pedidos-vazio-telemovel`.
+
+| # | Estado | O que se vê no golden |
+| --- | --- | --- |
+| P1.1 | Resolvido | A folha lateral de 440 abre a 768 e a 1280, sem ecrã de erro (`mediador-adesao-tablet`, `-desktop`) |
+| P1.2 | Resolvido | Sem ligação fica a faixa, mais um só aviso ("Sem ligação. Nada foi publicado; quando a ligação voltar, carregue em «Publicar»: não fica repetido."), sem ação. "Tentar de novo" deixou de aparecer |
+| P2.1 | Parcial (passa a P2.6) | A ordem está certa em todos os tamanhos. Em compacto, incluindo a 1.3, os botões estão empilhados à largura da coluna, com o mesmo tamanho. Em médio e largo ficam lado a lado (não empilham, com a fonte dos testes, a 768 nem a 1280) e a frase cabe numa linha. **Mas as larguras continuam diferentes:** "Alterar respostas" tem 188 e "Publicar" 115, porque os botões não enchem as casas de 194 do `ButtonPair` |
+| P2.2 | Resolvido | Os quatro grupos estão ao nível 4 (`rotulo` com régua fina) e não mostram a contagem 0, em compacto e na folha lateral |
+| P2.3 | Resolvido | "O que os escritórios veem" tem a régua de secção, à mesma altura da régua de "1 Tipo de seguro" |
+| P2.4 | Resolvido (só "terminou") | "Já não é visto por nenhum escritório: o pedido terminou." O caso "cancelou o pedido" não tem golden e não foi visto |
+| P2.5 | Resolvido | "Quem vê", "O que vê" e "Depois" em `rotulo`, alinhados pela linha de base com o texto |
+| P3.1 | Resolvido | A nota dos tipos e a introdução da lista do mediador partem em 2 linhas dentro de 640 |
+| P3.2 | Resolvido | O pé é igual dos dois lados: "Publicado hoje", "Ofertas: 0 de 3" e "Aceita ofertas até 8 dez 2026" (o "há 2 dias" da cliente é o artefacto da data, já conhecido) |
+| P3.3 | Resolvido | Sem tipo, a barra tem só "Nenhum seguro escolhido", o botão desativado e a razão. A nota "Por agora, o pedido público é só para estes dois seguros." já não fica tapada |
+| P3.4 | Resolvido no `_StatusLine` | O relógio de 18 fica centrado com "Terminou sem ofertas a 8 dez 2026". O `CheckRow` em rádio a 1.3 continua com o círculo um pouco acima do texto: é de `lib/core` e fica como ressalva para uma revisão do componente (não é desta feature) |
+| P3.5 | Resolvido | "Com quem partilho" mostra só "Ainda não partilha os seus dados com nenhum escritório." |
+| P3.6 | Resolvido | "Versão 2026-12-03 · rascunho" |
+| P3.7 | Resolvido | "Fazer novo pedido público" e "Pedir a um escritório" lado a lado em largo, com 314 cada |
+| P3.8 | Fica como ressalva (decisão do designer) | Os cerca de 24 entre o nome e o resumo vêm do alvo de toque de 48 do `NameLink`. O alvo ganha à paridade com o render: uma linha de 125 em vez de 105 não muda a leitura da tabela, e baixar o alvo seria pior. Não volta à lista |
+| P3.9 | Resolvido | `loadingMore` diz "A mostrar mais…" na cliente e no mediador |
+
+### Para o último ciclo
+
+| # | Ecrã (golden) | O que está | O que devia estar | Ficheiro e correção | Dono |
+| --- | --- | --- | --- | --- | --- |
+| P2.6 | Barra da pré-visualização em médio e largo (`previa-tablet`, `-desktop`, `previa-casa-desktop`, `previa-a-publicar-desktop`, `previa-erro-publicar-desktop`) | O `ButtonPair(fill: true)` reparte bem as casas (194 + 12 + 194 nos 400), mas os botões levam `expand: compact`. Fora do compacto têm a largura do rótulo: 188 contra 115, encostados ao início de cada casa. Sem ligação, o par empilha (por causa da razão de "Publicar") e, outra vez, as larguras são diferentes | Os dois com 194 lado a lado e, empilhados, os dois com 400: é a decisão do Henrique ("com a mesma largura, em todos os tamanhos") | `lib/features/public_requests/presentation/public_request_preview_page.dart`, linhas 386 (`publish`) e 394 (`edit`): `expand: true` em vez de `expand: compact`. O `ButtonPair` com `fill` já dá a cada botão a sua casa. Regenerar `previa-*` | flutter-dev |
+
+Nenhum P1 novo.

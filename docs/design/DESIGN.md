@@ -263,7 +263,7 @@ Origem: D4 do gate 2 da 006a (03/12/2026), aplicada no polimento de 05/12. A dir
   - Do lado de quem recebe, o texto da folha não é selecionável.
 - **A autorização é o botão.** Publicar uma coisa a terceiros não leva caixa "Li e aceito".
   - A frase do que se autoriza fica colada ao botão (na barra fixa e como descrição do botão para a leitura de ecrã), com a versão do texto em `registo`.
-  - As duas saídas (fazer e voltar atrás para mudar) têm o mesmo tamanho e seguem a "Ordem dos botões" das folhas de confirmação: primeiro a que não faz nada, depois a ação.
+  - As duas saídas (fazer e voltar atrás para mudar) têm o mesmo tamanho e seguem a "Ordem dos botões" das folhas de confirmação: primeiro a que não faz nada, depois a ação. Vale em todos os tamanhos, também quando a barra fixa tem as duas (decisão do Henrique, 05/12, P2.1 da 006a: "Alterar respostas" e depois "Publicar"; em compacto empilhados, em médio e largo lado a lado em `ButtonPair(fill)` de `larguraFormulario`, cada botão com `expand: true`).
 - **Datas do lado de quem recebe** nunca identificam a pessoa: "Hoje", "Há n dias" e prazos do objeto ("Aceita ofertas até {data}"). Nunca a data e a hora da publicação.
 
 **Vocabulário do pedido público** (proibido: "proposta" e "orçamento", porque "proposta de seguro" é outro documento; "responder" é o verbo da 003):
