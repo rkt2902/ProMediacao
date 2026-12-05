@@ -22,7 +22,11 @@ Cliente:
 - **Novo pedido**: tipos de seguro, escolher escritórios ou lançar anúncio (005, 007).
 - **Ecrã do pedido**: o que falta enviar, a quem foi enviado, as propostas que chegaram.
 
-## Sequência
+## Revisão de 2026-12-03
+
+O Henrique quer que o cliente possa pedir a escritórios que já têm acesso **ou** lançar um **pedido público**: os escritórios veem um resumo semi-anonimizado e dão uma oferta indicativa; o cliente escolhe com quem partilha os dados. Nova sequência: **005a** (cliente pede a escritórios com acesso, em curso) → **006 Pedido público com ofertas** (resumo semi-anonimizado, ofertas indicativas, aceitar e partilhar, registo aberto do cliente, recusar e bloquear; substitui a 005b/005c e junta o essencial da antiga 006 e 007). A ligação por escritório foi cortada. A tabela abaixo fica como histórico.
+
+## Sequência (original, 27/11)
 
 | # | Feature | Para quê |
 | --- | --- | --- |

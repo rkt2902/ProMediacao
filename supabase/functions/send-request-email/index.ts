@@ -15,6 +15,8 @@
 //    mediador, por isso só aparecem se o destino for o escritório dele E a concessão
 //    do cliente estiver ATIVA nesse momento. A service role só é usada depois disso,
 //    para nomes e o email do cliente, e para distinguir "acesso retirado" de "não existe".
+//  * Só pedidos do mediador: um lote com algum pedido de origin <> 'mediador' (005a,
+//    origin 'cliente') é recusado com 409 not_mediator_batch, antes do limite e do envio.
 //  * Destinatário: sempre o cliente titular dos pedidos (email do perfil), nunca um
 //    endereço vindo do corpo do pedido.
 //  * Conteúdo: escritório, tipos, mensagem do mediador (HTML escapado) e link para
@@ -30,6 +32,7 @@ import { ApiError, cleanUuid, serveFn } from "../_shared/http.ts";
 import { claimSendSlot } from "../_shared/requests.ts";
 import { isEmailConfigured, sendEmail } from "../_shared/mailer.ts";
 import { renderRequestEmail } from "../_shared/request_email.ts";
+import { hasNonMediatorOrigin } from "./origin.ts";
 
 const RESEND_WINDOW_SECONDS = 60; // o mesmo valor que claimSendSlot usa
 
@@ -71,7 +74,7 @@ serveFn(async (req, body) => {
   }
 
   // Todos os pedidos do batch (service role), para confirmar que o batch é deste escritório.
-  const { data: all } = await admin.from("requests").select("id").eq("batch_id", batchId);
+  const { data: all } = await admin.from("requests").select("id, origin").eq("batch_id", batchId);
   const allIds = (all ?? []).map((r) => r.id as string);
   let ownIds = new Set<string>();
   if (allIds.length > 0) {
@@ -84,6 +87,12 @@ serveFn(async (req, body) => {
   }
   // Batch inexistente ou de outro escritório: como se não existisse.
   if (allIds.length === 0 || ownIds.size !== allIds.length) throw new ApiError(404, "not_found");
+
+  // Lote com pedidos que não são do mediador (origin <> 'mediador', ex.: 'cliente'):
+  // recusado no servidor, antes de qualquer envio e sem gastar o limite de 60 s.
+  if (hasNonMediatorOrigin((all ?? []) as { origin: string | null }[])) {
+    throw new ApiError(409, "not_mediator_batch");
+  }
 
   const rows = (visible ?? []) as RequestRow[];
   // O batch é deste escritório mas a RLS não o mostra: a concessão deixou de estar ativa.

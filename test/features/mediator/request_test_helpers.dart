@@ -13,6 +13,7 @@ import 'package:promediacao/features/requests/domain/request_models.dart';
 
 import '../auth/auth_test_helpers.dart';
 import '../notifications/fake_notifications_repository.dart';
+import '../requests/fake_public_requests_repository.dart';
 import '../requests/fake_requests_repository.dart';
 import '../requests/fake_responses_repository.dart';
 
@@ -71,6 +72,7 @@ Future<PageHarness> pumpPage(
     responses: responses ?? FakeResponsesRepository(),
     notifications: notifications ?? FakeNotificationsRepository(),
     mediatorFileUrls: fileUrls ?? FakeSignedFileUrls(DateTime.now),
+    officePublicRequests: FakePublicRequestsRepository(),
   );
   await services.session.start();
   beforePump?.call(services);
@@ -134,6 +136,7 @@ Future<PageHarness> pumpPage(
 RequestDetail sampleDetail({
   String id = 'r1',
   bool policy = true,
+  RequestOrigin origin = RequestOrigin.mediador,
   RequestStage stage = RequestStage.created,
   DateTime? documentsSentAt,
   String? message =
@@ -147,7 +150,7 @@ RequestDetail sampleDetail({
   typeCode: 'automovel',
   typeName: 'Automóvel',
   typeNote: 'Se o condutor habitual não for o tomador, envie também o CC.',
-  origin: RequestOrigin.mediador,
+  origin: origin,
   stage: stage,
   documentsSentAt: documentsSentAt,
   allowPolicyConditions: policy,

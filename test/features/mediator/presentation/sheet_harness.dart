@@ -19,6 +19,7 @@ import 'package:promediacao/features/requests/domain/response_models.dart';
 import '../../auth/auth_test_helpers.dart';
 import '../../notifications/fake_notifications_repository.dart';
 import '../../requests/fake_extraction_engine.dart';
+import '../../requests/fake_public_requests_repository.dart';
 import '../../requests/fake_requests_repository.dart';
 import '../../requests/fake_responses_repository.dart';
 import '../application/fake_review_repositories.dart';
@@ -359,6 +360,7 @@ Future<SheetHarness> pumpSheet(
     form: env.form,
     insurerRules: env.rules,
     mediatorProfile: env.profile,
+    officePublicRequests: FakePublicRequestsRepository(),
     readingHub: ReadingHub(
       (id) => ReadingSession(
         requestId: id,

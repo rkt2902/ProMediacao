@@ -447,6 +447,8 @@ class _ClientFilePageState extends State<ClientFilePage> {
           onPressed: () =>
               goTo(context, AppRoutes.mediatorRequest(widget.clientId, r.id)),
         ),
+        if (r.origin == RequestOrigin.cliente)
+          const TagLabel(RequestCopy.originClient),
         if (r.allowPolicyConditions)
           const TagLabel(RequestCopy.policyConditions),
       ],
@@ -463,10 +465,12 @@ class _ClientFilePageState extends State<ClientFilePage> {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(AppDates.dateTime(r.createdAt), style: AppType.registo),
-        Text(
-          RequestCopy.author(r.origin, r.authorName),
-          style: AppType.corpoPequeno,
-        ),
+        // Pedido do cliente: a etiqueta ao lado do tipo já diz quem criou.
+        if (r.origin == RequestOrigin.mediador)
+          Text(
+            RequestCopy.author(r.origin, r.authorName),
+            style: AppType.corpoPequeno,
+          ),
       ],
     );
     const gap = SizedBox(width: AppSpace.s16);

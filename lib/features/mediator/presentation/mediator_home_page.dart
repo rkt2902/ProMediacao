@@ -9,6 +9,7 @@ import '../../../core/design/typography.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../auth/presentation/session_colophon.dart';
 import '../../notifications/presentation/mediator_frame.dart';
+import '../../requests/application/public_requests_entry_controller.dart';
 import '../application/clients_controller.dart';
 import '../data/supabase_mediator_repository.dart';
 import '../domain/mediator_models.dart';
@@ -17,6 +18,7 @@ import 'account_group.dart';
 import 'clients_list.dart';
 import 'create_client_form.dart';
 import 'mediator_copy.dart';
+import 'public_requests_entry.dart';
 import 'request_parts.dart';
 
 /// Ecrã inicial do mediador: "Clientes" (03-design.md, ecrã 5). Sem
@@ -35,6 +37,7 @@ class MediatorHomePage extends StatefulWidget {
 
 class _MediatorHomePageState extends State<MediatorHomePage> {
   ClientsController? _controller;
+  PublicRequestsEntryController? _entry;
   AppConnectivity? _connectivity;
   bool _wasOnline = true;
 
@@ -52,6 +55,12 @@ class _MediatorHomePageState extends State<MediatorHomePage> {
       now: widget.now,
     )..start();
     _connectivity = connectivity..addListener(_onConnectivity);
+    final services = AppScope.of(context);
+    _entry = PublicRequestsEntryController(
+      services.officePublicRequests,
+      connectivity,
+      services.publicRequestsHandoff,
+    )..start();
   }
 
   /// Quando a ligação volta e a lista não chegou, tenta de novo sozinha.
@@ -67,6 +76,7 @@ class _MediatorHomePageState extends State<MediatorHomePage> {
   void dispose() {
     _connectivity?.removeListener(_onConnectivity);
     _controller?.dispose();
+    _entry?.dispose();
     super.dispose();
   }
 
@@ -133,6 +143,7 @@ class _MediatorHomePageState extends State<MediatorHomePage> {
       mainAxisSize: MainAxisSize.min,
       children: [
         _header(online, showSummary: ready),
+        PublicRequestsHeadEntry(entry: _entry!),
         if (notice != null) ...[
           const SizedBox(height: AppSpace.s32),
           InlineNotice(
@@ -199,7 +210,7 @@ class _MediatorHomePageState extends State<MediatorHomePage> {
           ),
         ],
         const SizedBox(height: AppSpace.s48),
-        AccountOfficeGroup(online: online),
+        AccountOfficeGroup(online: online, publicEntry: _entry),
       ],
     );
   }
@@ -295,6 +306,7 @@ class _MediatorHomePageState extends State<MediatorHomePage> {
       mainAxisSize: MainAxisSize.min,
       children: [
         _title(),
+        PublicRequestsHeadEntry(entry: _entry!),
         if (notice != null) ...[
           const SizedBox(height: AppSpace.s32),
           InlineNotice(key: ValueKey(notice.id), message: notice.message),
@@ -321,7 +333,7 @@ class _MediatorHomePageState extends State<MediatorHomePage> {
           ),
         ),
         const SizedBox(height: AppSpace.s48),
-        AccountOfficeGroup(online: online),
+        AccountOfficeGroup(online: online, publicEntry: _entry),
       ],
     );
   }

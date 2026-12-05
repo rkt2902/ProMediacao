@@ -10,6 +10,43 @@ Publicadas no projeto `aboducqavmsmlzslrseu` com verificação de JWT. `resend-r
 | `send-request-email` (002, publicada a 27/11) | mediador | `{ batch_id }`: email curto ao cliente titular com os pedidos de uma criação; serve também o "Reenviar email" |
 | `sign-file-url` (003b, POR PUBLICAR) | mediador ou cliente | `{ file_id, download? }`: URL assinada de 60 s para "Abrir"/"Descarregar" um ficheiro de um pedido |
 
+## `register-client` (feature 006a, tarefa 1b, POR PUBLICAR): registo aberto do cliente
+
+Contrato completo no cabeçalho de `register-client/index.ts`; decisões puras em `register-client/logic.ts` (teste: `node --experimental-strip-types supabase/tests/006a_register_check.mjs`). Base de dados: migração `20261204130000_006a1b_register.sql` (aplicar antes de publicar).
+
+Chamar **sem sessão**, com a chave anon: `functions.invoke('register-client', body: ...)`.
+
+- `{ "action": "notice" }` → `200 { "ok": true, "notice": { "version", "content", "is_draft", "needs_legal_review" } }`: o aviso de privacidade em vigor ("Ler o aviso de privacidade", "Versão {version} · rascunho").
+- `{ "email", "full_name", "privacy_version", "turnstile_token" }` (`action` = `"register"` por defeito) → **sempre** `200 { "ok": true, "resend_after_seconds": 60 }`: conta nova, cliente existente, mediador, admin e acima dos limites recebem exatamente isto. A conta (papel fixo `cliente`), a aceitação da versão e o link mágico tratam-se depois de responder. Mediador e admin: nada é criado, alterado nem enviado. "Enviar outra vez" = pedido novo com um token Turnstile novo.
+
+| HTTP | `code` | Quando | O que a app faz |
+| --- | --- | --- | --- |
+| 200 | (`ok: true`) | sempre que passa a verificação, incluindo acima dos limites (5 por hora por IP, 3 por hora por email) | ecrã "Enviado" (resposta neutra) |
+| 403 | `verification_failed` | token Turnstile em falta, inválido, expirado ou reutilizado | "Não foi possível verificar. Tente de novo." e reiniciar o widget |
+| 503 | `verification_unavailable` | Turnstile mal configurado (falha fechado) ou a Cloudflare não respondeu | a mesma copy do 403 |
+| 409 | `notice_outdated` + `current_version` | o aviso mudou desde que foi lido | ler de novo com `notice`, mostrar o texto novo e pedir outra vez |
+| 400 / 413 | `invalid_input` | email, nome (1 a 200, sem `<` `>`) ou versão mal formados; `action` desconhecida; corpo > 4 KB | erro do campo |
+| 503 | `notice_unavailable` | não há aviso de privacidade na base de dados | erro genérico |
+| 500 | `server_error` | outro erro | erro genérico com "Tentar de novo" |
+| 405 | `method_not_allowed` | não é POST | n/a |
+
+Segredos (só os nomes; valores fora do repositório):
+
+| Nome | Modo | Notas |
+| --- | --- | --- |
+| `TURNSTILE_MODE` | todos | `ativo`, `teste` ou `desligado`. Em falta ou outro valor: o registo **falha fechado** (503) |
+| `TURNSTILE_SECRET_KEY` | `ativo` (obrigatório) | chave secreta real da Cloudflare (`0x...`). Em `ativo`, sem ela ou com uma chave de teste: fechado. Em `teste` é opcional e só aceita as chaves de teste públicas (`1x...AA` passa, por defeito; `2x...AA` falha sempre; `3x...AA` "token já usado"), para o QA ver as recusas ao vivo |
+| `AUTH_REDIRECT_URL`, `ALLOWED_ORIGINS` | todos | já definidos na 001 (o link usa o mesmo redirect) |
+
+`desligado` só funciona num Supabase local (`localhost`, `127.0.0.1`, `kong`, `host.docker.internal`); no projeto remoto fica fechado. Na app, a chave **de site** de teste da Cloudflare é `1x00000000000000000000AA` (passa sempre; o widget devolve `XXXX.DUMMY.TOKEN.XXXX`). Os contadores guardam só HMAC do IP e do email (chave derivada da service role), apagados ao fim de 1 dia; registos só com códigos.
+
+Publicar (lead, depois de aplicar a 006a1b; com JWT, sem `--no-verify-jwt`; a pasta `_shared/` vai junto e não mudou):
+```
+supabase secrets set --project-ref aboducqavmsmlzslrseu TURNSTILE_MODE=teste
+supabase functions deploy register-client --project-ref aboducqavmsmlzslrseu
+```
+Auth: **nenhuma mudança**. "Allow new users to sign up" continua desligado; a função cria o utilizador com a service role e pede o link com `shouldCreateUser: false`, como a 001.
+
 ## `sign-file-url` (feature 003, tarefa 1b, decisão D1 = B): contrato para a app
 
 Os 60 s da URL são fixados no servidor. Depois da migração `20261130120000_003b_sign_url.sql` o mediador **já não consegue** `createSignedUrl` nem `download` pela Storage API (a política de SELECT dele em `storage.objects` sai): esta função é o único caminho. O cliente titular mantém a leitura dos seus objetos, mas a app usa esta função para os dois papéis (um só caminho).
@@ -61,6 +98,7 @@ Erros: `{ "error": { "code": "...", ... } }`. Para a app, todos os que não são
 | 400 | `invalid_input` | `batch_id` em falta ou não é UUID | erro genérico |
 | 404 | `not_found` | batch não existe ou é de outro escritório (não distingue) | aviso de email não enviado |
 | 409 | `client_not_available` | o batch é deste escritório mas a concessão já não está ativa | "Este cliente já não partilha dados consigo." (sem reenviar) |
+| 409 | `not_mediator_batch` | o lote tem algum pedido com `origin <> 'mediador'` (ex.: pedido do cliente, 005a): não se envia nada nem se gasta o limite | não mostrar "Reenviar email" para pedidos do cliente; se vier, aviso genérico de email não enviado |
 | 429 | `too_soon` + `retry_after_seconds` | outro envio para este destinatário há menos de 60 s (inclui convites da 001) | "Pode reenviar às {hora}" |
 | 502 | `send_failed` + `retry_after_seconds: 60` | o fornecedor recusou ou não respondeu | aviso + reenviar depois de 60 s |
 | 503 | `email_unavailable` | fornecedor de email ou `APP_URL` por configurar (estado atual); nada enviado, limite não gasto | aviso de email não enviado |

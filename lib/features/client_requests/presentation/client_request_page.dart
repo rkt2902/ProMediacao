@@ -8,6 +8,7 @@ import '../../../core/design/tokens.dart';
 import '../../../core/design/typography.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../notifications/presentation/client_frame.dart';
+import '../../requests/application/client_request_result.dart';
 import '../../requests/application/respond_controller.dart';
 import 'client_requests_copy.dart';
 import 'respond_copy.dart';
@@ -31,6 +32,9 @@ class ClientRequestPage extends StatefulWidget {
 
 class _ClientRequestPageState extends State<ClientRequestPage> {
   RespondController? _controller;
+
+  /// "Pedido feito" (005a), lido uma só vez ao chegar logo depois de pedir.
+  ClientRequestResult? _made;
   final ScrollController _scroll = ScrollController();
   final StatusToastController _toast = StatusToastController();
   final RespondActions _actions = RespondActions();
@@ -72,6 +76,9 @@ class _ClientRequestPageState extends State<ClientRequestPage> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_controller != null) return;
+    _made = AppScope.of(
+      context,
+    ).clientRequestsHandoff.takeForRequest(widget.requestId);
     final controller = _controller = _create();
     WidgetsBinding.instance.addPostFrameCallback((_) => controller.start());
   }
@@ -81,6 +88,7 @@ class _ClientRequestPageState extends State<ClientRequestPage> {
     super.didUpdateWidget(old);
     if (old.requestId != widget.requestId) {
       _controller?.dispose();
+      _made = null;
       _controller = _create()..start();
     }
   }
@@ -165,11 +173,12 @@ class _ClientRequestPageState extends State<ClientRequestPage> {
                       actionLabel: RespondCopy.loadRetry,
                       onAction: controller.start,
                     ),
-                    RespondLoad.notFound => const _NotFound(),
+                    RespondLoad.notFound => const RequestNotFound(),
                     RespondLoad.ready => RespondView(
                       controller: controller,
                       toast: _toast,
                       actions: _actions,
+                      made: _made,
                     ),
                   },
                 ),
@@ -182,8 +191,8 @@ class _ClientRequestPageState extends State<ClientRequestPage> {
   }
 }
 
-class _NotFound extends StatelessWidget {
-  const _NotFound();
+class RequestNotFound extends StatelessWidget {
+  const RequestNotFound({super.key});
 
   @override
   Widget build(BuildContext context) {

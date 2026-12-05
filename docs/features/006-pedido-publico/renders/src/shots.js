@@ -1,0 +1,87 @@
+// Lista dos PNG da 006a: [nome do ficheiro, página, tamanhos, página inteira?]
+const ALL = ['telemovel', 'tablet', 'desktop'];
+const TD = ['telemovel', 'desktop'];
+const TEL = ['telemovel'];
+
+module.exports = [
+  // 1. Registo aberto (sem sessão) e a entrada nova em Entrar
+  ['registo', 'registo.html', ALL],
+  ['registo-completo', 'registo.html', TEL, true],
+  ['registo-inicio', 'registo.html?estado=inicio', ALL],
+  ['registo-verificacao-erro', 'registo.html?estado=verificacao-erro#dados', ALL],
+  ['registo-enviado', 'registo.html?estado=enviado', ALL],
+  ['registo-rede', 'registo.html?estado=rede#dados', ALL],
+  ['registo-offline', 'registo.html?estado=offline', ALL],
+  ['entrar', 'registo.html?ecra=entrar', ALL],
+  // 2. Novo pedido: escolher o caminho (cliente com escritórios com acesso)
+  ['novo-pedido', 'novo-pedido.html', ALL],
+  ['novo-pedido-a-carregar', 'novo-pedido.html?estado=a-carregar', ALL],
+  // 3. Formulário do pedido público
+  ['formulario', 'formulario.html', ALL],
+  ['formulario-completo', 'formulario.html', TD, true],
+  ['formulario-casa', 'formulario.html?estado=casa', ALL],
+  ['formulario-casa-completo', 'formulario.html?estado=casa', TD, true],
+  ['formulario-inicio', 'formulario.html?estado=inicio', ALL],
+  ['formulario-sem-escritorios', 'formulario.html?estado=sem-escritorios', ALL],
+  ['formulario-incompleto', 'formulario.html?estado=incompleto#carro', ALL],
+  ['formulario-escolher-distrito', 'formulario.html?estado=escolher-distrito#onde', ALL],
+  ['formulario-limite', 'formulario.html?estado=limite', ALL],
+  ['formulario-offline', 'formulario.html?estado=offline', ALL],
+  ['formulario-a-carregar', 'formulario.html?estado=a-carregar', ALL],
+  ['formulario-erro', 'formulario.html?estado=erro', ALL],
+  // 4. Pré-visualização e publicar
+  ['previa', 'previa.html', ALL],
+  ['previa-completo', 'previa.html', TD, true],
+  ['previa-casa', 'previa.html?estado=casa', ALL],
+  ['previa-a-gerar', 'previa.html?estado=a-gerar', ALL],
+  ['previa-erro-gerar', 'previa.html?estado=erro-gerar', ALL],
+  ['previa-a-publicar', 'previa.html?estado=a-publicar', ALL],
+  ['previa-erro-publicar', 'previa.html?estado=erro-publicar', ALL],
+  ['previa-limite-publicar', 'previa.html?estado=limite-publicar', ALL],
+  ['previa-offline', 'previa.html?estado=offline', ALL],
+  // 5. Ecrã do pedido público (cliente)
+  ['pedido-publicado', 'pedido.html?estado=publicado', ALL],
+  ['pedido-publicado-completo', 'pedido.html?estado=publicado', TD, true],
+  ['pedido', 'pedido.html', ALL],
+  ['pedido-sem-ofertas', 'pedido.html?estado=sem-ofertas', ALL],
+  ['pedido-cancelado', 'pedido.html?estado=cancelado', ALL],
+  ['pedido-cancelar', 'pedido.html?estado=cancelar', ALL],
+  ['pedido-a-cancelar', 'pedido.html?estado=a-cancelar', ALL],
+  ['pedido-erro-cancelar', 'pedido.html?estado=erro-cancelar', ALL],
+  ['pedido-a-carregar', 'pedido.html?estado=a-carregar', ALL],
+  ['pedido-erro', 'pedido.html?estado=erro', ALL],
+  ['pedido-offline', 'pedido.html?estado=offline', ALL],
+  ['pedido-nao-encontrado', 'pedido.html?estado=nao-encontrado', ALL],
+  // 6. Os meus pedidos com pedidos públicos
+  ['meus-pedidos', 'meus-pedidos.html', ALL],
+  ['meus-pedidos-completo', 'meus-pedidos.html', TD, true],
+  ['meus-pedidos-vazio', 'meus-pedidos.html?estado=vazio', ALL],
+  // 7. Mediador: adesão em Clientes ("A sua conta e o escritório")
+  ['mediador-clientes-desligado', 'mediador.html?ecra=clientes&estado=desligado#conta', ALL],
+  ['mediador-clientes-desligado-completo', 'mediador.html?ecra=clientes&estado=desligado', TD, true],
+  ['mediador-adesao', 'mediador.html?ecra=clientes&estado=desligado&folha=adesao', ALL],
+  ['mediador-adesao-completo', 'mediador.html?ecra=clientes&estado=desligado&folha=adesao', TEL, true],
+  ['mediador-adesao-fim', 'mediador.html?ecra=clientes&estado=desligado&folha=adesao&passo=fim', ['tablet', 'desktop']],
+  ['mediador-adesao-erro', 'mediador.html?ecra=clientes&estado=desligado&folha=adesao&passo=erro', ALL],
+  ['mediador-adesao-a-ligar', 'mediador.html?ecra=clientes&estado=desligado&folha=adesao&passo=a-ligar', ALL],
+  ['mediador-adesao-erro-ligar', 'mediador.html?ecra=clientes&estado=desligado&folha=adesao&passo=erro-ligar', ALL],
+  ['mediador-clientes-ligado', 'mediador.html?ecra=clientes&estado=ligado', ALL],
+  ['mediador-clientes-ligado-completo', 'mediador.html?ecra=clientes&estado=ligado', TD, true],
+  ['mediador-adesao-alterar', 'mediador.html?ecra=clientes&estado=normal&folha=adesao&passo=alterar', ALL],
+  ['mediador-adesao-desligar', 'mediador.html?ecra=clientes&estado=normal&folha=adesao&passo=desligar', ALL],
+  ['mediador-notificacoes', 'mediador.html?ecra=clientes&estado=normal&folha=notificacoes', ALL],
+  // 8. Mediador: lista e resumo
+  ['mediador-lista', 'mediador.html?ecra=lista', ALL],
+  ['mediador-lista-completo', 'mediador.html?ecra=lista', TD, true],
+  ['mediador-lista-vazio', 'mediador.html?ecra=lista&estado=vazio', ALL],
+  ['mediador-lista-a-carregar', 'mediador.html?ecra=lista&estado=a-carregar', ALL],
+  ['mediador-lista-erro', 'mediador.html?ecra=lista&estado=erro', ALL],
+  ['mediador-lista-offline', 'mediador.html?ecra=lista&estado=offline', ALL],
+  ['mediador-lista-sem-adesao', 'mediador.html?ecra=lista&estado=sem-adesao', ALL],
+  ['mediador-resumo', 'mediador.html?ecra=resumo', ALL],
+  ['mediador-resumo-completo', 'mediador.html?ecra=resumo', TD, true],
+  ['mediador-resumo-a-carregar', 'mediador.html?ecra=resumo&estado=a-carregar', ALL],
+  ['mediador-resumo-indisponivel', 'mediador.html?ecra=resumo&estado=indisponivel', ALL],
+  // Storyboard (usa os PNG: gera-se no fim)
+  ['fluxo-006a', 'fluxos.html', ['fluxo'], true],
+];

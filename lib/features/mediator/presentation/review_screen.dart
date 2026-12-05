@@ -313,12 +313,10 @@ class _ReviewScreenState extends State<ReviewScreen> {
         if (d.message != null) ...[
           const SizedBox(height: AppSpace.s32),
           MessageNote(
-            label:
-                d.authorName == null ||
-                    d.authorName ==
-                        AppScope.of(context).session.session?.fullName
-                ? RequestCopy.ownMessage
-                : RequestCopy.messageFrom(d.authorName),
+            label: RequestCopy.noteLabel(
+              d,
+              AppScope.of(context).session.session?.fullName,
+            ),
             text: d.message!,
             dateLabel: AppDates.dateTime(d.createdAt),
           ),

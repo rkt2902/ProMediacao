@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Responder a um pedido feito pelo cliente · referência 005a</title>
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/base.css">
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/pedidos.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/respostas.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/hierarquia.css">
+<link rel="stylesheet" href="cliente.css">
+<style>.trabalho .it:last-child { padding-bottom: 0; }</style>
+</head>
+<!-- Logo depois de pedir 1 seguro a 1 escritório (decisão 1 = B): o ecrã de resposta da 003 com a cabeça do pedido feito pelo cliente. -->
+<body data-colofao="cliente">
+<main class="frame"><div class="in" id="pagina"></div></main>
+<div id="barra"></div>
+<script src="../../../002-novo-pedido/renders/src/catalogo.js"></script>
+<script src="../../../003-responde-pedido/renders/src/respostas.js"></script>
+<script src="cliente.js"></script>
+<script src="../../../002-novo-pedido/renders/src/estado.js"></script>
+<script>
+(function () {
+  const P = document.getElementById('pagina');
+  const NOTA1 = 'Comprei uma bicicleta elétrica para ir para o trabalho. Gostava de uma proposta de seguro de acidentes pessoais.';
+  const cabeca = `<header class="cabeca-pag"><div class="nome-tag mt32"><h1 class="titulo">Acidentes Pessoais</h1></div>
+    <p class="corpo ident mt4">Pedido ao escritório Ribeira Seguros</p>
+    <div class="meta quem">${C.tag('Pedido por si')}<span class="registo tenue">${ENVIO}</span></div>
+    <div class="mt16">${F.trilho(1, 'Etapa 1 de 4: Pedido criado')}</div></header>`;
+  const aviso = R.aviso(IC.ok, '<p class="corpoForte">Pedido feito ao escritório Ribeira Seguros.</p><p class="corpoPequeno mt4">O escritório foi avisado. Agora responda à lista abaixo e envie-a quando estiver completa.</p>', '', 'mt32');
+  const nota = `<section class="mensagem mt32"><div class="de"><h2 class="rotulo media">A sua nota</h2><span class="registo tenue">${ENVIO}</span></div><p class="corpo txt-msg">${NOTA1}</p></section>`;
+  const sugestao = R.aviso(IC.arquivo, '<p class="corpoForte">Já tem este documento no seu dossiê.</p><p class="corpoPequeno mt4">Cartão de Cidadão - frente e verso.jpg, enviado a 24 nov 2026 no pedido de Saúde. Confirme que continua válido antes de o usar.</p>', `<div class="par-up" style="width:100%">${btn('Usar este documento')}${btn('Carregar outro')}</div>`);
+  const lista = `<section class="seccao" id="lista"><div class="seccao-cab"><h2 class="subtitulo">O que lhe pedem</h2><span class="registo tenue">1 documento · 3 dados</span></div>
+    <p class="corpoForte mt12">Faltam os 4 itens.</p>
+    <div class="apoio mt16"><p class="corpoPequeno media">As respostas guardam-se sozinhas: pode sair e continuar mais tarde.</p>
+      ${C.nota(IC.info, 'Individual ou de grupo.')}
+      ${C.nota(IC.ver, 'Só o escritório Ribeira Seguros vê o que enviar, e só depois de carregar em «Enviar ao escritório». Os ficheiros ficam no seu dossiê.')}</div>
+    <div class="trabalho mt24">
+      <div class="grupo"><div class="grupo-cab"><h3 class="rotulo media">Documentos</h3><span class="registo tenue">1</span></div>
+        ${R.it({ k: 'D', x: 'Dados do tomador (Cartão de Cidadão)' }, 'por', 'Por responder', sugestao)}</div>
+      <div class="grupo"><div class="grupo-cab"><h3 class="rotulo media">Dados a preencher</h3><span class="registo tenue">3</span></div>
+        ${['Morada', 'Coberturas pretendidas', 'Profissão'].map((x) => R.it({ k: 'I', x }, 'por', 'Por responder', R.campo('', ''))).join('')}</div>
+    </div></section>`;
+  const etapas = `<section class="seccao"><div class="seccao-cab"><h2 class="subtitulo">Etapas</h2></div><div class="seccao-corpo">${F.etapas('3 dez 2026')}</div></section>`;
+  const lateral = `<aside class="lateral so-largo" aria-label="O seu progresso">
+      <p class="rotulo media">O seu progresso</p>
+      <p class="mt8"><span class="conta-n">0 de 4</span></p><p class="corpo media">itens respondidos</p>
+      <div class="mt12">${R.prog(0, 4)}</div>
+      <p class="rotulo media mt24">Falta responder</p><ul class="falta mt4">${['Dados do tomador (Cartão de Cidadão)', 'Morada', 'Coberturas pretendidas'].map((n) => `<li>${ta(IC.seguir, n)}</li>`).join('')}</ul><p class="corpoPequeno media">e mais 1</p>
+      <div class="mt24"><div class="btn desativado principal largo">Enviar ao escritório</div></div>
+      <p class="razao mt4">Faltam 4 itens.</p>
+      <p class="corpoPequeno media mt16">Antes de enviar, confirma numa janela o que vai seguir. Depois de enviar, já não pode alterar as respostas.</p></aside>`;
+  P.innerHTML = C.voltar('Os meus pedidos') + C.pasta(1) + `<div class="resp"><article>${cabeca}${aviso}${lista}${nota.replace('mensagem mt32', 'mensagem mt48')}${etapas}</article>${lateral}</div>`;
+  document.getElementById('barra').outerHTML = `<div class="barra-fixa nao-largo" role="region" aria-label="Progresso e envio"><div class="frame"><div class="in" style="max-width:var(--larguraLeitura);margin:0">
+      <div class="resumo"><p class="corpoForte">0 de 4 respondidos</p>${R.prog(0, 4, 'curto')}</div>
+      <div class="lado"><div class="btn desativado principal">Enviar ao escritório</div><p class="razao">Faltam 4 itens.</p></div></div></div></div>`;
+})();
+</script>
+<script src="../../../002-novo-pedido/renders/src/colofao.js"></script>
+</body>
+</html>

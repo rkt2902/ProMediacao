@@ -21,6 +21,7 @@ import 'package:promediacao/features/mediator/presentation/mediator_home_page.da
 
 import '../auth/auth_test_helpers.dart';
 import '../notifications/fake_notifications_repository.dart';
+import '../requests/fake_public_requests_repository.dart';
 import 'application/fake_review_repositories.dart';
 import '../requests/fake_requests_repository.dart';
 import 'package:promediacao/features/requests/domain/request_models.dart';
@@ -187,6 +188,7 @@ Future<Harness> pumpMediator(
     notifications: FakeNotificationsRepository(),
     mediatorProfile: FakeMediatorProfileRepository(),
     insurerRules: FakeInsurerRulesRepository(),
+    officePublicRequests: FakePublicRequestsRepository(),
   );
   await services.session.start();
   await tester.pumpWidget(
@@ -813,6 +815,7 @@ void main() {
         notifications: FakeNotificationsRepository(),
         mediatorProfile: FakeMediatorProfileRepository(),
         insurerRules: FakeInsurerRulesRepository(),
+        officePublicRequests: FakePublicRequestsRepository(),
       );
       await tester.pumpWidget(
         ProMediacaoApp(

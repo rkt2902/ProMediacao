@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pedido público (cliente) · referência 006a</title>
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/base.css">
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/pedidos.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/respostas.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/hierarquia.css">
+<link rel="stylesheet" href="../../../005-pedidos-cliente/renders/src/cliente.css">
+<link rel="stylesheet" href="publico.css">
+</head>
+<!-- Estados (?estado=): publicado (chegada depois de publicar), normal (à espera de ofertas), sem-ofertas (Maria do Carmo,
+     com escritórios com acesso), cancelado, cancelar (confirmação), a-cancelar, erro-cancelar, a-carregar, erro, offline,
+     nao-encontrado. Joana Rebelo Antunes (registo aberto) em todos menos sem-ofertas. -->
+<body data-colofao="cliente">
+<div id="offline"></div>
+<main class="frame"><div class="in" id="pagina"></div></main>
+<div id="dialogo"></div>
+<script src="../../../002-novo-pedido/renders/src/catalogo.js"></script>
+<script src="../../../003-responde-pedido/renders/src/respostas.js"></script>
+<script src="../../../005-pedidos-cliente/renders/src/cliente.js"></script>
+<script src="publico.js"></script>
+<script src="../../../002-novo-pedido/renders/src/estado.js"></script>
+<script>
+(function () {
+  const e = document.body.dataset.estado;
+  const P = document.getElementById('pagina');
+  const off = e === 'offline';
+  const maria = e === 'sem-ofertas';
+  if (off) document.getElementById('offline').innerHTML = F.offline('Sem ligação à internet. Está a ver o pedido carregado às 10:52; pode não estar atualizado. Cancelar fica disponível quando a ligação voltar.');
+  const topo = C.voltar('Os meus pedidos') + C.pasta(maria ? 1 : 0);
+
+  if (e === 'nao-encontrado') {
+    P.innerHTML = topo + `<section class="col-leitura"><h1 class="titulo mt32">Pedido não encontrado</h1>
+      <p class="corpo mt8">Este pedido não existe ou não é seu. Veja os seus pedidos na página inicial.</p>
+      <div class="btn contorno principal mt24">Ver os meus pedidos</div></section>`;
+    return;
+  }
+  if (e === 'a-carregar') {
+    P.innerHTML = topo + `<div class="col-leitura" aria-busy="true" aria-label="A carregar o pedido"><div class="esq l-titulo w40 mt32"></div><div class="esq l-corpo w60 mt8"></div><div class="esq l-peq w40 mt8"></div><div class="esq l-corpo w70 mt16"></div>
+      <div class="seccao"><div class="esq l-corpo w30"></div><div class="esq l-corpo w80 mt24"></div><div class="esq l-corpo w60 mt8"></div></div>
+      <div class="seccao"><div class="esq l-corpo w50"></div><div class="mt24">${P6.fichaSkel()}</div></div></div>`;
+    return;
+  }
+  if (e === 'erro') {
+    P.innerHTML = topo + `<div class="col-leitura"><h1 class="titulo mt32">Automóvel</h1>${R.aviso(IC.erro, '<p class="corpo">Não foi possível abrir este pedido. Tente de novo.</p>', btn('Tentar de novo'), 'erro mt24')}</div>`;
+    return;
+  }
+
+  const cancelado = e === 'cancelado';
+  const fechado = cancelado || maria;
+  const estado = cancelado ? [IC.recusado, 'Cancelado por si a 4 dez 2026, 09:12', '']
+    : maria ? [IC.pendente, 'Terminou sem ofertas a 8 dez 2026', '']
+    : [IC.pendente, `À espera de ofertas, até ${PUB.ate}`, 'Fecha mais cedo se chegarem 3 ofertas.'];
+  const cab = `<header class="cabeca-pag"><h1 class="titulo mt32">Automóvel</h1>
+    <p class="corpo ident mt4">Pedido público em Braga, sem o seu nome</p>
+    <p class="registo tenue mt4">Publicado a ${PUB.data}</p>
+    <div class="estado-pp mt16 ${fechado ? 'fechado' : ''}"><span class="ic">${estado[0]}</span><div><p class="corpoForte">${estado[1]}</p>${estado[2] ? `<p class="corpoPequeno media">${estado[2]}</p>` : ''}</div></div></header>`;
+
+  const aviso = e === 'publicado' ? R.aviso(IC.ok, '<p class="corpoForte">Pedido publicado.</p><p class="corpoPequeno mt4">Os escritórios aderentes da zona foram avisados. Quando chegar uma oferta, avisamos por email e aqui.</p>', '', 'mt32') : '';
+
+  // Secção Ofertas: o lugar das ofertas (006b). Na 006a, só o vazio.
+  let ofertas;
+  if (cancelado) ofertas = `<p class="corpoForte">Pedido cancelado.</p><p class="corpo media mt4">Os escritórios já não o veem e não pode receber nem escolher ofertas deste pedido.</p>`;
+  else if (maria) ofertas = `<p class="corpoForte">Nenhum escritório deu uma oferta.</p>
+      <p class="corpo media mt4">Acontece quando há poucos escritórios aderentes na zona. Pode publicar um novo pedido público ou pedir a um escritório que já tem acesso aos seus dados.</p>
+      <div class="par-igual mt24">${btn('Fazer novo pedido público', 'contorno principal')}${btn('Pedir a um escritório com acesso', 'contorno principal')}</div>
+      <p class="corpoPequeno media mt8">Um pedido novo conta para o limite de 5 publicações em 30 dias.</p>`;
+  else ofertas = `<p class="corpoForte">Ainda sem ofertas.</p><p class="corpo media mt4">${e === 'publicado' ? '' : 'Os escritórios aderentes da zona foram avisados. '}Pode receber até 3, até ${PUB.ate}. Quando escolher uma, decide se dá acesso aos seus dados a esse escritório, e só a esse.</p>`;
+  const sOfertas = C.seccao('Ofertas', '', `<div class="seccao-corpo">${ofertas}</div>`);
+
+  const quem = cancelado ? 'Já não é visto por nenhum escritório.' : maria ? 'Já não é visto por nenhum escritório: o pedido terminou.'
+    : 'Veem-no os escritórios aderentes que recebem pedidos de Automóvel em Braga. Não o veem os escritórios que já têm acesso aos seus dados.';
+  const sResumo = C.seccao('O que os escritórios veem', '', `<p class="corpoPequeno media mt12">${quem}</p><div class="mt16">${P6.ficha('auto', fechado ? { cliente: true, pe: `<span>Ofertas: 0 de 3</span><span>${cancelado ? 'Cancelado a 4 dez 2026' : 'Fechado a 8 dez 2026'}</span>` } : { cliente: true })}</div>`);
+
+  const cancelar = fechado ? '' : `<div class="cancelar-bloco"><p class="corpo media">Se já não precisar deste pedido, pode cancelá-lo. Os escritórios deixam de o ver.</p>
+    ${btn('Cancelar o pedido', off ? 'desativado' : 'contorno perigo')}${off ? '<p class="razao mt8">Sem ligação. Pode cancelar quando a ligação voltar.</p>' : ''}</div>`;
+
+  P.innerHTML = topo + `<article class="col-leitura">${cab}${aviso}${sOfertas}${sResumo}${cancelar}</article>`;
+
+  // ---------- Confirmação de cancelar ----------
+  if (['cancelar', 'a-cancelar', 'erro-cancelar'].includes(e)) {
+    const erro = e === 'erro-cancelar' ? R.aviso(IC.erro, '<p class="corpo">Não foi possível cancelar. O pedido continua publicado. Tente de novo.</p>', '', 'erro') : '';
+    const botoes = e === 'a-cancelar' ? `<div class="btn destrutivo principal"><span class="spin"></span>A cancelar…</div><div class="btn desativado principal">Manter o pedido</div>`
+      : `<div class="btn destrutivo principal">${e === 'erro-cancelar' ? 'Tentar de novo' : 'Cancelar o pedido'}</div><div class="btn contorno principal">Manter o pedido</div>`;
+    document.getElementById('dialogo').innerHTML = C.dlg(`${erro}<h2 class="subtitulo">Cancelar o pedido público de Automóvel?</h2>
+      <p class="corpo mt12">Os escritórios deixam de o ver de imediato e deixa de poder receber ou escolher ofertas deste pedido.</p>
+      <p class="corpo mt12">Não se desfaz. Para pedir de novo, publica um pedido novo.</p>
+      <div class="par-dlg mt24">${botoes}</div>`);
+  }
+})();
+</script>
+<script src="../../../002-novo-pedido/renders/src/colofao.js"></script>
+<script>if (document.body.dataset.estado !== 'sem-ofertas') P6.colofaoJoana();</script>
+</body>
+</html>

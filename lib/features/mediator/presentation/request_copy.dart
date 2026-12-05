@@ -292,7 +292,22 @@ abstract final class RequestCopy {
   static String createdBy(String? name) =>
       name == null ? 'Criado' : 'Criado por $name';
   static const String originMediator = 'Origem: mediador';
-  static const String originClient = 'Origem: cliente';
+  static const String originClient = 'Pedido pelo cliente';
+  static String fromClient(String name) => 'De $name';
+  static String noteFrom(String? name) =>
+      name == null ? 'Nota da cliente' : 'Nota de $name';
+
+  /// Rótulo da nota/mensagem de um pedido para quem a lê (mediador).
+  static String noteLabel(RequestDetail d, String? currentUserName) {
+    if (d.origin == RequestOrigin.cliente) return noteFrom(d.clientName);
+    return d.authorName == null || d.authorName == currentUserName
+        ? ownMessage
+        : messageFrom(d.authorName);
+  }
+
+  static String clientListNote(String type) =>
+      'A lista habitual de $type: num pedido feito pelo cliente, a lista é a '
+      'do tipo de seguro.';
   static String messageFrom(String? name) =>
       name == null ? 'Mensagem' : 'Mensagem de $name';
   static const String requestedList = 'Lista pedida';

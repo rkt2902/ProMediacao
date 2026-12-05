@@ -315,6 +315,22 @@ class _EntryPageState extends State<EntryPage> {
                     ? AuthCopy.waitToResend(link.remaining)
                     : null),
         ),
+        const SizedBox(height: AppSpace.s24),
+        const AppRule(),
+        const SizedBox(height: AppSpace.s24),
+        Text(AuthCopy.noAccountQuestion, style: AppType.corpoForte),
+        const SizedBox(height: AppSpace.s4),
+        Text(
+          AuthCopy.noAccountHelp,
+          style: AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia),
+        ),
+        const SizedBox(height: AppSpace.s16),
+        SecondaryButton(
+          label: AuthCopy.createAccount,
+          principal: true,
+          expand: true,
+          onPressed: busy ? null : () => context.go(AppRoutes.register),
+        ),
       ],
     );
   }

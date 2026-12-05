@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../features/admin/presentation/admin_home_page.dart';
+import '../features/auth/presentation/public_registration_page.dart';
+import '../features/client_requests/presentation/client_new_request_page.dart';
+import '../features/client_requests/presentation/client_request_group_page.dart';
 import '../features/client_requests/presentation/client_request_page.dart';
 import '../features/client_requests/presentation/my_requests_page.dart';
 import '../features/consent/presentation/client_home_page.dart';
@@ -13,8 +16,15 @@ import '../features/mediator/presentation/reading_rules_page.dart';
 import '../features/mediator/presentation/mediator_home_page.dart';
 import '../features/mediator/presentation/mediator_request_page.dart';
 import '../features/mediator/presentation/new_request_page.dart';
+import '../features/mediator/presentation/public_request_summary_page.dart';
+import '../features/mediator/presentation/public_requests_adhesion_sheet.dart';
+import '../features/mediator/presentation/public_requests_list_page.dart';
 import '../features/notifications/presentation/mediator_notifications_page.dart';
 import '../features/notifications/presentation/notifications_page.dart';
+import '../features/public_requests/presentation/new_request_choice_page.dart';
+import '../features/public_requests/presentation/public_request_form_page.dart';
+import '../features/public_requests/presentation/public_request_page.dart';
+import '../features/public_requests/presentation/public_request_preview_page.dart';
 
 /// Como se chegou ao Novo pedido.
 class NewRequestArgs {
@@ -27,6 +37,33 @@ class NewRequestArgs {
   /// Veio da ficha: o regresso é o nome do cliente e volta à ficha; senão é
   /// "Clientes".
   final bool fromClientFile;
+}
+
+/// Como se chegou ao Novo pedido do cliente (005a).
+class ClientNewRequestArgs {
+  const ClientNewRequestArgs({this.officeId, this.fromChoice = false});
+
+  /// Escritório já escolhido (`?escritorio=`); nulo = escolha livre.
+  final String? officeId;
+
+  /// 006a: chegou pela escolha do caminho (`?via=escolha`): o regresso é
+  /// `AppRoutes.clientNewRequestBack(fromChoice: true)`. A página guarda o
+  /// valor da primeira construção (o regresso de "Dar acesso de novo" volta
+  /// sem `via`, com o mesmo estado).
+  final bool fromChoice;
+}
+
+/// Como se chegou ao formulário do pedido público (006a).
+class PublicRequestFormArgs {
+  const PublicRequestFormArgs({this.typeCode, this.fromChoice = false});
+
+  /// Tipo já escolhido (`?tipo=`); nulo = o do rascunho.
+  final String? typeCode;
+
+  /// Chegou pela escolha do caminho (`?via=escolha`): o regresso é
+  /// `AppRoutes.clientPublicRequestFormBack(fromChoice: true)`. Guardar o
+  /// valor da primeira construção, como em [ClientNewRequestArgs].
+  final bool fromChoice;
 }
 
 /// Ecrãs por papel (podem ser trocados nos testes).
@@ -47,6 +84,17 @@ class RouteBuilders {
     this.mediatorFinalReview = _mediatorFinalReview,
     this.mediatorFormDocument = _mediatorFormDocument,
     this.readingRules = _readingRules,
+    this.clientNewRequest = _clientNewRequest,
+    this.clientReaccept = _clientReaccept,
+    this.clientRequestGroup = _clientRequestGroup,
+    this.register = _register,
+    this.clientRequestChoice = _clientRequestChoice,
+    this.clientPublicRequestForm = _clientPublicRequestForm,
+    this.clientPublicRequestPreview = _clientPublicRequestPreview,
+    this.clientPublicRequest = _clientPublicRequest,
+    this.mediatorPublicRequests = _mediatorPublicRequests,
+    this.mediatorPublicRequest = _mediatorPublicRequest,
+    this.mediatorPublicAdhesion = _mediatorPublicAdhesion,
   });
 
   final WidgetBuilder adminHome;
@@ -86,6 +134,52 @@ class RouteBuilders {
   /// Regras de leitura do escritório (`/mediador/regras-de-leitura`).
   final WidgetBuilder readingRules;
 
+  // 005a: ecrãs do cliente.
+
+  /// Novo pedido (`/cliente/novo-pedido`).
+  final Widget Function(BuildContext context, ClientNewRequestArgs args)
+  clientNewRequest;
+
+  /// "Dar acesso de novo" a partir do Novo pedido
+  /// (`/cliente/novo-pedido/dar-acesso/:officeId`).
+  final Widget Function(BuildContext context, String officeId) clientReaccept;
+
+  /// Ecrã por pedido (`/cliente/envios/:batchId/:typeCode`).
+  final Widget Function(BuildContext context, String batchId, String typeCode)
+  clientRequestGroup;
+
+  // 006a: pedido público (cliente, registo e mediador).
+
+  /// "Criar conta de cliente" (`/criar-conta`, sem sessão).
+  final WidgetBuilder register;
+
+  /// "Novo pedido": escolher o caminho (`/cliente/pedir`).
+  final WidgetBuilder clientRequestChoice;
+
+  /// Formulário do pedido público (`/cliente/pedido-publico`).
+  final Widget Function(BuildContext context, PublicRequestFormArgs args)
+  clientPublicRequestForm;
+
+  /// Pré-visualização (`/cliente/pedido-publico/resumo`); [fromChoice] para
+  /// "Alterar respostas" voltar com o mesmo `via`.
+  final Widget Function(BuildContext context, bool fromChoice)
+  clientPublicRequestPreview;
+
+  /// Pedido público do cliente (`/cliente/pedidos-publicos/:id`).
+  final Widget Function(BuildContext context, String publicRequestId)
+  clientPublicRequest;
+
+  /// Lista do mediador (`/mediador/pedidos-publicos`).
+  final WidgetBuilder mediatorPublicRequests;
+
+  /// Resumo do mediador (`/mediador/pedidos-publicos/:id`).
+  final Widget Function(BuildContext context, String publicRequestId)
+  mediatorPublicRequest;
+
+  /// "Receber pedidos públicos" em página inteira
+  /// (`/mediador/receber-pedidos-publicos`).
+  final WidgetBuilder mediatorPublicAdhesion;
+
   static Widget _admin(BuildContext c) => const AdminHomePage();
   static Widget _mediator(BuildContext c) => const MediatorHomePage();
   static Widget _consent(BuildContext c, String id) => ConsentPage(grantId: id);
@@ -116,6 +210,31 @@ class RouteBuilders {
         fieldKey: a.fieldKey,
       );
   static Widget _readingRules(BuildContext c) => const ReadingRulesPage();
+
+  static Widget _clientNewRequest(BuildContext c, ClientNewRequestArgs a) =>
+      ClientNewRequestPage(officeId: a.officeId, fromChoice: a.fromChoice);
+  static Widget _clientReaccept(BuildContext c, String officeId) =>
+      ConsentPage.reaccept(officeId: officeId);
+  static Widget _clientRequestGroup(BuildContext c, String bid, String code) =>
+      ClientRequestGroupPage(batchId: bid, typeCode: code);
+
+  static Widget _register(BuildContext c) => const PublicRegistrationPage();
+  static Widget _clientRequestChoice(BuildContext c) =>
+      const NewRequestChoicePage();
+  static Widget _clientPublicRequestForm(
+    BuildContext c,
+    PublicRequestFormArgs a,
+  ) => PublicRequestFormPage(typeCode: a.typeCode, fromChoice: a.fromChoice);
+  static Widget _clientPublicRequestPreview(BuildContext c, bool fromChoice) =>
+      PublicRequestPreviewPage(fromChoice: fromChoice);
+  static Widget _clientPublicRequest(BuildContext c, String id) =>
+      PublicRequestPage(publicRequestId: id);
+  static Widget _mediatorPublicRequests(BuildContext c) =>
+      const PublicRequestsListPage();
+  static Widget _mediatorPublicRequest(BuildContext c, String id) =>
+      PublicRequestSummaryPage(publicRequestId: id);
+  static Widget _mediatorPublicAdhesion(BuildContext c) =>
+      const PublicRequestsAdhesionSheet(asPage: true);
 }
 
 /// Documento ao lado da ficha (telemóvel): pedido, ficheiro e o campo de

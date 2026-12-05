@@ -4,7 +4,10 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../features/auth/application/client_link_controller.dart';
 import '../features/auth/application/session_controller.dart';
 import '../features/auth/data/password_prompt_store.dart';
+import '../features/auth/data/supabase_registration_repository.dart';
 import '../features/auth/domain/auth_repository.dart';
+import '../features/auth/domain/registration_models.dart';
+import '../features/auth/domain/registration_repository.dart';
 import '../features/notifications/application/notifications_controller.dart';
 import '../features/notifications/data/supabase_notifications_repository.dart';
 import '../features/extraction/extraction.dart';
@@ -13,17 +16,25 @@ import '../features/mediator/data/db_gateway.dart';
 import '../features/mediator/data/supabase_review_repositories.dart';
 import '../features/mediator/domain/review_repository.dart';
 import '../features/notifications/domain/notifications_repository.dart';
+import '../features/requests/application/client_request_result.dart';
 import '../features/requests/application/created_batch.dart';
 import '../features/requests/application/file_preparation.dart';
+import '../features/requests/application/public_request_drafts.dart';
+import '../features/requests/application/public_requests_handoff.dart';
 import '../features/requests/application/upload_verification.dart';
 import '../features/requests/data/file_bytes_loader.dart';
 import '../features/requests/data/document_picker.dart';
+import '../features/requests/data/public_request_draft_store.dart';
+import '../features/requests/data/supabase_client_requests_repository.dart';
 import '../features/requests/data/supabase_file_storage.dart';
+import '../features/requests/data/supabase_public_requests_repository.dart';
 import '../features/requests/data/supabase_request_email_sender.dart';
 import '../features/requests/data/supabase_signed_file_urls.dart';
 import '../features/requests/data/supabase_requests_repository.dart';
 import '../features/requests/data/supabase_responses_repository.dart';
+import '../features/requests/domain/client_requests_repository.dart';
 import '../features/requests/domain/file_storage.dart';
+import '../features/requests/domain/public_requests_repository.dart';
 import '../features/requests/domain/request_email_sender.dart';
 import '../features/requests/domain/requests_repository.dart';
 import '../features/requests/domain/responses_repository.dart';
@@ -53,6 +64,12 @@ class AppServices {
     this._mediatorProfile,
     this._uploadVerifier,
     this._readingHub,
+    this._clientRequests,
+    this._publicRequests,
+    this._officePublicRequests,
+    PublicRequestDraftStore? publicRequestDraftStore,
+    this._registration,
+    this.turnstile = TurnstileConfig.environment,
     ExtractionEngine Function()? engineFactory,
   }) : _engineFactory = engineFactory ?? ExtractionEngine.new,
        connectivity = connectivity ?? AppConnectivity(probe: auth.isReachable),
@@ -63,6 +80,12 @@ class AppServices {
     this.passwordReset =
         passwordReset ??
         ClientLinkController.passwordReset(auth, this.connectivity);
+    publicRequestDrafts = PublicRequestDrafts(
+      publicRequestDraftStore ?? SharedPrefsPublicRequestDraftStore(),
+      () => this.session.status == SessionStatus.signedIn
+          ? this.session.session?.userId
+          : null,
+    );
     _userId = this.session.session?.userId;
     this.session.addListener(_onSession);
   }
@@ -190,14 +213,71 @@ class AppServices {
     ),
   );
 
+  // ---- 005a: o cliente pede um seguro ---------------------------------------
+
+  ClientRequestsRepository? _clientRequests;
+
+  /// Escritórios escolhíveis, limites, pedir, ecrã por pedido e agrupamento
+  /// de "Os meus pedidos" (RPC da 005a).
+  ClientRequestsRepository get clientRequests => _clientRequests ??=
+      SupabaseClientRequestsRepository(Supabase.instance.client);
+
+  /// "Pedido feito" para o ecrã de destino e o regresso de "Dar acesso de
+  /// novo" ao Novo pedido (lidos uma só vez).
+  final ClientRequestsHandoff clientRequestsHandoff = ClientRequestsHandoff();
+
+  // ---- 006a: registo aberto e pedido público --------------------------------
+
+  RegistrationRepository? _registration;
+
+  /// "Criar conta de cliente" (função `register-client`, sem sessão).
+  RegistrationRepository get registration => _registration ??=
+      SupabaseRegistrationRepository(Supabase.instance.client);
+
+  /// Chave de site do Turnstile (`--dart-define=TURNSTILE_SITE_KEY`; por
+  /// defeito a de teste). O widget da página usa `turnstile.siteKey`.
+  final TurnstileConfig turnstile;
+
+  PublicRequestsRepository? _publicRequests;
+  OfficePublicRequestsRepository? _officePublicRequests;
+  SupabasePublicRequestsRepository? _publicRequestsDb;
+
+  SupabasePublicRequestsRepository get _publicDb => _publicRequestsDb ??=
+      SupabasePublicRequestsRepository(Supabase.instance.client);
+
+  /// Catálogo, pré-visualização, publicar, cancelar e os pedidos públicos
+  /// do cliente (RPC da 006a).
+  PublicRequestsRepository get publicRequests => _publicRequests ??= _publicDb;
+
+  /// Adesão do escritório, lista e resumo do mediador (RPC da 006a).
+  OfficePublicRequestsRepository get officePublicRequests =>
+      _officePublicRequests ??= _publicDb;
+
+  /// Rascunho do pedido público da pessoa com sessão (formulário e
+  /// pré-visualização), guardado no dispositivo.
+  late final PublicRequestDrafts publicRequestDrafts;
+
+  /// "Pedido publicado" para o ecrã do pedido e "adesão guardada" para
+  /// Clientes (lidos uma só vez).
+  final PublicRequestsHandoff publicRequestsHandoff = PublicRequestsHandoff();
+
   void _onSession() {
     final id = session.status == SessionStatus.signedIn
         ? session.session?.userId
         : null;
     if (id == _userId) return;
+    final previousId = _userId;
     _userId = id;
+    // "Sair" explícito apaga o rascunho deste dispositivo; a sessão que
+    // expira sozinha deixa-o ficar.
+    if (id == null && previousId != null && !session.sessionEnded) {
+      publicRequestDrafts.deleteStored(previousId);
+    }
     _notifications?.reset();
     requestsHandoff.clear();
+    clientRequestsHandoff.clear();
+    publicRequestsHandoff.clear();
+    publicRequestDrafts.forget();
     // Outra pessoa: nada do que foi lido fica em memória (4.22).
     _readingHub?.dispose();
     _readingHub = null;
@@ -207,6 +287,7 @@ class AppServices {
     _readingHub?.dispose();
     session.removeListener(_onSession);
     _notifications?.dispose();
+    clientRequestsHandoff.dispose();
     clientLink.dispose();
     passwordReset.dispose();
     session.dispose();

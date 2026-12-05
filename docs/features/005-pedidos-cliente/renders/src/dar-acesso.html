@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dar acesso de novo (cliente) · referência 005a</title>
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/base.css">
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/pedidos.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/respostas.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/hierarquia.css">
+<link rel="stylesheet" href="cliente.css">
+</head>
+<!-- O consentimento da 001, iniciado pelo cliente a partir do Novo pedido (reaccept_grant). Estados: normal, erro.
+     A carregar e offline: os do consentimento da 001. -->
+<body data-colofao="cliente">
+<main class="frame"><div class="in" id="pagina"></div></main>
+<div class="barra-fixa" id="barra"></div>
+<script src="../../../002-novo-pedido/renders/src/catalogo.js"></script>
+<script src="../../../003-responde-pedido/renders/src/respostas.js"></script>
+<script src="cliente.js"></script>
+<script src="../../../002-novo-pedido/renders/src/estado.js"></script>
+<script>
+(function () {
+  const e = document.body.dataset.estado;
+  const P = document.getElementById('pagina');
+  P.innerHTML = C.voltar('Novo pedido') + C.pasta(0, 'Dar acesso', false) + `<div class="col-leitura">
+    <header class="cabeca-pag"><h1 class="titulo mt32">${ESC.L}</h1>
+    <p class="corpo ident mt4">volta a ter acesso aos seus dados</p>
+    <div class="meta quem mt4"><span class="corpoPequeno media">Retirou o acesso a</span><span class="registo tenue">26 nov 2026, 15:02</span></div></header>
+    <div class="lista resumo mt32">
+      <div class="linha"><span class="ic g">${IC.ver}</span><p class="corpo">Vê os dados e documentos que guardar aqui, incluindo dados de saúde, se os enviar.</p></div>
+      <div class="linha"><span class="ic g">${IC.arquivo}</span><p class="corpo">Volta a ver o pedido que já tinha com este escritório: Multirriscos Habitação.</p></div>
+      <div class="linha"><span class="ic g">${IC.naoVer}</span><p class="corpo">Não sabe com que outros escritórios partilha, e eles não sabem deste.</p></div>
+      <div class="linha"><span class="ic g">${IC.retirado}</span><p class="corpo">Pode retirar o acesso quando quiser, em Com quem partilho.</p></div>
+    </div>
+    <section class="seccao"><div class="seccao-cab"><h2 class="subtitulo">Texto completo</h2></div>
+    <div class="texto-c corpo seccao-corpo">
+      <p class="corpoForte">Autorização de acesso aos seus dados</p>
+      <p>Ao carregar em Dar acesso, autoriza o escritório <strong>Seguros Lima &amp; Viana (exemplo)</strong> a aceder aos dados e documentos que guardar no ProDossier, nos termos seguintes.</p>
+      <ol>
+        <li>1. <strong>Quem tem acesso.</strong> Todas as pessoas que trabalham neste escritório e usam o ProDossier. Mais ninguém: outros escritórios não veem os seus dados e a administração da plataforma também não.</li>
+        <li>2. <strong>Que dados.</strong> Os dados do seu perfil e os documentos que carregar ou que o escritório lhe pedir. Podem incluir dados de saúde.</li>
+        <li>3. <strong>Para quê.</strong> Só para preparar simulações, propostas e alterações dos seus seguros.</li>
+        <li>[…] (o resto do texto da versão em vigor, igual ao da 001)</li>
+      </ol>
+    </div>
+    <p class="registo tenue mt24">Versão do texto: v0-rascunho</p></section>
+  </div>`;
+  const erro = e === 'erro' ? `<div style="margin-bottom:var(--s12)">${R.aviso(IC.erro, '<p class="corpoPequeno">Não foi possível registar a sua resposta. Nada foi alterado. Tente de novo.</p>', '', 'erro')}</div>` : '';
+  document.getElementById('barra').innerHTML = `<div class="frame"><div class="in"><div class="col-leitura">${erro}
+    <p class="corpoPequeno media">A sua resposta fica registada com data e hora.</p>
+    <div class="par mt8"><div class="btn contorno principal">Cancelar</div><div class="btn cheio principal">${e === 'erro' ? 'Tentar de novo' : 'Dar acesso'}</div></div></div></div></div>`;
+})();
+</script>
+<script src="../../../002-novo-pedido/renders/src/colofao.js"></script>
+</body>
+</html>

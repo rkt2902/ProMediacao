@@ -1,0 +1,210 @@
+/* Referência visual da 006a (pedido público: registo aberto, publicar, adesão e resumo do lado do mediador).
+   Por cima de base.css e pedidos.css (002), respostas.css e hierarquia.css (003) e cliente.css (005a).
+   Só tokens de docs/design/DESIGN.md; a 006a não propõe tokens novos (ver 03-design.md, "Tokens").
+   Exceção declarada: o widget do Cloudflare Turnstile (externo, 300 x 65, tema claro) não segue os tokens. */
+
+/* ---------- Escolha simples (rádio) ---------- */
+.rd { width: var(--icone); height: var(--icone); flex: none; display: inline-flex; align-items: center; justify-content: center; }
+.rd .ic { font-size: var(--icone); width: var(--icone); height: var(--icone); color: var(--reguaForte); }
+.rd.on .ic { color: var(--tinta); }
+.opcoes-r { border-top: var(--fino) solid var(--regua); }
+.opcoes-r .tipo { align-items: flex-start; }
+.opcoes-r .tipo .rd { margin-top: 1px; }
+.opcoes-r .tipo .tx .corpoPequeno { margin-top: var(--s4); }
+.opcoes-r.erro { border-top-color: var(--erro); }
+/* Duas ou três opções curtas: na mesma linha (alvo 48 cada), descem quando não cabem */
+.linha-r { display: flex; flex-wrap: wrap; column-gap: var(--s24); row-gap: var(--s4); }
+.linha-r > span { display: inline-flex; align-items: center; gap: var(--s8); min-height: var(--alvoMinimo); }
+.linha-r > span.on { font-weight: 600; }
+
+/* Pergunta do formulário: rótulo por cima, escolhas por baixo, erro por baixo do rótulo */
+.perg + .perg { margin-top: var(--s32); }
+.perg > .rotulo { display: block; }
+.perg > .ajuda { margin-top: var(--s4); }
+.perg > .opcoes-r, .perg > .linha-r, .perg > .caixa-esc { margin-top: var(--s8); }
+.perg .msg-erro { margin-top: var(--s8); }
+.opc { color: var(--tintaMedia); font-weight: 400; }
+
+/* Campo de escolha (lista longa): valor + "Escolher"/"Alterar" à direita, abre lista ou folha inferior */
+.caixa-esc { min-height: var(--campo); background: var(--folha); border: var(--controlo) solid var(--reguaForte); border-radius: var(--r-controlo); padding: 0 var(--s8) 0 var(--s16); display: flex; align-items: center; justify-content: space-between; gap: var(--s8); }
+.caixa-esc .valor { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.caixa-esc .valor.vazio { color: var(--tintaMedia); }
+.caixa-esc.erro { border-color: var(--erro); }
+.caixa-esc.ativa { border-color: var(--tinta); }
+/* Lista aberta por baixo do campo (médio e largo) */
+.lista-esc-aberta { margin-top: var(--s8); background: var(--folha); border: var(--controlo) solid var(--reguaForte); border-radius: var(--r-controlo); max-height: calc(7 * var(--alvoMinimo)); overflow: hidden; }
+.lista-esc-aberta .op { display: flex; align-items: center; gap: var(--s12); min-height: var(--alvoMinimo); padding: 0 var(--s16); border-bottom: var(--fino) solid var(--regua); }
+.lista-esc-aberta .op.on { font-weight: 600; }
+.lista-esc-aberta .op.foco-op { background: var(--realce); }
+
+/* Caixa tracejada: o sítio onde as perguntas vão aparecer (exceção do tracejado: lugar vazio) */
+.vazio-tracejado { padding: var(--s24); border: var(--fino) dashed var(--reguaForte); border-radius: var(--r-superficie); }
+
+/* Coluna da direita do formulário (largo): o que os escritórios veem e o que nunca veem */
+.lado-fixo { position: sticky; top: var(--s24); align-self: start; }
+.ve { border-top: var(--fino) solid var(--regua); }
+.ve li { list-style: none; display: flex; gap: var(--s8); align-items: flex-start; padding: var(--s8) 0; border-bottom: var(--fino) solid var(--regua); }
+.ve li .ic { margin-top: 4px; color: var(--tintaMedia); }
+
+/* ---------- Ficha pública (PublicSummarySheet): o mesmo objeto para o cliente e para o mediador ---------- */
+.ficha-pub { background: var(--folha); border: var(--fino) solid var(--regua); border-radius: var(--r-superficie); padding: var(--s24); }
+@media (max-width: 639px) { .ficha-pub { padding: var(--s16); } }
+.ficha-pub .fp-cab { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s16); flex-wrap: wrap; }
+.ficha-pub .fp-cab .subtitulo { overflow-wrap: anywhere; }
+.ficha-pub dl { margin-top: var(--s16); border-top: var(--fino) solid var(--regua); }
+.ficha-pub .fp-l { display: grid; grid-template-columns: var(--colunaData) minmax(0, 1fr); column-gap: var(--s16); padding: var(--s8) 0; border-bottom: var(--fino) solid var(--regua); }
+.ficha-pub dt { color: var(--tintaMedia); padding-top: 2px; }
+.ficha-pub dd .simpl { display: flex; gap: var(--s8); align-items: flex-start; margin-top: var(--s4); color: var(--tintaMedia); }
+.ficha-pub dd .simpl .ic { margin-top: 2px; }
+.ficha-pub .fp-pe { margin-top: var(--s16); display: flex; flex-wrap: wrap; column-gap: var(--s16); row-gap: var(--s4); }
+@media (max-width: 639px) {
+  .ficha-pub .fp-l { grid-template-columns: minmax(0, 1fr); padding: var(--s8) 0; }
+  .ficha-pub dt { padding-top: 0; }
+}
+/* Mediador: o resumo não se seleciona nem se copia em bloco (5.3) */
+.sem-selecao { user-select: none; }
+
+/* Quem vê / fica consigo: dois grupos lado a lado (largo) ou empilhados */
+.dois { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: var(--s32); }
+@media (min-width: 1101px) { .dois.lado { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--s48); } }
+.grupo-ic { display: flex; align-items: center; gap: var(--s8); padding-bottom: var(--s8); border-bottom: var(--fino) solid var(--regua); }
+.grupo-ic .ic { color: var(--tintaMedia); }
+.linhas-g p { padding: var(--s8) 0; border-bottom: var(--fino) solid var(--regua); }
+
+/* Pré-visualização em largo: ficha (640) + quem vê / fica consigo ao lado */
+.prev { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: var(--s48); }
+@media (min-width: 1101px) { .prev { grid-template-columns: var(--larguraLeitura) minmax(0, 1fr); column-gap: var(--s48); } }
+
+/* Barra fixa com autorização: frase + par de botões iguais */
+.barra-fixa .autoriza { min-width: 0; }
+.barra-fixa .par-dlg { flex: none; }
+.barra-fixa .erro-barra { margin-bottom: var(--s12); }
+@media (max-width: 639px) { .barra-fixa .in.coluna { flex-direction: column; align-items: stretch; } }
+
+/* ---------- Escolha do caminho (Novo pedido) ---------- */
+.caminhos { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: var(--s48); }
+@media (min-width: 1101px) { .caminhos { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--s48); } }
+.caminho { border-top: var(--seccao) solid var(--tinta); padding-top: var(--s16); display: flex; flex-direction: column; }
+.caminho .qv { margin-top: var(--s16); border-top: var(--fino) solid var(--regua); }
+.caminho .qv > div { display: grid; grid-template-columns: var(--colunaNatureza) minmax(0, 1fr); column-gap: var(--s16); padding: var(--s8) 0; border-bottom: var(--fino) solid var(--regua); }
+.caminho .qv .rotulo { padding-top: 3px; }
+@media (max-width: 639px) { .caminho .qv > div { grid-template-columns: minmax(0, 1fr); row-gap: var(--s4); } }
+.caminho .btn { margin-top: var(--s24); align-self: flex-start; }
+@media (max-width: 639px) { .caminho .btn { align-self: stretch; min-height: var(--alvoPrincipal); } }
+.caminho .nomes { overflow-wrap: anywhere; }
+
+/* ---------- Registo aberto ---------- */
+.reg { display: grid; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1101px) { .reg { grid-template-columns: var(--larguraFormulario) minmax(0, var(--larguraFormulario)); column-gap: var(--s72); } }
+.reg .col-form { min-width: 0; }
+.passos { list-style: none; border-top: var(--fino) solid var(--regua); }
+.passos li { display: grid; grid-template-columns: var(--s16) minmax(0, 1fr); column-gap: var(--s12); padding: var(--s12) 0; border-bottom: var(--fino) solid var(--regua); }
+.passos .num { font-family: var(--serif); font-size: 21px; line-height: 26px; font-weight: 600; color: var(--tintaTenue); font-variant-numeric: tabular-nums; }
+.alternativa { border-top: var(--fino) solid var(--regua); padding-top: var(--s24); margin-top: var(--s24); }
+.ajuda-campo { color: var(--tintaMedia); }
+
+/* Cloudflare Turnstile (widget externo, iframe 300 x 65; aqui só uma representação do modo "gerido", tema claro) */
+.turnstile { width: 300px; max-width: 100%; height: 65px; background: #FAFAFA; border: 1px solid #E0E0E0; display: flex; align-items: center; justify-content: space-between; padding: 0 12px 0 14px; font-family: system-ui, sans-serif; color: #232323; }
+.turnstile .ts-esq { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.turnstile .ts-caixa { width: 24px; height: 24px; border: 2px solid #8A8A8A; border-radius: 3px; background: #FFF; display: inline-flex; align-items: center; justify-content: center; color: #FFF; }
+.turnstile .ts-ok { width: 26px; height: 26px; border-radius: 50%; background: #1A8754; color: #FFF; display: inline-flex; align-items: center; justify-content: center; font-family: "MaterialIcons"; font-size: 18px; }
+.turnstile .ts-erro { width: 26px; height: 26px; border-radius: 50%; background: #C0392B; color: #FFF; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; }
+.turnstile .ts-spin { width: 24px; height: 24px; border: 3px solid #D0D0D0; border-top-color: #F48120; border-radius: 50%; }
+.turnstile .ts-dir { text-align: right; font-size: 8px; line-height: 11px; color: #595959; }
+.turnstile .ts-marca { font-size: 10px; font-weight: 800; letter-spacing: 0.4px; color: #F48120; }
+
+/* ---------- Pedido público do cliente ---------- */
+.estado-pp { display: flex; gap: var(--s8); align-items: flex-start; }
+.estado-pp .ic { margin-top: 4px; color: var(--tinta); }
+.estado-pp.fechado .ic { color: var(--tintaTenue); }
+.cancelar-bloco { margin-top: var(--s48); padding-top: var(--s24); border-top: var(--fino) solid var(--regua); }
+.cancelar-bloco .btn { margin-top: var(--s16); }
+@media (max-width: 639px) { .cancelar-bloco .btn { display: flex; width: 100%; } }
+.par-igual { display: flex; flex-wrap: wrap; gap: var(--s12); }
+@media (max-width: 639px) { .par-igual { flex-direction: column; } .par-igual > .btn { width: 100%; } }
+
+/* ---------- Mediador ---------- */
+/* Entrada para os pedidos públicos por baixo da cabeça de Clientes (só com a adesão ligada) */
+.entrada-pp { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: var(--s24); row-gap: var(--s4); padding: var(--s4) 0 var(--s4) 0; border-top: var(--fino) solid var(--regua); border-bottom: var(--fino) solid var(--regua); }
+.entrada-pp .tx { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--s12); padding: var(--s8) 0; }
+/* Grupo "A sua conta e o escritório" (004a): linhas com valor em registo e ação de texto à direita */
+.conta-g .linha-c { display: flex; justify-content: space-between; align-items: center; gap: var(--s24); padding: var(--s12) 0; border-bottom: var(--fino) solid var(--regua); }
+.conta-g .linha-c .tx { min-width: 0; }
+.conta-g .linha-c .dir { display: flex; align-items: center; gap: var(--s12); flex: none; }
+@media (max-width: 639px) { .conta-g .linha-c { flex-direction: column; align-items: flex-start; gap: var(--s4); }  }
+.conta-g .linha-c.realce-linha { margin-left: calc(-1 * var(--s8)); margin-right: calc(-1 * var(--s8)); }
+
+/* Tabela de clientes (resumida, como na 004a) */
+.tc .lin { grid-template-columns: minmax(0, 1fr) var(--colunaData) var(--colunaEtapa) var(--colunaAcao); }
+@media (max-width: 1100px) { .tc .lin { grid-template-columns: minmax(0, 1fr) var(--colunaData); } .tc .c-ped, .tc .c-acao { display: none; } }
+@media (max-width: 639px) { .tc .lin.cab { display: none; } .tc { border-top: var(--fino) solid var(--regua); } .tc .lin { display: block; padding: var(--s16) 0; } .tc .c-est { margin-top: var(--s8); } }
+.um-l { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Lista de pedidos públicos: Pedido | Distrito 160 | Ofertas 152 | Publicado 200 */
+.filtros { display: flex; flex-wrap: wrap; gap: var(--s16); }
+.filtros .campo { width: var(--colunaData); }
+@media (max-width: 639px) { .filtros { flex-wrap: nowrap; gap: var(--s12); } .filtros .campo { width: auto; flex: 1 1 0; min-width: 0; } }
+.tpp .lin { grid-template-columns: minmax(0, 1fr) var(--colunaAcao) var(--colunaEstado) var(--colunaEtapa); align-items: start; }
+.tpp .lin:not(.cab) { padding: var(--s16) 0; }
+.tpp .ref { white-space: nowrap; }
+.tpp .so-medio { display: none; }
+@media (max-width: 1100px) {
+  .tpp .lin { grid-template-columns: minmax(0, 1fr) var(--colunaData); }
+  .tpp .c-dist, .tpp .c-pub { display: none; }
+  .tpp .so-medio { display: block; }
+}
+@media (max-width: 639px) {
+  .tpp .lin.cab { display: none; }
+  .tpp { border-top: var(--fino) solid var(--regua); }
+  .tpp .lin { display: block; }
+  .tpp .c-of { margin-top: var(--s12); }
+}
+.ofertas-n { display: flex; flex-direction: column; gap: var(--s8); }
+.ofertas-n .prog { width: 100%; max-width: var(--colunaEstado); }
+.mais-pag { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: var(--s24); margin-top: var(--s8); }
+
+/* Folha lateral da adesão (médio e largo) e página inteira (compacto) */
+.folha-lateral .corpo-folha.adesao { padding-top: var(--s24); }
+.folha-lateral .barra.adesao-barra { justify-content: flex-start; flex-wrap: wrap; background: var(--folha); }
+.grupo-a { margin-top: var(--s32); }
+.grupo-a .grupo-cab { padding-top: 0; }
+.grupo-a .campo + .campo { margin-top: var(--s16); }
+.termos li { list-style: none; display: flex; gap: var(--s8); padding: var(--s8) 0; border-bottom: var(--fino) solid var(--regua); }
+.termos li .ic { margin-top: 3px; color: var(--tintaMedia); }
+.tipos.dist { grid-template-columns: 1fr 1fr; column-gap: var(--s16); }
+@media (min-width: 640px) and (max-width: 1100px) { .tipos.dist { grid-template-rows: none; grid-auto-flow: row; } }
+.pag-adesao { display: none; }
+@media (max-width: 639px) {
+  [data-folha="adesao"] main.principal-pag, [data-folha="adesao"] .veu, [data-folha="adesao"] .folha-lateral, [data-folha="adesao"] .colofao { display: none; }
+  [data-folha="adesao"] .pag-adesao { display: block; }
+}
+.pag-notif { display: none; }
+@media (max-width: 639px) {
+  [data-folha="notificacoes"] main.principal-pag, [data-folha="notificacoes"] .veu, [data-folha="notificacoes"] .folha-lateral, [data-folha="notificacoes"] .colofao { display: none; }
+  [data-folha="notificacoes"] .pag-notif { display: block; }
+}
+.form-fundo { margin-top: var(--s32); padding-top: var(--s16); border-top: var(--fino) solid var(--regua); display: flex; flex-direction: column; gap: var(--s8); }
+
+/* Folha inferior de escolha (compacto): lista de opções com rádio */
+.folha-esc { max-height: 80vh; overflow: hidden; padding-left: 0; padding-right: 0; }
+.folha-esc .cab-f { display: flex; justify-content: space-between; align-items: center; padding: 0 var(--s16) var(--s12); border-bottom: var(--fino) solid var(--regua); }
+.folha-esc .op { display: flex; align-items: center; gap: var(--s12); min-height: var(--alvoMinimo); padding: 0 var(--s16); border-bottom: var(--fino) solid var(--regua); }
+.folha-esc .op.on { font-weight: 600; }
+.turnstile span { font-size: 14px; line-height: 18px; }
+.turnstile .ts-dir { white-space: nowrap; }
+.linha-acao { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s12); }
+.linha-acao .acao { margin-left: calc(-1 * var(--s4)); }
+/* Barra fixa com aviso por cima (erro de publicar): o aviso ocupa a coluna, a linha da barra fica por baixo */
+.barra-fixa .in.bloco-b { display: block; }
+.linha-barra { display: flex; justify-content: space-between; align-items: center; gap: var(--s24); }
+.linha-barra .autoriza { min-width: 0; max-width: var(--larguraLeitura); }
+.linha-barra .lado { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: var(--s4); }
+@media (max-width: 639px) { .linha-barra { flex-direction: column; align-items: stretch; gap: var(--s12); } .linha-barra .lado { align-items: stretch; } }
+.barra-fixa .aviso { margin-bottom: var(--s12); }
+.par-barra { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--s12); }
+.par-barra > .btn:first-child { order: 2; }
+@media (max-width: 639px) { .par-barra { grid-auto-flow: row; } .par-barra > .btn:first-child { order: 0; } .par-barra > .btn { width: 100%; min-height: var(--alvoPrincipal); } }
+.acao.perigo-t { color: var(--erro); }
+.folha-lateral .barra.adesao-barra .aviso { width: 100%; margin-bottom: 0; }
+.pilha-b { display: flex; flex-direction: column; gap: var(--s8); width: 100%; }
+.folha-lateral .barra.adesao-barra { gap: var(--s12); }
