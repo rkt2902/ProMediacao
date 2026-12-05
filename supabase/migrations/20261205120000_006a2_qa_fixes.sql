@@ -132,10 +132,17 @@
 --    o link mágico do Auth precisa dele, e um utilizador por confirmar
 --    receberia o email de "confirmar registo" em vez do link. Sem perfil não
 --    tem acesso a nada (todas as RPCs pedem papel; a app termina a sessão).
---  * Validada num Postgres 16 local descartável (cópia da base local da QA
---    com 001 a 1b, stub de auth; papel supabase_auth_admin sem USAGE em
---    private a atualizar last_sign_in_at): esta migração duas vezes sem erro;
---    resultados no handoff. NÃO foi aplicada no projeto Supabase.
+--  * Validada a 05/12 num Postgres 16 local descartável (cópia da base local
+--    da QA com 001 a 1b, corpos das funções iguais ao vivo por md5; stub de
+--    auth): esta migração duas vezes sem erro; backfill de um pedido com
+--    concessões ativa, pendente e retirada = {ativa, pendente}; o trigger
+--    corre com o papel supabase_auth_admin SEM USAGE em private (perfil e
+--    aceitação criados); apagar o utilizador do Auth apaga o pendente;
+--    006a_isolation_matrix 42/0, 006a_qa_extra 29 PASS / 0 FAIL / 1 RISCO
+--    (K03), regressões 001 66/0/1 RISCO, 001de 15, 002 35, 002b 13, 003b 11,
+--    003c 15, 004a 61, 004a2 17, 005a 38, 005a extra 12 (0 FAIL); 003 com os
+--    mesmos 2 FAIL do stub de storage local antes e depois (AD01, X01).
+--    NÃO foi aplicada no projeto Supabase.
 --  * Idempotente e numa só transação.
 -- =============================================================================
 

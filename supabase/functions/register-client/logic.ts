@@ -155,12 +155,63 @@ export async function verifyTurnstileToken(
 
 // ---- IP e hashes --------------------------------------------------------------
 
-const IP_RE = /^[0-9a-fA-F:.]{2,45}$/;
+/** IPv4 em 4 octetos decimais (sem zeros à esquerda), ou null. */
+export function parseIPv4(s: string): number[] | null {
+  const parts = s.split(".");
+  if (parts.length !== 4) return null;
+  const out: number[] = [];
+  for (const p of parts) {
+    if (!/^(0|[1-9][0-9]{0,2})$/.test(p)) return null;
+    const n = Number(p);
+    if (n > 255) return null;
+    out.push(n);
+  }
+  return out;
+}
+
+/** IPv6 em 8 grupos de 16 bits ("::", IPv4 no fim e zona %... aceites), ou null. */
+export function parseIPv6(s: string): number[] | null {
+  let x = s;
+  const zone = x.indexOf("%");
+  if (zone >= 0) x = x.slice(0, zone);
+  if (!x.includes(":") || !/^[0-9a-fA-F:.]+$/.test(x)) return null;
+
+  let tail: number[] = [];
+  if (x.includes(".")) {
+    const cut = x.lastIndexOf(":");
+    const v4 = parseIPv4(x.slice(cut + 1));
+    if (!v4) return null;
+    tail = [(v4[0] << 8) | v4[1], (v4[2] << 8) | v4[3]];
+    x = x.slice(0, cut + 1);
+    if (!x.endsWith("::")) x = x.slice(0, -1);
+  }
+
+  const halves = x.split("::");
+  if (halves.length > 2) return null;
+  const group = (g: string) => (/^[0-9a-fA-F]{1,4}$/.test(g) ? parseInt(g, 16) : null);
+  const read = (h: string): number[] | null => {
+    if (h === "") return [];
+    const out: number[] = [];
+    for (const g of h.split(":")) {
+      const v = group(g);
+      if (v === null) return null;
+      out.push(v);
+    }
+    return out;
+  };
+  const head = read(halves[0]);
+  const rest = halves.length === 2 ? read(halves[1]) : [];
+  if (!head || !rest) return null;
+  const known = head.length + rest.length + tail.length;
+  if (halves.length === 1) return known === 8 ? [...head, ...tail] : null;
+  if (known > 7) return null;
+  return [...head, ...new Array(8 - known).fill(0), ...rest, ...tail];
+}
 
 /**
  * IP de quem chama. Ordem: cf-connecting-ip (posto pela Cloudflare à frente do
- * Supabase), x-real-ip, o primeiro de x-forwarded-for. Sem IP válido: null
- * (todos esses pedidos partilham o contador "desconhecido").
+ * Supabase), x-real-ip, o primeiro de x-forwarded-for. Só um IPv4 ou IPv6
+ * válido conta. Sem IP válido: null (ver ipLimitKey e o registo "ip_missing").
  */
 export function clientIp(headers: { get(name: string): string | null }): string | null {
   const candidates = [
@@ -170,9 +221,27 @@ export function clientIp(headers: { get(name: string): string | null }): string 
   ];
   for (const raw of candidates) {
     const v = (raw ?? "").trim();
-    if (v && IP_RE.test(v)) return v.toLowerCase();
+    if (v && v.length <= 64 && (parseIPv4(v) || parseIPv6(v))) return v.toLowerCase();
   }
   return null;
+}
+
+/**
+ * Chave do limite por IP (006a2, R6). IPv4: o endereço. IPv6: o prefixo /64
+ * (um /64 é normalmente uma só ligação e dá endereços sem fim); IPv4 mapeado
+ * em IPv6 (::ffff:a.b.c.d) conta como o IPv4. Sem IP válido: null (contador
+ * partilhado "unknown").
+ */
+export function ipLimitKey(ip: string | null): string | null {
+  if (!ip) return null;
+  const v4 = parseIPv4(ip);
+  if (v4) return v4.join(".");
+  const v6 = parseIPv6(ip);
+  if (!v6) return null;
+  if (v6.slice(0, 5).every((g) => g === 0) && v6[5] === 0xffff) {
+    return [v6[6] >> 8, v6[6] & 255, v6[7] >> 8, v6[7] & 255].join(".");
+  }
+  return `${v6.slice(0, 4).map((g) => g.toString(16)).join(":")}::/64`;
 }
 
 /** HMAC-SHA-256 em hex (64). O IP e o email nunca chegam à base de dados em claro. */
@@ -225,7 +294,9 @@ export interface RegisterDeps {
  *  2. versão do aviso mal formada          -> 400 invalid_input
  *     sem aviso na base de dados           -> 503 notice_unavailable
  *     versão diferente da em vigor         -> 409 notice_outdated + current_version
- *  3. limite por IP (conta TODAS as tentativas que chegam aqui, com ou sem token)
+ *  3. limite por IP (conta TODAS as tentativas que chegam aqui, com ou sem token;
+ *     IPv6 agrupado por /64; sem IP: regista "ip_missing" e usa o contador
+ *     partilhado "unknown")
  *     excedido                             -> resposta neutra, nada feito
  *  4. Turnstile: em falta / inválido / reutilizado -> 403 verification_failed
  *     Cloudflare indisponível ou chave errada      -> 503 verification_unavailable
@@ -246,7 +317,9 @@ export async function handleRegister(input: RegisterInput, deps: RegisterDeps): 
     throw new RegisterError(409, "notice_outdated", { current_version: current });
   }
 
-  if ((await deps.claim("ip", input.ip)) > 0) {
+  const ipKey = ipLimitKey(input.ip);
+  if (!ipKey) log("ip_missing"); // sem dados pessoais: só o facto
+  if ((await deps.claim("ip", ipKey)) > 0) {
     log("limit_ip");
     return NEUTRAL_RESPONSE;
   }
@@ -270,15 +343,19 @@ export async function handleRegister(input: RegisterInput, deps: RegisterDeps): 
 
 // ---- trabalho depois de responder (nunca muda a resposta) -------------------------
 
-export type Role = "admin" | "mediador" | "cliente";
+/** register_client_pending (006a2): só grava o registo pendente, nunca o perfil. */
+export type PendingOutcome = "pending" | "existing" | "no_user" | "not_client" | "conflict";
 
 export interface AccountDeps {
-  findProfileByEmail(email: string): Promise<{ id: string; role: Role } | null>;
-  /** auth.admin.createUser com email confirmado (só quem controla o email recebe o link). */
+  /**
+   * RPC register_client_pending: procura o utilizador do Auth e o perfil PELO EMAIL
+   * e grava o registo pendente (nome, versão do aviso, 24 h). O perfil e a
+   * aceitação só nascem no início de sessão pelo link (trigger na base de dados).
+   */
+  registerPending(email: string, fullName: string, version: string): Promise<{ outcome: PendingOutcome; userId: string | null }>;
+  /** auth.admin.createUser com email confirmado (o link mágico precisa do utilizador). */
   createAuthUser(email: string): Promise<string | null>;
   deleteAuthUser(id: string): Promise<void>;
-  /** RPC register_client_account: 'created' | 'existing' | 'not_client' | 'conflict'. */
-  registerAccount(userId: string, email: string, fullName: string, version: string): Promise<string>;
   /** claim_send_slot (60 s por destinatário, partilhado com os convites): true = pode enviar. */
   claimSendSlot(email: string): Promise<boolean>;
   /** Link mágico do Auth (shouldCreateUser: false, redirect AUTH_REDIRECT_URL). */
@@ -288,7 +365,7 @@ export interface AccountDeps {
 
 export type AccountOutcome =
   | "ignored_other_role"
-  | "created_and_sent"
+  | "pending_and_sent"
   | "existing_and_sent"
   | "throttled"
   | "conflict"
@@ -296,54 +373,54 @@ export type AccountOutcome =
 
 /**
  * Papel fixo cliente. Email de mediador ou admin: nada é criado, alterado nem
- * enviado. Email de um cliente que já existe: a mesma conta (sem duplicar, o
- * perfil não muda), aceita a versão e recebe o link.
+ * enviado. Sem utilizador do Auth: cria-o (sem perfil) e volta a pedir o
+ * pendente. Antes do clique no link não há perfil nem aceitação (006a2, R4).
+ * Email de um cliente que já existe: pendente (só a aceitação, no próximo
+ * início de sessão) e link.
  */
 export async function processAccount(
   input: { email: string; fullName: string; version: string },
   deps: AccountDeps,
 ): Promise<AccountOutcome> {
   const log = deps.log ?? (() => {});
-  let profile = await deps.findProfileByEmail(input.email);
-  if (profile && profile.role !== "cliente") return "ignored_other_role";
-
   let createdId: string | null = null;
-  if (!profile) {
-    createdId = await deps.createAuthUser(input.email);
-    if (!createdId) {
-      // Corrida ou utilizador do Auth sem perfil: volta a procurar uma vez.
-      profile = await deps.findProfileByEmail(input.email);
-      if (!profile) {
-        log("create_user_failed");
-        return "failed";
-      }
-      if (profile.role !== "cliente") return "ignored_other_role";
-    }
-  }
-
-  const userId = createdId ?? profile!.id;
-  let outcome: string;
-  try {
-    outcome = await deps.registerAccount(userId, input.email, input.fullName, input.version);
-  } catch (e) {
-    log(`register_account_error:${e instanceof Error ? e.message : "unknown"}`);
+  const undo = async () => {
     if (createdId) await deps.deleteAuthUser(createdId);
+  };
+
+  let r: { outcome: PendingOutcome; userId: string | null };
+  try {
+    r = await deps.registerPending(input.email, input.fullName, input.version);
+    if (r.outcome === "no_user") {
+      createdId = await deps.createAuthUser(input.email);
+      // createdId null = corrida (outro pedido criou-o agora): a 2.ª chamada encontra-o.
+      r = await deps.registerPending(input.email, input.fullName, input.version);
+    }
+  } catch (e) {
+    log(`register_pending_error:${e instanceof Error ? e.message : "unknown"}`);
+    await undo();
     return "failed";
   }
-  if (outcome === "not_client") {
-    if (createdId) await deps.deleteAuthUser(createdId);
+
+  if (r.outcome === "not_client") {
+    await undo();
     return "ignored_other_role";
   }
-  if (outcome !== "created" && outcome !== "existing") {
-    if (createdId) await deps.deleteAuthUser(createdId);
-    log(`register_account_${outcome}`);
+  if (r.outcome === "conflict") {
+    await undo();
+    log("register_pending_conflict");
     return "conflict";
+  }
+  if ((r.outcome !== "pending" && r.outcome !== "existing") || !r.userId) {
+    await undo();
+    log("create_user_failed");
+    return "failed";
   }
 
   if (!(await deps.claimSendSlot(input.email))) {
     log("send_too_soon");
     return "throttled";
   }
-  await deps.sendMagicLink(userId, input.email);
-  return outcome === "created" ? "created_and_sent" : "existing_and_sent";
+  await deps.sendMagicLink(r.userId, input.email);
+  return r.outcome === "existing" ? "existing_and_sent" : "pending_and_sent";
 }

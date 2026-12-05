@@ -25,15 +25,23 @@
 //     o email existe. A app mostra o "Enviado" do design e "Enviar outra vez"
 //     desativado durante resend_after_seconds; "Enviar outra vez" é um pedido (B)
 //     novo, com um token Turnstile NOVO (cada token só serve uma vez).
-//   O que acontece depois de responder (não muda a resposta):
-//     - sem conta: cria o utilizador do Auth (service role, email confirmado: só
-//       quem controla a caixa de email recebe o link) e o perfil com papel fixo
-//       'cliente', grava a aceitação da versão e envia o link mágico do Auth
-//       (redirect AUTH_REDIRECT_URL, o mesmo da 001);
-//     - cliente que já existe: a mesma conta (perfil e nome não mudam), grava a
-//       aceitação e envia o link;
+//   O que acontece depois de responder (não muda a resposta; 006a2, R4):
+//     - sem conta: cria o utilizador do Auth (service role, email confirmado,
+//       SEM perfil: o link mágico do Auth precisa dele), grava um REGISTO
+//       PENDENTE (nome + versão do aviso aceite, caduca em 24 h; tabela só do
+//       servidor) e envia o link mágico (redirect AUTH_REDIRECT_URL, o da 001).
+//       O perfil com papel fixo 'cliente' e a aceitação (accepted_at = data do
+//       registo, confirmed_at = início de sessão) só são criados quando a pessoa
+//       entra pelo link, na base de dados (trigger em auth.users, migração
+//       20261205120000_006a2_qa_fixes). Sem clique: nada fica criado além do
+//       utilizador do Auth sem perfil, que não dá acesso a nada;
+//     - cliente que já existe: a mesma conta (perfil e nome não mudam), pendente
+//       só para a aceitação no próximo início de sessão, e o link;
 //     - mediador ou admin: nada é criado, alterado ou enviado;
 //     - outro envio ao mesmo email há menos de 60 s (inclui convites): não envia.
+//   Limite por IP: IPv6 agrupado por /64 (IPv4 mapeado conta como IPv4). Sem
+//   cabeçalho de IP válido: registo "ip_missing" (sem dados pessoais) e contador
+//   partilhado.
 //   Erros (nada criado, nada enviado):
 //     400 invalid_input            email, nome (1-200, sem < >) ou versão mal formados;
 //                                  action desconhecida; 413 corpo > 4 KB
@@ -57,8 +65,9 @@
 //   desligado só funciona num Supabase local; no projeto remoto fica FECHADO.
 //   AUTH_REDIRECT_URL   o mesmo da 001 (link mágico). ALLOWED_ORIGINS para CORS.
 //
-// Base de dados: migração 20261204130000_006a1b_register.sql (claim_register_slot,
-// register_client_account, privacy_notice_acceptances), claim_send_slot (001b).
+// Base de dados: migrações 20261204130000_006a1b_register.sql (claim_register_slot,
+// privacy_notice_acceptances) e 20261205120000_006a2_qa_fixes.sql
+// (register_client_pending e o trigger do 1.º início de sessão), claim_send_slot (001b).
 // Decisões puras em ./logic.ts (testadas em supabase/tests/006a_register_check.mjs).
 // Registos só com códigos: nunca emails, IP, nomes nem tokens.
 import { admin } from "../_shared/clients.ts";
@@ -73,7 +82,7 @@ import {
   resolveTurnstileConfig,
   throttleKey,
   verifyTurnstileToken,
-  type Role,
+  type PendingOutcome,
 } from "./logic.ts";
 
 const HASH_SECRET = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -114,18 +123,25 @@ async function claim(bucket: "ip" | "email", value: string | null): Promise<numb
   return Number(data);
 }
 
-/** Procura um perfil pelo email, sem distinguir maiúsculas (e sem tratar % e _ como curingas). */
-async function findProfileByEmail(email: string): Promise<{ id: string; role: Role } | null> {
-  const escaped = email.replace(/[\\%_]/g, "\\$&");
-  const { data, error } = await admin.from("profiles").select("id, role").ilike("email", escaped).limit(1);
-  if (error) throw new Error("profile_lookup");
-  const row = data?.[0];
-  return row ? { id: row.id as string, role: row.role as Role } : null;
+const PENDING_OUTCOMES = new Set<PendingOutcome>(["pending", "existing", "no_user", "not_client", "conflict"]);
+
+/** RPC register_client_pending (só service role): procura pelo email, grava o pendente. */
+async function registerPending(email: string, fullName: string, version: string) {
+  const { data, error } = await admin.rpc("register_client_pending", {
+    p_email: email,
+    p_full_name: fullName,
+    p_notice_version: version,
+  });
+  if (error) throw new Error(error.message === "notice_outdated" ? "notice_outdated" : (error.code ?? "rpc"));
+  const row = (Array.isArray(data) ? data[0] : data) as { outcome?: string; user_id?: string | null } | null;
+  const outcome = row?.outcome as PendingOutcome;
+  if (!PENDING_OUTCOMES.has(outcome)) throw new Error("rpc_shape");
+  return { outcome, userId: row?.user_id ?? null };
 }
 
 function accountWork(email: string, fullName: string, version: string): Promise<unknown> {
   return processAccount({ email, fullName, version }, {
-    findProfileByEmail,
+    registerPending,
     async createAuthUser(e) {
       const { data, error } = await admin.auth.admin.createUser({ email: e, email_confirm: true });
       return error || !data.user ? null : data.user.id;
@@ -133,16 +149,6 @@ function accountWork(email: string, fullName: string, version: string): Promise<
     async deleteAuthUser(id) {
       const { error } = await admin.auth.admin.deleteUser(id);
       if (error) console.error("delete_user_error", error.code ?? "unknown");
-    },
-    async registerAccount(userId, e, name, v) {
-      const { data, error } = await admin.rpc("register_client_account", {
-        p_user_id: userId,
-        p_email: e,
-        p_full_name: name,
-        p_notice_version: v,
-      });
-      if (error) throw new Error(error.message === "notice_outdated" ? "notice_outdated" : (error.code ?? "rpc"));
-      return String(data);
     },
     async claimSendSlot(e) {
       try {
