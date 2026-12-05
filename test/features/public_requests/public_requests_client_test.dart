@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:promediacao/app/app_scope.dart';
 import 'package:promediacao/app/connectivity.dart';
 import 'package:promediacao/app/routes.dart';
+import 'package:promediacao/core/widgets/app_buttons.dart';
 import 'package:promediacao/features/public_requests/presentation/public_requests_copy.dart';
 import 'package:promediacao/features/requests/application/public_request_drafts.dart';
 import 'package:promediacao/features/requests/domain/public_request_models.dart';
@@ -141,6 +142,43 @@ void main() {
       await _pump(tester, location: AppRoutes.clientPublicRequestPreview);
       expect(_loc(tester), startsWith(AppRoutes.clientPublicRequestForm));
     });
+
+    for (final w in [390.0, 768.0, 1280.0]) {
+      testWidgets(
+        'barra, em $w: "Alterar respostas" primeiro, larguras iguais, '
+        'sem overflow',
+        (tester) async {
+          final s = await _pump(tester, size: Size(w, 1600));
+          await _submitDraft(s);
+          _go(tester, AppRoutes.clientPublicRequestPreview);
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          final editBox = tester.getRect(
+            find.widgetWithText(
+              SecondaryButton,
+              PublicRequestsCopy.previewBack,
+            ),
+          );
+          final pubBox = tester.getRect(
+            find.widgetWithText(PrimaryButton, PublicRequestsCopy.publish),
+          );
+          expect(editBox.width, closeTo(pubBox.width, 0.5));
+          if (w < 600) {
+            expect(editBox.top, lessThan(pubBox.top));
+            expect(editBox.left, closeTo(pubBox.left, 0.5));
+          } else {
+            // Lado a lado se os rótulos couberem em metade da coluna; com a
+            // fonte larga dos testes pode empilhar. Em ambos, a ordem visual
+            // (e de Tab) é "Alterar respostas" primeiro.
+            final stacked = (editBox.top - pubBox.top).abs() > 0.5;
+            expect(
+              stacked ? editBox.top < pubBox.top : editBox.left < pubBox.left,
+              isTrue,
+            );
+          }
+        },
+      );
+    }
 
     testWidgets('mostra o resumo e publica só com a confirmação', (
       tester,

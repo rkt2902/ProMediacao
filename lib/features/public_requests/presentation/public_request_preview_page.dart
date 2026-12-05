@@ -383,6 +383,7 @@ class _PublicRequestPreviewPageState extends State<PublicRequestPreviewPage> {
         loadingLabel: PublicRequestsCopy.publishing,
         loading: c.publishing,
         principal: true,
+        expand: compact,
         disabledReason: reason,
         onPressed: c.canPublish || c.publishing ? _publish : null,
       ),
@@ -390,12 +391,8 @@ class _PublicRequestPreviewPageState extends State<PublicRequestPreviewPage> {
     final edit = SecondaryButton(
       label: PublicRequestsCopy.previewBack,
       principal: true,
+      expand: compact,
       onPressed: c.canEdit ? () => context.go(_formRoute) : null,
-    );
-    final pair = ButtonPair(
-      alignEnd: true,
-      first: compact ? publish : edit,
-      second: compact ? edit : publish,
     );
 
     final text = compact
@@ -424,14 +421,25 @@ class _PublicRequestPreviewPageState extends State<PublicRequestPreviewPage> {
         if (compact) ...[
           text,
           const SizedBox(height: AppSpace.s12),
-          pair,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              edit,
+              const SizedBox(height: AppSpace.s8),
+              publish,
+            ],
+          ),
         ] else
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(child: text),
               const SizedBox(width: AppSpace.s24),
-              Flexible(child: pair),
+              SizedBox(
+                width: AppSize.larguraFormulario,
+                child: ButtonPair(fill: true, first: edit, second: publish),
+              ),
             ],
           ),
       ],
