@@ -31,7 +31,7 @@ import '../../features/requests/fake_requests_repository.dart';
 import 'review_fixtures.dart';
 
 /// P1.1: muda para `false` depois da correção da folha lateral.
-const _sheetBroken = true;
+const _sheetBroken = false;
 
 DateTime _now() => DateTime(2026, 12, 3, 11, 5);
 
