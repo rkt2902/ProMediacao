@@ -41,7 +41,7 @@ Atualizado: 2026-12-02
 - [ ] **Rever as listas do pedido público (006a):** os 36 modelos de automóvel "comuns" (os outros aparecem só pelo segmento, para não identificar a pessoa) e os distritos de baixa densidade (Beja, Bragança, Castelo Branco, Évora, Guarda, Portalegre). Estão na migração `supabase/migrations/20261204120000_006a_public_requests.sql` (tabela `public_request_options`); diz ao lead o que mudar.
 - [ ] **Confirmar o formato do n.º ASF** do escritório (assumido: 9 dígitos).
 
-- [ ] **Chave do Cloudflare Turnstile** (para o registo aberto da 006a; hoje está em modo `teste`, que deixa passar todos; com a chave, o lead põe `TURNSTILE_MODE=ativo` e `TURNSTILE_SECRET_KEY`): no Cloudflare → Turnstile → Add site (domínio da app; `localhost` para testes) → dar ao lead a *site key* e a *secret key* pelo formulário seguro, nunca no chat. Junta-se à conta do Cloudflare do ponto acima.
+- [ ] **Chave do Cloudflare Turnstile** (para o registo aberto da 006a; desde 05/12 o registo está **fechado** (sem `TURNSTILE_MODE`; R5 do QA), porque o modo `teste` deixava passar todos; com a chave, o lead põe `TURNSTILE_MODE=ativo` e `TURNSTILE_SECRET_KEY`): no Cloudflare → Turnstile → Add site (domínio da app; `localhost` para testes) → dar ao lead a *site key* e a *secret key* pelo formulário seguro, nunca no chat. Junta-se à conta do Cloudflare do ponto acima.
 
 ## 3. Antes de clientes reais
 
