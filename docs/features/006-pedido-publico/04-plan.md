@@ -31,5 +31,5 @@ Decisões dos gates que mudam a spec: escolha do caminho numa página própria (
 
 - [x] Gate 1: âmbito aprovado (03/12)
 - [x] Gate 2: design da 006a aprovado (03/12)
-- [x] Gate 3: migração 006a aplicada e `register-client` publicada (04/12)
+- [x] Gate 3: migração 006a aplicada e `register-client` publicada (04/12); 006a2 (correções do QA) aplicada e publicada (05/12)
 - [ ] Gate 4: release da 006a aprovada
