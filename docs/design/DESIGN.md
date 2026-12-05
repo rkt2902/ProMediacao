@@ -1,7 +1,7 @@
 # DESIGN.md: direção de arte
 
 > Fonte de verdade do agente designer. Os tokens e componentes vivem no design system; aqui fica a intenção, as regras e o que já foi rejeitado.
-> Estado: **aprovada no gate 2 da feature 001** (2026-11-26), incluindo as fontes. Acrescentos do polimento da 005a (2026-12-04): vocabulário "Pedir"/"Pedido feito" contra "Enviar ao escritório", etiquetas de origem "Pedido por si"/"Pedido pelo cliente" (D4 do gate 2 da 005a), rótulos de botão que cabem a 320 e a 1.3, número e palavra não separáveis. Revista no mesmo dia para a decisão **web-first e responsiva** (`docs/decisions.md`). Acrescentos do gate 2 da feature 002 (2026-11-27): tokens de etapas, natureza dos itens, mensagem e notificações, carimbo "Acesso retirado" e os componentes de pedido (marcados "(proposto, 002)"). Os tokens existem em `lib/core/design/`; os marcados "(proposto)" ainda não, e o flutter-dev cria-os. Nenhum ecrã usa valores soltos: se faltar um token, propõe-se aqui primeiro.
+> Estado: **aprovada no gate 2 da feature 001** (2026-11-26), incluindo as fontes. Acrescentos do polimento da 005a (2026-12-04): vocabulário "Pedir"/"Pedido feito" contra "Enviar ao escritório", etiquetas de origem "Pedido por si"/"Pedido pelo cliente" (D4 do gate 2 da 005a), rótulos de botão que cabem a 320 e a 1.3, número e palavra não separáveis. Acrescentos do polimento da 006a (2026-12-05, D4 do gate 2 da 006a): "Dados que saem do cliente" ("Quem vê / Fica consigo", o mesmo objeto dos dois lados, vocabulário "Oferta", exceção do Turnstile, listas de definição) e os componentes `PublicSummarySheet`, `ChoiceField` e `CheckRow` em rádio. Revista no mesmo dia para a decisão **web-first e responsiva** (`docs/decisions.md`). Acrescentos do gate 2 da feature 002 (2026-11-27): tokens de etapas, natureza dos itens, mensagem e notificações, carimbo "Acesso retirado" e os componentes de pedido (marcados "(proposto, 002)"). Os tokens existem em `lib/core/design/`; os marcados "(proposto)" ainda não, e o flutter-dev cria-os. Nenhum ecrã usa valores soltos: se faltar um token, propõe-se aqui primeiro.
 
 ## Personalidade
 
@@ -70,7 +70,7 @@ Caminhos onde os tokens e widgets vão viver (o flutter-dev cria-os na feature 0
 | `veu` | #1B1E24 a 40% (0x661B1E24) | Véu atrás de diálogos, folhas inferiores e folhas laterais (`scrim`); na 004a também por cima da página de um documento, à volta da caixa do campo | n/a |
 | `nenhuma` | transparente (0x00000000) | Ponto de partida/chegada ao animar um fundo (ex.: `realce` a desvanecer) e para anular tints, hover e highlight do Material. Nunca como "cor" visível | n/a |
 
-Regra: verde só para "Ativo". Ocre só para "Pendente" e avisos. Vermelho-lacre só para erro e retirar. Nenhuma outra cor entra sem passar por aqui.
+Regra: verde só para "Ativo". Ocre só para "Pendente" e avisos. Vermelho-lacre só para erro e retirar. Nenhuma outra cor entra sem passar por aqui. Exceção única: o widget do Cloudflare Turnstile no registo, com as cores dele (ver "Dados que saem do cliente").
 
 ### Tipografia
 
@@ -141,6 +141,7 @@ A criar em `lib/core/widgets/` na feature 001:
 - **O rótulo de um botão cabe a 320 e a 1.3** (polimento da 005a): se não cabe, encurta-se o rótulo (a frase por cima já dá o contexto), nunca se corta.
 - **Número e palavra não se separam** (polimento da 005a): entre um número e a palavra que conta ("2 escritórios", "4 listas", "3 itens") vai um espaço que não quebra (U+00A0), para a quebra de linha não deixar o número sozinho.
 - **`TextAction` dentro de uma linha de texto** (polimento da 004a): quando a ação continua uma frase ("A confirmar · Lido de Cartão de Cidadão (verso) · Ver", "Lido · 9 campos · Ler de novo", "A confirmar · Escrito pelo cliente · Confirmar"), vai na mesma linha de texto (`WidgetSpan` alinhado à linha de base) e segue a última palavra quando a frase quebra. A altura de layout é a da linha de texto (não empurra o texto nem soma altura à linha); a escala de texto aplica-se uma vez só (a do parágrafo). Inline vai sem ícone (a palavra sublinhada no fim da frase chega), salvo quando o ícone distingue a ação (`refresh` em "Ler de novo"). O espaço antes da ação é um espaço de texto, não uma margem: na quebra de linha a ação começa no início da linha. Nunca uma linha só para "Ver" por baixo de uma frase que ainda tinha espaço. **Alvo (aceite no ciclo 2 do polimento, 2026-12-02):** o Flutter não deixa a área de toque passar a caixa do parágrafo, por isso o alvo inline tem 48 de largura e a altura da linha (~22 a 1.0). Aceita-se só em linhas de apoio do mediador (origem de um valor, leitura de um ficheiro, nota da seguradora), que é a exceção "inline" do WCAG 2.5.8; nunca no cliente, nunca para uma decisão (Aceitar, Confirmar um valor lido na revisão final, Enviar) e nunca como única forma de chegar a uma ação.
+- Criados na 006a em `lib/core/widgets/`: `PublicSummarySheet` (a folha pública: tipo em `subtitulo`, "Pedido público em {distrito}", referência em `registo`, lista de definição e pé em `registo`; `showSimplifications` só no cliente, `selectable` falso do lado de quem recebe), `ChoiceField` (campo de 52 com o valor e "Escolher"/"Alterar" à direita; abre uma lista de rádios numa folha inferior em compacto e ancorada ao campo em médio e largo; com procura quando a lista é longa; nunca `DropdownButton`) e `CheckRow` com `radio: true` (o mesmo desenho, com `radio_button_checked`/`unchecked`). Regras em "Dados que saem do cliente".
 - Criados na 004a (tarefa 4) em `lib/core/widgets/`: `StatusToast`, `StickyPanelLayout` (coluna da esquerda com scroll e painel da direita fixo, com scroll interno), `DocumentCrop` / `DocumentPage`, `ReasonNote`, `AppTextBox`, `showSideSheet`, `showActionSheet`.
 - **`DocumentCrop`** (polimento da 004a): caixa de `recorte` 96, raio `controlo`, régua `fino`, fundo `papel` (nunca `esqueleto`: esse é só para "a carregar"). A legenda ("Verso · faixa de baixo, linha 2") fica numa faixa própria de `s24` no topo, em `registo` `tintaMedia`; o valor é centrado na área por baixo dela, por isso a legenda nunca tapa o documento. A carregar: a mesma caixa com "A preparar o documento…" (texto, sem spinner). **Sem caixa guardada** (o valor foi lido mas a app não sabe onde): a mesma caixa, `corpoPequeno` `tintaMedia` "Sem recorte para este valor." e `TextAction` "Ver o documento" (`visibility_outlined`), que abre o documento inteiro como o "Ver" da ficha. Nunca um espaço vazio onde devia estar o recorte.
 - `LabeledField` (rótulo por cima, nunca só placeholder; erro por baixo com ícone).
@@ -241,6 +242,57 @@ Origem: pedido do Henrique a 2026-11-30 ("feedback bom e consistente em toda a a
 "Carregar" é a palavra do upload do cliente ("Carregar outro", "Carregado"); não se usa para dados a chegar ("A carregar…" passa a skeleton, ou ao verbo da ação: "A mostrar mais…"). "Guardar", nunca "gravar". Contagens no fim do passo: "1 de 2 verificados", "A enviar 2 ficheiros · a verificar 3 ficheiros…".
 
 **`StatusToast` (proposto, 004a):** fundo `tinta`, texto `corpo` `sobreTinta`, ícone `iconePequeno` `sobreTinta` (`check_circle_outline` para feito, `warning_amber` para "precisa da sua atenção"), ação `TextAction` sublinhada em `sobreTinta`, raio `controlo`, altura mínima `alvoMinimo`, padding `s4` `s8` `s4` `s16`, sem sombra (o contraste com `papel` chega). Posição: em compacto e médio à largura da coluna, a `s16` acima da barra fixa (ou do fundo da janela); em largo, encostado à esquerda da moldura, a `s24` do fundo, largura do conteúdo até `dialogo` 480. Entra e sai só com opacidade (`base` / `entrar`, `base` / `sair`; nada desliza); com "reduzir movimento", corte seco. Token proposto: **`AppMotion.toast` = 6000 ms** (tempo visível).
+
+## Dados que saem do cliente (polimento da 006a, regra geral)
+
+Origem: D4 do gate 2 da 006a (03/12/2026), aplicada no polimento de 05/12. A direção "o mesmo papel dos dois lados" passa a regra para tudo o que mostra a um terceiro algo que veio do cliente (pedido público e, nas features seguintes, ofertas e partilhas).
+
+- **"Quem vê / Fica consigo até escolher".** Ao lado de qualquer dado que sai do cliente para alguém que ele ainda não escolheu, há sempre dois grupos:
+  - "Quem vê este resumo", com o ícone `visibility`;
+  - "Fica consigo até escolher", com o ícone `visibility_off`.
+
+  Cada grupo é um cabeçalho de grupo (nível 4: `rotulo` `tintaMedia`, ícone `iconePequeno` à esquerda, régua `fino`) e linhas com régua de uma frase cada, em `corpo`. Em largo vão à direita do objeto, a `s48`. Em compacto e médio vão por baixo dele, e por cima do objeto fica uma linha `visibility_off` + "Nunca veem o seu nome, contactos, morada, … nem documentos." em `corpoPequeno` `tintaMedia`.
+  - O que não vai diz-se, não se esconde.
+  - As frases são fixas e repetem-se de propósito: "sem o seu nome", "Só os partilha se escolher uma oferta, e só com esse escritório.", "Não o veem os escritórios que já têm acesso aos seus dados."
+  - Têm de ser verdade no estado atual: num pedido fechado ou cancelado passam ao passado ("Já não é visto por nenhum escritório: o pedido terminou.").
+  - Do lado de quem recebe, o par é um só grupo: "O que o escritório não vê", com `visibility_off`.
+- **O objeto é o mesmo dos dois lados.** O que um terceiro vai ver mostra-se ao cliente como esse terceiro o vê, no mesmo componente (`PublicSummarySheet`: `folha`, régua `fino`, raio `superficie`, sem sombra).
+  - A pré-visualização, o ecrã do cliente e o ecrã de quem recebe usam a mesma folha, com o mesmo texto, incluindo o pé.
+  - Só muda o que está à volta.
+  - As marcas que só o cliente pode ver ("Simplificámos isto para não ser reconhecido. Escolheu {valor}.", com `visibility_off`) vão por baixo do valor e nunca aparecem do outro lado.
+  - Do lado de quem recebe, o texto da folha não é selecionável.
+- **A autorização é o botão.** Publicar uma coisa a terceiros não leva caixa "Li e aceito".
+  - A frase do que se autoriza fica colada ao botão (na barra fixa e como descrição do botão para a leitura de ecrã), com a versão do texto em `registo`.
+  - As duas saídas (fazer e voltar atrás para mudar) têm o mesmo tamanho e seguem a "Ordem dos botões" das folhas de confirmação: primeiro a que não faz nada, depois a ação.
+- **Datas do lado de quem recebe** nunca identificam a pessoa: "Hoje", "Há n dias" e prazos do objeto ("Aceita ofertas até {data}"). Nunca a data e a hora da publicação.
+
+**Vocabulário do pedido público** (proibido: "proposta" e "orçamento", porque "proposta de seguro" é outro documento; "responder" é o verbo da 003):
+
+| Palavra | Quando |
+| --- | --- |
+| Oferta / Ofertas / "Ofertas: 0 de 3" | O que um escritório dá a um pedido público. Só existe no pedido público: os pedidos a escritórios com acesso não têm secção de ofertas |
+| Pedido público | Título, `TagLabel` e secção em Os meus pedidos |
+| Publicar / A publicar… / Pedido publicado. | Criar o pedido público (botão, spinner no botão, aviso no destino) |
+| Cancelar o pedido / A cancelar… / Cancelado por si a {data} | Fechar o pedido pela cliente |
+| Escritórios aderentes | Quem recebe pedidos públicos |
+| Receber pedidos públicos · Ligado / Desligado | A adesão do escritório e o seu estado |
+| Nenhum escritório deu uma oferta. | O pedido terminou sem ofertas |
+
+**Exceção do Turnstile (único elemento de terceiros na interface).** A verificação contra programas no registo aberto é o widget do Cloudflare Turnstile.
+- Entra no seu tamanho (300 × 65), com as cores, o texto e o logótipo dele, e não se estiliza nem se imita.
+- À volta segue as regras de qualquer campo: rótulo "Verificação" por cima, ajuda por baixo em `corpoPequeno` `tintaMedia`, erro do servidor por baixo, com ícone e "Tentar de novo".
+- Num contentor de 65 de altura, alinhado à esquerda da coluna, sem moldura nossa.
+- Com escala de texto 1.3 não cresce (é um iframe); o resto da coluna cresce.
+- É a única exceção às regras de cor, fonte e "valores sempre via tokens". Qualquer outro widget externo tem de passar por aqui antes de entrar.
+
+**Listas de definição** (rótulo | valor), usadas na folha pública, na escolha do caminho e, nas features seguintes, nas ofertas:
+- Em médio e largo, rótulo e valor ficam lado a lado, alinhados pela linha de base. Em compacto, o rótulo vai por cima do valor, a `s4`.
+- As linhas levam régua `fino`, padding vertical `s12` e não levam raio.
+- A leitura de ecrã lê rótulo e valor juntos ("Veículo. SUV.").
+- Rótulo de **categoria curta** (até duas palavras, repetida em colunas paralelas: "Quem vê", "O que vê", "Depois"): `rotulo` `tintaMedia`, na coluna `colunaNatureza` (120).
+- Rótulo que é **nome de campo** ("Sinistros nos últimos 3 anos"): `corpoPequeno` `tintaMedia`, na coluna `colunaData` (248).
+- Valor em `corpo` `tinta`. Uma nota sobre o valor vai por baixo dele, em `corpoPequeno` `tintaMedia`, com ícone `iconePequeno` se for preciso.
+- `colunaNatureza` e `colunaData` mantêm o valor. Esta é só uma extensão de uso, sem token novo.
 
 ## Responsividade (web)
 
