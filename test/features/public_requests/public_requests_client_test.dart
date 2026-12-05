@@ -191,7 +191,9 @@ void main() {
       );
       await tester.tap(find.text(PublicRequestsCopy.publish).last);
       await tester.pumpAndSettle();
-      expect(find.text(PublicRequestsCopy.publishNetwork), findsOneWidget);
+      // A falha de rede põe a ligação offline: uma só mensagem, sem repetir.
+      expect(find.text(PublicRequestsCopy.publishOffline), findsOneWidget);
+      expect(find.text(PublicRequestsCopy.retry), findsNothing);
       expect(_loc(tester), AppRoutes.clientPublicRequestPreview);
     });
 
