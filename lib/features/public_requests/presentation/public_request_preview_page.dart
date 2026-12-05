@@ -383,7 +383,7 @@ class _PublicRequestPreviewPageState extends State<PublicRequestPreviewPage> {
         loadingLabel: PublicRequestsCopy.publishing,
         loading: c.publishing,
         principal: true,
-        expand: compact,
+        expand: true,
         disabledReason: reason,
         onPressed: c.canPublish || c.publishing ? _publish : null,
       ),
@@ -391,7 +391,7 @@ class _PublicRequestPreviewPageState extends State<PublicRequestPreviewPage> {
     final edit = SecondaryButton(
       label: PublicRequestsCopy.previewBack,
       principal: true,
-      expand: compact,
+      expand: true,
       onPressed: c.canEdit ? () => context.go(_formRoute) : null,
     );
 

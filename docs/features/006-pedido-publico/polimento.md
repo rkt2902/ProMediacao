@@ -142,3 +142,8 @@ Correções nos commits `eb39324`, `d5d96e1` e `c781c6b`. Goldens regenerados s�
 | P2.6 | Barra da pré-visualização em médio e largo (`previa-tablet`, `-desktop`, `previa-casa-desktop`, `previa-a-publicar-desktop`, `previa-erro-publicar-desktop`) | O `ButtonPair(fill: true)` reparte bem as casas (194 + 12 + 194 nos 400), mas os botões levam `expand: compact`. Fora do compacto têm a largura do rótulo: 188 contra 115, encostados ao início de cada casa. Sem ligação, o par empilha (por causa da razão de "Publicar") e, outra vez, as larguras são diferentes | Os dois com 194 lado a lado e, empilhados, os dois com 400: é a decisão do Henrique ("com a mesma largura, em todos os tamanhos") | `lib/features/public_requests/presentation/public_request_preview_page.dart`, linhas 386 (`publish`) e 394 (`edit`): `expand: true` em vez de `expand: compact`. O `ButtonPair` com `fill` já dá a cada botão a sua casa. Regenerar `previa-*` | flutter-dev |
 
 Nenhum P1 novo.
+
+## Ciclo 3 (05/12, lead)
+
+- **P2.6 feito:** `expand: true` nos dois botões da barra da pré-visualização; `previa-*` regenerados (5 PNG). Em `previa-desktop`: "Alterar respostas" e "Publicar" lado a lado com a mesma largura, a frase numa linha. P2.1 fechado.
+- Polimento da 006a fechado: 0 P1 e 0 P2 em aberto. Ressalvas: P3.8 (alvo de toque de 48 do `NameLink`) e P3.4 (`CheckRow` a 1.3, revisão do componente); P2.4 "cancelou o pedido" sem golden.
