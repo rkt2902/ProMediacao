@@ -28,6 +28,7 @@ import 'package:promediacao/features/requests/domain/request_models.dart';
 import '../../features/auth/auth_test_helpers.dart';
 import '../../features/auth/fake_registration_repository.dart';
 import '../../features/consent/consent_test_helpers.dart';
+import '../../features/requests/fake_client_requests_repository.dart';
 import '../../features/requests/fake_requests_repository.dart';
 import 'review_fixtures.dart';
 
@@ -303,6 +304,7 @@ void main() {
         variant: v.value,
         publicRequests: ReviewPublicRepo(),
         consent: FakeConsentRepository(grants: const []),
+        clientRequests: FakeClientRequestsRepository(offices: const []),
         location: AppRoutes.clientPublicRequestForm,
       );
       await shoot(tester, 'formulario-inicio-${v.key}');
@@ -346,6 +348,7 @@ void main() {
       variant: v,
       publicRequests: repo ?? ReviewPublicRepo(),
       consent: FakeConsentRepository(grants: const []),
+      clientRequests: FakeClientRequestsRepository(offices: const []),
     );
     await putDraft(s, type ?? autoType, answers ?? joanaAuto, submitted: true);
     _go(tester, AppRoutes.clientPublicRequestPreview);
@@ -456,6 +459,7 @@ void main() {
       variant: sizes3['telemovel']!,
       publicRequests: ReviewPublicRepo(),
       consent: FakeConsentRepository(grants: const []),
+      clientRequests: FakeClientRequestsRepository(offices: const []),
     );
     await growToFullPage(tester);
     await shoot(tester, 'meus-pedidos-vazio-telemovel');
