@@ -333,18 +333,20 @@ class _PublicRequestPreviewPageState extends State<PublicRequestPreviewPage> {
     final limited = c.block == PublicPublishBlock.limit;
     final error = _errorText;
 
+    final offline = !AppScope.of(context).connectivity.online;
+    final network = c.error == PublicPublishError.network;
     final notice = error == null
         ? null
         : InlineNotice(
             kind: NoticeKind.erro,
-            message: error,
+            message: network && offline
+                ? PublicRequestsCopy.publishOffline
+                : error,
             detail: c.error == PublicPublishError.limit
                 ? PublicRequestsCopy.limitSaved
                 : null,
-            actionLabel: c.error == PublicPublishError.network
-                ? PublicRequestsCopy.retry
-                : null,
-            onAction: c.error == PublicPublishError.network ? _publish : null,
+            actionLabel: network && !offline ? PublicRequestsCopy.retry : null,
+            onAction: network && !offline ? _publish : null,
           );
 
     if (limited) {

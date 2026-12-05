@@ -175,9 +175,15 @@ class _NewRequestChoicePageState extends State<NewRequestChoicePage> {
           public,
         ],
         const SizedBox(height: AppSpace.s32),
-        Text(
-          PublicRequestsCopy.choiceNote,
-          style: AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: AppSize.larguraLeitura),
+            child: Text(
+              PublicRequestsCopy.choiceNote,
+              style: AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia),
+            ),
+          ),
         ),
       ],
     );

@@ -206,6 +206,7 @@ class _PublicRequestsAdhesionSheetState
         return Semantics(
           scopesRoute: true,
           namesRoute: true,
+          explicitChildNodes: true,
           label: MediatorPublicCopy.adhesionTitle,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -299,7 +300,7 @@ class _PublicRequestsAdhesionSheetState
           ),
         ],
         const SizedBox(height: AppSpace.s32),
-        const SectionHeader(title: MediatorPublicCopy.sectionOffice),
+        const _GroupHeader(title: MediatorPublicCopy.sectionOffice),
         const SizedBox(height: AppSpace.s16),
         ChoiceField(
           label: MediatorPublicCopy.officeDistrict,
@@ -327,9 +328,9 @@ class _PublicRequestsAdhesionSheetState
           onChanged: c.setAsfNumber,
         ),
         const SizedBox(height: AppSpace.s32),
-        SectionHeader(
+        _GroupHeader(
           title: MediatorPublicCopy.sectionTypes,
-          count: '${c.selectedTypes.length}',
+          count: c.selectedTypes.isEmpty ? null : '${c.selectedTypes.length}',
         ),
         const SizedBox(height: AppSpace.s8),
         for (final t in c.allTypes)
@@ -343,9 +344,11 @@ class _PublicRequestsAdhesionSheetState
         if (c.hasError(AdhesionField.types))
           const _FieldError(MediatorPublicCopy.typesError),
         const SizedBox(height: AppSpace.s32),
-        SectionHeader(
+        _GroupHeader(
           title: MediatorPublicCopy.sectionDistricts,
-          count: MediatorPublicCopy.districtsCount(c.selectedDistricts.length),
+          count: c.selectedDistricts.isEmpty
+              ? null
+              : MediatorPublicCopy.districtsCount(c.selectedDistricts.length),
         ),
         const SizedBox(height: AppSpace.s8),
         Text(MediatorPublicCopy.districtsHelp, style: muted),
@@ -354,7 +357,7 @@ class _PublicRequestsAdhesionSheetState
         if (c.hasError(AdhesionField.districts))
           const _FieldError(MediatorPublicCopy.districtsError),
         const SizedBox(height: AppSpace.s32),
-        const SectionHeader(title: MediatorPublicCopy.sectionTerms),
+        const _GroupHeader(title: MediatorPublicCopy.sectionTerms),
         const SizedBox(height: AppSpace.s12),
         for (final t in MediatorPublicCopy.terms)
           Padding(
@@ -500,6 +503,32 @@ class _FieldError extends StatelessWidget {
           text,
           style: AppType.corpoPequeno.copyWith(color: AppColors.erro),
         ),
+      ),
+    );
+  }
+}
+
+/// Cabeça de grupo (nível 4): `rotulo` em `tintaMedia` com a contagem, régua
+/// `fino` por baixo. Os grupos desta folha não são secções de página.
+class _GroupHeader extends StatelessWidget {
+  const _GroupHeader({required this.title, this.count});
+
+  final String title;
+  final String? count;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = AppType.rotulo.copyWith(color: AppColors.tintaMedia);
+    return Container(
+      padding: const EdgeInsets.only(bottom: AppSpace.s8),
+      decoration: const BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: AppColors.regua, width: AppStroke.fino),
+        ),
+      ),
+      child: Semantics(
+        header: true,
+        child: Text(count == null ? title : '$title · $count', style: style),
       ),
     );
   }

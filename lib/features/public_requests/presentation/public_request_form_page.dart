@@ -348,12 +348,12 @@ class _PublicRequestFormPageState extends State<PublicRequestFormPage> {
             c.questionCount,
           );
     final missing = c.showErrors ? c.missing : const [];
-    final second = missing.isNotEmpty
+    final String? second = missing.isNotEmpty
         ? PublicRequestsCopy.barMissing([
             for (final f in missing)
               PublicRequestsCopy.formLabel(type!.code, f).replaceAll('?', ''),
           ])
-        : PublicRequestsCopy.barPrivacy;
+        : (type == null ? null : PublicRequestsCopy.barPrivacy);
     final reason = switch (c.block) {
       PublicFormBlock.noType => PublicRequestsCopy.blockNoType,
       PublicFormBlock.offline => PublicRequestsCopy.blockOffline,
@@ -379,14 +379,15 @@ class _PublicRequestFormPageState extends State<PublicRequestFormPage> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(title, style: AppType.corpoForte),
-              Text(
-                second,
-                style: AppType.corpoPequeno.copyWith(
-                  color: missing.isNotEmpty
-                      ? AppColors.erro
-                      : AppColors.tintaMedia,
+              if (second != null)
+                Text(
+                  second,
+                  style: AppType.corpoPequeno.copyWith(
+                    color: missing.isNotEmpty
+                        ? AppColors.erro
+                        : AppColors.tintaMedia,
+                  ),
                 ),
-              ),
             ],
           ),
         ),
@@ -435,10 +436,7 @@ class _SidePanel extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Semantics(
-          header: true,
-          child: Text(PublicRequestsCopy.sideTitle, style: AppType.subtitulo),
-        ),
+        const SectionHeader(title: PublicRequestsCopy.sideTitle),
         const SizedBox(height: AppSpace.s24),
         const SeeGroup(
           icon: Icons.visibility,

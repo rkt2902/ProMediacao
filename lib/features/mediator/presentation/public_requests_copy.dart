@@ -72,7 +72,7 @@ abstract final class MediatorPublicCopy {
   static const readTerms = 'Ler os termos completos';
   static const termsClose = 'Fechar';
   static String termsVersion(String version, bool draft) =>
-      'Versão $version${draft ? ' (rascunho)' : ''}';
+      'Versão $version${draft ? ' · rascunho' : ''}';
   static const connect = 'Ligar e aceitar os termos';
   static const connecting = 'A ligar…';
   static const save = 'Guardar alterações';
@@ -127,7 +127,7 @@ abstract final class MediatorPublicCopy {
   static const moreError =
       'Não foi possível mostrar mais pedidos. Tente de novo.';
   static const showMore = 'Mostrar mais';
-  static const loadingMore = 'A carregar…';
+  static const loadingMore = 'A mostrar mais…';
   static const showMoreOffline =
       'Sem ligação. Pode mostrar mais quando a ligação voltar.';
   static const emptyTitle = 'Sem pedidos públicos nos seus tipos e distritos.';
@@ -149,6 +149,16 @@ abstract final class MediatorPublicCopy {
     1 => 'Há 1 dia',
     _ => 'Há $daysAgo dias',
   };
+
+  /// Pé da folha pública: o mesmo texto que a cliente lê (006a, P3.2).
+  static String sheetPublished(int daysAgo) => switch (daysAgo) {
+    <= 0 => 'Publicado\u00a0hoje',
+    1 => 'Publicado\u00a0há\u00a01\u00a0dia',
+    _ => 'Publicado\u00a0há\u00a0$daysAgo\u00a0dias',
+  };
+  static String sheetOffersUntil(DateTime d) =>
+      'Aceita\u00a0ofertas\u00a0até\u00a0'
+      '${AppDates.date(d).replaceAll(' ', '\u00a0')}';
   static String publishedLower(int daysAgo) => switch (daysAgo) {
     <= 0 => 'publicado hoje',
     1 => 'publicado há 1 dia',

@@ -112,11 +112,17 @@ class _PublicRequestsListPageState extends State<PublicRequestsListPage> {
           ),
         ),
         const SizedBox(height: AppSpace.s8),
-        Text(
-          enabled
-              ? MediatorPublicCopy.listIntro
-              : MediatorPublicCopy.notEnabledBody,
-          style: muted,
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: AppSize.larguraLeitura),
+            child: Text(
+              enabled
+                  ? MediatorPublicCopy.listIntro
+                  : MediatorPublicCopy.notEnabledBody,
+              style: muted,
+            ),
+          ),
         ),
         if (enabled && settingsKnown && names.isNotEmpty) ...[
           const SizedBox(height: AppSpace.s8),

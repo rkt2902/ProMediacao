@@ -194,10 +194,10 @@ class _PublicRequestSummaryPageState extends State<PublicRequestSummaryPage> {
       reference: r.ref.isEmpty ? null : r.ref,
       rows: summaryRows(r.summary),
       footer: [
-        MediatorPublicCopy.published(r.publishedDaysAgo),
+        MediatorPublicCopy.sheetPublished(r.publishedDaysAgo),
         MediatorPublicCopy.offersLine(r.offersCount, r.offersMax),
         if (r.offersUntil != null)
-          MediatorPublicCopy.offersUntil(r.offersUntil!),
+          MediatorPublicCopy.sheetOffersUntil(r.offersUntil!),
       ],
       showSimplifications: false,
       selectable: false,

@@ -226,6 +226,9 @@ abstract final class PublicRequestsCopy {
   static const barAuth =
       'Ao publicar, autoriza que os escritórios aderentes vejam este resumo.';
   static const barAuthSub = 'Fica registado com data e hora.';
+  static const publishOffline =
+      'Sem ligação. Nada foi publicado; quando a ligação voltar, carregue em '
+      '«Publicar»: não fica repetido.';
   static const publish = 'Publicar';
   static const publishing = 'A publicar…';
   static const generating = 'A gerar o resumo…';
@@ -291,6 +294,10 @@ abstract final class PublicRequestsCopy {
       'Um pedido novo conta para o limite de 5 publicações em 30 dias.';
   static const cancelledTitle = 'Cancelado';
   static const whatOfficesSee = 'O que os escritórios veem';
+  static const notSeenAnymore =
+      'Já não é visto por nenhum escritório: o pedido terminou.';
+  static const notSeenCancelled =
+      'Já não é visto por nenhum escritório: cancelou o pedido.';
   static String whoSeesRequest(String typeName, String district) =>
       'Veem-no os escritórios aderentes que recebem pedidos de $typeName em '
       '$district. $notVisibleToAccess';
@@ -372,7 +379,7 @@ abstract final class PublicRequestsCopy {
       'Fechado a ${pubDate(r.closedAt ?? r.openUntil)}',
   };
   static const showMore = 'Mostrar mais';
-  static const loadingMore = 'A carregar…';
+  static const loadingMore = 'A mostrar mais…';
   static const moreFailed =
       'Não foi possível carregar mais pedidos públicos. Tente de novo.';
   static const emptyIntro =

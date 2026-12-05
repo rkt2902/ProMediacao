@@ -283,10 +283,14 @@ class _PublicRequestPageState extends State<PublicRequestPage> {
         const SizedBox(height: AppSpace.s48),
         const SectionHeader(title: PublicRequestsCopy.whatOfficesSee),
         const SizedBox(height: AppSpace.s12),
-        Text(
-          PublicRequestsCopy.whoSeesRequest(r.typeName, r.districtLabel),
-          style: muted,
-        ),
+        Text(switch (r.status) {
+          PublicRequestStatus.waiting => PublicRequestsCopy.whoSeesRequest(
+            r.typeName,
+            r.districtLabel,
+          ),
+          PublicRequestStatus.cancelled => PublicRequestsCopy.notSeenCancelled,
+          _ => PublicRequestsCopy.notSeenAnymore,
+        }, style: muted),
         const SizedBox(height: AppSpace.s16),
         sheet,
         if (c.showCancel) ...[
@@ -357,7 +361,10 @@ class _StatusLine extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(icon, size: AppSize.iconePequeno, color: color),
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpace.s4),
+                child: Icon(icon, size: AppSize.iconePequeno, color: color),
+              ),
               const SizedBox(width: AppSpace.s8),
               Expanded(
                 child: Text(
@@ -396,6 +403,19 @@ class _NoOffers extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final newPublic = SecondaryButton(
+      label: PublicRequestsCopy.newPublic,
+      principal: true,
+      expand: true,
+      onPressed: () =>
+          context.go(AppRoutes.clientPublicRequestFormFor(typeCode: typeCode)),
+    );
+    final askOffice = SecondaryButton(
+      label: PublicRequestsCopy.askAccessOffice,
+      principal: true,
+      expand: true,
+      onPressed: () => context.go(AppRoutes.clientNewRequest),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -406,23 +426,10 @@ class _NoOffers extends StatelessWidget {
         const SizedBox(height: AppSpace.s8),
         Text(PublicRequestsCopy.endedDetail, style: AppType.corpo),
         const SizedBox(height: AppSpace.s24),
-        SecondaryButton(
-          label: PublicRequestsCopy.newPublic,
-          principal: true,
-          expand: true,
-          onPressed: () => context.go(
-            AppRoutes.clientPublicRequestFormFor(typeCode: typeCode),
-          ),
-        ),
-        if (hasOffices) ...[
-          const SizedBox(height: AppSpace.s12),
-          SecondaryButton(
-            label: PublicRequestsCopy.askAccessOffice,
-            principal: true,
-            expand: true,
-            onPressed: () => context.go(AppRoutes.clientNewRequest),
-          ),
-        ],
+        if (hasOffices)
+          ButtonPair(fill: true, first: newPublic, second: askOffice)
+        else
+          newPublic,
         const SizedBox(height: AppSpace.s16),
         Text(
           PublicRequestsCopy.newCountsLimit,

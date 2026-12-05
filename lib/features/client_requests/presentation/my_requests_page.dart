@@ -743,20 +743,22 @@ class _SharingSection extends StatelessWidget {
                 : ConsentCopy.summary(activeCount!),
             style: AppType.corpo,
           ),
-          const SizedBox(height: AppSpace.s8),
+          if (!neverShared) const SizedBox(height: AppSpace.s8),
         ],
-        Text(
-          RespondCopy.sharingDossier,
-          style: AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia),
-        ),
-        const SizedBox(height: AppSpace.s16),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: SecondaryButton(
-            label: ClientRequestsCopy.viewSharing,
-            onPressed: () => context.go(AppRoutes.clientSharing),
+        if (!neverShared) ...[
+          Text(
+            RespondCopy.sharingDossier,
+            style: AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia),
           ),
-        ),
+          const SizedBox(height: AppSpace.s16),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: SecondaryButton(
+              label: ClientRequestsCopy.viewSharing,
+              onPressed: () => context.go(AppRoutes.clientSharing),
+            ),
+          ),
+        ],
       ],
     );
   }

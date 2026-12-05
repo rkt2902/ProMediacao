@@ -16,7 +16,7 @@ class DefinitionRow extends StatelessWidget {
     final compact = AppBreakpoints.fromContext(context) == Breakpoint.compacto;
     final l = Text(
       label,
-      style: AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia),
+      style: AppType.rotulo.copyWith(color: AppColors.tintaMedia),
     );
     final t = Text(text, style: AppType.corpo);
     return Semantics(
@@ -36,14 +36,14 @@ class DefinitionRow extends StatelessWidget {
                 ],
               )
             : Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
                 children: [
                   SizedBox(
                     width: AppSize.colunaNatureza,
                     child: Padding(
-                      padding: const EdgeInsets.only(
-                        top: AppSpace.s4 / 2,
-                        right: AppSpace.s12,
+                      padding: const EdgeInsetsDirectional.only(
+                        end: AppSpace.s12,
                       ),
                       child: l,
                     ),

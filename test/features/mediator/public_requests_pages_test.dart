@@ -269,5 +269,29 @@ void main() {
       expect(repo.saveCalls, isEmpty);
       expect(find.text(MediatorPublicCopy.typesError), findsOneWidget);
     });
+
+    for (final w in [768.0, 1280.0]) {
+      testWidgets('abre a folha lateral a ${w.toInt()} sem erros', (
+        tester,
+      ) async {
+        final repo = FakePublicRequestsRepository();
+        await _pump(
+          tester,
+          Builder(
+            builder: (context) => TextButton(
+              onPressed: () => openPublicRequestsAdhesion(context),
+              child: const Text('ABRIR'),
+            ),
+          ),
+          repo,
+          size: Size(w, 1400),
+        );
+        await tester.tap(find.text('ABRIR'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.text(MediatorPublicCopy.sectionTypes), findsOneWidget);
+        expect(find.text(MediatorPublicCopy.connect), findsOneWidget);
+      });
+    }
   });
 }
