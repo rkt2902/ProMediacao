@@ -16,6 +16,7 @@ import '../notifications/fake_notifications_repository.dart';
 import '../requests/fake_public_requests_repository.dart';
 import '../requests/fake_requests_repository.dart';
 import '../requests/fake_responses_repository.dart';
+import '../requests/fake_offers_repository.dart';
 
 final mediatorSession = AppSession(
   userId: 'u-med',
@@ -73,6 +74,7 @@ Future<PageHarness> pumpPage(
     notifications: notifications ?? FakeNotificationsRepository(),
     mediatorFileUrls: fileUrls ?? FakeSignedFileUrls(DateTime.now),
     officePublicRequests: FakePublicRequestsRepository(),
+    officeOffers: FakeOffersRepository(),
   );
   await services.session.start();
   beforePump?.call(services);

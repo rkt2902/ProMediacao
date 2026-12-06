@@ -23,6 +23,7 @@ import '../requests/fake_requests_repository.dart';
 import 'application/fake_review_repositories.dart';
 import 'mediator_screens_test.dart' as ms;
 import 'request_test_helpers.dart';
+import '../requests/fake_offers_repository.dart';
 
 const _on = OfficePublicSettings(
   officeId: 'office-1',
@@ -92,6 +93,7 @@ Future<_H> _pumpHome(
     mediatorProfile: FakeMediatorProfileRepository(),
     insurerRules: FakeInsurerRulesRepository(),
     officePublicRequests: public,
+    officeOffers: FakeOffersRepository(),
   );
   await tester.pumpWidget(
     ProMediacaoApp(

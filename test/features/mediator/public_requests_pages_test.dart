@@ -21,6 +21,7 @@ import '../requests/fake_public_requests_repository.dart';
 import '../requests/fake_requests_repository.dart';
 import '../requests/fake_responses_repository.dart';
 import 'request_test_helpers.dart';
+import '../requests/fake_offers_repository.dart';
 
 Future<(AppServices, GoRouter)> _pump(
   WidgetTester tester,
@@ -40,6 +41,7 @@ Future<(AppServices, GoRouter)> _pump(
     responses: FakeResponsesRepository(),
     notifications: FakeNotificationsRepository(),
     officePublicRequests: repo,
+    officeOffers: FakeOffersRepository(),
   );
   await services.session.start();
   final router = GoRouter(

@@ -24,6 +24,7 @@ import '../../requests/fake_requests_repository.dart';
 import '../../requests/fake_responses_repository.dart';
 import '../application/fake_review_repositories.dart';
 import '../request_test_helpers.dart';
+import '../../requests/fake_offers_repository.dart';
 
 /// PNG de 1x1 (para o recorte e a página inteira).
 final Uint8List tinyPng = Uint8List.fromList(const [
@@ -361,6 +362,7 @@ Future<SheetHarness> pumpSheet(
     insurerRules: env.rules,
     mediatorProfile: env.profile,
     officePublicRequests: FakePublicRequestsRepository(),
+    officeOffers: FakeOffersRepository(),
     readingHub: ReadingHub(
       (id) => ReadingSession(
         requestId: id,

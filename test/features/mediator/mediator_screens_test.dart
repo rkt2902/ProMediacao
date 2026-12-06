@@ -26,6 +26,7 @@ import 'application/fake_review_repositories.dart';
 import '../requests/fake_requests_repository.dart';
 import 'package:promediacao/features/requests/domain/request_models.dart';
 import 'package:promediacao/features/mediator/presentation/request_parts.dart';
+import '../requests/fake_offers_repository.dart';
 
 /// Repositório de teste: tudo controlável, sem rede.
 class FakeMediatorRepository implements MediatorRepository {
@@ -189,6 +190,7 @@ Future<Harness> pumpMediator(
     mediatorProfile: FakeMediatorProfileRepository(),
     insurerRules: FakeInsurerRulesRepository(),
     officePublicRequests: FakePublicRequestsRepository(),
+    officeOffers: FakeOffersRepository(),
   );
   await services.session.start();
   await tester.pumpWidget(
@@ -816,6 +818,7 @@ void main() {
         mediatorProfile: FakeMediatorProfileRepository(),
         insurerRules: FakeInsurerRulesRepository(),
         officePublicRequests: FakePublicRequestsRepository(),
+        officeOffers: FakeOffersRepository(),
       );
       await tester.pumpWidget(
         ProMediacaoApp(
