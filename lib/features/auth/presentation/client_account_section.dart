@@ -7,8 +7,6 @@ import '../../../core/design/tokens.dart';
 import '../../../core/design/typography.dart';
 import '../../../core/format/dates.dart';
 import '../../../core/widgets/widgets.dart';
-import '../../account/presentation/deletion_entry_row.dart';
-import '../domain/auth_models.dart';
 import 'auth_copy.dart';
 
 /// Secção "A sua conta" no fim de "Com quem partilho" (03-design.md, ecrã
@@ -84,9 +82,6 @@ class ClientAccountSection extends StatelessWidget {
                     ),
                   ),
                 ),
-                // 007a: só clientes (mediador e admin não veem a linha).
-                if (s?.role == AppRole.cliente)
-                  const RuledRow(child: DeletionEntryRow()),
               ],
             ),
           ],

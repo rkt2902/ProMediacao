@@ -1,14 +1,7 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../features/account/application/account_deletion_handoff.dart';
-import '../features/account/data/supabase_account_deletion_repository.dart';
-import '../features/account/domain/account_deletion_repository.dart';
 import '../features/auth/application/client_link_controller.dart';
-import '../features/auth/data/account_deletion_http_client.dart';
-import '../features/auth/data/deletion_marker_store.dart';
 import '../features/auth/application/session_controller.dart';
 import '../features/auth/data/password_prompt_store.dart';
 import '../features/auth/data/supabase_registration_repository.dart';
@@ -83,23 +76,10 @@ class AppServices {
     this._registration,
     this.turnstile = TurnstileConfig.environment,
     ExtractionEngine Function()? engineFactory,
-    this._accountDeletion,
-    DeletionMarkerStore? deletionMarker,
-    AccountDeletionSignal? deletionSignal,
   }) : _engineFactory = engineFactory ?? ExtractionEngine.new,
        connectivity = connectivity ?? AppConnectivity(probe: auth.isReachable),
-       session =
-           session ??
-           SessionController(
-             auth,
-             prompts: prompts,
-             deletionMarker: deletionMarker,
-           ),
+       session = session ?? SessionController(auth, prompts: prompts),
        _notificationsRepo = notifications {
-    // 007a: um 403 `account_deletion_pending` em qualquer pedido leva à
-    // carência (o cliente HTTP do Supabase avisa o sinal).
-    _deletionSub = (deletionSignal ?? AccountDeletionSignal.shared).events
-        .listen((_) => this.session.markDeletionPending());
     this.clientLink =
         clientLink ?? ClientLinkController(auth, this.connectivity);
     this.passwordReset =
@@ -308,21 +288,6 @@ class AppServices {
   /// (lidos uma só vez).
   final OffersHandoff offersHandoff = OffersHandoff();
 
-  // ---- 007a: apagar a conta -------------------------------------------------
-
-  AccountDeletionRepository? _accountDeletion;
-  StreamSubscription<void>? _deletionSub;
-
-  /// Consequências, pedir, carência e cancelar (RPC da 007a) e a função
-  /// `account-deletion` (link de confirmação e cancelar pelo link).
-  AccountDeletionRepository get accountDeletion => _accountDeletion ??=
-      SupabaseAccountDeletionRepository(Supabase.instance.client);
-
-  /// "Apagamento pedido." para a carência e "Apagamento cancelado." para
-  /// "Com quem partilho" (lidos uma só vez).
-  final AccountDeletionHandoff accountDeletionHandoff =
-      AccountDeletionHandoff();
-
   void _onSession() {
     final id = session.status == SessionStatus.signedIn
         ? session.session?.userId
@@ -340,7 +305,6 @@ class AppServices {
     clientRequestsHandoff.clear();
     publicRequestsHandoff.clear();
     offersHandoff.clear();
-    accountDeletionHandoff.clear();
     publicRequestDrafts.forget();
     // Outra pessoa: nada do que foi lido fica em memória (4.22).
     _readingHub?.dispose();
@@ -348,7 +312,6 @@ class AppServices {
   }
 
   void dispose() {
-    _deletionSub?.cancel();
     _readingHub?.dispose();
     session.removeListener(_onSession);
     _notifications?.dispose();

@@ -1,6 +1,6 @@
 # Estado do projeto
 
-Atualizado: 2026-12-06 (006b: correções do QA feitas, 006b2 aplicada, **006b3 por aplicar (gate 3)**; 007a: esquema escrito, **gate 3 à espera do Henrique**, app em curso)
+Atualizado: 2026-12-06 (troca de chat a pedido do Henrique; tudo no `main`, menos a app da 007a em curso, guardada em `docs/wip/007a-app-wip.patch`)
 
 ## Agora
 
@@ -11,11 +11,15 @@ Atualizado: 2026-12-06 (006b: correções do QA feitas, 006b2 aplicada, **006b3 
 - Testes: `flutter test --exclude-tags design-review` 1190 verdes; `flutter analyze` só com os 6 erros antigos de `spike/004_extraction/pdfrx_probe`. Goldens da 001 a 004a regenerados (`test/design_review/`).
 - Uso: último registo (36.º, 02/12) janela nova; ver `docs/usage-log.md`.
 
-## Ponto de retoma (06/12, noite)
+## Ponto de retoma (06/12, noite, chat novo)
 
-1. **006b** (`docs/features/006-pedido-publico/04-plan-006b.md`, QA em `05-qa-006b.md`): BUG-1 a BUG-7 corrigidos na app (1777 verdes); `006b2` aplicada e verificada ao vivo (06/12). **Por aplicar (gate 3 curto, pedir OK):** `supabase/migrations/20261206160000_006b3_request_refused.sql` (o `get_request` devolve `status`/`refused_at`; nada destrutivo) e publicar `create-client` (resposta neutra a `client_unavailable`). Depois: flutter-dev usa `status`/`refused_at` no BUG-6 da app e tira o `skip` de `qa_006b_refused_test.dart`; reteste do QA; polimento (designer; renders com 13% → 14%); gate 4 (levar o risco Q11).
-2. **007a** (`docs/features/007-apagar-conta/04-plan.md`): esquema e função escritos (35/0 local), **gate 3 à espera do Henrique** (ativa `pg_cron` e `pg_net`, filtro `pgrst.db_pre_request`, perfil desligado de `auth.users`; passos pós-aplicação no cabeçalho e em `supabase/functions/README.md`). Aplicar **depois** da 006b3. App (tarefa 2, flutter-dev opus) em curso, commit `wip: app do apagamento da conta`.
-3. Antes de clientes reais: chave Turnstile (registo fechado), Brevo + domínio (emails da 007a), parecer jurídico.
+Branch: partir do `main` (tudo integrado a 06/12). O branch da sessão anterior era `ccr-bd31650b-6ydnwu`.
+
+1. **007a Apagar a conta** (`docs/features/007-apagar-conta/04-plan.md`):
+   - **Gate 3 APROVADO pelo Henrique a 06/12 ("Aplica e configura"), ainda NÃO aplicado.** Fazer pela ordem: aplicar `supabase/migrations/20261207120000_007a_account_deletion.sql` (API de gestão); publicar a função `account-deletion` e a `create-client` (resposta neutra a `client_unavailable`, já no repositório, por publicar); definir o segredo `ACCOUNT_DELETION_CRON_SECRET` (valor aleatório, nunca no chat) e os 3 `vault.create_secret` do cabeçalho da migração; acrescentar `{origem da app}/cliente/conta/apagar` às Redirect URLs do Auth (passo a passo em `supabase/functions/README.md`, secção account-deletion; o template do Magic Link fica para quando houver Brevo e domínio). Verificar ao vivo com as queries 1 a 8 do fim da migração e `supabase/tests/007a_isolation_matrix.sql` (esperado 35/0); registar em `docs/decisions.md`.
+   - **App (tarefa 2) a meio:** o trabalho está em `docs/wip/007a-app-wip.patch` (27 ficheiros; aplica-se limpo com `git apply docs/wip/007a-app-wip.patch` sobre o `main`). Com o patch aplicado, 54 testes falhavam (sobretudo `test/features/auth/auth_screens_test.dart` e `qa_fixes_test.dart`, mais 1 em `router_002`, `router_006a` e `client_request_page_test`): retomar com um flutter-dev (opus), acabar os ecrãs, pôr os testes verdes, apagar o patch. Depois QA (opus) e polimento.
+2. **006b** (`docs/features/006-pedido-publico/04-plan-006b.md`, QA em `05-qa-006b.md`): `006b2` e `006b3` aplicadas e verificadas ao vivo a 06/12 (006b3 10/0, 006b 43/0). Falta: flutter-dev usa `status`/`refused_at` do `get_request` no BUG-6 da app (`client_request_group_page.dart`, `respond_view.dart`) e a barra fixa "Enviar" escondida num pedido recusado (`client_request_page.dart`), e tira o `skip` de `test/features/client_requests/qa_006b_refused_test.dart`; reteste do QA; polimento (designer opus; renders ainda com 13% → 14%); gate 4 com o risco Q11 (o escritório percebe que houve uma escolha).
+3. Antes de clientes reais: chave Turnstile (registo fechado desde 05/12), Brevo + domínio (emails da 007a), parecer jurídico, rever as listas da 006b (`PENDENTES-HENRIQUE.md`).
 
 ## Como retomar (chat novo)
 

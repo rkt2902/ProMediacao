@@ -1,8 +1,6 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../features/account/presentation/account_deleted_page.dart';
 import '../features/auth/application/session_controller.dart';
 import '../features/auth/domain/auth_models.dart';
 import '../features/auth/presentation/create_password_page.dart';
@@ -82,29 +80,9 @@ bool hasLinkError(Uri uri) {
       fragment.containsKey('error');
 }
 
-/// Token do link "Cancelar o apagamento" (`#t=<token>`, ou `?t=` se o
-/// fragmento se perder). Nulo se não houver.
-String? deletionCancelToken(Uri uri) {
-  String? read(String raw) {
-    if (!raw.contains('=')) return null;
-    try {
-      final v = Uri.splitQueryString(raw)['t']?.trim();
-      return v == null || v.isEmpty ? null : v;
-    } on FormatException {
-      return null;
-    }
-  }
-
-  return read(uri.fragment) ?? read(uri.query);
-}
-
 /// Lógica de redirecionamento (pura, testável).
 String? redirectFor(SessionController session, Uri uri) {
   final path = uri.path;
-
-  // 007a: o link do email cancela com ou sem sessão (a página usa só o
-  // token) e nunca passa pelo arranque, para o token não se perder.
-  if (path == AppRoutes.deletionCancelLink) return null;
 
   if (hasLinkError(uri) && path != AppRoutes.expiredLink) {
     return session.status == SessionStatus.signedIn
@@ -120,15 +98,6 @@ String? redirectFor(SessionController session, Uri uri) {
       return '${AppRoutes.gate}?de=$back';
 
     case SessionStatus.signedOut:
-      // 007a: a sessão em carência caiu depois da data prevista: "Conta
-      // apagada" em vez de Entrar (as páginas sem sessão continuam).
-      final deletedOn = session.accountDeletedOn;
-      if (path == AppRoutes.accountDeleted) {
-        return deletedOn == null ? AppRoutes.entry : null;
-      }
-      if (deletedOn != null && !_publicPaths.contains(path)) {
-        return AppRoutes.accountDeleted;
-      }
       // O erro do link já foi lido (e limpo do URL) antes de o router
       // arrancar: mostra a explicação e o pedido de link novo.
       if (session.linkFailed && path != AppRoutes.expiredLink) {
@@ -155,16 +124,6 @@ String? redirectFor(SessionController session, Uri uri) {
     case SessionStatus.signedIn:
       final role = session.role!;
       final home = homeFor(role);
-      // 007a: uma conta em apagamento só vê a carência (qualquer endereço,
-      // também o regresso de um link mágico).
-      if (session.deletionPending) {
-        return path == AppRoutes.clientDeletionGrace
-            ? null
-            : AppRoutes.clientDeletionGrace;
-      }
-      if (path == AppRoutes.clientDeletionGrace) {
-        return AppRoutes.clientSharing;
-      }
       if (path == AppRoutes.gate) {
         final back = uri.queryParameters['de'];
         return back != null && back != '/' ? back : home;
@@ -541,34 +500,6 @@ GoRouter buildRouter(
           ),
         ),
       ),
-      // 007a: apagar a conta, a carência e as páginas sem sessão.
-      GoRoute(
-        path: AppRoutes.clientDeleteAccount,
-        pageBuilder: (c, s) =>
-            fadePage(c, s, Builder(builder: builders.clientDeleteAccount)),
-      ),
-      GoRoute(
-        path: AppRoutes.clientDeletionGrace,
-        pageBuilder: (c, s) =>
-            fadePage(c, s, Builder(builder: builders.clientDeletionGrace)),
-      ),
-      GoRoute(
-        path: AppRoutes.deletionCancelLink,
-        pageBuilder: (c, s) => fadePage(
-          c,
-          s,
-          Builder(
-            builder: (c) => builders.deletionCancelLink(
-              c,
-              deletionCancelToken(s.uri) ?? _browserDeletionToken(),
-            ),
-          ),
-        ),
-      ),
-      GoRoute(
-        path: AppRoutes.accountDeleted,
-        pageBuilder: (c, s) => fadePage(c, s, const AccountDeletedPage()),
-      ),
       GoRoute(
         path: AppRoutes.clientSharing,
         pageBuilder: (c, s) =>
@@ -671,16 +602,6 @@ GoRouter buildRouter(
       ),
     ],
   );
-}
-
-/// Em web o fragmento pode não chegar ao router: lê-o do endereço do
-/// navegador.
-String? _browserDeletionToken() {
-  if (!kIsWeb) return null;
-  final base = Uri.base;
-  return base.path == AppRoutes.deletionCancelLink
-      ? deletionCancelToken(base)
-      : null;
 }
 
 String? _param(String? v) => v == null || v.trim().isEmpty ? null : v;

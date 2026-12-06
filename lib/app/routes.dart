@@ -314,26 +314,6 @@ abstract final class AppRoutes {
   /// de [mediator]: Clientes fica por baixo.
   static const mediatorPublicBlocks = '/mediador/bloqueados-por-pedido-publico';
 
-  // ---- 007a Apagar a conta ---------------------------------------------------
-
-  /// "Apagar a conta" (a partir da linha "Apagamento" em "A sua conta").
-  /// Também o regresso do link de confirmação por email (reautenticação).
-  /// Regresso: "Com quem partilho".
-  static const clientDeleteAccount = '/cliente/conta/apagar';
-
-  /// A carência: uma conta em apagamento só vê este ecrã (o router leva
-  /// aqui qualquer endereço). Sem apagamento pendente leva a "Com quem
-  /// partilho".
-  static const clientDeletionGrace = '/cliente/conta/apagamento';
-
-  /// Página aberta pelo link do email "Cancelar o apagamento"
-  /// (`/cancelar-apagamento#t=<token>`), com ou sem sessão.
-  static const deletionCancelLink = '/cancelar-apagamento';
-
-  /// "Conta apagada": só quando a sessão que estava em carência caiu depois
-  /// da data prevista guardada neste navegador.
-  static const accountDeleted = '/conta-apagada';
-
   static String _withQuery(String path, Map<String, String?> query) {
     final parts = [
       for (final MapEntry(:key, :value) in query.entries)

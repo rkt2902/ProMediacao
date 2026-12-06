@@ -8,7 +8,6 @@ import '../../../core/design/tokens.dart';
 import '../../../core/design/typography.dart';
 import '../../../core/format/dates.dart';
 import '../../../core/widgets/widgets.dart';
-import '../../account/presentation/account_copy.dart';
 import '../../auth/presentation/client_account_section.dart';
 import '../../notifications/presentation/client_frame.dart';
 import '../application/consent_scope.dart';
@@ -35,9 +34,6 @@ class _ClientHomePageState extends State<ClientHomePage> {
   bool _loading = true;
   bool _loadFailed = false;
   String? _notice;
-
-  /// Explicação por baixo do aviso (007a: "Apagamento cancelado.").
-  String? _noticeDetail;
   int _noticeKey = 0;
   String? _highlightId;
   final _noticeFocus = FocusNode(debugLabel: 'aviso');
@@ -62,18 +58,9 @@ class _ClientHomePageState extends State<ClientHomePage> {
   }
 
   void _activate() {
-    final services = AppScope.of(context);
-    final notice = services.session.takeNotice();
+    final notice = AppScope.of(context).session.takeNotice();
     if (notice != null) {
       _notice = notice;
-      _noticeDetail = null;
-      _noticeKey++;
-    }
-    // 007a: a carência deu lugar a este ecrã depois de cancelar (decisão 2
-    // do gate 2): o aviso explica os escritórios "Retirado" logo por baixo.
-    if (services.accountDeletionHandoff.takeCancelled()) {
-      _notice = AccountCopy.cancelledNotice;
-      _noticeDetail = AccountCopy.cancelledDetail;
       _noticeKey++;
     }
     _highlightId = ConsentHandoff.take() ?? _highlightId;
@@ -191,7 +178,6 @@ class _ClientHomePageState extends State<ClientHomePage> {
     setState(() {
       _highlightId = updated.id;
       _notice = ConsentCopy.withdrawn(updated.officeName);
-      _noticeDetail = null;
       _noticeKey++;
     });
     // `requestFocus` não garante o scroll: leva-se o aviso à vista antes do
@@ -261,7 +247,6 @@ class _ClientHomePageState extends State<ClientHomePage> {
                     child: InlineNotice(
                       key: ValueKey(_noticeKey),
                       message: _notice!,
-                      detail: _noticeDetail,
                       icon: Icons.check_circle_outline,
                     ),
                   ),
