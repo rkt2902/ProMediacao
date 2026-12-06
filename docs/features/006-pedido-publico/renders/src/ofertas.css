@@ -1,0 +1,105 @@
+/* Referência visual da 006b (ofertas, escolha, prémio firme, Recusar, Bloquear).
+   Por cima de base.css e pedidos.css (002), respostas.css e hierarquia.css (003), cliente.css (005a) e publico.css (006a).
+   Só tokens de docs/design/DESIGN.md; a 006b não propõe tokens novos (ver 03-design.md, "Tokens (006b)"). */
+
+/* ---------- Folha da oferta (OfferSheet): o mesmo objeto para o cliente e para o mediador ---------- */
+.ofertas { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: var(--s24); }
+.ofertas.uma { max-width: var(--larguraLeitura); }
+.of-folha { background: var(--folha); border: var(--fino) solid var(--regua); border-radius: var(--r-superficie); padding: var(--s24); display: flex; flex-direction: column; min-width: 0; }
+@media (max-width: 639px) { .of-folha { padding: var(--s16); } }
+/* Largo, 2 ou 3 ofertas: colunas iguais; as 8 linhas alinham entre folhas (subgrid) */
+@media (min-width: 1101px) {
+  .ofertas.lado { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); grid-template-rows: repeat(8, auto); column-gap: var(--s24); }
+  .ofertas.lado .of-folha { display: grid; grid-row: span 8; grid-template-rows: subgrid; row-gap: 0; }
+}
+.of-r { padding: var(--s12) 0; border-top: var(--fino) solid var(--regua); min-width: 0; }
+.of-r.of-cab { border-top: 0; padding-top: 0; padding-bottom: var(--s16); }
+.of-r.of-pre { padding-bottom: var(--s16); }
+.of-r.vazio { border-top: 0; padding: 0; }
+.of-r.of-pe { border-top: 0; padding: var(--s12) 0 0; display: flex; flex-direction: column; justify-content: flex-end; }
+.of-r > .rotulo { display: block; margin-bottom: var(--s4); }
+.of-nome { overflow-wrap: anywhere; margin-top: var(--s8); }
+.num { font-variant-numeric: tabular-nums; }
+.indic { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--s8); row-gap: var(--s4); }
+.of-cob { list-style: none; }
+.of-cob li { display: flex; gap: var(--s8); align-items: flex-start; }
+.of-cob li .ic { margin-top: var(--s4); }
+.of-cob li.sem { color: var(--tintaMedia); }
+.of-nota { background: var(--papel); border-left: var(--alturaEtapa) solid var(--cartolina); border-radius: 0 var(--r-controlo) var(--r-controlo) 0; padding: var(--s12) var(--s16); }
+.of-esc { display: flex; gap: var(--s8); align-items: flex-start; }
+.of-esc .ic { margin-top: var(--s4); }
+.of-folha.inativa .of-r:not(.of-cab), .of-folha.inativa .of-nome { color: var(--tintaMedia); }
+.of-folha.compacta .of-r.of-pre { padding-bottom: var(--s12); }
+.of-folha.realce-of { background: var(--realce); }
+/* Indicativo | Confirmado, lado a lado */
+.comp { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--s16); margin-top: var(--s16); padding-top: var(--s12); border-top: var(--fino) solid var(--regua); }
+.secao-larga .seccao { max-width: none; }
+
+/* Linha de estado com ação (escolhido: "Responder ao pedido") */
+.estado-pp .btn { margin-top: var(--s16); }
+@media (max-width: 639px) { .estado-pp .btn { display: flex; width: 100%; } }
+
+/* Passos numerados (o que acontece a seguir), como os do registo */
+.passos-n { list-style: none; border-top: var(--fino) solid var(--regua); }
+.passos-n li { display: grid; grid-template-columns: var(--s16) minmax(0, 1fr); column-gap: var(--s12); padding: var(--s12) 0; border-bottom: var(--fino) solid var(--regua); }
+.passos-n .num-s { font-family: var(--serif); font-size: 21px; line-height: 26px; font-weight: 600; color: var(--tintaTenue); font-variant-numeric: tabular-nums; }
+
+/* Barra fixa com a opção segura primeiro e larguras iguais (P2.1 da 006a; ordem de 04/12) */
+.par-seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--s12); width: var(--larguraFormulario); max-width: 100%; }
+.par-seg > .btn { min-height: var(--alvoPrincipal); }
+@media (max-width: 639px) { .par-seg { grid-auto-flow: row; width: 100%; gap: var(--s8); } }
+.barra-fixa .linha-barra .lado { align-items: stretch; }
+@media (min-width: 640px) { .barra-fixa .linha-barra .lado .razao { text-align: right; } }
+
+/* Mediador: resumo + coluna "A sua oferta" (largo) */
+.res-of { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: var(--s48); }
+@media (min-width: 1101px) { .res-of { grid-template-columns: var(--larguraLeitura) minmax(0, 1fr); column-gap: var(--s48); } }
+.res-of > * { min-width: 0; }
+.lado-of { position: sticky; top: var(--s24); align-self: start; }
+.lado-of .grupo-cab { padding-top: 0; }
+.of-cont .ofertas-n { margin-top: var(--s12); }
+.bloquear-bloco { margin-top: var(--s48); padding-top: var(--s24); border-top: var(--fino) solid var(--regua); }
+.bloquear-bloco .btn { margin-top: var(--s16); }
+@media (max-width: 639px) { .bloquear-bloco .btn { display: flex; width: 100%; } }
+.enviada { display: flex; gap: var(--s8); align-items: flex-start; }
+.enviada .ic { margin-top: var(--s4); }
+
+/* Formulário da oferta: prémio mínimo e máximo lado a lado */
+.par-campos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--s16); }
+.par-campos .campo .caixa .corpo { flex: none; }
+.np .lado-fixo .of-folha { max-width: var(--larguraFormulario); }
+.campo.erro .caixa.area { border-color: var(--erro); }
+.resumo-linha { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s12); }
+
+/* As minhas ofertas: Pedido | Oferta 200 | Estado 152 | Data 248 */
+.tmo .lin { grid-template-columns: minmax(0, 1fr) var(--colunaEtapa) var(--colunaEstado) var(--colunaData); align-items: start; }
+.tmo .lin:not(.cab) { padding: var(--s16) 0; }
+.tmo .so-medio { display: none; }
+@media (max-width: 1100px) {
+  .tmo .lin { grid-template-columns: minmax(0, 1fr) var(--colunaData); }
+  .tmo .c-of, .tmo .c-data { display: none; }
+  .tmo .so-medio { display: block; }
+}
+@media (max-width: 639px) {
+  .tmo .lin.cab { display: none; }
+  .tmo { border-top: var(--fino) solid var(--regua); }
+  .tmo .lin { display: block; }
+  .tmo .c-est { margin-top: var(--s12); }
+}
+.tmo .c-est .pilha { gap: var(--s4); }
+
+/* Rádios de motivo na área de trabalho */
+.motivo { margin-top: var(--s24); }
+.resultado-p { display: flex; gap: var(--s8); align-items: flex-start; margin-top: var(--s8); }
+.resultado-p .ic { margin-top: var(--s4); }
+
+/* Bloqueados por pedido público (folha lateral) */
+.bloq { padding: var(--s16) 0; border-bottom: var(--fino) solid var(--regua); display: flex; justify-content: space-between; align-items: center; gap: var(--s16); }
+
+/* Linha de atalho na cabeça (As minhas ofertas · 5) */
+.atalhos { display: flex; flex-wrap: wrap; column-gap: var(--s24); align-items: center; }
+.atalhos .acao { margin-left: calc(-1 * var(--s4)); }
+@media (max-width: 1100px) { .seccao.of-sec { max-width: var(--larguraLeitura); } }
+.of-meta { display: flex; flex-wrap: wrap; column-gap: var(--s12); }
+.of-meta span { white-space: nowrap; }
+.comp.comp-cab { max-width: var(--larguraFormulario); margin-top: var(--s12); }

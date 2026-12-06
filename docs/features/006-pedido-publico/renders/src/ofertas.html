@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pedido público com ofertas (cliente) · referência 006b</title>
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/base.css">
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/pedidos.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/respostas.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/hierarquia.css">
+<link rel="stylesheet" href="../../../005-pedidos-cliente/renders/src/cliente.css">
+<link rel="stylesheet" href="publico.css">
+<link rel="stylesheet" href="ofertas.css">
+</head>
+<!-- Estados (?estado=): uma (1 oferta, ainda aberto, 4 dez), normal (3 ofertas, "Escolha até 19 dez"), indisponivel (uma
+     expirada, uma já não disponível, 14 dez), escolhida (à espera da confirmação), prazo (prazo de confirmação passado),
+     recusado, trocar (pergunta "E o acesso de Ribeira Seguros?"), confirmado (498 €), acima (590 €, 13%),
+     retirar (confirmação de "Retirar acesso e voltar às ofertas"), terminou (14 dias sem escolha), a-carregar, offline. -->
+<body data-colofao="cliente">
+<div id="offline"></div>
+<main class="frame"><div class="in" id="pagina"></div></main>
+<div id="dialogo"></div>
+<script src="../../../002-novo-pedido/renders/src/catalogo.js"></script>
+<script src="../../../003-responde-pedido/renders/src/respostas.js"></script>
+<script src="../../../005-pedidos-cliente/renders/src/cliente.js"></script>
+<script src="publico.js"></script>
+<script src="ofertas.js"></script>
+<script src="../../../002-novo-pedido/renders/src/estado.js"></script>
+<script>
+(function () {
+  const e = document.body.dataset.estado;
+  const P = document.getElementById('pagina');
+  const off = e === 'offline';
+  if (off) document.getElementById('offline').innerHTML = F.offline('Sem ligação à internet. Está a ver o pedido carregado às 10:52; pode não estar atualizado. Escolher e cancelar ficam disponíveis quando a ligação voltar.');
+  const topo = C.voltar('Os meus pedidos') + C.pasta(e === 'uma' ? 1 : 0);
+  const [R1, R2, R3] = OFS;
+
+  if (e === 'a-carregar') {
+    P.innerHTML = topo + `<div aria-busy="true" aria-label="A carregar o pedido"><div class="col-leitura"><div class="esq l-titulo w40 mt32"></div><div class="esq l-corpo w60 mt8"></div><div class="esq l-peq w40 mt8"></div><div class="esq l-corpo w70 mt16"></div></div>
+      <div class="seccao"><div class="esq l-corpo w30"></div><div class="ofertas lado mt24" style="--n:2">${OF.skel()}${OF.skel()}</div></div></div>`;
+    return;
+  }
+
+  // ---------- Linha de estado ----------
+  const ESTADO = {
+    uma: OF.estado(IC.pendente, '1 oferta. Pode escolher já.', 'Aceita ofertas até 8 dez 2026; fecha mais cedo se chegar a 3.'),
+    normal: OF.estado(IC.pendente, 'Escolha até 19 dez 2026', 'Já não recebe ofertas. Se não escolher até lá, o pedido termina sem escolha.'),
+    escolhida: OF.estado(IC.pendente, 'À espera da confirmação de Ribeira Seguros, até 10 dez 2026', 'O escritório confirma o prémio depois de ver os seus dados. Responda ao pedido para ele poder confirmar.', false, `<div class="btn cheio principal">Responder ao pedido<span class="ic" style="margin:0 0 0 var(--s8)">${IC.seta}</span></div>`),
+    prazo: OF.estado(IC.pendente, 'Ribeira Seguros não confirmou até 10 dez 2026', 'Pode continuar à espera ou escolher outra oferta até 19 dez 2026.', true),
+    recusado: OF.estado(IC.recusado, 'Ribeira Seguros não pode aceitar este pedido', 'Pode escolher outra oferta até 19 dez 2026. Ribeira Seguros continua com acesso aos seus dados até o retirar.', true),
+    confirmado: OF.estado(IC.ok, 'Prémio confirmado por Ribeira Seguros a 7 dez 2026', '', false, OF.comp('498', 'Dentro do intervalo da oferta.')),
+    acima: OF.estado(IC.ok, 'Prémio confirmado por Ribeira Seguros a 7 dez 2026', '', false, OF.comp('590', '13% acima do máximo', 'Os dados completos diferem do resumo.')),
+    terminou: OF.estado(IC.pendente, 'Terminou sem escolha a 19 dez 2026', '', true),
+  };
+  Object.assign(ESTADO, { indisponivel: ESTADO.normal, trocar: ESTADO.prazo, retirar: ESTADO.acima, offline: ESTADO.normal });
+  const publicado = e === 'uma' ? 'Publicado a 3 dez 2026, 10:40' : 'Publicado a 3 dez 2026, 10:40 · 3 ofertas';
+  const cab = `<header class="cabeca-pag col-leitura"><h1 class="titulo mt32">Automóvel</h1>
+    <p class="corpo ident mt4">Pedido público em Braga, sem o seu nome</p>
+    <p class="registo tenue mt4">${publicado}</p>${ESTADO[e]}</header>`;
+
+  const acima = e === 'acima' || e === 'retirar';
+  const avisoAcima = acima ? `<div class="col-leitura">${R.aviso(IC.aviso, '<p class="corpoForte">O prémio confirmado está 13% acima do máximo da oferta.</p><p class="corpoPequeno mt4">Pode continuar com Ribeira Seguros ou retirar-lhe o acesso e voltar às outras ofertas válidas, que continuam aqui até ao fim da validade.</p>', btn('Retirar acesso e voltar às ofertas', 'contorno perigo'), 'mt32')}</div>` : '';
+
+  // ---------- Ofertas ----------
+  const esperaRazao = 'Já escolheu uma oferta. Pode escolher outra se Ribeira Seguros não confirmar até 10 dez 2026.';
+  let folhas, n = 3, apoioExtra = '';
+  if (e === 'uma') { n = 1; folhas = OF.folha(R1, { acao: 'escolher', total: 1 }); }
+  else if (e === 'indisponivel') folhas = OF.folha(R1, { acao: 'escolher' }) + OF.folha(R2, { estado: 'expirada' }) + OF.folha(R3, { estado: 'indisp' });
+  else if (e === 'escolhida') folhas = OF.folha(R1, { estado: 'escolhida' }) + OF.folha(R2, { acao: 'desativado', razao: esperaRazao }) + OF.folha(R3, { acao: 'desativado', razao: esperaRazao });
+  else if (e === 'prazo' || e === 'trocar') folhas = OF.folha(R1, { estado: 'escolhida' }) + OF.folha(R2, { estado: 'expirada' }) + OF.folha(R3, { acao: 'escolher' });
+  else if (e === 'recusado') folhas = OF.folha(R1, { estado: 'recusada' }) + OF.folha(R2, { acao: 'escolher' }) + OF.folha(R3, { acao: 'escolher' });
+  else if (e === 'confirmado') folhas = OF.folha(R1, { estado: 'escolhida' }) + OF.folha(R2, { acao: '' }) + OF.folha(R3, { acao: '' });
+  else if (acima) folhas = OF.folha(R1, { estado: 'escolhida' }) + OF.folha(R2, { acao: '' }) + OF.folha(R3, { acao: '' });
+  else if (e === 'terminou') { folhas = OF.folha(R1, { compacto: true }) + OF.folha(R2, { compacto: true }) + OF.folha(R3, { compacto: true }); apoioExtra = '<p class="corpoForte">O pedido terminou sem escolha.</p><p class="corpo media mt4">As ofertas já não podem ser escolhidas e nenhum escritório recebeu os seus dados. Pode publicar um pedido novo.</p><div class="mt16">' + btn('Fazer novo pedido público', 'contorno principal') + '</div>'; }
+  else if (off) folhas = [R1, R2, R3].map((o) => OF.folha(o, { acao: 'desativado', razao: 'Sem ligação. Pode escolher quando a ligação voltar.' })).join('');
+  else folhas = [R1, R2, R3].map((o) => OF.folha(o, { acao: 'escolher' })).join('');
+
+  const confirmadoNota = e === 'confirmado' ? '<p class="corpoPequeno media">As outras ofertas ficam aqui até ao fim da validade. Para escolher outra, retire primeiro o acesso a Ribeira Seguros.</p>' : '';
+  const apoio = e === 'terminou' ? apoioExtra : `<div class="apoio col-leitura"><p class="corpoPequeno media">Por ordem de chegada. São indicativas: o escritório que escolher confirma o prémio depois de ver os seus dados.</p><p class="corpoPequeno media">Os escritórios não veem as ofertas uns dos outros.</p>${confirmadoNota}</div>`;
+  const sOfertas = `<section class="seccao of-sec${n > 1 ? '' : ' col-leitura'}"><div class="seccao-cab"><h2 class="subtitulo">Ofertas</h2><span class="registo tenue">${n === 1 ? '1 de 3' : '3 de 3'}</span></div>
+    <div class="mt12">${apoio}</div>
+    <div class="ofertas ${n > 1 ? 'lado' : 'uma'} mt24" style="--n:${n}">${folhas}</div></section>`;
+
+  // ---------- O que os escritórios veem ----------
+  const aberto = e === 'uma';
+  const escolheu = ['escolhida', 'prazo', 'recusado', 'trocar', 'confirmado', 'acima', 'retirar'].includes(e);
+  const quem = aberto ? 'Veem-no os escritórios aderentes que recebem pedidos de Automóvel em Braga. Não o veem os escritórios que já têm acesso aos seus dados.'
+    : escolheu ? 'Já não é visto pelos escritórios aderentes: escolheu uma oferta.'
+    : e === 'terminou' ? 'Já não é visto por nenhum escritório: o pedido terminou.'
+    : 'Já não é visto pelos escritórios aderentes: chegou a 3 ofertas.';
+  const pe = aberto ? `<span>Publicado há 1 dia</span><span>Ofertas: 1 de 3</span><span>Aceita ofertas até 8 dez 2026</span>` : `<span>Ofertas: 3 de 3</span><span>Já não aceita ofertas</span>`;
+  const sResumo = `<section class="seccao col-leitura"><div class="seccao-cab"><h2 class="subtitulo">O que os escritórios veem</h2></div><p class="corpoPequeno media mt12">${quem}</p><div class="mt16">${P6.ficha('auto', { cliente: true, pe })}</div></section>`;
+
+  const podeCancelar = ['uma', 'normal', 'indisponivel', 'offline'].includes(e);
+  const cancelar = podeCancelar ? `<div class="cancelar-bloco col-leitura"><p class="corpo media">Se já não precisar deste pedido, pode cancelá-lo. Os escritórios deixam de o ver e as ofertas que recebeu deixam de poder ser escolhidas.</p>
+    ${btn('Cancelar o pedido', off ? 'desativado' : 'contorno perigo')}${off ? '<p class="razao mt8">Sem ligação. Pode cancelar quando a ligação voltar.</p>' : ''}</div>` : '';
+
+  P.innerHTML = topo + `<article>${cab}${avisoAcima}${sOfertas}${sResumo}${cancelar}</article>`;
+
+  // ---------- Folhas de confirmação ----------
+  if (e === 'trocar') {
+    document.getElementById('dialogo').innerHTML = C.dlg(`<h2 class="subtitulo">E o acesso de Ribeira Seguros?</h2>
+      <p class="corpo mt12">Ribeira Seguros tem acesso aos seus dados desde 5 dez 2026. Ao escolher a oferta de Minho Seguros Mediação, pode retirar-lhe o acesso ou mantê-lo.</p>
+      <p class="corpo mt12">A seguir vê o que passa a partilhar com Minho Seguros Mediação, antes de escolher.</p>
+      <div class="mt24">${OF.par('Manter o acesso', 'Retirar o acesso', 'contorno')}</div>`);
+  }
+  if (e === 'retirar') {
+    document.getElementById('dialogo').innerHTML = C.dlg(`<h2 class="subtitulo">Retirar o acesso a Ribeira Seguros?</h2>
+      <p class="corpo mt12">O escritório deixa de ver os seus dados e o pedido de Automóvel que lhe fez. Volta às ofertas que ainda são válidas.</p>
+      <p class="corpo mt12">Não se desfaz. Para voltar a partilhar com este escritório, tem de lhe dar acesso de novo.</p>
+      <div class="mt24">${OF.par('Manter o acesso', 'Retirar o acesso', 'destrutivo')}</div>`);
+  }
+})();
+</script>
+<script src="../../../002-novo-pedido/renders/src/colofao.js"></script>
+<script>P6.colofaoJoana();</script>
+</body>
+</html>

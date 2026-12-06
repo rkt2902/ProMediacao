@@ -1,5 +1,5 @@
 // Gera os PNG de referência da fase 006a (pedido público).
-// Uso (a partir de qualquer pasta): node docs/features/006-pedido-publico/renders/src/shoot.js [filtro]
+// Uso (a partir de qualquer pasta): node docs/features/006-pedido-publico/renders/src/shoot.js [006b] [filtro]
 // Serve a raiz do repositório por HTTP local (as fontes vêm de assets/fonts).
 const http = require('http');
 const fs = require('fs');
@@ -7,7 +7,10 @@ const path = require('path');
 const { chromium } = require('playwright');
 
 const SRC = __dirname;
-const OUT = path.resolve(SRC, '..');
+// `node shoot.js 006b [filtro]` gera a fase 006b (lista em shots-006b.js) para renders/006b/.
+const ARGS = process.argv.slice(2);
+const FASE = ARGS[0] === '006b' ? ARGS.shift() : '';
+const OUT = FASE ? path.resolve(SRC, '..', FASE) : path.resolve(SRC, '..');
 const ROOT = path.resolve(SRC, '../../../../..');
 const BASE = '/docs/features/006-pedido-publico/renders/src/';
 
@@ -21,7 +24,7 @@ const SIZES = {
 };
 
 // [nome do ficheiro, página, tamanhos, página inteira?]
-const SHOTS = require('./shots.js');
+const SHOTS = require(FASE ? './shots-006b.js' : './shots.js');
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.ttf': 'font/ttf', '.otf': 'font/otf' };
 
@@ -38,7 +41,8 @@ function serve() {
 }
 
 (async () => {
-  const filter = process.argv[2];
+  const filter = ARGS[0];
+  fs.mkdirSync(OUT, { recursive: true });
   const server = await serve();
   const port = server.address().port;
   const browser = await chromium.launch();
