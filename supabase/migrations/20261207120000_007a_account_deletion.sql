@@ -216,6 +216,7 @@ begin;
 -- -----------------------------------------------------------------------------
 create extension if not exists pg_cron with schema pg_catalog;
 create extension if not exists pg_net;
+create extension if not exists pgcrypto with schema extensions;  -- já existe no projeto
 
 -- -----------------------------------------------------------------------------
 -- 1. Tabelas novas
@@ -774,7 +775,7 @@ begin
        or (old.status = 'ativa' and new.status = 'retirada')
        -- 007a: início da carência do apagamento da conta
        or (old.status = 'pendente' and new.status = 'retirada'
-           and old.client_id = private.account_erasure_client('start'))) then
+           and coalesce(old.client_id = private.account_erasure_client('start'), false))) then
     raise exception 'Transição de estado não permitida: % -> %', old.status, new.status using errcode = '23514';
   end if;
   if new.status <> 'ativa' and new.consent_version <> old.consent_version then
@@ -878,7 +879,7 @@ begin
   if not v_blocked then
     return;
   end if;
-  v_path := regexp_replace(coalesce(current_setting('request.path', true), ''), '^/+', '');
+  v_path := regexp_replace(coalesce(current_setting('request.path', true), ''), '^/*(rest/v1/+)?', '');
   if v_path in ('rpc/get_my_account_deletion', 'rpc/cancel_account_deletion', 'rpc/request_account_deletion') then
     return;
   end if;
@@ -1473,7 +1474,7 @@ declare
   v_email   text;
   v_n       integer;
   v_counts  jsonb := '{}'::jsonb;
-  r         record;
+  v_reg     record;
   v_set     uuid[];
 begin
   if not exists (select 1 from public.profiles p
@@ -1563,7 +1564,8 @@ begin
     delete from public.send_throttle t
     where t.recipient_hash = encode(extensions.digest(v_email, 'sha256'), 'hex');
   end if;
-  if to_regclass('auth.audit_log_entries') is not null then
+  if to_regclass('auth.audit_log_entries') is not null
+     and has_table_privilege('auth.audit_log_entries', 'delete') then
     execute 'delete from auth.audit_log_entries a
              where a.payload ->> ''actor_id'' = $1 or a.payload -> ''traits'' ->> ''user_id'' = $1'
       using p_client::text;
@@ -1573,9 +1575,9 @@ begin
   delete from auth.users u where u.id = p_client;
 
   -- Verificação: 0 linhas fora das conservadas
-  for r in select * from private.account_erasure_registry() g
+  for v_reg in select * from private.account_erasure_registry() g
            where g.treatment in ('apagado', 'fora') and g.key is not null loop
-    v_set := case r.key
+    v_set := case v_reg.key
                when 'client' then array[p_client]
                when 'request' then v_req
                when 'public_request' then v_pr
@@ -1595,7 +1597,7 @@ begin
       continue;
     end if;
     execute format('select count(*) from %s t where t.%I = any ($1)',
-                   r.table_name, r.column_name)
+                   v_reg.table_name, v_reg.column_name)
       into v_n using v_set;
     if v_n > 0 then
       raise exception 'verification_failed' using errcode = '55000';
