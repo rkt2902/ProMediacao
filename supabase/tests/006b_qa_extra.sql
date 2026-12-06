@@ -67,6 +67,7 @@ declare
   v_ma uuid := gen_random_uuid(); v_mb uuid := gen_random_uuid(); v_mg uuid := gen_random_uuid();
   v_mh uuid := gen_random_uuid();
   v_c1 uuid := gen_random_uuid(); v_c2 uuid := gen_random_uuid(); v_c3 uuid := gen_random_uuid();
+  v_c4 uuid := gen_random_uuid(); v_c5 uuid := gen_random_uuid();
   v_adm uuid := gen_random_uuid();
   v_auto  jsonb := '{"district":"braga","age":"30_39","licence_years":"10_mais","vehicle":"mitsubishi_eclipse_cross","plate_year":"2019_2020","fuel":"hibrido","use":"particular","garage":"sim","claims":"nenhum","cover":"danos_proprios","renewal_month":"mar"}';
   v_auto2 jsonb := '{"district":"braga","age":"40_49","licence_years":"5_9","vehicle":"renault_clio","plate_year":"2015_2016","fuel":"gasoleo","use":"particular","garage":"nao","claims":"um","cover":"rc"}';
@@ -76,8 +77,10 @@ declare
   oG3 uuid; oG3b uuid; oB3b uuid; oG3c uuid; oB3c uuid;
   reqAb uuid; reqA2 uuid; reqB2 uuid; reqG3 uuid; reqG3b uuid; reqG3c uuid;
   k uuid;
+  v_blk uuid;
   v_out   text[] := '{}';
   v_t     text;
+  v_t6    text;
   v_n     int;
   v_n2    int;
   v_pass  int; v_fail int; v_risk int;
@@ -152,12 +155,14 @@ begin
          v_tag || '-' || u.k || '@example.invalid', '', now(),
          '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now(), false, false, now()
   from (values (v_ma, 'ma'), (v_mb, 'mb'), (v_mg, 'mg'), (v_mh, 'mh'),
-               (v_c1, 'c1'), (v_c2, 'c2'), (v_c3, 'c3'), (v_adm, 'adm')) as u(id, k);
+               (v_c1, 'c1'), (v_c2, 'c2'), (v_c3, 'c3'), (v_c4, 'c4'), (v_c5, 'c5'),
+               (v_adm, 'adm')) as u(id, k);
   insert into public.profiles (id, role, full_name, email)
   select u.id, u.r::public.app_role, v_tag || ' Nome ' || upper(u.k), v_tag || '-' || u.k || '@example.invalid'
   from (values (v_ma, 'ma', 'mediador'), (v_mb, 'mb', 'mediador'), (v_mg, 'mg', 'mediador'),
                (v_mh, 'mh', 'mediador'), (v_c1, 'c1', 'cliente'), (v_c2, 'c2', 'cliente'),
-               (v_c3, 'c3', 'cliente'), (v_adm, 'adm', 'admin')) as u(id, k, r);
+               (v_c3, 'c3', 'cliente'), (v_c4, 'c4', 'cliente'), (v_c5, 'c5', 'cliente'),
+               (v_adm, 'adm', 'admin')) as u(id, k, r);
   insert into public.offices (id, name) values
     (v_a, v_tag || ' A'), (v_b, v_tag || ' B'), (v_g, v_tag || ' G'), (v_h, v_tag || ' H');
   insert into public.office_members (user_id, office_id) values
@@ -180,6 +185,11 @@ begin
   select x.public_request_id into r2 from public.publish_public_request(gen_random_uuid(), 'automovel', v_auto, v_pub) x;
   perform pg_temp.qa6bx_act(v_c3);
   select x.public_request_id into r3 from public.publish_public_request(gen_random_uuid(), 'automovel', v_auto2, v_pub) x;
+  -- C4 e C5: um pedido cada (Q06, Q11, Q12), publicados antes de qualquer concessão (P3)
+  perform pg_temp.qa6bx_act(v_c4);
+  select x.public_request_id into r3b from public.publish_public_request(gen_random_uuid(), 'automovel', v_auto, v_pub) x;
+  perform pg_temp.qa6bx_act(v_c5);
+  select x.public_request_id into r3c from public.publish_public_request(gen_random_uuid(), 'automovel', v_auto2, v_pub) x;
 
   -- ---------------------------------------------------------------------------
   -- Q01/Q02. Bloquear pelo resumo quando o escritório já conhece a pessoa
@@ -234,7 +244,7 @@ begin
     into v_t from public.get_my_public_request(rB) x;
   v_out := v_out || pg_temp.qa6bx_chk('Q05', 'MA, C1',
     'recusar: final (repetir = mesma; confirmar recusado), o acesso mantém-se (concessão ativa, ficha e pedido visíveis); C1 pode escolher outra',
-    'replay=true vê_pedido=true ficha=true request_refused/55000 concessão=ativa C1:recusado/true/true', v_t);
+    'replay=t vê_pedido=true ficha=true request_refused/55000 concessão=ativa C1:recusado/t/t', v_t);
 
   -- ---------------------------------------------------------------------------
   -- Q03/Q04. Escolha atómica com a decisão 3 ("retirar")
@@ -272,7 +282,7 @@ begin
     (select count(*) from public.notifications where recipient_id = v_mb) - v_n2);
   v_out := v_out || pg_temp.qa6bx_chk('Q03', 'C2',
     'escolha com falha a meio (decisão 3 "retirar"): nada criado, a concessão anterior continua ativa, a escolha anterior em vigor',
-    'invalid_input/22023/automovel A=ativa B=- escolhas=1 em_vigor_A=true envios=+0 sino_MB=+0', v_t);
+    'invalid_input/22023/automovel A=ativa B=- escolhas=1 em_vigor_A=t envios=+0 sino_MB=+0', v_t);
 
   -- A mesma chave, agora com sucesso; repetir depois; a mesma chave com "manter"
   perform pg_temp.qa6bx_act(v_c2);
@@ -289,7 +299,7 @@ begin
       || ' MA_pedido=' || pg_temp.qa6bx_val(format('select private.mediator_sees_request(%L)', reqA2));
   v_out := v_out || pg_temp.qa6bx_chk('Q04', 'C2, MA',
     '"retirar" na mesma operação: auditado como na 001; A deixa de ver ficha e pedido; repetir = a mesma linha; a mesma chave com "manter" recusada',
-    'retirado/false true/true idempotency_key_reused/22023 audit=created,accepted,withdrawn MA_ficha=false MA_pedido=false', v_t);
+    'retirado/f t/t idempotency_key_reused/22023 audit=created,accepted,withdrawn MA_ficha=false MA_pedido=false', v_t);
 
   -- ---------------------------------------------------------------------------
   -- Q13. Bloqueio sem concessão: o "Novo pedido" (005a) não o revela
@@ -315,10 +325,9 @@ begin
          array['rc'], 'fixa_150', 20, null) x;
   perform pg_temp.qa6bx_act(v_c3);
   select x.request_id into reqG3 from public.choose_public_request_offer(gen_random_uuid(), oG3, v_ver, null) x;
-  select x.public_request_id into r3b from public.publish_public_request(gen_random_uuid(), 'automovel', v_auto, v_pub) x;
   perform pg_temp.qa6bx_act(v_mg);
-  v_t := pg_temp.qa6bx_err(format('select * from public.confirm_public_request_premium(%L, 520.01, null)', reqG3));
-  select v_t || format(' 572.00:%s/%s/%s', x.above_max_pct, x.over_threshold, x.confirm_reason_label) into v_t
+  v_t6 := pg_temp.qa6bx_err(format('select * from public.confirm_public_request_premium(%L, 520.01, null)', reqG3));
+  select v_t6 || format(' 572.00:%s/%s/%s', x.above_max_pct, x.over_threshold, x.confirm_reason_label) into v_t6
   from public.confirm_public_request_premium(reqG3, 572.00, 'outro') x;
   -- r3b: duas ofertas (G e B) para Q11; G é escolhida e confirma 520,01
   select x.offer_id into oG3b from public.create_public_request_offer(gen_random_uuid(), r3b, 'ageas', null, 400, 520,
@@ -326,7 +335,7 @@ begin
   perform pg_temp.qa6bx_act(v_mb);
   select x.offer_id into oB3b from public.create_public_request_offer(gen_random_uuid(), r3b, 'axa', null, 410, 520,
          array['rc'], 'fixa_150', 20, null) x;
-  perform pg_temp.qa6bx_act(v_c3);
+  perform pg_temp.qa6bx_act(v_c4);
   select x.request_id into reqG3b from public.choose_public_request_offer(gen_random_uuid(), oG3b, v_ver, null) x;
 
   -- Q11 (antes de G confirmar): o que B percebe
@@ -336,48 +345,46 @@ begin
       || ' resumo=' || pg_temp.qa6bx_val(format('select count(*) from public.get_public_request_summary(%L)', r3b));
   v_out := v_out || pg_temp.qa6bx_risk('Q11', 'MB',
     'escolha feita com 2 de 3 ofertas e antes dos 5 dias: B não sabe quem, mas o pedido sai da lista e "Alterar" desaparece (percebe que houve escolha)',
-    'enviada/false lista=0 resumo=0', v_t);
+    'enviada/f lista=0 resumo=0', v_t);
 
   perform pg_temp.qa6bx_act(v_mg);
-  select v_t || format(' 520.01:%s/%s', x.above_max_pct, x.over_threshold) into v_t
+  select v_t6 || format(' 520.01:%s/%s', x.above_max_pct, x.over_threshold) into v_t6
   from public.confirm_public_request_premium(reqG3b, 520.01, 'dados_diferentes') x;
   -- r3c: G (escolhida, 572,01) e B
-  perform pg_temp.qa6bx_act(v_c3);
-  select x.public_request_id into r3c from public.publish_public_request(gen_random_uuid(), 'automovel', v_auto2, v_pub) x;
   perform pg_temp.qa6bx_act(v_mg);
   select x.offer_id into oG3c from public.create_public_request_offer(gen_random_uuid(), r3c, 'ageas', null, 400, 520,
          array['rc'], 'fixa_150', 20, null) x;
   perform pg_temp.qa6bx_act(v_mb);
   select x.offer_id into oB3c from public.create_public_request_offer(gen_random_uuid(), r3c, 'axa', null, 410, 520,
          array['rc'], 'fixa_150', 20, null) x;
-  perform pg_temp.qa6bx_act(v_c3);
+  perform pg_temp.qa6bx_act(v_c5);
   select x.request_id into reqG3c from public.choose_public_request_offer(gen_random_uuid(), oG3c, v_ver, null) x;
   perform pg_temp.qa6bx_act(v_mg);
-  select v_t || format(' 572.01:%s/%s', x.above_max_pct, x.over_threshold) into v_t
+  select v_t6 || format(' 572.01:%s/%s', x.above_max_pct, x.over_threshold) into v_t6
   from public.confirm_public_request_premium(reqG3c, 572.01, 'historico_sinistros') x;
-  perform pg_temp.qa6bx_act(v_c3);
-  select v_t || format(' C3:%s/%s/%s', x.above_max_pct, x.over_threshold, x.confirm_reason_label) into v_t
+  perform pg_temp.qa6bx_act(v_c5);
+  select v_t6 || format(' C5:%s/%s/%s', x.above_max_pct, x.over_threshold, x.confirm_reason_label) into v_t6
   from public.get_my_public_request(r3c) x;
-  v_out := v_out || pg_temp.qa6bx_chk('Q06', 'MG, C3',
+  v_out := v_out || pg_temp.qa6bx_chk('Q06', 'MG, C5',
     'acima do máximo exige motivo; % por ceil (520,01 = 1%); limiar de 10% estrito (572,00 não, 572,01 sim); a cliente vê o mesmo',
-    'reason_required/22023 572.00:10/false/Outro 520.01:1/false 572.01:11/true C3:11/true/Histórico de sinistros', v_t);
+    'reason_required/22023 572.00:10/f/Outro 520.01:1/f 572.01:11/t C5:11/t/Histórico de sinistros', v_t6);
 
   -- ---------------------------------------------------------------------------
   -- Q12. Confirmado acima de 10% e a cliente retira o acesso (3.9)
   -- ---------------------------------------------------------------------------
   perform pg_temp.qa6bx_act(v_mb);
   select format('B_antes=%s', x.status) into v_t from public.get_my_office_offer(r3c) x;
-  perform pg_temp.qa6bx_act(v_c3);
-  perform pg_temp.qa6bx_err(format($s$update public.consent_grants set status = 'retirada' where client_id = %L and office_id = %L and status = 'ativa'$s$, v_c3, v_g));
-  select v_t || format(' C3:%s/%s/%s', x.status, x.choice_state, x.can_choose) into v_t
+  perform pg_temp.qa6bx_act(v_c5);
+  perform pg_temp.qa6bx_err(format($s$update public.consent_grants set status = 'retirada' where client_id = %L and office_id = %L and status = 'ativa'$s$, v_c5, v_g));
+  select v_t || format(' C5:%s/%s/%s', x.status, x.choice_state, x.can_choose) into v_t
   from public.get_my_public_request(r3c) x;
   select v_t || ' ' || string_agg(format('%s:%s:%s', right(x.office_name, 1), x.status, x.can_choose), ',' order by right(x.office_name, 1))
     into v_t from public.list_my_public_request_offers(r3c) x;
   perform pg_temp.qa6bx_act(v_mb);
   select v_t || format(' B_depois=%s', x.status) into v_t from public.get_my_office_offer(r3c) x;
-  v_out := v_out || pg_temp.qa6bx_risk('Q12', 'C3, MB',
+  v_out := v_out || pg_temp.qa6bx_risk('Q12', 'C5, MB',
     '3.9 retirar depois de confirmado: a cliente pode escolher B, mas o estado continua "confirmado" e B já tinha (e continua a ter) "Não escolhida"',
-    'B_antes=nao_escolhida C3:confirmado/acesso_retirado/true B:disponivel:true,G:escolhida:false B_depois=nao_escolhida', v_t);
+    'B_antes=nao_escolhida C5:confirmado/acesso_retirado/t B:disponivel:t,G:escolhida:f B_depois=nao_escolhida', v_t);
 
   -- ---------------------------------------------------------------------------
   -- Q07. Dias úteis (prazo de 3 dias úteis contado no servidor)
@@ -430,13 +437,14 @@ begin
       || ' ' || pg_temp.qa6bx_err(format('select * from public.block_public_request_client(%L)', r2))
       || ' ' || pg_temp.qa6bx_err(format('select * from public.confirm_public_request_premium(%L, 350, null)', reqB2))
       || ' ' || pg_temp.qa6bx_err(format('select * from public.refuse_client_request(%L)', reqB2));
+  reset role;
+  select b.id into v_blk from public.office_client_blocks b where b.office_id = v_g limit 1;
   perform pg_temp.qa6bx_act(v_mh);
   v_t := v_t || ' MH:' || (select count(*) from public.get_request_public_context(reqB2))
       || '/' || (select count(*) from public.get_request_refusals(array[reqAb, reqB2]))
       || ' ' || pg_temp.qa6bx_err(format('select * from public.refuse_client_request(%L)', reqB2))
       || ' ' || pg_temp.qa6bx_err(format('select * from public.confirm_public_request_premium(%L, 350, null)', reqB2))
-      || ' ' || pg_temp.qa6bx_err(format('select * from public.unblock_public_request_client(%L)',
-                                        (select b.id from public.office_client_blocks b where b.office_id = v_g limit 1)));
+      || ' ' || pg_temp.qa6bx_err(format('select * from public.unblock_public_request_client(%L)', v_blk));
   v_out := v_out || pg_temp.qa6bx_chk('Q09', 'ADM, MH',
     'admin: 0 linhas e recusado em tudo; outro escritório: 0 linhas, não recusa, não confirma, não desbloqueia o bloqueio de G',
     '0/0/0/0/0/0/0 not_authorized/42501 not_authorized/42501 not_authorized/42501 MH:0/0 request_not_found/P0002 request_not_found/P0002 block_not_found/P0002',
@@ -461,18 +469,18 @@ begin
   v_t := v_t || ' ' || pg_temp.qa6bx_err(format(v_tplc, gen_random_uuid(), oH2b, v_ver, null));
   v_out := v_out || pg_temp.qa6bx_chk('Q10', 'C2',
     '4.3: desligar a adesão não tira a oferta já dada; suspenso pelo admin: "indisponível" sem valores e não se escolhe',
-    'desligado=disponivel:true suspenso=indisponivel:false:true offer_not_available/55000', v_t);
+    'desligado=disponivel:t suspenso=indisponivel:f:t offer_not_available/55000', v_t);
 
   -- ---------------------------------------------------------------------------
   -- Q14. Sino da 006b: sem nomes, emails nem valores
   -- ---------------------------------------------------------------------------
   reset role;
   select count(*),
-         count(*) filter (where n.title ~* (v_tag || ' Nome') or n.title ~ '@' or n.title ~ '[0-9]'
+         count(*) filter (where n.title ~* 'Nome' or n.title ~ '@' or replace(n.title, v_tag, '') ~ '[0-9]'
                           or n.title ~ '€' or coalesce(n.body, '') <> '')
     into v_n, v_n2
   from public.notifications n
-  where n.recipient_id in (v_ma, v_mb, v_mg, v_mh, v_c1, v_c2, v_c3)
+  where n.recipient_id in (v_ma, v_mb, v_mg, v_mh, v_c1, v_c2, v_c3, v_c4, v_c5)
     and n.kind in ('oferta_nova', 'oferta_escolhida', 'premio_confirmado', 'pedido_recusado');
   v_out := v_out || pg_temp.qa6bx_chk('Q14', 'servidor',
     'todas as notificações da 006b deste script: nenhuma com nome de cliente, email, algarismos, € ou corpo',
