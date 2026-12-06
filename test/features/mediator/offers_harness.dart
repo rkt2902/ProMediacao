@@ -16,6 +16,7 @@ import 'package:promediacao/features/requests/domain/public_request_models.dart'
 
 import '../auth/auth_test_helpers.dart';
 import '../notifications/fake_notifications_repository.dart';
+import 'application/fake_review_repositories.dart';
 import '../requests/fake_offers_repository.dart';
 import '../requests/fake_public_requests_repository.dart';
 import '../requests/fake_requests_repository.dart';
@@ -72,6 +73,7 @@ Future<OffersHarness> pumpOffers(
   FakePublicRequestsRepository? publicRepo,
   FakeRequestsRepository? requests,
   FakeNotificationsRepository? notifications,
+  bool accountFakes = false,
   Widget Function(BuildContext)? home,
 }) async {
   tester.view.physicalSize = size;
@@ -89,6 +91,8 @@ Future<OffersHarness> pumpOffers(
     notifications: notifications ?? FakeNotificationsRepository(),
     officePublicRequests: fakePublic,
     officeOffers: fakeOffers,
+    mediatorProfile: accountFakes ? FakeMediatorProfileRepository() : null,
+    insurerRules: accountFakes ? FakeInsurerRulesRepository() : null,
   );
   await services.session.start();
   final router = GoRouter(

@@ -212,7 +212,13 @@ class _NotSent extends StatelessWidget {
         RequestHead(detail: d),
         const SizedBox(height: AppSpace.s32),
         if (premium != null) ...[
-          PremiumConfirmSection(controller: premium!),
+          // Recusado (agora ou antes): já não há prémio a confirmar.
+          ListenableBuilder(
+            listenable: refuse ?? premium!,
+            builder: (context, _) => refuse?.refused == true
+                ? const SizedBox.shrink()
+                : PremiumConfirmSection(controller: premium!),
+          ),
           PublicOriginSection(controller: premium!),
         ],
         // Pedido do cliente: a nota vem antes do trabalho (render do gate 2).
