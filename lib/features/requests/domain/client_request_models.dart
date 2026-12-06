@@ -349,10 +349,15 @@ class ClientRequestBatchRow {
     this.requiredCount = 0,
     this.answeredCount = 0,
     this.reopenedCount = 0,
+    this.fromOffer = false,
   });
 
   final String batchId;
   final DateTime batchCreatedAt;
+
+  /// 006b: o pedido nasceu da escolha de uma oferta (`added_via =
+  /// 'oferta'`): secção "Pedido público" no ecrã de resposta.
+  final bool fromOffer;
 
   /// "A sua nota" (igual em todas as linhas do envio).
   final String? note;
@@ -417,6 +422,7 @@ class ClientRequestBatchRow {
       accessWithdrawn: withdrawn || status == ClientRequestStatus.noAccess,
       accessWithdrawnAt: _date(row['access_withdrawn_at']),
       documentsSentAt: _date(row['documents_sent_at']),
+      fromOffer: row['added_via'] == 'oferta',
       itemCount: _int(row['item_count']) ?? 0,
       requiredCount: _int(row['required_count']) ?? 0,
       answeredCount: _int(row['answered_count']) ?? 0,

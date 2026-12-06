@@ -3,8 +3,11 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../../app/connectivity.dart';
+import '../domain/offer_models.dart';
+import '../domain/offers_repository.dart';
 import '../domain/public_request_models.dart';
 import '../domain/public_requests_repository.dart';
+import 'offers_handoff.dart';
 
 /// Carga do resumo do mediador.
 enum PublicSummaryLoad {
@@ -30,21 +33,106 @@ enum PublicSummaryLoad {
 /// Estado do resumo de um pedido público para o mediador (006a, ecrã 8).
 /// Cada leitura conta para o limite por hora do escritório: só lê ao abrir
 /// e em "Tentar de novo".
+///
+/// 006b (ecrã 13), com `offers` e `offersHandoff`: "A sua oferta"
+/// (`get_my_office_offer`, não conta para o limite), o resumo lido guardado
+/// para "Dar oferta", a oferta acabada de enviar com o realce (sem ler o
+/// resumo outra vez) e o estado depois de "Bloquear este cliente".
 class PublicRequestSummaryController extends ChangeNotifier {
   PublicRequestSummaryController(
     this._repo,
     this._connectivity, {
     required this.publicRequestId,
     DateTime Function()? now,
-  }) : _now = now ?? DateTime.now {
+    this._offers,
+    OffersHandoff? offersHandoff,
+  }) : _now = now ?? DateTime.now,
+       _handoff = offersHandoff {
     _wasOnline = _connectivity.online;
     _connectivity.addListener(_onConnectivity);
+    _handoff?.addListener(_onHandoff);
   }
 
   final OfficePublicRequestsRepository _repo;
   final AppConnectivity _connectivity;
   final String publicRequestId;
   final DateTime Function() _now;
+  final OfficeOffersRepository? _offers;
+  final OffersHandoff? _handoff;
+
+  // ---- 006b: a sua oferta e bloquear ----------------------------------------
+
+  OfficeOffer? _myOffer;
+  bool _myOfferLoaded = false;
+  bool _justSent = false;
+  bool _blocked = false;
+
+  /// "A sua oferta" (nula: ainda não deu, ou não carregou).
+  OfficeOffer? get myOffer => _myOffer;
+
+  /// A leitura da sua oferta respondeu (antes disso, skeleton do grupo).
+  bool get myOfferLoaded => _myOfferLoaded;
+
+  /// Acabou de enviar ou alterar: a folha entra com o fundo `realce` que
+  /// desvanece, uma vez ([consumeJustSent]).
+  bool get justSent => _justSent;
+
+  void consumeJustSent() => _justSent = false;
+
+  /// Bloqueou quem publicou: "Este pedido já não está disponível" com o
+  /// apoio "Bloqueou quem publicou este pedido. Pode desbloquear em
+  /// Clientes."
+  bool get blocked => _blocked;
+
+  /// "Dar oferta" ativo: o resumo está à vista, ainda não deu oferta, e há
+  /// ligação (offline: desativado "Sem ligação. Pode dar a oferta quando a
+  /// ligação voltar.").
+  bool get canGiveOffer =>
+      _load == PublicSummaryLoad.ready &&
+      _myOfferLoaded &&
+      _myOffer == null &&
+      _connectivity.online;
+
+  /// "Alterar a oferta" existe (ainda não alterada, pedido aberto).
+  bool get canEditOffer => _myOffer?.canEdit ?? false;
+
+  /// Depois de "Bloquear" confirmado pelo servidor.
+  void markBlocked() {
+    _blocked = true;
+    _request = null;
+    _myOffer = null;
+    _load = PublicSummaryLoad.unavailable;
+    _emit();
+  }
+
+  Future<void> _loadMyOffer() async {
+    final offers = _offers;
+    if (offers == null) return;
+    final sent = _handoff?.takeOfferSent(publicRequestId);
+    if (sent != null) {
+      _myOffer = sent;
+      _myOfferLoaded = true;
+      _justSent = true;
+      return;
+    }
+    try {
+      _myOffer = await offers.myOffer(publicRequestId);
+      _myOfferLoaded = true;
+    } on OfferFailure catch (f) {
+      if (f.kind == OfferFailureKind.network) {
+        _connectivity.reportNetworkFailure();
+      }
+    }
+  }
+
+  void _onHandoff() {
+    final sent = _handoff?.takeOfferSent(publicRequestId);
+    if (sent == null) return;
+    _myOffer = sent;
+    _myOfferLoaded = true;
+    _justSent = true;
+    _emit();
+  }
 
   bool _disposed = false;
   late bool _wasOnline;
@@ -75,6 +163,8 @@ class PublicRequestSummaryController extends ChangeNotifier {
       switch (out) {
         case MediatorPublicSummaryFound(:final request):
           _request = request;
+          _handoff?.rememberSummary(request);
+          await _loadMyOffer();
           _load = PublicSummaryLoad.ready;
         case MediatorPublicSummaryUnavailable():
           _request = null;
@@ -116,6 +206,7 @@ class PublicRequestSummaryController extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _connectivity.removeListener(_onConnectivity);
+    _handoff?.removeListener(_onHandoff);
     super.dispose();
   }
 }

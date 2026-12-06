@@ -1,4 +1,5 @@
 import '../features/requests/application/client_request_result.dart';
+import '../features/requests/domain/offer_models.dart';
 
 /// Caminhos da app. Em web são URLs limpos (sem `#`): os links mágicos e de
 /// recuperação abrem no navegador.
@@ -259,6 +260,59 @@ abstract final class AppRoutes {
   /// largo é a folha lateral sobre Clientes, sem rota. Rota filha de
   /// [mediator]: Clientes fica por baixo.
   static const mediatorPublicAdhesion = '/mediador/receber-pedidos-publicos';
+
+  // ---- 006b Ofertas, escolha, prémio firme, Recusar e Bloquear -------------
+
+  /// Parâmetro da decisão 3 na escolha: `?anterior=retirar|manter` (a
+  /// resposta a "E o acesso de {escritório}?").
+  static const previousAccessParam = 'anterior';
+
+  /// "Escolher a oferta de {escritório}" (ecrã 10). Rota filha do pedido
+  /// público ([clientPublicRequestPattern]): as ofertas ficam por baixo e
+  /// "Ofertas" (voltar) regressa a elas. Com a resposta do servidor, a
+  /// página navega para [clientRequest] (`choice.requestId`), que lê o aviso
+  /// "Acesso dado a {escritório}. Pedido feito." de
+  /// `services.offersHandoff.takeChosenForRequest(id)`.
+  static const clientChooseOfferPattern =
+      '/cliente/pedidos-publicos/:publicRequestId/escolher/:offerId';
+
+  static String clientChooseOffer(
+    String publicRequestId,
+    String offerId, {
+    PreviousAccessDecision? previousAccess,
+  }) => _withQuery(
+    '${clientPublicRequest(publicRequestId)}/escolher/'
+    '${Uri.encodeComponent(offerId)}',
+    {previousAccessParam: previousAccess?.code},
+  );
+
+  /// "Dar oferta" / "Alterar a oferta" (ecrã 14; o modo vem de
+  /// `get_my_office_offer`). Rota filha do resumo
+  /// ([mediatorPublicRequestPattern]): o resumo fica por baixo sem ser lido
+  /// outra vez (conta para o limite por hora). Depois de "Oferta enviada", a
+  /// página volta ao resumo ([mediatorPublicRequest]), que lê a oferta de
+  /// `services.offersHandoff.takeOfferSent(id)`.
+  static const mediatorOfferFormPattern =
+      '/mediador/pedidos-publicos/:publicRequestId/dar-oferta';
+
+  static String mediatorOfferForm(String publicRequestId) =>
+      '${mediatorPublicRequest(publicRequestId)}/dar-oferta';
+
+  /// Valor de `?secao=` para abrir a lista de Pedidos públicos em "As
+  /// minhas ofertas" (decisão 7: 2.ª secção da mesma página, com o atalho
+  /// "As minhas ofertas · {n}" na cabeça).
+  static const sectionParam = 'secao';
+  static const myOffersSection = 'as-minhas-ofertas';
+
+  /// "As minhas ofertas" (ecrã 15): a página Pedidos públicos aberta na 2.ª
+  /// secção.
+  static const mediatorMyOffers =
+      '$mediatorPublicRequests?$sectionParam=$myOffersSection';
+
+  /// "Bloqueados por pedido público" em página inteira (compacto; ecrã 17).
+  /// Em médio e largo é a folha lateral sobre Clientes, sem rota. Rota filha
+  /// de [mediator]: Clientes fica por baixo.
+  static const mediatorPublicBlocks = '/mediador/bloqueados-por-pedido-publico';
 
   static String _withQuery(String path, Map<String, String?> query) {
     final parts = [
