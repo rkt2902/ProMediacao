@@ -1,0 +1,158 @@
+-- =============================================================================
+-- Migração 20261207120000_007a_account_deletion
+-- Objetivo : feature 007a Apagar a conta (cliente). Pedido com carência de 7
+--            dias e cancelamento, efeitos imediatos (escritórios sem acesso,
+--            pedido público cancelado, sessões noutros aparelhos terminadas),
+--            bloqueio da conta durante a carência, apagamento final atómico e
+--            repetível (Storage pela função de servidor), perfil anonimizado,
+--            auth.users apagado, conservação só do que o D2 diz, auditoria,
+--            tarefa agendada (pg_cron) e teste de cobertura.
+-- Data     : 2026-12-07
+-- Estado   : NÃO APLICADA (o lead atualiza esta linha depois de aplicar).
+-- Spec     : docs/features/007-apagar-conta/02-spec.md (stories 1 a 6),
+--            03-design.md ("Notas para o plano", matriz de estados),
+--            decisions.md (gates 1 e 2 da 007, 06/12).
+-- Requer   : 001 a 006b aplicadas. Função de servidor account-deletion
+--            (supabase/functions/account-deletion) publicada a seguir.
+--
+-- =============================================================================
+-- RESUMO PARA O HENRIQUE
+-- =============================================================================
+--  O que esta migração faz ao ser aplicada (nada é apagado ao aplicar):
+--   * ATIVA DUAS EXTENSÕES: pg_cron (tarefas agendadas) e pg_net (a base de
+--     dados chama a função de servidor). Agenda uma tarefa de 5 em 5 minutos,
+--     "account-deletion-tick", que só faz alguma coisa quando há apagamentos
+--     com a data vencida ou emails por enviar.
+--   * Cria as tabelas account_deletions (o pedido e a data) e
+--     account_deletion_audit (registo sem nome, email nem conteúdo).
+--   * Liga um filtro em TODOS os pedidos da app à base de dados
+--     (pgrst.db_pre_request): uma conta em apagamento só consegue ler o
+--     estado do apagamento e cancelar. Para as outras contas nada muda.
+--   * Muda a ligação do perfil a auth.users: o perfil pode ficar (anonimizado)
+--     depois de o utilizador de Auth ser apagado. Para as contas normais o
+--     comportamento é o mesmo de antes.
+--   * Abre uma exceção controlada nas regras "não se apaga" das tabelas de
+--     pedidos, concessões, ofertas e envios: só a função de apagamento final,
+--     dentro da sua própria transação, consegue apagar essas linhas. As
+--     auditorias que se conservam continuam impossíveis de apagar.
+--
+--  O que acontece quando um cliente pede para apagar a conta:
+--   * Logo: os escritórios deixam de ver os dados (concessões ativas e
+--     pendentes passam a retiradas), recebem "Um cliente retirou o acesso"
+--     (sem nome), o pedido público aberto é cancelado, as sessões noutros
+--     aparelhos terminam e a conta fica parada 7 dias (pode cancelar).
+--   * Ao fim de 7 dias, APAGADO DEFINITIVAMENTE (sem recuperação):
+--       - todos os ficheiros no Storage e as linhas dos ficheiros;
+--       - todos os pedidos (também os já enviados ao escritório, D3 A) com
+--         respostas, rascunhos, revisões, fichas, leituras e exportações;
+--       - pedidos públicos, resumos, ofertas e escolhas (D8 B);
+--       - concessões, notas dos escritórios sobre o cliente (D2 A), bloqueios,
+--         envios, notificações do cliente e as notificações dos escritórios
+--         que tinham o nome dele;
+--       - o utilizador de Auth (email, sessões, identidades, registo de
+--         entradas do Auth) e o contador de envios do email.
+--   * Fica, 5 anos provisórios (D2 A, a rever com o parecer), sem nome, email
+--     nem conteúdo: o perfil com o mesmo id e o nome "Conta apagada", as
+--     aceitações do aviso de privacidade, consent_audit, request_audit,
+--     public_request_audit, public_request_offer_audit, o pedido de
+--     apagamento e a sua auditoria. O email fica livre para uma conta nova.
+--   * A eliminação automática ao fim dos 5 anos NÃO está nesta migração
+--     (fica para quando o parecer fixar o prazo).
+--
+--  Depois de aplicar (lead, gate 3), uma vez:
+--   1. Publicar a função account-deletion e definir o segredo
+--      ACCOUNT_DELETION_CRON_SECRET (valor aleatório longo).
+--   2. Guardar no Vault (SQL Editor) três segredos com estes nomes:
+--        select vault.create_secret('https://aboducqavmsmlzslrseu.supabase.co/functions/v1/account-deletion', 'account_deletion_function_url');
+--        select vault.create_secret('<a chave anon do projeto>', 'account_deletion_anon_key');
+--        select vault.create_secret('<o mesmo valor de ACCOUNT_DELETION_CRON_SECRET>', 'account_deletion_cron_secret');
+--      Sem eles a tarefa agendada não chama a função (aviso no registo) e os
+--      apagamentos ficam em atraso (contagem "overdue" no admin).
+--
+-- =============================================================================
+-- CONTRATO PARA O FLUTTER-DEV (app)
+-- =============================================================================
+--  Erros: a mensagem do erro (PostgrestException.message) é o código estável.
+--  A app nunca calcula a data do apagamento nem a idade da sessão.
+--
+--  1. public.get_account_deletion_preview()  [cliente; página Apagar a conta]
+--     returns table (
+--       email                 text,        -- da conta (cabeça da página)
+--       offices_with_access   integer,     -- concessões ativas
+--       files                 integer,     -- ficheiros no arquivo (não apagados)
+--       requests              integer,     -- pedidos a escritórios
+--       open_public_requests  integer,     -- pedidos públicos abertos (0 = sem a linha)
+--       has_password          boolean,     -- false: "Nome, email e o registo de entrada."
+--       session_recent        boolean,     -- true = passo 2 (escrever APAGAR)
+--       session_auth_at       timestamptz, -- "Confirmou que é você às {hora}" (null se não recente)
+--       session_recent_until  timestamptz, -- "Pode apagar até às {hora}" (null se não recente)
+--       consequences_version  text,        -- 'v0.1': mandar igual no pedido
+--       grace_days            integer,     -- 7
+--       scheduled_for_if_now  timestamptz, -- "A {data}" se pedir agora
+--       already_pending       boolean)     -- true: ir para a carência
+--     Erros: not_authorized (não é cliente ou sem sessão).
+--
+--  2. public.request_account_deletion(p_idempotency_key uuid,
+--                                     p_confirmation text,
+--                                     p_consequences_version text)
+--     returns table (deletion_id uuid, status text, requested_at timestamptz,
+--                    scheduled_for timestamptz, outcome text, replayed boolean,
+--                    email_status text)
+--       outcome 'requested'       : pedido novo (ou a mesma chave repetida:
+--                                   replayed = true). Aviso "Apagamento pedido."
+--       outcome 'already_pending' : já havia um pedido (outra chave): ir para a
+--                                   carência com "O apagamento já tinha sido pedido."
+--     p_confirmation: o texto do campo; o servidor aceita maiúsculas/minúsculas e
+--     ignora espaços nas pontas. A chave nova por cada toque em "Apagar a conta"
+--     (a mesma em "Tentar de novo" depois de um erro de rede).
+--     Erros (ordem de verificação):
+--       not_authorized         não é cliente ou sem sessão
+--       invalid_input          chave nula
+--       invalid_confirmation   a palavra não é APAGAR (erro no campo)
+--       consequences_outdated  a versão do texto mudou: recarregar a página
+--       reauth_required        a sessão não foi confirmada nos últimos 10 min:
+--                              folha volta ao passo 1 ("Passaram mais de 10 minutos...")
+--
+--  3. public.get_my_account_deletion()  [arranque da app e ecrã da carência]
+--     returns table (deletion_id uuid, status text, email text,
+--                    requested_at timestamptz, scheduled_for timestamptz,
+--                    email_status text, offices_withdrawn integer,
+--                    public_requests_cancelled integer, files integer,
+--                    requests integer)
+--       0 linhas = conta normal. 1 linha (status 'pendente') = só o ecrã da carência.
+--       email_status: 'a_enviar' | 'a_tentar' | 'enviado' | 'falhou'
+--                     ('falhou' = aviso "Não conseguimos enviar o email...").
+--       As contagens são as do momento do pedido ("Os {n} escritórios...").
+--     Erros: not_authorized.
+--
+--  4. public.cancel_account_deletion()
+--     returns table (deletion_id uuid, status text, cancelled_at timestamptz,
+--                    replayed boolean)
+--       status 'cancelado'. Repetir depois de cancelado (até 1 h) devolve o
+--       mesmo com replayed = true. As concessões retiradas NÃO voltam.
+--       Esta sessão continua; vai para "Com quem partilho" com o aviso.
+--     Erros: not_authorized; not_found (não há pedido para cancelar).
+--
+--  5. Bloqueio durante a carência: qualquer outro pedido à API de dados (tabelas
+--     e RPCs) de uma conta em apagamento falha com HTTP 403 e
+--     code/message 'account_deletion_pending'. A app trata-o como "ir para o
+--     ecrã da carência" (chamar get_my_account_deletion). Ficam permitidas só as
+--     RPCs 1 a 4. O Storage também recusa ler e carregar objetos.
+--
+--  6. Função de servidor account-deletion (contrato completo no cabeçalho de
+--     supabase/functions/account-deletion/index.ts e no README das funções):
+--       { action: 'reauth' }  com sessão de cliente: envia o link mágico de
+--         confirmação, que volta a /cliente/conta/apagar. 200 { ok, next_allowed_at };
+--         429 too_soon { retry_after_seconds }; 409 already_pending; 502 send_failed.
+--       { action: 'cancel_by_link', token }  SEM sessão (chave anon), na página
+--         aberta pelo link do email: /cancelar-apagamento#t=<token>.
+--         200 { ok: true, outcome: 'cancelled', email } ("Apagamento cancelado")
+--         200 { ok: true, outcome: 'invalid' }          ("Este link já não é válido")
+--         O cancelamento pelo link termina TODAS as sessões da conta.
+--
+--  7. Admin: public.admin_account_deletion_counts() returns table (pending,
+--     cancelled, completed, failed_30d, overdue) só contagens, nunca ids.
+--
+-- =============================================================================
+-- (o corpo, as notas de desenho e as queries de verificação seguem abaixo)
+-- =============================================================================
