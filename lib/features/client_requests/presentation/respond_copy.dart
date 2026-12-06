@@ -3,6 +3,8 @@ import '../../requests/application/file_preparation.dart';
 import '../../requests/domain/request_models.dart';
 import '../../requests/domain/response_models.dart';
 
+const _nb = '\u00A0';
+
 /// Copy do cliente na 003 (03-design.md): Os meus pedidos com progresso e
 /// Responder ao pedido. PT-PT formal e neutro.
 abstract final class RespondCopy {
@@ -232,12 +234,12 @@ abstract final class RespondCopy {
   static const yourProgress = 'O seu progresso';
   static const itemsAnswered = 'itens respondidos';
   static const missingHeader = 'Falta responder';
-  static String andMore(int n) => 'e mais $n';
+  static String andMore(int n) => 'e mais${_nb}$n';
   static const beforeSending =
       'Antes de enviar, confirma numa janela o que vai seguir. Depois de '
       'enviar, já não pode alterar as respostas.';
   static String reasonMissing(int n) =>
-      n == 1 ? 'Falta 1 item.' : 'Faltam $n itens.';
+      n == 1 ? 'Falta 1${_nb}item.' : 'Faltam $n${_nb}itens.';
   static const reasonOffline =
       'Sem ligação. Pode enviar quando a ligação voltar.';
   static const offlineReason =
@@ -248,13 +250,13 @@ abstract final class RespondCopy {
   static String confirmTitle(String office) => 'Enviar ao escritório $office?';
   static String confirmSummary(String type, int docs, int files, int data) =>
       'Vai enviar o pedido de $type: '
-      '${docs == 1 ? '1 documento' : '$docs documentos'} '
-      '(${files == 1 ? '1 ficheiro' : '$files ficheiros'}) e '
-      '${data == 1 ? '1 dado' : '$data dados'}.';
+      '${docs == 1 ? '1${_nb}documento' : '$docs${_nb}documentos'} '
+      '(${files == 1 ? '1${_nb}ficheiro' : '$files${_nb}ficheiros'}) e '
+      '${data == 1 ? '1${_nb}dado' : '$data${_nb}dados'}.';
   static String confirmSummaryShort(int docs, int files, int data) =>
-      'Vai enviar ${docs == 1 ? '1 documento' : '$docs documentos'} '
-      '(${files == 1 ? '1 ficheiro' : '$files ficheiros'}) e '
-      '${data == 1 ? '1 dado' : '$data dados'}.';
+      'Vai enviar ${docs == 1 ? '1${_nb}documento' : '$docs${_nb}documentos'} '
+      '(${files == 1 ? '1${_nb}ficheiro' : '$files${_nb}ficheiros'}) e '
+      '${data == 1 ? '1${_nb}dado' : '$data${_nb}dados'}.';
   static const confirmFinal =
       'Depois de enviar, já não pode alterar as respostas.';
   static const confirmBody =
