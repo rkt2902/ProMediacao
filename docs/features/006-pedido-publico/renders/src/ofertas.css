@@ -67,7 +67,7 @@
 /* Formulário da oferta: prémio mínimo e máximo lado a lado */
 .par-campos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--s16); }
 .par-campos .campo .caixa .corpo { flex: none; }
-.np .lado-fixo .of-folha { max-width: var(--larguraFormulario); }
+.np .lado-fixo { max-width: var(--larguraFormulario); }
 .campo.erro .caixa.area { border-color: var(--erro); }
 .resumo-linha { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s12); }
 
@@ -113,3 +113,5 @@
 }
 .campo .caixa .sufixo { color: var(--tintaMedia); flex: none; }
 .oferta-linha { display: flex; flex-wrap: wrap; column-gap: var(--s12); align-items: baseline; }
+.fim-form { margin-top: var(--s48); padding-top: var(--s16); border-top: var(--fino) solid var(--regua); }
+.fim-form .aviso { margin-bottom: var(--s12); }
