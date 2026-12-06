@@ -13,7 +13,7 @@ Atualizado: 2026-12-06 (006b: tarefas 1 a 4 feitas, gate 3 aplicado, **QA em cur
 
 ## Ponto de retoma (06/12)
 
-1. **006b**, plano `docs/features/006-pedido-publico/04-plan-006b.md`: tarefas 1 a 4 feitas, migração aplicada e verificada (06/12), 1766 testes verdes. **Tarefa 5 (QA, opus) em curso**; depois polimento (designer, renders ainda com 13% → 14%) e gate 4.
+1. **006b**, plano `docs/features/006-pedido-publico/04-plan-006b.md`: tarefas 1 a 4 feitas, migração aplicada e verificada (06/12), 1766 testes verdes. QA: NÃO PASSA (BUG-1 a BUG-7, `05-qa-006b.md`); **correções em curso**: app (flutter-dev sonnet) e migração `20261206140000_006b2_qa_fixes.sql` (supabase-dev opus, depois gate 3 curto); depois reteste, polimento (designer, renders ainda com 13% → 14%) e gate 4.
 2. **007 Apagar a conta**, plano `docs/features/007-apagar-conta/04-plan.md`: gates 1 e 2 aprovados (06/12). **Tarefa 1 (esquema + tarefa agendada, supabase-dev opus) em curso**; depois 1b (emails), 2 (app, flutter-dev opus), gate 3 (ativar `pg_cron`), QA e polimento.
 3. O branch `ccr-bd31650b-6ydnwu` recomeçou do `main` depois do merge do PR #10 (06/12).
 4. Antes de clientes reais: chave Turnstile (registo fechado desde 05/12), parecer jurídico, feature "Apagar a conta"; verificar o trigger do 1.º início de sessão com o 1.º registo real.
