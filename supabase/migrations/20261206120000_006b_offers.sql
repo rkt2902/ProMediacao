@@ -1,0 +1,394 @@
+-- =============================================================================
+-- Migração 20261206120000_006b_offers
+-- Objetivo : feature 006b Pedido público: ofertas indicativas (criar, editar 1
+--            vez, intervalo com teto de 1,35x, nota sem contactos, máx. 3,
+--            cegas entre escritórios, validade), leitura das ofertas pelo
+--            titular, escolha atómica e idempotente (concessão + pedido normal
+--            pelo private.add_client_request da 005a, com a decisão 3: retirar
+--            ou manter o acesso do escritório anterior na mesma transação),
+--            confirmação do prémio firme (desvio, motivo acima do máximo,
+--            prazo de 3 dias úteis contado no servidor com feriados
+--            nacionais), "Recusar" (final, o acesso mantém-se), "Bloquear
+--            cliente" pelo resumo sem saber quem é e desbloquear,
+--            notificações sem dados pessoais, auditoria.
+-- Data     : 2026-12-06
+-- Estado   : NÃO APLICADA (o lead aplica pela API de gestão depois de mostrar
+--            o resumo ao Henrique no gate 3; atualizar esta linha depois).
+--            Aplicar DEPOIS da 20261205120000_006a2_qa_fixes.
+-- Spec     : docs/features/006-pedido-publico/02-spec.md (stories 3.4-3.9,
+--            5.6-5.10, 6, 7.3; matriz da story 9 aplicável)
+-- Design   : docs/features/006-pedido-publico/03-design.md ("Gate 2 da 006b",
+--            ecrãs 9 a 18; decisões 1 a 7 aprovadas a 06/12)
+-- Testes   : supabase/tests/006b_isolation_matrix.sql (DO único, termina em
+--            erro propositado = ROLLBACK)
+--
+-- =============================================================================
+-- RESUMO PARA O HENRIQUE
+-- =============================================================================
+--  * Os escritórios passam a poder dar UMA oferta indicativa por pedido
+--    público (máx. 3 por pedido), alterá-la uma vez, e nunca veem as ofertas
+--    dos outros nem quem é o cliente.
+--  * A cliente vê as ofertas e escolhe uma. Escolher dá acesso aos dados a
+--    esse escritório e cria-lhe um pedido normal, tudo de uma vez (ou nada).
+--    Se já tinha escolhido outra (o escritório recusou ou não confirmou em 3
+--    dias úteis), decide na mesma operação se retira ou mantém o acesso ao
+--    anterior.
+--  * O escritório escolhido confirma o prémio; acima do máximo da oferta tem
+--    de dar um motivo. Pode recusar o pedido (final; o acesso mantém-se até a
+--    cliente o retirar). Pode bloquear quem publicou um pedido sem saber quem
+--    é, e desbloquear numa lista própria.
+--  * Listas novas A REVER PELO HENRIQUE (são dados, mudam-se sem nova versão
+--    da app): seguradoras (as da 004a sem as só de vida/saúde, + "Outra"),
+--    franquias de Automóvel e de Multirriscos, motivos do prémio acima do
+--    máximo. Feriados nacionais de 2026 e 2027 (acrescentar 2028 até ao fim
+--    de 2027).
+--  * NADA DESTRUTIVO PARA DADOS: 0 linhas apagadas ou alteradas. Tabelas e
+--    funções novas; duas regras de valores alargadas (tipo de entrada do
+--    envio passa a aceitar 'oferta'; a auditoria aceita as ações novas);
+--    funções existentes recriadas com o mesmo nome (4 delas com colunas
+--    novas no fim, por isso são apagadas e criadas de novo na mesma
+--    transação: get_my_public_request, list_my_public_requests,
+--    list_public_requests, get_public_request_summary).
+--
+-- =============================================================================
+-- CONTRATO (para o flutter-dev)
+-- =============================================================================
+-- Regras gerais (iguais à 006a)
+--  * Sessão obrigatória; anon sem EXECUTE e sem tabelas. Identidade SEMPRE
+--    de auth.uid(): nenhuma RPC recebe o id do cliente nem o escritório.
+--  * Erros: a app decide pelo `message` do PostgrestException (código estável
+--    em inglês); `code` = SQLSTATE; `details` = contexto quando indicado.
+--    Nunca mostrar `message` ao utilizador.
+--  * Leituras sem acesso = 0 linhas. O admin recebe 0 linhas em tudo.
+--  * Tabelas novas SEM privilégios para a app: tudo por RPC. Chamar as RPCs
+--    pelo rpc() normal (POST).
+--  * Datas: `date` = dia em Europe/Lisbon (mostrar sem hora); timestamptz =
+--    instante exato.
+--  * Dinheiro: numeric com 2 casas (euros). Mensal = round(anual/12), inteiro.
+--
+-- ---- Estados do pedido público (006a + 006b; calculados a cada leitura) ----
+--   a_espera      publicado, 0 ofertas, antes de offers_until
+--   com_ofertas   1 ou 2 ofertas, antes de offers_until (pode escolher já)
+--   para_escolher já não aceita ofertas (3.ª oferta ou offers_until), sem
+--                 escolha, antes de choose_until
+--   escolhido     há uma escolha em vigor sem prémio confirmado
+--   confirmado    o escritório escolhido confirmou o prémio
+--   sem_ofertas   offers_until passou com 0 ofertas
+--   expirado      choose_until passou sem nenhuma escolha ("Terminou sem
+--                 escolha a {choose_until}")
+--   cancelado     a cliente cancelou (só antes da escolha)
+--   offers_until  = o mais cedo entre open_until (5 dias), a chegada da 3.ª
+--                   oferta e a 1.ª escolha. Antes de passar: "Aceita ofertas
+--                   até {offers_until}".
+--   choose_until  = offers_until + 14 dias.
+--   "Em curso" (limite de 2 por tipo): a_espera, com_ofertas, para_escolher,
+--   e escolhido enquanto now() < choose_until.
+--   choice_state (só com escolha): 'a_confirmar' (dentro do prazo de 3 dias
+--     úteis) | 'prazo_passado' | 'recusado' (o escritório recusou) |
+--     'acesso_retirado' (a cliente retirou o acesso pela 001) | 'confirmado'.
+--   can_choose: a cliente pode escolher (outra) oferta agora. choose_block
+--     quando não pode: 'no_offers' | 'choice_pending' (escolha à espera da
+--     confirmação, dentro do prazo) | 'choice_confirmed' (prémio confirmado e
+--     acesso ativo: retirar primeiro) | 'closed' (cancelado, sem ofertas,
+--     expirado ou choose_until passado).
+--
+-- ---- Catálogo das ofertas ---------------------------------------------------
+-- get_offer_catalog()
+--   -> setof (type_code text, type_name text,
+--             insurers jsonb,       -- [{value, label}] por ordem; 'outra' no fim
+--             coverages jsonb,      -- [{value, label}] as 5 do tipo, por ordem
+--             deductibles jsonb,    -- [{value, label}]
+--             confirm_reasons jsonb,-- [{value, label}] motivos acima do máximo
+--             ratio_max numeric,    -- 1.35
+--             valid_days_min int, valid_days_max int,  -- 7, 30
+--             note_max int,         -- 200
+--             premium_cap numeric)  -- 1000000 (teto de sanidade)
+--   1 linha por tipo público. Qualquer autenticado.
+--
+-- ---- Linha de oferta do ESCRITÓRIO (OFFICE_OFFER_ROW) -------------------------
+--   (offer_id uuid, public_request_id uuid, ref text, type_code text,
+--    type_name text, district text, district_label text,
+--    office_name text, office_district text, office_district_label text,
+--    asf_number text,
+--    insurer text,             -- código da lista ou 'outra'
+--    insurer_label text,       -- o rótulo, ou o nome escrito com 'outra'
+--    insurer_other text|null,
+--    premium_min numeric, premium_max numeric, monthly_min int, monthly_max int,
+--    coverages jsonb,          -- [{value, label, included boolean}] as 5 do
+--                              -- tipo, pela ordem (para "Sem {cobertura}")
+--    deductible text, deductible_label text,
+--    valid_days int, valid_until date,   -- "Válida até {valid_until}"
+--    note text|null,
+--    created_at timestamptz,   -- "Enviada a {data, hora}"
+--    edited_at timestamptz|null,  -- "Alterada a {data}"
+--    can_edit boolean,         -- ainda não alterada E o pedido continua aberto
+--                              -- a este escritório
+--    status text,              -- 'enviada' | 'escolhida' | 'nao_escolhida' |
+--                              -- 'expirada' | 'cancelado'
+--    status_at timestamptz,    -- data do carimbo (envio, escolha, fecho,
+--                              -- fim da validade, cancelamento)
+--    request_id uuid|null)     -- só 'escolhida' com acesso ativo: "Abrir o
+--                              -- pedido" (o pedido normal)
+--   NUNCA client_id, nem quem foi escolhido, nem ofertas de outros. Um
+--   escritório escolhido e depois trocado vê 'nao_escolhida'. Os outros veem
+--   'enviada' até o pedido fechar (confirmado, expirado, ou escolhido com
+--   choose_until passado) e depois 'nao_escolhida'. Ofertas a um cliente que o
+--   escritório bloqueou não aparecem.
+--
+-- ---- Mediador: ofertas --------------------------------------------------------
+-- create_public_request_offer(p_idempotency_key uuid, p_public_request_id uuid,
+--     p_insurer text, p_insurer_other text, p_premium_min numeric,
+--     p_premium_max numeric, p_coverages text[], p_deductible text,
+--     p_valid_days integer, p_note text default null)
+--   "Enviar oferta". p_idempotency_key: gerada uma vez ao abrir a página e
+--   reenviada igual em "Tentar de novo"/duplo toque: mesma chave + mesmo
+--   conteúdo = a mesma linha com replayed = true.
+--   p_insurer: código de insurers; 'outra' exige p_insurer_other (1-60, sem
+--   contactos), senão p_insurer_other é ignorado. Prémios > 0, 2 casas,
+--   máx. <= round(1,35 x mín., 2) e máx. >= mín. Coberturas: 1 a 5 códigos do
+--   tipo, sem repetir. Franquia: código da lista do tipo. Validade 7-30 dias:
+--   valid_until = hoje (Lisboa) + p_valid_days. Nota: aparada, vazia = null,
+--   até 200, sem contactos.
+--   -> setof (OFFICE_OFFER_ROW, replayed boolean)   (1 linha)
+--   Cria auditoria 'offer_created' e notifica a cliente (sino).
+--   Erros:
+--     not_authorized        42501  não é mediador com escritório
+--     invalid_input         22023  details: 'idempotency_key' | 'insurer' |
+--                                  'insurer_other' | 'coverages' |
+--                                  'deductible' | 'valid_days' | 'note' (< >)
+--     invalid_premium       22023  details: 'min' (<= 0, > teto, > 2 casas) |
+--                                  'max' (idem) | 'order' (máx. < mín.) |
+--                                  'ratio' (máx. > 1,35 x mín.)
+--     note_too_long         22001  details '200'
+--     note_has_contact      22023  details 'note' | 'insurer_other'
+--                                  ("A nota não pode ter contactos. ...")
+--     offers_closed         55000  o pedido já não aceita ofertas deste
+--                                  escritório: fechado, 3 ofertas, já deu uma
+--                                  (com outra chave), deixou de ser elegível,
+--                                  não existe. Não distingue.
+--     idempotency_key_reused 22023 a mesma chave com conteúdo diferente
+--
+-- update_public_request_offer(p_idempotency_key uuid, p_offer_id uuid,
+--     p_insurer text, p_insurer_other text, p_premium_min numeric,
+--     p_premium_max numeric, p_coverages text[], p_deductible text,
+--     p_valid_days integer, p_note text default null)
+--   "Guardar alterações" (1 só vez; valid_until recalculado a partir de hoje).
+--   Mesma chave + mesmo conteúdo depois de guardar = replayed = true.
+--   -> setof (OFFICE_OFFER_ROW, replayed boolean)   (1 linha)
+--   Erros: os da criação (exceto offers_closed: ver abaixo) e
+--     offer_not_found       P0002  não é do escritório
+--     offer_already_edited  55000  já foi alterada (com outra chave)
+--     offers_closed         55000  o pedido já não está aberto a este escritório
+--
+-- get_my_office_offer(p_public_request_id uuid)
+--   "A sua oferta" no resumo (e para abrir "Alterar a oferta").
+--   -> setof OFFICE_OFFER_ROW   (0 ou 1 linha)
+--
+-- list_my_office_offers(p_limit int default 25, p_offset int default 0)
+--   "As minhas ofertas", das mais recentes (created_at desc).
+--   -> setof (OFFICE_OFFER_ROW, total_count bigint)
+--
+-- list_public_requests(...) e get_public_request_summary(...) (006a): as
+--   mesmas colunas + no fim `my_offer_id uuid|null` ("inclui a sua" na lista;
+--   no resumo, abrir get_my_office_offer). offers_count passa a ser real.
+--
+-- ---- Mediador: pedido nascido da escolha ------------------------------------
+-- get_request_public_context(p_request_id uuid)
+--   Secções "Confirmar o prémio" e "Pedido público" (mediador do escritório
+--   escolhido que vê o pedido pela 001) e secção "Pedido público" no ecrã de
+--   resposta da cliente titular. 0 linhas = o pedido não nasceu de uma
+--   escolha, ou sem acesso.
+--   -> setof REQUEST_CONTEXT_ROW =
+--      (request_id uuid, public_request_id uuid, ref text, type_code text,
+--       type_name text, district text, district_label text,
+--       summary jsonb,          -- [{key, ref, label, value, value_label}]
+--       offer jsonb,            -- a oferta escolhida: {offer_id, office_name,
+--                               -- office_district_label, asf_number, insurer,
+--                               -- insurer_label, premium_min, premium_max,
+--                               -- monthly_min, monthly_max, coverages,
+--                               -- deductible, deductible_label, valid_until,
+--                               -- note, created_at, edited_at}
+--       chosen_at timestamptz,
+--       confirm_until date,     -- "Tem até {data} (3 dias úteis)"
+--       confirm_deadline_passed boolean,  -- "Prazo de confirmação passado a
+--                                         -- {confirm_until}"; ainda pode
+--       is_current boolean,     -- false: "O cliente escolheu outra oferta.
+--                               -- Este prémio já não pode ser confirmado."
+--       can_confirm boolean,    -- is_current, sem confirmação, sem recusa
+--       confirmed_premium numeric|null, confirmed_at timestamptz|null,
+--       confirm_reason text|null, confirm_reason_label text|null,
+--       above_max_pct int|null, -- ceil((firme - máx) / máx x 100), só acima
+--       over_threshold boolean, -- firme > 1,10 x máximo (3.9)
+--       refused_at timestamptz|null)
+--
+-- confirm_public_request_premium(p_request_id uuid, p_premium numeric,
+--                                p_reason text default null)
+--   "Confirmar prémio". p_reason obrigatório (código de confirm_reasons) só
+--   quando p_premium > premium_max; senão é ignorado. Uma só vez: repetir com
+--   o mesmo valor (e motivo) = a mesma linha com replayed = true. Possível
+--   depois do prazo enquanto a cliente não escolher outra (6.2).
+--   -> setof (REQUEST_CONTEXT_ROW, replayed boolean)   (1 linha)
+--   Notifica a cliente; auditoria 'premium_confirmed'.
+--   Erros: not_authorized 42501; request_not_found P0002 (não é do
+--   escritório, sem acesso, ou não nasceu de uma escolha); invalid_premium
+--   22023 details 'premium'; reason_required 22023; invalid_input 22023
+--   details 'reason'; choice_superseded 55000 (a cliente escolheu outra);
+--   request_refused 55000; already_confirmed 55000 (valor diferente).
+--
+-- refuse_client_request(p_request_id uuid)
+--   "Recusar o pedido" (005 2.5 e 6.3): qualquer pedido de origem cliente ao
+--   escritório, etapa 1 a 3. Final, sem motivo; o acesso mantém-se. Depois
+--   disto o pedido não muda de etapa e a cliente não edita respostas
+--   (request_locked). Idempotente (replayed = true).
+--   -> setof (request_id uuid, refused_at timestamptz, replayed boolean)
+--   Notifica a cliente ("{escritório} não pode aceitar o seu pedido de
+--   {tipo}"); auditoria 'request_refused'.
+--   Erros: not_authorized 42501; request_not_found P0002 (não o vê);
+--   invalid_input 22023 details 'origin' (pedido do mediador);
+--   request_closed 55000 (etapa 4); premium_confirmed 55000 (pedido de uma
+--   escolha já com prémio confirmado).
+--
+-- get_request_refusals(p_request_ids uuid[])   (máx. 200 ids)
+--   Para mostrar "Recusado" (mediador: pedidos que vê; cliente: os seus).
+--   -> setof (request_id uuid, refused_at timestamptz)  (só os recusados)
+--   Erros: invalid_input 22023 (> 200 ids).
+--
+-- ---- Mediador: bloquear -----------------------------------------------------
+-- block_public_request_client(p_public_request_id uuid)
+--   "Bloquear este cliente" no resumo (o pedido tem de estar visível ao
+--   escritório, ou o escritório tem uma oferta nele que não é a escolhida).
+--   Nunca devolve quem é. Idempotente: já bloqueado = replayed = true.
+--   Efeitos: o escritório deixa de ver todos os pedidos públicos dessa
+--   pessoa; as ofertas desse escritório a essa pessoa passam a
+--   'indisponivel' para ela; create_client_requests (005a) recusa com
+--   office_not_accepting; client_request_offices mostra o escritório com
+--   unavailable_reason = 'not_accepting'. Sem notificação a ninguém.
+--   -> setof (block_id uuid, ref text, type_code text, type_name text,
+--             blocked_at timestamptz, replayed boolean)
+--   Erros: not_authorized 42501; request_not_found P0002.
+--
+-- list_public_request_blocks()
+--   "Bloqueados por pedido público" (bloqueios ativos do escritório feitos
+--   pelo resumo), mais recentes primeiro. A linha da conta só aparece com 1+.
+--   -> setof (block_id uuid, ref text, type_code text, type_name text,
+--             blocked_at timestamptz)
+--
+-- unblock_public_request_client(p_block_id uuid)
+--   "Desbloquear" (sem confirmação). Idempotente.
+--   -> setof (block_id uuid, unblocked_at timestamptz, replayed boolean)
+--   Erros: not_authorized 42501; block_not_found P0002.
+--
+-- ---- Cliente ----------------------------------------------------------------
+-- get_my_public_request(p_id) e list_my_public_requests(p_limit, p_offset)
+--   (006a): as mesmas colunas + no fim CLIENT_STATE_COLS =
+--     (offers_until timestamptz, choose_until timestamptz,
+--      can_choose boolean, choose_block text|null, choice_state text|null,
+--      chosen_offer_id uuid, chosen_office_id uuid, chosen_office_name text,
+--      chosen_at timestamptz, confirm_until date, chosen_request_id uuid,
+--      chosen_batch_id uuid,       -- "Responder ao pedido":
+--                                  -- get_client_request_batch(batch, tipo)
+--      chosen_premium_min numeric, chosen_premium_max numeric,
+--      confirmed_premium numeric, confirmed_at timestamptz,
+--      above_max_pct int, over_threshold boolean,
+--      confirm_reason text, confirm_reason_label text,
+--      refused_at timestamptz,
+--      confirm_until_if_chosen_now date)  -- passo 3 de "O que acontece a
+--                                         -- seguir" na página de escolha
+--   closed_at passa a cobrir expirado (choose_until) e confirmado
+--   (confirmed_at). ongoing_count segue a regra "em curso" acima.
+--
+-- list_my_public_request_offers(p_public_request_id uuid)
+--   Secção Ofertas, por ordem de chegada (position 1..3).
+--   -> setof (offer_id uuid, position int, received_at timestamptz,
+--             edited_at timestamptz|null,    -- "Alterada a {data}"
+--             office_id uuid, office_name text, office_district_label text,
+--             asf_number text,
+--             insurer text, insurer_label text, premium_min numeric,
+--             premium_max numeric, monthly_min int, monthly_max int,
+--             coverages jsonb, deductible text, deductible_label text,
+--             valid_until date, note text,
+--             status text,       -- 'disponivel' | 'escolhida' (a escolha em
+--                                -- vigor) | 'substituida' (escolhida antes)
+--                                -- | 'expirada' | 'indisponivel' ("Já não
+--                                -- disponível": sem valores; insurer, prémios,
+--                                -- coberturas, franquia, validade e nota a
+--                                -- null; sem motivo)
+--             can_choose boolean,
+--             chosen_at timestamptz|null,
+--             access text|null,  -- concessão com este escritório agora:
+--                                -- 'ativa' | 'pendente' | 'retirada' |
+--                                -- 'recusada' | null
+--             access_withdrawn_at timestamptz|null)  -- 'retirada': variante
+--                                -- "voltar a dar acesso" ("Retirou o acesso a
+--                                -- este escritório a {data}")
+--   0 linhas: sem ofertas ou pedido que não é seu.
+--
+-- choose_public_request_offer(p_idempotency_key uuid, p_offer_id uuid,
+--                             p_consent_version text,
+--                             p_previous_access text default null)
+--   "Dar acesso e escolher". Atómica: concessão ativa ao escritório da
+--   oferta (cria, ativa a pendente, ou usa a ativa), 1 envio da 005a com 1
+--   pedido (origin 'cliente', added_via 'oferta'), a escolha, auditoria e
+--   notificação aos mediadores do escritório. Falha = nada criado.
+--   p_consent_version: a versão em vigor do texto da 001
+--     (current_consent_version()), mostrada com o nome do escritório.
+--   p_previous_access (decisão 3): obrigatório ('retirar' | 'manter') quando
+--     há uma escolha anterior e o acesso a esse escritório ainda está ativo;
+--     senão é ignorado. 'retirar' retira a concessão anterior (como a 001,
+--     auditada) na mesma transação.
+--   Mesma chave + mesmos parâmetros = a mesma linha com replayed = true.
+--   -> setof (public_request_id uuid, offer_id uuid, office_id uuid,
+--             office_name text, request_id uuid, batch_id uuid,
+--             grant_id uuid, chosen_at timestamptz, confirm_until date,
+--             reaccess boolean,          -- havia acesso retirado antes
+--             previous_office_id uuid|null,
+--             previous_access text|null, -- 'retirado' | 'mantido' | null
+--             replayed boolean)   (1 linha)
+--   Erros:
+--     not_authorized          42501
+--     email_not_confirmed     42501
+--     invalid_input           22023  details 'idempotency_key' |
+--                                    'previous_access'
+--     consent_outdated        23514  (reler current_consent_version)
+--     offer_not_available     55000  a oferta não existe, não é de um pedido
+--                                    seu, expirou, está indisponível, já foi
+--                                    escolhida antes, ou o pedido não deixa
+--                                    escolher (cancelado, sem ofertas,
+--                                    expirado, choose_until passado). Não
+--                                    distingue. "Esta oferta já não pode ser
+--                                    escolhida."
+--     choice_pending          55000  escolha em vigor dentro do prazo
+--     choice_confirmed        55000  prémio confirmado e acesso ativo
+--     previous_access_required 22023 falta a decisão 3
+--     idempotency_key_reused  22023
+--
+-- Pedido nascido da escolha (cliente): get_client_request_batch (005a) mostra
+--   added_via = 'oferta' e status 'recusado' quando o escritório recusou.
+--   get_request_public_context(request_id) dá a secção "Pedido público".
+--
+-- ---- Sino (sem valores nem nomes de clientes) ------------------------------
+--   cliente  'oferta_nova'        "Nova oferta no seu pedido público: {tipo}"
+--                                 object 'public_request'
+--            'premio_confirmado'  "Prémio confirmado: {tipo}, {escritório}"
+--                                 object 'public_request'
+--            'pedido_recusado'    "{escritório} não pode aceitar o seu pedido
+--                                 de {tipo}"; object 'public_request' (pedido
+--                                 de uma escolha) ou 'request'
+--   mediador 'oferta_escolhida'   "A sua oferta foi escolhida: {tipo},
+--                                 {distrito}" object 'request' (o pedido
+--                                 normal). O 'pedido_cliente' da 005a NÃO é
+--                                 enviado para pedidos de uma escolha.
+--   O email "Tem uma oferta nova no seu pedido público" NÃO está nesta
+--   migração (precisa de uma função de servidor; ver handoff).
+--
+-- ---- 005a (mesmas assinaturas, comportamento novo) --------------------------
+--   create_client_requests: erro office_not_accepting 42501 details = id do
+--     escritório quando esse escritório bloqueou a cliente (antes de criar).
+--   client_request_offices: selectable = false e unavailable_reason =
+--     'not_accepting' para esse escritório.
+--   get_client_request_batch: status 'recusado' (antes de 'sem_acesso').
+--   Limites da 005a: os pedidos recusados deixam de contar como em curso; o
+--     envio criado por uma escolha não conta para os 5 envios por 24 h.
+--
+-- ---- Admin ------------------------------------------------------------------
+--   Sem RPC nesta fase; 0 linhas em todas (agregados na 006c).
