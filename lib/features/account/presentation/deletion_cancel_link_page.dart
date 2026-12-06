@@ -23,8 +23,7 @@ class DeletionCancelLinkPage extends StatefulWidget {
   final String? token;
 
   @override
-  State<DeletionCancelLinkPage> createState() =>
-      _DeletionCancelLinkPageState();
+  State<DeletionCancelLinkPage> createState() => _DeletionCancelLinkPageState();
 }
 
 class _DeletionCancelLinkPageState extends State<DeletionCancelLinkPage> {

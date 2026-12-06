@@ -55,8 +55,7 @@ class GraceController extends ChangeNotifier {
   GraceArrival? get arrival => _arrival;
 
   /// "Não conseguimos enviar o email com o link para cancelar."
-  bool get emailFailed =>
-      _deletion?.emailStatus == DeletionEmailStatus.failed;
+  bool get emailFailed => _deletion?.emailStatus == DeletionEmailStatus.failed;
 
   Future<void> start() async {
     _load = GraceLoad.loading;

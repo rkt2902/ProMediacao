@@ -222,9 +222,7 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
       const SizedBox(height: AppSpace.s48),
       SectionHeader(
         title: AccountCopy.erasedTitle,
-        count: date == null
-            ? null
-            : 'a ${nbDate(date)}',
+        count: date == null ? null : 'a ${nbDate(date)}',
       ),
       const SizedBox(height: AppSpace.s16),
       if (loading) const SkeletonRows(count: 4) else ..._erased(p),
@@ -412,10 +410,7 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
 
   Widget _sheetTitle(String text) => Focus(
     focusNode: _sheetTitleFocus,
-    child: Semantics(
-      header: true,
-      child: Text(text, style: AppType.subtitulo),
-    ),
+    child: Semantics(header: true, child: Text(text, style: AppType.subtitulo)),
   );
 
   /// Par "Manter a conta" + ação, do mesmo tamanho, a segura primeiro; em
@@ -425,7 +420,11 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
-        children: [keep, const SizedBox(height: AppSpace.s12), action],
+        children: [
+          keep,
+          const SizedBox(height: AppSpace.s12),
+          action,
+        ],
       );
     }
     return ConstrainedBox(

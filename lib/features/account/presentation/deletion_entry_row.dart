@@ -43,7 +43,11 @@ class DeletionEntryRow extends StatelessWidget {
         if (!sideBySide) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [text, const SizedBox(height: AppSpace.s16), action(true)],
+            children: [
+              text,
+              const SizedBox(height: AppSpace.s16),
+              action(true),
+            ],
           );
         }
         return Row(

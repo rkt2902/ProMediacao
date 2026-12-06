@@ -103,7 +103,11 @@ class DeletionDefinitionRow extends StatelessWidget {
             ? Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisSize: MainAxisSize.min,
-                children: [l, const SizedBox(height: AppSpace.s4), v],
+                children: [
+                  l,
+                  const SizedBox(height: AppSpace.s4),
+                  v,
+                ],
               )
             : Row(
                 crossAxisAlignment: CrossAxisAlignment.start,

@@ -239,8 +239,7 @@ class RouteBuilders {
   final WidgetBuilder clientDeletionGrace;
 
   /// Página do link do email, com o token (nulo = link inválido).
-  final Widget Function(BuildContext context, String? token)
-  deletionCancelLink;
+  final Widget Function(BuildContext context, String? token) deletionCancelLink;
 
   static Widget _admin(BuildContext c) => const AdminHomePage();
   static Widget _mediator(BuildContext c) => const MediatorHomePage();

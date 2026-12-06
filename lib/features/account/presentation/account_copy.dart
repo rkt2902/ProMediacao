@@ -152,7 +152,8 @@ abstract final class AccountCopy {
 
   // ---- Carência --------------------------------------------------------------
   static const graceTab = 'Os meus dados';
-  static String graceTitle(String date) => 'A sua conta vai ser apagada a $date';
+  static String graceTitle(String date) =>
+      'A sua conta vai ser apagada a $date';
   static String graceRecord(String requested, String scheduled) =>
       'Pedido a $requested · apagamento a $scheduled';
   static const arrivedRequested = 'Apagamento pedido.';
@@ -172,8 +173,7 @@ abstract final class AccountCopy {
   static const cancelError =
       'Não foi possível cancelar. A conta continua marcada para apagar. Tente '
       'de novo.';
-  static const cancelOffline =
-      'Precisa de ligação para cancelar o apagamento.';
+  static const cancelOffline = 'Precisa de ligação para cancelar o apagamento.';
   static const graceOfflineBar =
       'Sem ligação à internet. Pode ler esta página; cancelar o apagamento '
       'fica disponível quando a ligação voltar.';
@@ -189,12 +189,8 @@ abstract final class AccountCopy {
   static const nextTitle = 'O que acontece a seguir';
   static String nextErased(int files, int requests) {
     final parts = <String>[
-      if (files > 0)
-        files == 1
-            ? 'O seu ficheiro'
-            : 'Os seus $files ficheiros',
-      if (requests > 0)
-        requests == 1 ? 'o pedido' : 'os $requests pedidos',
+      if (files > 0) files == 1 ? 'O seu ficheiro' : 'Os seus $files ficheiros',
+      if (requests > 0) requests == 1 ? 'o pedido' : 'os $requests pedidos',
     ];
     if (parts.isEmpty) return 'A conta é apagada.';
     var lead = parts.join(', ');
