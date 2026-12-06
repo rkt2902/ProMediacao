@@ -1,6 +1,6 @@
 # Estado do projeto
 
-Atualizado: 2026-12-06 (005a no PR #10 à espera do merge; 006a completa e aprovada (gate 4, 06/12), no PR #10; design da 006b em curso para o gate 2)
+Atualizado: 2026-12-06 (**005a e 006a no `main`**, PR #10 integrado; design da 006b em curso para o gate 2)
 
 ## Agora
 
@@ -15,7 +15,7 @@ Atualizado: 2026-12-06 (005a no PR #10 à espera do merge; 006a completa e aprov
 
 1. *(feito: gate 4 da 006a aprovado a 06/12; PR #10 passa a cobrir 005a + 006a)*
 2. **006b, design para o gate 2** (designer opus, em curso): secção "Gate 2 da 006b" em `docs/features/006-pedido-publico/03-design.md` e renders em `renders/006b/`. Depois: gate 2 com o Henrique, `04-plan.md` da 006b pelo lead.
-3. **PR #10 (005a + 006a) à espera do merge do Henrique.** Quando ele disser "vou fazer merge", confirmar testes verdes no último commit. Depois do merge, o branch recomeça do `main` (ver regras de git).
+3. *(feito: PR #10 integrado no `main` a 06/12, squash `5be6b2d`).* **Quando o designer da 006b acabar:** recomeçar o branch `ccr-bd31650b-6ydnwu` a partir do `main` e aplicar por cima só os commits depois de `d4fd028` (cherry-pick), push com `--force-with-lease`.
 4. Antes de clientes reais: chave Turnstile (registo fechado desde 05/12), parecer jurídico, feature "Apagar a conta"; verificar o trigger do 1.º início de sessão com o 1.º registo real.
 
 ## Como retomar (chat novo)
