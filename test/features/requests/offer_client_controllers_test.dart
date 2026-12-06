@@ -138,29 +138,36 @@ void main() {
       expect(c.startChoose('of1'), isNull);
     });
 
-    test('escolha à espera: desativado com a razão; a escolhida sem botão', () async {
-      final h = _H();
-      h.offers.clientOffers['pr1'] = [
-        clientOffer('of1', status: ClientOfferStatus.chosen, canChoose: false),
-        clientOffer('of2', position: 2, canChoose: false),
-      ];
-      h.put(
-        myRequestWith(
-          'pr1',
-          phase: PublicRequestPhase.chosen,
-          canChoose: false,
-          chooseBlock: ChooseBlock.choicePending,
-          choice: choiceOf('of1'),
-        ),
-      );
-      final c = await h.section();
-      expect(c.actionFor(c.offers[0]), OfferChooseAction.none);
-      expect(c.actionFor(c.offers[1]), OfferChooseAction.disabled);
-      expect(
-        c.disabledReason(c.offers[1]),
-        OfferChooseDisabled.choicePending,
-      );
-    });
+    test(
+      'escolha à espera: desativado com a razão; a escolhida sem botão',
+      () async {
+        final h = _H();
+        h.offers.clientOffers['pr1'] = [
+          clientOffer(
+            'of1',
+            status: ClientOfferStatus.chosen,
+            canChoose: false,
+          ),
+          clientOffer('of2', position: 2, canChoose: false),
+        ];
+        h.put(
+          myRequestWith(
+            'pr1',
+            phase: PublicRequestPhase.chosen,
+            canChoose: false,
+            chooseBlock: ChooseBlock.choicePending,
+            choice: choiceOf('of1'),
+          ),
+        );
+        final c = await h.section();
+        expect(c.actionFor(c.offers[0]), OfferChooseAction.none);
+        expect(c.actionFor(c.offers[1]), OfferChooseAction.disabled);
+        expect(
+          c.disabledReason(c.offers[1]),
+          OfferChooseDisabled.choicePending,
+        );
+      },
+    );
 
     test('pedido fechado: sem botões', () async {
       final h = _H();
@@ -403,22 +410,25 @@ void main() {
       expect(h.offers.chooseCalls.map((x) => x.key).toSet(), {'k1'});
     });
 
-    test('resposta perdida e a oferta já escolhida: vê a escolha no pedido', () async {
-      final h = _H();
-      _twoOffers(h);
-      final c = h.choose('of1');
-      await c.start();
-      h.offers.loseNextResponse.add('choose');
-      await c.choose();
-      h.connectivity.reportReachable();
-      h.offers.failNext['choose'] = const OfferFailure(
-        OfferFailureKind.offerNotAvailable,
-      );
-      final landed = await c.choose();
-      expect(landed?.replayed, isTrue);
-      expect(landed?.requestId, 'q-of1');
-      expect(c.result, isNotNull);
-    });
+    test(
+      'resposta perdida e a oferta já escolhida: vê a escolha no pedido',
+      () async {
+        final h = _H();
+        _twoOffers(h);
+        final c = h.choose('of1');
+        await c.start();
+        h.offers.loseNextResponse.add('choose');
+        await c.choose();
+        h.connectivity.reportReachable();
+        h.offers.failNext['choose'] = const OfferFailure(
+          OfferFailureKind.offerNotAvailable,
+        );
+        final landed = await c.choose();
+        expect(landed?.replayed, isTrue);
+        expect(landed?.requestId, 'q-of1');
+        expect(c.result, isNotNull);
+      },
+    );
 
     test('indisponível entretanto: nada foi partilhado', () async {
       final h = _H();
@@ -495,10 +505,7 @@ void main() {
     test('decisão 3 pela rota: sem pergunta', () async {
       final h = _H();
       _deadlinePassed(h);
-      final c = h.choose(
-        'of2',
-        previousAccess: PreviousAccessDecision.keep,
-      );
+      final c = h.choose('of2', previousAccess: PreviousAccessDecision.keep);
       await c.start();
       expect(c.needsPreviousAccess, isFalse);
       await c.choose();

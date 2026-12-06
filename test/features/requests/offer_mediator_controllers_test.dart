@@ -140,19 +140,22 @@ void main() {
       expect(limited.retryAt, DateTime.utc(2026, 12, 4, 12));
     });
 
-    test('falha de rede ao abrir: erro, e volta sozinho com a ligação', () async {
-      final h = _H();
-      h.offers.failNext['offerCatalog'] = const OfferFailure(
-        OfferFailureKind.network,
-      );
-      final c = h.form();
-      await c.start();
-      expect(c.load, OfferFormLoad.error);
-      expect(h.connectivity.online, isFalse);
-      h.connectivity.reportReachable();
-      await pumpEventQueue();
-      expect(c.load, OfferFormLoad.ready);
-    });
+    test(
+      'falha de rede ao abrir: erro, e volta sozinho com a ligação',
+      () async {
+        final h = _H();
+        h.offers.failNext['offerCatalog'] = const OfferFailure(
+          OfferFailureKind.network,
+        );
+        final c = h.form();
+        await c.start();
+        expect(c.load, OfferFormLoad.error);
+        expect(h.connectivity.online, isFalse);
+        h.connectivity.reportReachable();
+        await pumpEventQueue();
+        expect(c.load, OfferFormLoad.ready);
+      },
+    );
 
     test('validação ao vivo: teto de 1,35x, máximo igual ao mínimo, nota '
         'com contactos; os de campo vazio só depois de tentar', () async {
@@ -179,7 +182,10 @@ void main() {
       c.setPremiumMax('410');
       expect(c.visibleErrors[OfferField.premiumMax], isNull);
       c.setPremiumMin('abc');
-      expect(c.visibleErrors[OfferField.premiumMin], OfferFieldError.minInvalid);
+      expect(
+        c.visibleErrors[OfferField.premiumMin],
+        OfferFieldError.minInvalid,
+      );
       c.setPremiumMin('410');
 
       c.setNote('Ligue para 912 345 678');
@@ -309,32 +315,35 @@ void main() {
       expect(h2.offers.officeOffers, hasLength(1));
     });
 
-    test('pedido fechado entretanto: só sair; erros do servidor no campo', () async {
-      final h = _H();
-      final c = h.form();
-      await c.start();
-      _fill(c);
-      h.offers.failNext['createOffer'] = const OfferFailure(
-        OfferFailureKind.invalidPremium,
-        detail: 'ratio',
-      );
-      expect(await c.submit(), isNull);
-      expect(c.error, OfferSendError.invalid);
-      expect(
-        c.visibleErrors[OfferField.premiumMax],
-        OfferFieldError.maxAboveRatio,
-      );
-      c.setPremiumMax('500');
-      expect(c.visibleErrors[OfferField.premiumMax], isNull);
-      expect(c.error, isNull);
+    test(
+      'pedido fechado entretanto: só sair; erros do servidor no campo',
+      () async {
+        final h = _H();
+        final c = h.form();
+        await c.start();
+        _fill(c);
+        h.offers.failNext['createOffer'] = const OfferFailure(
+          OfferFailureKind.invalidPremium,
+          detail: 'ratio',
+        );
+        expect(await c.submit(), isNull);
+        expect(c.error, OfferSendError.invalid);
+        expect(
+          c.visibleErrors[OfferField.premiumMax],
+          OfferFieldError.maxAboveRatio,
+        );
+        c.setPremiumMax('500');
+        expect(c.visibleErrors[OfferField.premiumMax], isNull);
+        expect(c.error, isNull);
 
-      h.offers.closedRequests.add('pr1');
-      expect(await c.submit(), isNull);
-      expect(c.error, OfferSendError.closed);
-      expect(c.block, OfferSendBlock.closed);
-      expect(await c.submit(), isNull);
-      expect(h.offers.offerCalls, hasLength(2));
-    });
+        h.offers.closedRequests.add('pr1');
+        expect(await c.submit(), isNull);
+        expect(c.error, OfferSendError.closed);
+        expect(c.block, OfferSendBlock.closed);
+        expect(await c.submit(), isNull);
+        expect(h.offers.offerCalls, hasLength(2));
+      },
+    );
 
     test('alterar: preenchido, mudanças, uma só vez', () async {
       final h = _H();
@@ -525,27 +534,30 @@ void main() {
       expect(h.offers.confirmCalls.single.reason, isNull);
     });
 
-    test('falha de rede: fica na confirmação; o cliente escolheu outra', () async {
-      final h = _H();
-      h.offers.contexts['q1'] = requestContext();
-      final c = h.premium();
-      await c.start();
-      c.setPremium('500');
-      c.openConfirm();
-      h.offers.failNext['confirmPremium'] = const OfferFailure(
-        OfferFailureKind.network,
-      );
-      expect(await c.confirm(), isFalse);
-      expect(c.error, PremiumError.failed);
-      expect(c.phase, PremiumPhase.confirming);
-      h.connectivity.reportReachable();
+    test(
+      'falha de rede: fica na confirmação; o cliente escolheu outra',
+      () async {
+        final h = _H();
+        h.offers.contexts['q1'] = requestContext();
+        final c = h.premium();
+        await c.start();
+        c.setPremium('500');
+        c.openConfirm();
+        h.offers.failNext['confirmPremium'] = const OfferFailure(
+          OfferFailureKind.network,
+        );
+        expect(await c.confirm(), isFalse);
+        expect(c.error, PremiumError.failed);
+        expect(c.phase, PremiumPhase.confirming);
+        h.connectivity.reportReachable();
 
-      h.offers.contexts['q1'] = requestContext(isCurrent: false);
-      expect(await c.confirm(), isFalse);
-      expect(c.error, PremiumError.superseded);
-      expect(c.readOnly, isTrue);
-      expect(c.canConfirm, isFalse);
-    });
+        h.offers.contexts['q1'] = requestContext(isCurrent: false);
+        expect(await c.confirm(), isFalse);
+        expect(c.error, PremiumError.superseded);
+        expect(c.readOnly, isTrue);
+        expect(c.canConfirm, isFalse);
+      },
+    );
 
     test('offline: "Confirmar prémio" desativado', () async {
       final h = _H();
@@ -561,7 +573,11 @@ void main() {
 
   group('recusar', () {
     RefuseRequestController refuse(_H h, {String id = 'q1'}) {
-      final c = RefuseRequestController(h.offers, h.connectivity, requestId: id);
+      final c = RefuseRequestController(
+        h.offers,
+        h.connectivity,
+        requestId: id,
+      );
       addTearDown(c.dispose);
       return c;
     }
@@ -590,24 +606,27 @@ void main() {
       expect(later.refused, isTrue);
     });
 
-    test('falha de rede: fica na confirmação; já não se pode recusar', () async {
-      final h = _H();
-      final c = refuse(h);
-      await c.start();
-      c.openRefuse();
-      h.offers.failNext['refuse'] = const OfferFailure(
-        OfferFailureKind.network,
-      );
-      expect(await c.confirmRefuse(), isFalse);
-      expect(c.error, RefuseError.failed);
-      expect(c.phase, RefusePhase.confirming);
-      h.connectivity.reportReachable();
-      h.offers.refuseNotAllowed['q1'] = OfferFailureKind.premiumConfirmed;
-      expect(await c.confirmRefuse(), isFalse);
-      expect(c.error, RefuseError.notAllowed);
-      expect(c.showRefuse, isFalse);
-      expect(c.phase, RefusePhase.idle);
-    });
+    test(
+      'falha de rede: fica na confirmação; já não se pode recusar',
+      () async {
+        final h = _H();
+        final c = refuse(h);
+        await c.start();
+        c.openRefuse();
+        h.offers.failNext['refuse'] = const OfferFailure(
+          OfferFailureKind.network,
+        );
+        expect(await c.confirmRefuse(), isFalse);
+        expect(c.error, RefuseError.failed);
+        expect(c.phase, RefusePhase.confirming);
+        h.connectivity.reportReachable();
+        h.offers.refuseNotAllowed['q1'] = OfferFailureKind.premiumConfirmed;
+        expect(await c.confirmRefuse(), isFalse);
+        expect(c.error, RefuseError.notAllowed);
+        expect(c.showRefuse, isFalse);
+        expect(c.phase, RefusePhase.idle);
+      },
+    );
   });
 
   group('bloquear', () {

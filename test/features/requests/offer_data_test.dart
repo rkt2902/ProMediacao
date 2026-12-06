@@ -130,7 +130,15 @@ void main() {
       expect(_e('1 234').cents, 123400);
       expect(_e('1.234').cents, 123400);
       expect(_e(' 520 € ').cents, 52000);
-      for (final bad in ['', 'abc', '410,555', '1,2,3', '-5', '12.34.5', '4 1,0.0']) {
+      for (final bad in [
+        '',
+        'abc',
+        '410,555',
+        '1,2,3',
+        '-5',
+        '12.34.5',
+        '4 1,0.0',
+      ]) {
         expect(EuroAmount.parse(bad), isNull, reason: bad);
       }
     });
@@ -393,8 +401,10 @@ void main() {
       expect(ctx.confirmed, isTrue);
       expect(ctx.aboveMaxPct, 14);
       expect(ctx.summary.single.key, 'district');
-      expect(() => RequestPublicContext.fromRow({'request_id': 'q'}),
-          throwsFormatException);
+      expect(
+        () => RequestPublicContext.fromRow({'request_id': 'q'}),
+        throwsFormatException,
+      );
     });
 
     test('pedido do envio nascido de uma escolha', () {
@@ -546,10 +556,7 @@ void main() {
         return <Object>[];
       });
       final repo = _repo(rpc);
-      expect([for (final o in await repo.offers('pr1')) o.offerId], [
-        'a',
-        'b',
-      ]);
+      expect([for (final o in await repo.offers('pr1')) o.offerId], ['a', 'b']);
       expect(await repo.myOffer('pr1'), isNull);
       expect(await repo.requestContext('q1'), isNull);
       expect((await repo.myOffers()).items, isEmpty);
@@ -558,8 +565,8 @@ void main() {
 
     test('ids em blocos de 200, sem repetidos', () async {
       final rpc = _Rpc((fn, p) {
-        final ids = p!['p_public_request_ids'] as List? ??
-            p['p_request_ids'] as List;
+        final ids =
+            p!['p_public_request_ids'] as List? ?? p['p_request_ids'] as List;
         return [
           for (final id in ids.take(1))
             {'public_request_id': id, 'offer_id': 'o-$id', 'request_id': id},
@@ -568,7 +575,10 @@ void main() {
       final ids = [for (var i = 0; i < 250; i++) 'p$i', 'p0'];
       final found = await _repo(rpc).myOfferIds(ids);
       expect(rpc.calls.length, 2);
-      expect((rpc.calls[0].params!['p_public_request_ids'] as List).length, 200);
+      expect(
+        (rpc.calls[0].params!['p_public_request_ids'] as List).length,
+        200,
+      );
       expect((rpc.calls[1].params!['p_public_request_ids'] as List).length, 50);
       expect(found, {'p0': 'o-p0', 'p200': 'o-p200'});
       final refused = await _repo(rpc).refusals(const []);
@@ -646,8 +656,10 @@ void main() {
       }
       expect(_pg('invalid_premium', details: 'ratio').detail, 'ratio');
       expect(_pg('note_has_contact', details: 'note').detail, 'note');
-      expect(_pg('permission denied', code: '42501').kind,
-          OfferFailureKind.notAuthorized);
+      expect(
+        _pg('permission denied', code: '42501').kind,
+        OfferFailureKind.notAuthorized,
+      );
       final unknown = _pg('boom', code: 'XX000', details: 'segredo');
       expect(unknown.kind, OfferFailureKind.unknown);
       expect(unknown.detail, isNull, reason: 'nada técnico passa');

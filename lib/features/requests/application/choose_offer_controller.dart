@@ -241,8 +241,9 @@ class ChooseOfferController extends ChangeNotifier {
           _offer != null && _offer!.canChoose && (_request?.canChoose ?? false);
       _load = ok ? ChooseOfferLoad.ready : ChooseOfferLoad.unavailable;
     } on OfferFailure catch (f) {
-      if (f.kind == OfferFailureKind.network)
+      if (f.kind == OfferFailureKind.network) {
         _connectivity.reportNetworkFailure();
+      }
       _load = ChooseOfferLoad.error;
     } on PublicRequestFailure catch (f) {
       if (f.kind == PublicRequestFailureKind.network) {
@@ -285,8 +286,9 @@ class ChooseOfferController extends ChangeNotifier {
       _connectivity.reportReachable();
       return _done(choice);
     } on OfferFailure catch (f) {
-      if (f.kind == OfferFailureKind.network)
+      if (f.kind == OfferFailureKind.network) {
         _connectivity.reportNetworkFailure();
+      }
       final landed = await _onFailure(f);
       if (landed != null) return _done(landed);
       _sharing = false;

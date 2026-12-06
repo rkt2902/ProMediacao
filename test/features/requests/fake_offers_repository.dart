@@ -86,11 +86,17 @@ OfferContent ribeiraContent({
   premiumMax: max,
   monthlyMin: offerMonthly(min),
   monthlyMax: offerMonthly(max),
-  coverages: coveragesOf(['rc', 'danos_proprios', 'quebra_vidros', 'assistencia_viagem']),
+  coverages: coveragesOf([
+    'rc',
+    'danos_proprios',
+    'quebra_vidros',
+    'assistencia_viagem',
+  ]),
   deductible: 'pct_2',
   deductibleLabel: '2% do valor do veículo',
   validUntil: DateTime(2026, 12, 18),
-  note: 'Com garagem e sem sinistros, o valor final deve ficar perto do mínimo.',
+  note:
+      'Com garagem e sem sinistros, o valor final deve ficar perto do mínimo.',
   createdAt: DateTime.utc(2026, 12, 4, 11, 2),
   editedAt: editedAt,
 );
@@ -317,11 +323,17 @@ class FakeOffersRepository
       );
     }
     if (i.premiumMax < i.premiumMin) {
-      throw const OfferFailure(OfferFailureKind.invalidPremium, detail: 'order');
+      throw const OfferFailure(
+        OfferFailureKind.invalidPremium,
+        detail: 'order',
+      );
     }
     if (i.premiumMax >
         offerMaxAllowed(i.premiumMin, ratioHundredths: c.ratioMaxHundredths)) {
-      throw const OfferFailure(OfferFailureKind.invalidPremium, detail: 'ratio');
+      throw const OfferFailure(
+        OfferFailureKind.invalidPremium,
+        detail: 'ratio',
+      );
     }
     if ((i.note?.length ?? 0) > c.noteMax) {
       throw OfferFailure(OfferFailureKind.noteTooLong, detail: '${c.noteMax}');
@@ -552,7 +564,11 @@ class FakeOffersRepository
     if (no != null) throw OfferFailure(no);
     final at = refused[requestId];
     if (at != null) {
-      return RequestRefusal(requestId: requestId, refusedAt: at, replayed: true);
+      return RequestRefusal(
+        requestId: requestId,
+        refusedAt: at,
+        replayed: true,
+      );
     }
     final now = DateTime.utc(2026, 12, 6, 10);
     refused[requestId] = now;
