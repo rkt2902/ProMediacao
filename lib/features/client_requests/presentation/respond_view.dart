@@ -15,6 +15,7 @@ import '../../../core/widgets/widgets.dart';
 import '../../requests/application/answer_draft.dart';
 import '../../requests/application/client_request_result.dart';
 import '../../requests/application/file_upload.dart';
+import '../../requests/application/request_public_context_controller.dart';
 import '../../requests/application/respond_controller.dart';
 import '../../requests/data/document_picker.dart';
 import '../../requests/application/file_preparation.dart';
@@ -27,6 +28,7 @@ import 'data_answer_field.dart';
 import 'file_row.dart';
 import 'respond_bar.dart';
 import 'respond_copy.dart';
+import 'request_public_section.dart';
 import 'respond_dialogs.dart';
 import 'response_item.dart';
 import 'upload_controls.dart';
@@ -49,7 +51,12 @@ class RespondView extends StatefulWidget {
     this.toast,
     this.actions,
     this.made,
+    this.publicContext,
   });
+
+  /// 006b: a secção "Pedido público" e o aviso "Acesso dado a… Pedido feito."
+  /// (nulo = pedido que não nasceu de uma escolha).
+  final RequestPublicContextController? publicContext;
 
   final RespondController controller;
 
@@ -155,6 +162,11 @@ class _RespondViewState extends State<RespondView> {
     _batchSub = c.verificationsDone.listen(_onBatchDone);
     _lastMode = _mode;
     c.addListener(_onControllerChange);
+    widget.publicContext?.addListener(_onPublicContext);
+  }
+
+  void _onPublicContext() {
+    if (mounted) setState(() {});
   }
 
   /// F3: depois de "Enviar", a página muda para "Enviado" com o aviso na
@@ -189,6 +201,7 @@ class _RespondViewState extends State<RespondView> {
   void dispose() {
     _batchSub?.cancel();
     c.removeListener(_onControllerChange);
+    widget.publicContext?.removeListener(_onPublicContext);
     _noticeFocus.dispose();
     if (widget.actions?.goTo == _goTo) widget.actions?.goTo = null;
     for (final t in _boxTimers.values) {
@@ -407,6 +420,8 @@ class _RespondViewState extends State<RespondView> {
         const SizedBox(height: AppSpace.s24),
         _stages(d),
         const SizedBox(height: AppSpace.s48),
+        if (widget.publicContext != null)
+          RequestPublicSection(controller: widget.publicContext!),
       ],
     );
 
@@ -528,6 +543,10 @@ class _RespondViewState extends State<RespondView> {
   /// Avisos logo a seguir à cabeça: enviado, acesso retirado, falha.
   List<Widget> _notices(RequestDetail d, _Mode mode) {
     final notices = <Widget>[];
+    final madePublic = widget.publicContext == null
+        ? null
+        : RequestPublicSection.madeNotice(widget.publicContext!);
+    if (madePublic != null) notices.add(madePublic);
     if (widget.made != null && d.origin == RequestOrigin.cliente) {
       notices.add(
         InlineNotice(

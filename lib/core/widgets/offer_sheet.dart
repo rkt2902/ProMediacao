@@ -1,5 +1,3 @@
-import 'dart:ui' show FontFeature;
-
 import 'package:material_ui/material_ui.dart';
 
 import '../design/tokens.dart';
@@ -359,7 +357,7 @@ class OfferSheet extends StatelessWidget {
               statusNote!,
               style: AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia),
             ),
-          if (action != null) action!,
+          ?action,
         ],
       ),
     );

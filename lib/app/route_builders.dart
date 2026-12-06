@@ -21,6 +21,7 @@ import '../features/mediator/presentation/public_requests_adhesion_sheet.dart';
 import '../features/mediator/presentation/public_requests_list_page.dart';
 import '../features/notifications/presentation/mediator_notifications_page.dart';
 import '../features/notifications/presentation/notifications_page.dart';
+import '../features/public_requests/presentation/choose_offer_page.dart';
 import '../features/public_requests/presentation/new_request_choice_page.dart';
 import '../features/public_requests/presentation/public_request_form_page.dart';
 import '../features/public_requests/presentation/public_request_page.dart';
@@ -278,7 +279,11 @@ class RouteBuilders {
       const PublicRequestsAdhesionSheet(asPage: true);
 
   static Widget _clientChooseOffer(BuildContext c, ChooseOfferArgs a) =>
-      const PendingScreen();
+      ChooseOfferPage(
+        publicRequestId: a.publicRequestId,
+        offerId: a.offerId,
+        previousAccess: a.previousAccess,
+      );
   static Widget _mediatorOfferForm(BuildContext c, String id) =>
       const PendingScreen();
   static Widget _mediatorMyOffers(BuildContext c) =>

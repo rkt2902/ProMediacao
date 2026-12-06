@@ -21,6 +21,7 @@ import '../consent/consent_test_helpers.dart';
 import '../notifications/fake_notifications_repository.dart';
 import '../requests/fake_client_requests_repository.dart';
 import '../requests/fake_extraction_engine.dart';
+import '../requests/fake_offers_repository.dart';
 import '../requests/fake_public_requests_repository.dart';
 import '../requests/fake_requests_repository.dart';
 import '../requests/fake_responses_repository.dart';
@@ -93,6 +94,7 @@ Future<AppServices> pumpClient(
   FakeExtractionEngine? engine,
   FakeClientRequestsRepository? clientRequests,
   FakePublicRequestsRepository? publicRequests,
+  FakeOffersRepository? offers,
 }) async {
   final consentRepo = consent ?? FakeConsentRepository(grants: [activeGrant()]);
   ConsentHandoff.take();
@@ -109,6 +111,7 @@ Future<AppServices> pumpClient(
     requests: requests,
     clientRequests: clientRequests ?? FakeClientRequestsRepository(),
     publicRequests: publicRequests ?? FakePublicRequestsRepository(),
+    clientOffers: offers ?? FakeOffersRepository(),
     publicRequestDraftStore: MemoryPublicRequestDraftStore(),
     notifications: notifications ?? FakeNotificationsRepository(),
     responses: responses ?? FakeResponsesRepository(),

@@ -7,7 +7,9 @@ import '../../../core/design/typography.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../client_requests/presentation/request_row_layout.dart';
 import '../../requests/application/my_public_requests_controller.dart';
+import '../../requests/domain/offer_models.dart';
 import '../../requests/domain/public_request_models.dart';
+import 'offers_copy.dart';
 import 'public_requests_copy.dart';
 
 /// Secção "Pedidos públicos" de "Os meus pedidos" (006a, ecrã 6): depois de
@@ -80,9 +82,16 @@ class _Row extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final r = request;
-    final icon = r.status == PublicRequestStatus.cancelled
-        ? Icons.block
-        : Icons.schedule;
+    final icon = switch (r.phase) {
+      PublicRequestPhase.cancelled => Icons.block,
+      PublicRequestPhase.confirmed => Icons.check_circle_outline,
+      PublicRequestPhase.chosen when r.choice?.state == ChoiceState.refused =>
+        Icons.block,
+      _ => Icons.schedule,
+    };
+    final toChoose =
+        r.phase == PublicRequestPhase.withOffers ||
+        r.phase == PublicRequestPhase.toChoose;
     return RequestActionRow(
       text: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -125,7 +134,7 @@ class _Row extends StatelessWidget {
                   const SizedBox(width: AppSpace.s8),
                   Flexible(
                     child: Text(
-                      PublicRequestsCopy.statusLine(r),
+                      OffersCopy.statusLine(r),
                       style: AppType.corpoPequeno,
                     ),
                   ),
@@ -140,7 +149,9 @@ class _Row extends StatelessWidget {
         ],
       ),
       button: (expand) => SecondaryButton(
-        label: PublicRequestsCopy.viewRequest,
+        label: toChoose
+            ? OffersCopy.viewOffers
+            : PublicRequestsCopy.viewRequest,
         expand: expand,
         onPressed: () => context.go(AppRoutes.clientPublicRequest(r.id)),
       ),
