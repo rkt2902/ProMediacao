@@ -132,7 +132,8 @@ class PublicRequestOffersController extends ChangeNotifier {
       _emit();
     }
     try {
-      _items = await _offers.offers(publicRequestId);
+      _items = [...await _offers.offers(publicRequestId)]
+        ..sort((a, b) => a.position.compareTo(b.position));
       _connectivity.reportReachable();
       _load = PublicOffersLoad.ready;
     } on OfferFailure catch (f) {
