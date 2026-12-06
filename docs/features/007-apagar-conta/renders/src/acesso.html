@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Páginas sem sessão da 007a · referência</title>
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/base.css">
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/pedidos.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/respostas.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/hierarquia.css">
+<link rel="stylesheet" href="../../../005-pedidos-cliente/renders/src/cliente.css">
+<link rel="stylesheet" href="apagar.css">
+</head>
+<!-- Sem sessão, separador "Acesso" (como Entrar e Link expirado da 001). Estados (?estado=):
+     cancelado-link  o link "Cancelar o apagamento" do email foi usado com sucesso (token de uso único; não abre sessão)
+     link-invalido   link de cancelamento caducado, já usado ou de outra conta: não diz porquê
+     apagada         o fim: a sessão deste navegador terminou porque o apagamento correu -->
+<body data-colofao="sem-sessao">
+<main class="frame"><div class="in" id="pagina"></div></main>
+<script src="../../../002-novo-pedido/renders/src/catalogo.js"></script>
+<script src="../../../003-responde-pedido/renders/src/respostas.js"></script>
+<script src="../../../005-pedidos-cliente/renders/src/cliente.js"></script>
+<script src="apagar.js"></script>
+<script src="../../../002-novo-pedido/renders/src/estado.js"></script>
+<script>
+(function () {
+  const e = document.body.dataset.estado;
+  const P = document.getElementById('pagina');
+  const pasta = `<div class="pasta"><div class="separador rotulo">Acesso</div></div>`;
+  const pag = {
+    'cancelado-link': `<h1 class="titulo mt32">Apagamento cancelado</h1>
+      <p class="corpo ident mt4" style="overflow-wrap:anywhere">${AP.maria.email}</p>
+      <div class="estado-pp mt16"><span class="ic">${IC.ok}</span><p class="corpoForte">A sua conta continua. Nada foi apagado.</p></div>
+      <p class="corpo mt24">Os escritórios não voltaram a ter acesso aos seus dados. Se quiser partilhar de novo, aceite o próximo pedido de cada um.</p>
+      <div class="btn cheio principal largo mt32">Entrar</div>`,
+    'link-invalido': `<h1 class="titulo mt32">Este link já não é válido</h1>
+      <p class="corpo mt16">Entre na sua conta para ver o estado do apagamento. Se ainda estiver marcado, pode cancelá-lo lá.</p>
+      <div class="btn cheio principal largo mt32">Entrar</div>`,
+    apagada: `<h1 class="titulo mt32">Conta apagada</h1>
+      <p class="corpo mt16">Os seus dados e documentos foram apagados a ${AP.reg(AP.data)}, como pediu. Esta sessão terminou.</p>
+      <p class="corpo media mt16">Se quiser voltar, pode criar uma conta nova com o mesmo email. Começa vazia.</p>
+      <div class="btn contorno principal largo mt32">Criar conta</div>`,
+  };
+  P.innerHTML = pasta + `<section class="col-form">${pag[e] || pag['cancelado-link']}</section>`;
+})();
+</script>
+<script src="../../../002-novo-pedido/renders/src/colofao.js"></script>
+</body>
+</html>

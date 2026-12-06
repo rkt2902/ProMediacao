@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apagar a conta · referência 007a</title>
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/base.css">
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/pedidos.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/respostas.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/hierarquia.css">
+<link rel="stylesheet" href="../../../005-pedidos-cliente/renders/src/cliente.css">
+<link rel="stylesheet" href="../../../006-pedido-publico/renders/src/publico.css">
+<link rel="stylesheet" href="apagar.css">
+</head>
+<!-- Ecrã "Apagar a conta" (cliente). Estados (?estado=):
+     normal       sessão não recente: a folha pede primeiro a confirmação por email (o caso mais comum)
+     link-enviado o link de confirmação foi enviado
+     confirmado   voltou pelo link (sessão recente): campo APAGAR vazio
+     pronto       APAGAR escrito
+     sem-palavra  carregou em "Apagar a conta" sem a palavra certa: erro no campo
+     a-pedir      "A pedir…" no botão, resto bloqueado
+     erro         o servidor falhou: nada mudou, "Tentar de novo"
+     expirou      passaram mais de 10 min desde a confirmação: volta ao passo do email, com o porquê
+     offline      faixa; página legível; botão desativado com a razão
+     a-carregar   contagens em skeleton
+     erro-abrir   não foi possível contar os dados
+     vazio        Joana: conta sem escritórios, pedidos nem ficheiros -->
+<body data-colofao="cliente">
+<div id="offline"></div>
+<main class="frame"><div class="in" id="pagina"></div></main>
+<script src="../../../002-novo-pedido/renders/src/catalogo.js"></script>
+<script src="../../../003-responde-pedido/renders/src/respostas.js"></script>
+<script src="../../../005-pedidos-cliente/renders/src/cliente.js"></script>
+<script src="../../../006-pedido-publico/renders/src/publico.js"></script>
+<script src="apagar.js"></script>
+<script src="../../../002-novo-pedido/renders/src/estado.js"></script>
+<script>
+(function () {
+  const e = document.body.dataset.estado;
+  const P = document.getElementById('pagina');
+  const vazio = e === 'vazio';
+  const c = vazio ? AP.joana : AP.maria;
+  const off = e === 'offline';
+  const carregar = e === 'a-carregar';
+  if (off) document.getElementById('offline').innerHTML = F.offline('Sem ligação à internet. Pode ler esta página; apagar a conta fica disponível quando a ligação voltar.');
+
+  const topo = C.voltar('Com quem partilho') + C.pasta(vazio ? 0 : 1);
+  const cab = `<header class="cabeca-pag"><h1 class="titulo mt32">Apagar a conta</h1>
+    <p class="corpo ident mt4" style="overflow-wrap:anywhere">${c.email}</p>
+    <p class="corpo mt24">Leia o que acontece antes de confirmar. Durante 7&nbsp;dias pode desistir.</p></header>`;
+
+  if (e === 'erro-abrir') {
+    P.innerHTML = topo + `<div class="col-leitura">${cab}${R.aviso(IC.erro, '<p class="corpo">Não foi possível contar os seus dados. Nada mudou na sua conta. Tente de novo.</p>', btn('Tentar de novo', 'contorno', IC.tentar), 'erro mt32')}</div>`;
+    return;
+  }
+
+  // 1. Quando
+  const sQuando = C.seccao('Quando', '', `<div class="seccao-corpo">${AP.tempo([
+    ['Ao pedir', 'Os escritórios deixam de ver os seus dados. A conta fica parada: só vê a data do apagamento e pode desistir.'],
+    [`Durante 7&nbsp;dias`, 'Pode desistir aqui ou no link que lhe enviamos por email.'],
+    ['Ao fim', `A ${AP.reg(AP.data)}, os seus dados e documentos são apagados. Recebe um último email.`],
+  ])}</div>`);
+
+  // 2. Quem deixa de ver (logo ao pedir)
+  let quem;
+  if (carregar) quem = `<div class="frases" aria-busy="true" aria-label="A contar os seus dados">${[70, 55, 40].map((w) => `<div style="padding:var(--s12) 0;border-bottom:var(--fino) solid var(--regua)"><div class="esq l-corpo" style="width:${w}%"></div></div>`).join('')}</div>`;
+  else quem = AP.frases([
+    ...(c.esc ? [[IC.naoVer, `Os ${AP.n(c.esc, 'escritório', 'escritórios')} com acesso aos seus dados e documentos.`, 'Veem só que o acesso foi retirado, como quando o retira. Não lhes dizemos porquê.']]
+      : [[IC.naoVer, 'Nenhum escritório tem acesso aos seus dados.']]),
+    ...(c.pub ? [[IC.naoVer, `Os escritórios que veem o seu pedido público.`, 'O pedido é cancelado e as ofertas que recebeu são apagadas.']] : []),
+    [IC.naoVer, 'Outros aparelhos onde tenha entrado na conta.', 'A sessão termina neles. Neste continua, para poder desistir.'],
+  ]);
+  const notaDesc = c.esc ? `<div class="mt16">${C.nota(IC.info, 'O que um escritório já descarregou ou exportou fica com ele. Pode pedir-lhe diretamente que o apague.')}</div>` : '';
+  const sQuem = C.seccao('Quem deixa de ver', 'logo ao pedir', `<div class="seccao-corpo" style="margin-top:var(--s16)">${quem}${carregar ? '' : notaDesc}</div>`, 'quem');
+
+  // 3. O que é apagado (ao fim)
+  let apagado;
+  if (carregar) apagado = AP.esqDef(4);
+  else if (vazio) apagado = `<p class="corpoForte">Não há nada guardado além da conta.</p><div class="mt16">${AP.def([['Conta', 'Nome, email e o registo de entrada. O email fica livre para criar uma conta nova.']])}</div>`;
+  else apagado = AP.def([
+    ['Documentos e ficheiros', AP.n(c.fich, 'ficheiro', 'ficheiros')],
+    ['Pedidos a escritórios', `${AP.n(c.ped, 'pedido', 'pedidos')}, com respostas, mensagens e notificações`],
+    ['Pedido público', `${AP.n(c.pub, 'pedido', 'pedidos')}, com o resumo e as ofertas`],
+    ['Conta', 'Nome, email e palavra-passe. O email fica livre para criar uma conta nova.'],
+  ]);
+  const sApagado = C.seccao('O que é apagado', `a ${AP.data}`, `<div class="seccao-corpo" style="margin-top:${vazio ? 'var(--s24)' : 'var(--s16)'}">${apagado}</div>`);
+
+  // 4. O que fica conservado e porquê
+  const sFica = C.seccao('O que fica conservado e porquê', 'durante 5&nbsp;anos', `<p class="corpoPequeno media mt12">Sem o seu nome, email nem documentos: só identificadores, datas e versões de textos.</p>
+    <div class="mt16">${AP.def([
+      ['Registo das autorizações', 'Quando deu, recusou ou retirou acesso a cada escritório, e a versão do texto que aceitou.', 'Porquê: para provar que cada partilha foi autorizada por si.'],
+      ['Registo das ações nos pedidos', 'Que ação foi feita e quando (criado, enviado, cancelado), sem o conteúdo.', 'Porquê: para a segurança da plataforma e para responder a uma reclamação.'],
+      ['Cópias de segurança', 'Os seus dados saem das cópias quando estas são substituídas, até 7&nbsp;dias depois do apagamento.', 'Porquê: as cópias protegem contra falhas e não se alteram uma a uma.'],
+    ])}</div>
+    <p class="registo tenue mt16">Texto das consequências ${AP.versao}</p>`);
+
+  // 5. Confirmação: área de trabalho (folha)
+  const passoEmail = ['normal', 'link-enviado', 'expirou'].includes(e);
+  let conf;
+  const manter = (dis) => btn('Manter a conta', dis ? 'desativado principal' : 'contorno principal');
+  if (carregar) {
+    conf = `<h2 class="subtitulo">Confirmar o apagamento</h2><div class="esq l-corpo w80 mt16"></div><div class="esq l-corpo w60 mt8"></div>
+      <div class="par-b mt24"><div class="esq" style="height:var(--alvoPrincipal)"></div><div class="esq" style="height:var(--alvoPrincipal)"></div></div>`;
+  } else if (passoEmail) {
+    const aviso = e === 'expirou' ? R.aviso(IC.info, '<p class="corpoForte">Passaram mais de 10&nbsp;minutos desde que confirmou.</p><p class="corpoPequeno mt4">Por segurança, confirme outra vez por email. Nada foi apagado.</p>') : '';
+    if (e === 'link-enviado') {
+      conf = `<h2 class="subtitulo">Confirmar que é você</h2>
+        <div class="estado-pp mt16"><span class="ic">${IC.email}</span><div><p class="corpoForte" style="overflow-wrap:anywhere">Enviámos um link para ${c.email}.</p>
+        <p class="corpoPequeno media mt4">Abra-o neste aparelho na próxima hora. O link traz de volta a esta página, para escrever APAGAR.</p></div></div>
+        <div class="reenviar mt16"><span class="corpoPequeno media">Não chegou? Veja no spam.</span>${ta(IC.tentar, 'Enviar outra vez', 'off')}<span class="registo tenue">daqui a 52&nbsp;s</span></div>
+        <div class="so-um mt24">${manter()}</div>`;
+    } else {
+      conf = `${aviso}<h2 class="subtitulo">Confirmar que é você</h2>
+        <p class="corpo mt12">Por segurança, antes de apagar confirmamos que é você. Enviamos um link para <span style="overflow-wrap:anywhere">${c.email}</span>; abra-o neste aparelho e volta a esta página para confirmar.</p>
+        <div class="par-b mt24">${manter()}${btn('Confirmar por email', off ? 'desativado principal' : 'cheio principal')}</div>`;
+    }
+  } else {
+    const valor = { pronto: 'APAGAR', 'sem-palavra': 'apagr', 'a-pedir': 'APAGAR', erro: 'APAGAR', offline: 'APAGAR' }[e] || '';
+    const erroCampo = e === 'sem-palavra' ? 'Escreva APAGAR para confirmar.' : '';
+    const cls = e === 'sem-palavra' ? 'erro' : e === 'a-pedir' ? 'desligado' : e === 'pronto' ? 'ativo' : '';
+    const avisoErro = e === 'erro' ? R.aviso(IC.erro, '<p class="corpo">Não foi possível pedir o apagamento. Nada mudou. Pode tentar de novo: o pedido não fica repetido.</p>', '', 'erro') : '';
+    const apagarBtn = e === 'a-pedir' ? `<div class="btn destrutivo principal"><span class="spin"></span>A pedir…</div>`
+      : off ? btn('Apagar a conta', 'desativado principal')
+      : btn(e === 'erro' ? 'Tentar de novo' : 'Apagar a conta', 'destrutivo principal');
+    conf = `${avisoErro}<h2 class="subtitulo">Confirmar o apagamento</h2>
+      <p class="confirmado mt12"><span class="ic">${IC.ok}</span><span class="corpoPequeno">Confirmou que é você às ${AP.reg(AP.confirmou)}. Pode apagar até às ${AP.reg(AP.ate)}.</span></p>
+      <div class="mt24">${AP.campo('Para confirmar, escreva APAGAR', valor, { erro: erroCampo, cls })}</div>
+      <div class="par-b mt24">${manter(e === 'a-pedir')}${apagarBtn}</div>
+      ${off ? '<p class="razao mt8">Precisa de ligação para apagar a conta.</p>' : ''}
+      <p class="corpoPequeno media mt16">Ao confirmar, os escritórios deixam de ver os seus dados de imediato. A conta é apagada a ${AP.reg(AP.data)}.</p>`;
+  }
+  const sConf = `<section class="trabalho conf" id="confirmar" aria-labelledby="t-conf">${conf}</section>`;
+
+  P.innerHTML = topo + `<article class="col-leitura">${cab}${sQuando}${sQuem}${sApagado}${sFica}${sConf}</article>`;
+})();
+</script>
+<script src="../../../002-novo-pedido/renders/src/colofao.js"></script>
+<script>if (document.body.dataset.estado === 'vazio') AP.colofao(AP.joana);</script>
+</body>
+</html>

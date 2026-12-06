@@ -4,14 +4,19 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_scope.dart';
 import '../../../app/routes.dart';
+import '../../../core/design/motion.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/typography.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../auth/presentation/session_colophon.dart';
 import '../../notifications/presentation/mediator_frame.dart';
+import '../../requests/application/my_offers_controller.dart';
 import '../../requests/application/public_requests_list_controller.dart';
+import '../../requests/domain/offer_models.dart';
 import '../../requests/domain/public_request_models.dart';
 import 'mediator_copy.dart';
+import 'my_offers_section.dart';
+import 'offers_copy.dart';
 import 'public_requests_adhesion_sheet.dart';
 import 'public_requests_copy.dart';
 import 'request_parts.dart';
@@ -21,7 +26,10 @@ import 'request_parts.dart';
 /// nunca nada do cliente. Só lê quando é preciso (cada resumo devolvido
 /// conta para o limite por hora).
 class PublicRequestsListPage extends StatefulWidget {
-  const PublicRequestsListPage({super.key});
+  const PublicRequestsListPage({super.key, this.scrollToMyOffers = false});
+
+  /// `?secao=as-minhas-ofertas`: abre a página já na 2.ª secção.
+  final bool scrollToMyOffers;
 
   @override
   State<PublicRequestsListPage> createState() => _PublicRequestsListPageState();
@@ -32,6 +40,9 @@ enum _Layout { table4, table2, stacked }
 
 class _PublicRequestsListPageState extends State<PublicRequestsListPage> {
   PublicRequestsListController? _c;
+  MyOffersController? _offers;
+  final _offersKey = GlobalKey();
+  bool _scrolled = false;
 
   PublicRequestsListController get c => _c!;
 
@@ -40,18 +51,58 @@ class _PublicRequestsListPageState extends State<PublicRequestsListPage> {
     super.didChangeDependencies();
     if (_c != null) return;
     final s = AppScope.of(context);
-    _c = PublicRequestsListController(s.officePublicRequests, s.connectivity)
-      ..start();
+    _c = PublicRequestsListController(
+      s.officePublicRequests,
+      s.connectivity,
+      offers: s.officeOffers,
+    )..start();
+    _offers = MyOffersController(s.officeOffers, s.connectivity)..start();
+    if (widget.scrollToMyOffers) _offers!.addListener(_scrollToOffers);
+  }
+
+  /// Desce à 2.ª secção quando as ofertas chegam (uma vez).
+  void _scrollToOffers() {
+    if (_scrolled || _offers!.load == MyOffersLoad.loading) return;
+    _scrolled = true;
+    _offers!.removeListener(_scrollToOffers);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ctx = _offersKey.currentContext;
+      if (!mounted || ctx == null || !ctx.mounted) return;
+      Scrollable.ensureVisible(
+        ctx,
+        duration: AppMotion.resolve(context, AppMotion.lento),
+        curve: AppMotion.mudar,
+      );
+    });
   }
 
   @override
   void dispose() {
+    _offers?.removeListener(_scrollToOffers);
+    _offers?.dispose();
     _c?.dispose();
     super.dispose();
   }
 
   void _open(MediatorPublicRequest r) =>
       goTo(context, AppRoutes.mediatorPublicRequest(r.id));
+
+  // O pedido nascido da escolha abre-se como qualquer pedido; o cliente do
+  // regresso vem do próprio pedido (`-` = ainda não sabido).
+  void _openRequest(OfficeOffer o) {
+    final id = o.requestId;
+    if (id != null) goTo(context, AppRoutes.mediatorRequest('-', id));
+  }
+
+  void _scrollNow() {
+    final ctx = _offersKey.currentContext;
+    if (ctx == null) return;
+    Scrollable.ensureVisible(
+      ctx,
+      duration: AppMotion.resolve(context, AppMotion.lento),
+      curve: AppMotion.mudar,
+    );
+  }
 
   Future<void> _adhesion() async {
     final saved = await openPublicRequestsAdhesion(context);
@@ -64,6 +115,7 @@ class _PublicRequestsListPageState extends State<PublicRequestsListPage> {
     return ListenableBuilder(
       listenable: Listenable.merge([
         c,
+        _offers!,
         services.connectivity,
         services.session,
       ]),
@@ -124,6 +176,17 @@ class _PublicRequestsListPageState extends State<PublicRequestsListPage> {
             ),
           ),
         ),
+        if (_offers!.load == MyOffersLoad.ready) ...[
+          const SizedBox(height: AppSpace.s8),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextAction(
+              label: MediatorOffersCopy.myOffersShortcut(_offers!.totalCount),
+              icon: Icons.arrow_downward,
+              onPressed: _scrollNow,
+            ),
+          ),
+        ],
         if (enabled && settingsKnown && names.isNotEmpty) ...[
           const SizedBox(height: AppSpace.s8),
           Text(
@@ -146,6 +209,20 @@ class _PublicRequestsListPageState extends State<PublicRequestsListPage> {
           _filters(),
           const SizedBox(height: AppSpace.s24),
           _body(context, online),
+        ],
+        if (enabled || _offers!.items.isNotEmpty) ...[
+          const SizedBox(height: AppSpace.s48),
+          KeyedSubtree(
+            key: _offersKey,
+            child: MyOffersSection(
+              controller: _offers!,
+              online: online,
+              onOpenPublic: (o) =>
+                  goTo(context, AppRoutes.mediatorPublicRequest(o.publicRequestId)),
+              onOpenRequest: _openRequest,
+            ),
+          ),
+          const SizedBox(height: AppSpace.s48),
         ],
       ],
     );
@@ -370,6 +447,7 @@ class _PublicRequestsListPageState extends State<PublicRequestsListPage> {
                     request: r,
                     layout: layout,
                     scale: s,
+                    ownOffer: c.includesOwnOffer(r.id),
                     onOpen: () => _open(r),
                   ),
               ],
@@ -451,8 +529,11 @@ class _RequestRow extends StatelessWidget {
     required this.layout,
     required this.scale,
     required this.onOpen,
+    this.ownOffer = false,
   });
 
+  /// O escritório já deu oferta a este pedido: "inclui a sua".
+  final bool ownOffer;
   final MediatorPublicRequest request;
   final _Layout layout;
   final double scale;
@@ -469,7 +550,9 @@ class _RequestRow extends StatelessWidget {
     final offersText = MediatorPublicCopy.offersOf(r.offersCount, r.offersMax);
     final offers = Semantics(
       container: true,
-      label: MediatorPublicCopy.offersLine(r.offersCount, r.offersMax),
+      label:
+          '${MediatorPublicCopy.offersLine(r.offersCount, r.offersMax)}'
+          '${ownOffer ? ', ${MediatorOffersCopy.includesYours}' : ''}',
       excludeSemantics: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -481,6 +564,8 @@ class _RequestRow extends StatelessWidget {
                 : offersText,
             style: AppType.corpo,
           ),
+          if (ownOffer)
+            Text(MediatorOffersCopy.includesYours, style: muted),
           const SizedBox(height: AppSpace.s8),
           ItemProgress(total: r.offersMax, done: r.offersCount),
         ],

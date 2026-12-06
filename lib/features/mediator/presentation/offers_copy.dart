@@ -187,6 +187,8 @@ abstract final class MediatorOffersCopy {
       'Esta escolha já não está na lista. Escolha de novo.',
   };
 
+  static const includesYours = 'inclui a sua';
+
   // ---- As minhas ofertas (ecrã 15) ---------------------------------------------
   static const myOffersTitle = 'As minhas ofertas';
   static String myOffersShortcut(int n) => 'As minhas ofertas · $n';

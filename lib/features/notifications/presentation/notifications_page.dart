@@ -7,6 +7,7 @@ import '../../../core/design/tokens.dart';
 import '../../../core/design/typography.dart';
 import '../domain/notification_models.dart';
 import 'client_frame.dart';
+import 'client_open.dart';
 import 'notifications_body.dart';
 import 'notifications_copy.dart';
 
@@ -36,8 +37,10 @@ class _NotificationsPageState extends State<NotificationsPage> {
   }
 
   void _open(AppNotification n) {
-    final id = AppScope.of(context).notifications.open(n);
-    if (id != null) context.go(AppRoutes.clientRequest(id));
+    final route = clientNotificationRoute(n);
+    // Marca como lida sem esperar (também as de pedido público).
+    AppScope.of(context).notifications.open(n);
+    if (route != null) context.go(route);
   }
 
   @override

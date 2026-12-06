@@ -15,6 +15,8 @@ import '../features/mediator/presentation/form_page.dart';
 import '../features/mediator/presentation/reading_rules_page.dart';
 import '../features/mediator/presentation/mediator_home_page.dart';
 import '../features/mediator/presentation/mediator_request_page.dart';
+import '../features/mediator/presentation/offer_form_page.dart';
+import '../features/mediator/presentation/public_blocks_view.dart';
 import '../features/mediator/presentation/new_request_page.dart';
 import '../features/mediator/presentation/public_request_summary_page.dart';
 import '../features/mediator/presentation/public_requests_adhesion_sheet.dart';
@@ -202,7 +204,7 @@ class RouteBuilders {
   /// (`/mediador/receber-pedidos-publicos`).
   final WidgetBuilder mediatorPublicAdhesion;
 
-  // 006b: ofertas (ecrãs das tarefas 3 e 4; até lá, ecrãs provisórios).
+  // 006b: ofertas.
 
   /// "Escolher a oferta de {escritório}"
   /// (`/cliente/pedidos-publicos/:id/escolher/:offerId`). Tarefa 3.
@@ -285,20 +287,11 @@ class RouteBuilders {
         previousAccess: a.previousAccess,
       );
   static Widget _mediatorOfferForm(BuildContext c, String id) =>
-      const PendingScreen();
+      OfferFormPage(publicRequestId: id);
   static Widget _mediatorMyOffers(BuildContext c) =>
-      const PublicRequestsListPage();
-  static Widget _mediatorPublicBlocks(BuildContext c) => const PendingScreen();
-}
-
-/// Ecrã provisório das rotas da 006b cujos ecrãs ainda não existem (as
-/// tarefas 3 e 4 trocam o builder pelo ecrã real e apagam isto).
-class PendingScreen extends StatelessWidget {
-  const PendingScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) =>
-      const Scaffold(body: Center(child: Text('Em preparação')));
+      const PublicRequestsListPage(scrollToMyOffers: true);
+  static Widget _mediatorPublicBlocks(BuildContext c) =>
+      const PublicBlocksView(asPage: true);
 }
 
 /// Documento ao lado da ficha (telemóvel): pedido, ficheiro e o campo de

@@ -235,14 +235,4 @@ void main() {
     expect(find.text('bloqueados'), findsOneWidget);
     expect(find.text('Clientes', skipOffstage: false), findsOneWidget);
   });
-
-  testWidgets('ecrãs provisórios até às tarefas 3 e 4', (tester) async {
-    await _pump(
-      tester,
-      AppRoutes.mediatorPublicBlocks,
-      role: AppRole.mediador,
-      builders: RouteBuilders(mediatorHome: (c) => const Text('Clientes')),
-    );
-    expect(find.text('Em preparação'), findsOneWidget);
-  });
 }
