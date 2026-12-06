@@ -35,10 +35,11 @@ Atualizado: 2026-12-02
 
 - [ ] **Rever o aviso de privacidade do registo** (rascunho escrito por um agente; tabela `public_request_texts`, `aviso_privacidade` 2026-12-03) e levá-lo ao jurista. Uma versão nova é uma linha nova.
 
-- [ ] **Fazer o merge do PR #10 (005a + 006a, gates 4 aprovados)** (https://github.com/rkt2902/ProMediacao/pull/10). Antes, dizer ao lead "vou fazer merge" para ele confirmar os testes no último commit. Squash sugerido: `feat: pedidos do cliente e pedido público (005a e 006a)`.
 - [ ] **Checklist manual da 005a** (8 passos): `docs/features/005-pedidos-cliente/05-qa.md`, quando a app estiver online.
 
 - [ ] **Rever as listas do pedido público (006a):** os 36 modelos de automóvel "comuns" (os outros aparecem só pelo segmento, para não identificar a pessoa) e os distritos de baixa densidade (Beja, Bragança, Castelo Branco, Évora, Guarda, Portalegre). Estão na migração `supabase/migrations/20261204120000_006a_public_requests.sql` (tabela `public_request_options`); diz ao lead o que mudar.
+- [ ] **Rever as listas da 006b** (na migração `20261206120000_006b_offers.sql`, são dados e mudam-se sem nova versão da app): seguradoras, franquias de Automóvel e Multirriscos, motivos do prémio acima do máximo. Feriados de 2028 entram até ao fim de 2027.
+
 - [ ] **Confirmar o formato do n.º ASF** do escritório (assumido: 9 dígitos).
 
 - [ ] **Chave do Cloudflare Turnstile** (para o registo aberto da 006a; desde 05/12 o registo está **fechado** (sem `TURNSTILE_MODE`; R5 do QA), porque o modo `teste` deixava passar todos; com a chave, o lead põe `TURNSTILE_MODE=ativo` e `TURNSTILE_SECRET_KEY`): no Cloudflare → Turnstile → Add site (domínio da app; `localhost` para testes) → dar ao lead a *site key* e a *secret key* pelo formulário seguro, nunca no chat. Junta-se à conta do Cloudflare do ponto acima.

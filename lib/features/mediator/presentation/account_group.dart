@@ -9,9 +9,12 @@ import '../../../core/design/tokens.dart';
 import '../../../core/design/typography.dart';
 import '../../../core/format/phone.dart';
 import '../../../core/widgets/widgets.dart';
+import '../../requests/application/public_request_blocks_controller.dart';
 import '../../requests/application/public_requests_entry_controller.dart';
 import '../application/insurer_rules_controller.dart';
 import '../domain/review_failure.dart';
+import 'offers_copy.dart';
+import 'public_blocks_view.dart';
 import 'public_requests_adhesion_sheet.dart';
 import 'public_requests_copy.dart';
 import 'request_parts.dart';
@@ -35,6 +38,7 @@ class AccountOfficeGroup extends StatefulWidget {
 class _AccountOfficeGroupState extends State<AccountOfficeGroup> {
   MediatorPhoneController? _phone;
   InsurerRulesController? _rules;
+  PublicRequestBlocksController? _blocks;
   Timer? _highlightTimer;
 
   @override
@@ -45,6 +49,16 @@ class _AccountOfficeGroupState extends State<AccountOfficeGroup> {
     _phone = MediatorPhoneController(s.mediatorProfile, s.connectivity)
       ..start();
     _rules = InsurerRulesController(s.insurerRules, s.connectivity)..start();
+    // 006b: a linha "Bloqueados por pedido público" só existe com bloqueios.
+    if (widget.publicEntry != null) {
+      _blocks = PublicRequestBlocksController(s.officeOffers, s.connectivity)
+        ..start();
+    }
+  }
+
+  Future<void> _openBlocks() async {
+    await openPublicBlocks(context);
+    if (mounted) await _blocks?.reload();
   }
 
   @override
@@ -52,6 +66,7 @@ class _AccountOfficeGroupState extends State<AccountOfficeGroup> {
     _highlightTimer?.cancel();
     _phone?.dispose();
     _rules?.dispose();
+    _blocks?.dispose();
     super.dispose();
   }
 
@@ -100,6 +115,7 @@ class _AccountOfficeGroupState extends State<AccountOfficeGroup> {
       listenable: Listenable.merge([
         _phone!,
         _rules!,
+        ?_blocks,
         if (widget.publicEntry != null) widget.publicEntry!,
       ]),
       builder: (context, _) {
@@ -169,6 +185,16 @@ class _AccountOfficeGroupState extends State<AccountOfficeGroup> {
                     semanticsLabel: MediatorPublicCopy.accountTitle,
                     highlight: entry.highlight,
                     onPressed: _openAdhesion,
+                  ),
+                if (showPublic && (_blocks?.activeCount ?? 0) > 0)
+                  _AccountRow(
+                    title: MediatorOffersCopy.blockedTitle,
+                    support: MediatorOffersCopy.blockedRowSupport,
+                    value: '${_blocks!.activeCount}',
+                    actionLabel: MediatorOffersCopy.blockedView,
+                    actionIcon: null,
+                    semanticsLabel: MediatorOffersCopy.blockedTitle,
+                    onPressed: _openBlocks,
                   ),
               ],
             ),

@@ -3,6 +3,11 @@
 //
 // Respostas (`answers`) = {field_key: código de uma opção do campo}. Nunca há
 // texto livre: só códigos das listas fechadas do catálogo.
+//
+// 006b: o pedido do cliente ganha o estado inteiro ([MyPublicRequest.phase])
+// e a escolha ([MyPublicRequest.choice]); ver `offer_models.dart`.
+
+import 'offer_models.dart';
 
 // ---------------------------------------------------------------------------
 // Catálogo (`get_public_request_catalog`, `public_request_districts`,
@@ -405,7 +410,22 @@ class MyPublicRequest {
     this.closedAt,
     this.offersCount = 0,
     this.offersMax = defaultOffersMax,
+    this._phase,
+    this.offersUntil,
+    this.chooseUntil,
+    this.canChoose = false,
+    this.chooseBlock,
+    this.choice,
+    this.confirmUntilIfChosenNow,
   });
+
+  /// Sem o estado inteiro (construído à mão), o da 006a.
+  static PublicRequestPhase _phaseOf(PublicRequestStatus s) => switch (s) {
+    PublicRequestStatus.waiting => PublicRequestPhase.waiting,
+    PublicRequestStatus.noOffers => PublicRequestPhase.noOffers,
+    PublicRequestStatus.cancelled => PublicRequestPhase.cancelled,
+    PublicRequestStatus.closed => PublicRequestPhase.unknown,
+  };
 
   static const defaultOffersMax = 3;
 
@@ -422,10 +442,49 @@ class MyPublicRequest {
   final DateTime openUntil;
   final DateTime? cancelledAt;
 
-  /// `sem_ofertas`: open_until; `cancelado`: cancelled_at.
+  /// `sem_ofertas`: open_until; `cancelado`: cancelled_at; 006b:
+  /// `expirado`: choose_until; `confirmado`: confirmed_at.
   final DateTime? closedAt;
   final int offersCount;
   final int offersMax;
+
+  // ---- 006b (CLIENT_STATE_COLS) --------------------------------------------
+
+  final PublicRequestPhase? _phase;
+
+  /// O estado inteiro do servidor (a 006a só distingue 4 em [status]).
+  PublicRequestPhase get phase => _phase ?? _phaseOf(status);
+
+  /// "Aceita ofertas até {offersUntil}" (o mais cedo entre os 5 dias, a 3.ª
+  /// oferta e a 1.ª escolha).
+  final DateTime? offersUntil;
+
+  /// "Escolha até {chooseUntil}" (offersUntil + 14 dias).
+  final DateTime? chooseUntil;
+
+  /// A cliente pode escolher (outra) oferta agora.
+  final bool canChoose;
+
+  /// Porque não pode escolher (nulo quando pode).
+  final ChooseBlock? chooseBlock;
+
+  /// A escolha em vigor (ou a última); nula sem escolha.
+  final PublicRequestChoice? choice;
+
+  /// Passo 3 de "O que acontece a seguir" na página de escolha ("O
+  /// escritório confirma o prémio até {data} (3 dias úteis)").
+  final DateTime? confirmUntilIfChosenNow;
+
+  /// Conta como "em curso" (limite de 2 por tipo): à espera, com ofertas,
+  /// para escolher, e escolhido antes de [chooseUntil].
+  bool isOngoingAt(DateTime now) => switch (phase) {
+    PublicRequestPhase.waiting ||
+    PublicRequestPhase.withOffers ||
+    PublicRequestPhase.toChoose => true,
+    PublicRequestPhase.chosen =>
+      chooseUntil == null || now.isBefore(chooseUntil!),
+    _ => false,
+  };
 
   factory MyPublicRequest.fromRow(Map<String, dynamic> row) {
     final id = row['public_request_id'];
@@ -450,6 +509,13 @@ class MyPublicRequest {
       closedAt: _date(row['closed_at']),
       offersCount: _int(row['offers_count']) ?? 0,
       offersMax: _int(row['offers_max']) ?? defaultOffersMax,
+      phase: PublicRequestPhase.parse(row['status']),
+      offersUntil: _date(row['offers_until']),
+      chooseUntil: _date(row['choose_until']),
+      canChoose: row['can_choose'] == true,
+      chooseBlock: ChooseBlock.parse(row['choose_block']),
+      choice: PublicRequestChoice.fromRow(row),
+      confirmUntilIfChosenNow: _day(row['confirm_until_if_chosen_now']),
     );
   }
 }

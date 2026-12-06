@@ -1,0 +1,75 @@
+/* Referência visual da 007a (apagar a conta). Por cima de base.css e pedidos.css (002), respostas.css e
+   hierarquia.css (003), cliente.css (005a) e publico.css (006a). Só tokens de docs/design/DESIGN.md:
+   a 007 não propõe tokens novos (colunaNatureza 120 e colunaData 248 já são tokens). */
+
+:root { --colunaNatureza: 120px; }
+
+/* Lista de definição "Quando": rótulo de categoria curta (rotulo tintaMedia, coluna 120) | valor em corpo */
+.tempo { border-top: var(--fino) solid var(--regua); }
+.tempo > div { display: grid; grid-template-columns: var(--colunaNatureza) minmax(0, 1fr); column-gap: var(--s16); padding: var(--s12) 0; border-bottom: var(--fino) solid var(--regua); }
+.tempo dt { padding-top: 3px; color: var(--tintaMedia); }
+@media (max-width: 639px) { .tempo > div { grid-template-columns: minmax(0, 1fr); row-gap: var(--s4); } .tempo dt { padding-top: 0; } }
+
+/* Lista de definição com nome de campo (corpoPequeno tintaMedia, coluna 248) | valor; nota "Porquê" por baixo do valor */
+.def { border-top: var(--fino) solid var(--regua); }
+.def > div { display: grid; grid-template-columns: var(--colunaData) minmax(0, 1fr); column-gap: var(--s16); padding: var(--s12) 0; border-bottom: var(--fino) solid var(--regua); }
+.def dt { color: var(--tintaMedia); padding-top: 2px; }
+.def dd .porque { margin-top: var(--s4); color: var(--tintaMedia); }
+@media (max-width: 1100px) { .def > div { grid-template-columns: 200px minmax(0, 1fr); } }
+@media (max-width: 639px) { .def > div { grid-template-columns: minmax(0, 1fr); row-gap: var(--s4); } .def dt { padding-top: 0; } }
+
+/* Linhas de uma frase com régua (Quem deixa de ver; O que já aconteceu) */
+.frases { list-style: none; border-top: var(--fino) solid var(--regua); }
+.frases li { display: flex; gap: var(--s12); align-items: flex-start; padding: var(--s12) 0; border-bottom: var(--fino) solid var(--regua); }
+.frases li .ic { margin-top: 4px; color: var(--tintaMedia); }
+.frases li.feito .ic { color: var(--tinta); }
+.frases li .tx { min-width: 0; }
+.frases li .tx .corpoPequeno { margin-top: var(--s4); color: var(--tintaMedia); }
+
+/* Área de trabalho da confirmação: folha (WorkSheet) com padding s24 de todos os lados; em compacto sangra */
+.trabalho.conf { margin-top: var(--s48); padding: var(--s24); }
+@media (max-width: 639px) { .trabalho.conf { padding: var(--s24) var(--margem); } }
+.conf .campo { max-width: var(--larguraFormulario); }
+.conf .campo .caixa .valor { letter-spacing: 0.6px; }
+.conf .campo.ativo .caixa { border-color: var(--tinta); }
+.conf .campo.desligado .caixa { background: var(--papel); border-color: var(--regua); color: var(--tintaMedia); }
+.conf .aviso { margin-bottom: var(--s24); }
+.conf .confirmado { display: flex; gap: var(--s8); align-items: center; }
+.conf .confirmado .ic { color: var(--tinta); }
+
+/* Par de botões iguais: a opção segura primeiro (esquerda / em cima), a ação depois. Largura larguraFormulario em
+   médio e largo; em compacto empilham à largura da coluna, com s8 (ButtonPair, regra "Ordem dos botões"). */
+.par-b { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s12); max-width: var(--larguraFormulario); }
+.par-b > .btn { width: 100%; }
+@media (max-width: 639px) { .par-b { grid-template-columns: minmax(0, 1fr); gap: var(--s8); max-width: none; } }
+.so-um { max-width: var(--larguraFormulario); }
+.so-um > .btn { width: 100%; }
+.reenviar { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s12); }
+.reenviar .acao { margin-left: calc(-1 * var(--s4)); }
+
+/* Carência: a ação principal logo a seguir à cabeça, com a consequência colada por baixo */
+.acao-carencia { margin-top: var(--s32); max-width: var(--larguraFormulario); }
+.acao-carencia .btn { display: flex; width: 100%; }
+.acao-carencia .depois { margin-top: var(--s8); color: var(--tintaMedia); }
+.acao-carencia .msg-erro { margin-top: var(--s12); }
+.cab-data .registo { display: block; }
+
+/* Linha "Apagamento" na secção A sua conta (como a da palavra-passe da 001) */
+.duas { display: flex; gap: var(--s24); align-items: flex-start; }
+.duas > .texto { flex: 1 1 auto; min-width: 0; }
+.duas > .acoes { flex: none; }
+@media (max-width: 639px) { .duas { flex-direction: column; gap: var(--s16); align-items: stretch; } .duas > .acoes .btn { display: flex; width: 100%; } }
+.lista.conta-l > .linha { padding: var(--s16) 0; }
+.esc-n { overflow-wrap: anywhere; }
+
+/* Páginas sem sessão (Acesso): coluna de formulário 400 */
+.col-form .btn.largo { min-height: var(--alvoPrincipal); }
+
+/* Skeleton dentro de listas de definição */
+.esq-linha { padding: var(--s12) 0; border-bottom: var(--fino) solid var(--regua); display: grid; grid-template-columns: var(--colunaData) minmax(0, 1fr); column-gap: var(--s16); }
+@media (max-width: 639px) { .esq-linha { grid-template-columns: minmax(0, 1fr); row-gap: var(--s8); } }
+
+/* Datas dentro de frases não se partem ("13 dez 2026" fica junto) */
+.corpo .registo, .corpoPequeno .registo, .corpoForte .registo { white-space: nowrap; }
+.conf .confirmado { align-items: flex-start; }
+.conf .confirmado .ic { margin-top: 2px; }

@@ -3,7 +3,9 @@
 // O nome fica na concessão (invited_name); num email que já existe o perfil não muda.
 //
 // A resposta de sucesso é sempre a mesma ({ ok: true }) e nunca diz se o email já
-// existia como cliente (de outro escritório) ou como outro papel.
+// existia como cliente (de outro escritório) ou como outro papel, nem se o cliente tem
+// um pedido de apagamento da conta pendente (007a: client_unavailable -> { ok: true },
+// sem concessão nem email).
 import { admin, asUser, requireCaller } from "../_shared/clients.ts";
 import { ApiError, cleanEmail, cleanName, serveFn } from "../_shared/http.ts";
 import { claimSendSlot, deliverRequest } from "../_shared/requests.ts";
@@ -13,6 +15,15 @@ async function findProfileByEmail(email: string) {
   const escaped = email.replace(/[\\%_]/g, "\\$&");
   const { data } = await admin.from("profiles").select("id, role").ilike("email", escaped).limit(1);
   return data?.[0] ?? null;
+}
+
+/**
+ * Erro do trigger da 007a (consent_grants_account_deletion): o cliente tem um pedido
+ * de apagamento da conta pendente. Pelo PostgREST chega com code = SQLSTATE '55000' e
+ * message = 'client_unavailable'.
+ */
+function isClientUnavailable(error: { code?: string; message?: string }): boolean {
+  return error.message === "client_unavailable";
 }
 
 serveFn(async (req, body) => {
@@ -84,6 +95,13 @@ serveFn(async (req, body) => {
     ({ error: grantError } = await db.from("consent_grants").insert(grant));
   }
   if (grantError) {
+    if (isClientUnavailable(grantError)) {
+      // 007a: o cliente pediu para apagar a conta (carência). Nenhum escritório ganha
+      // uma concessão nova; a resposta é a mesma de sucesso, sem revelar o apagamento
+      // e sem enviar email. (Um cliente acabado de criar nunca está nesta situação.)
+      if (created) await admin.auth.admin.deleteUser(clientId);
+      return { ok: true };
+    }
     console.error("grant_error", grantError.code ?? "unknown");
     if (created) await admin.auth.admin.deleteUser(clientId); // não deixa um cliente sem pedido
     if (grantError.code === "23505") throw new ApiError(409, "already_client");

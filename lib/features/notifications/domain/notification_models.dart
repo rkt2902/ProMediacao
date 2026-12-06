@@ -17,6 +17,17 @@ class AppNotification {
   static const kindRequestCreated = 'pedido_criado';
   static const objectRequest = 'request';
 
+  // 006b. Os títulos vêm do servidor e nunca trazem valores, nem nomes de
+  // clientes: "Nova oferta no seu pedido público: {tipo}" (cliente),
+  // "Prémio confirmado: {tipo}, {escritório}" (cliente), "{escritório} não
+  // pode aceitar o seu pedido de {tipo}" (cliente) e "A sua oferta foi
+  // escolhida: {tipo}, {distrito}" (mediador; o pedido normal).
+  static const kindOfferNew = 'oferta_nova';
+  static const kindPremiumConfirmed = 'premio_confirmado';
+  static const kindRequestRefused = 'pedido_recusado';
+  static const kindOfferChosen = 'oferta_escolhida';
+  static const objectPublicRequest = 'public_request';
+
   final String id;
   final String kind;
 
@@ -33,6 +44,11 @@ class AppNotification {
 
   /// Pedido a abrir (`get_request`), se a notificação for de um pedido.
   String? get requestId => objectType == objectRequest ? objectId : null;
+
+  /// Pedido público a abrir (006b: oferta nova, prémio confirmado, pedido
+  /// recusado de uma escolha).
+  String? get publicRequestId =>
+      objectType == objectPublicRequest ? objectId : null;
 
   AppNotification withRead({required bool isRead, DateTime? readAt}) =>
       AppNotification(

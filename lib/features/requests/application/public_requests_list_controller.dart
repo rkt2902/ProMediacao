@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../../app/connectivity.dart';
+import '../domain/offer_models.dart';
+import '../domain/offers_repository.dart';
 import '../domain/public_request_models.dart';
 import '../domain/public_requests_repository.dart';
 
@@ -43,6 +45,7 @@ class PublicRequestsListController extends ChangeNotifier {
     this._connectivity, {
     this.pageSize = 25,
     DateTime Function()? now,
+    this._offers,
   }) : _now = now ?? DateTime.now {
     _wasOnline = _connectivity.online;
     _connectivity.addListener(_onConnectivity);
@@ -52,6 +55,31 @@ class PublicRequestsListController extends ChangeNotifier {
   final AppConnectivity _connectivity;
   final int pageSize;
   final DateTime Function() _now;
+
+  /// 006b: "inclui a sua" na coluna Ofertas (`my_office_offer_ids`).
+  final OfficeOffersRepository? _offers;
+  Map<String, String> _ownOffers = const {};
+
+  /// O escritório já deu oferta neste pedido ("1 de 3 · inclui a sua").
+  bool includesOwnOffer(String publicRequestId) =>
+      _ownOffers.containsKey(publicRequestId);
+
+  /// Pede as ofertas do escritório para [ids] (falha: sem a marca).
+  Future<void> _loadOwnOffers(List<String> ids, {bool replace = false}) async {
+    final offers = _offers;
+    if (offers == null || ids.isEmpty) {
+      if (replace) _ownOffers = const {};
+      return;
+    }
+    try {
+      final found = await offers.myOfferIds(ids);
+      _ownOffers = {if (!replace) ..._ownOffers, ...found};
+    } on OfferFailure catch (f) {
+      if (f.kind == OfferFailureKind.network) {
+        _connectivity.reportNetworkFailure();
+      }
+    }
+  }
 
   bool _disposed = false;
   late bool _wasOnline;
@@ -165,6 +193,7 @@ class PublicRequestsListController extends ChangeNotifier {
         case MediatorPublicRequestsPage(:final items, :final totalCount):
           _items = items;
           _total = items.isEmpty ? 0 : totalCount;
+          await _loadOwnOffers([for (final r in items) r.id], replace: true);
         case MediatorPublicReadLimited(:final retryAt):
           _items = const [];
           _total = 0;
@@ -208,11 +237,12 @@ class PublicRequestsListController extends ChangeNotifier {
       switch (out) {
         case MediatorPublicRequestsPage(:final items, :final totalCount):
           final seen = {for (final r in _items) r.id};
-          _items = [
-            ..._items,
+          final added = [
             for (final r in items)
               if (!seen.contains(r.id)) r,
           ];
+          _items = [..._items, ...added];
+          await _loadOwnOffers([for (final r in added) r.id]);
           _total = items.isEmpty ? _items.length : totalCount;
         case MediatorPublicReadLimited(:final retryAt):
           _readLimited = true;

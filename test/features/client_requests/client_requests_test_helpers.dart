@@ -11,6 +11,8 @@ import 'package:promediacao/features/consent/application/consent_scope.dart';
 import 'package:promediacao/features/consent/presentation/client_home_page.dart';
 import 'package:promediacao/features/consent/presentation/consent_page.dart';
 import 'package:promediacao/features/notifications/presentation/notifications_page.dart';
+import 'package:promediacao/features/public_requests/presentation/choose_offer_page.dart';
+import 'package:promediacao/features/public_requests/presentation/public_request_page.dart';
 import 'package:promediacao/features/requests/application/file_preparation.dart';
 import 'package:promediacao/features/requests/application/upload_verification.dart';
 import 'package:promediacao/features/requests/data/public_request_draft_store.dart';
@@ -21,6 +23,7 @@ import '../consent/consent_test_helpers.dart';
 import '../notifications/fake_notifications_repository.dart';
 import '../requests/fake_client_requests_repository.dart';
 import '../requests/fake_extraction_engine.dart';
+import '../requests/fake_offers_repository.dart';
 import '../requests/fake_public_requests_repository.dart';
 import '../requests/fake_requests_repository.dart';
 import '../requests/fake_responses_repository.dart';
@@ -93,6 +96,7 @@ Future<AppServices> pumpClient(
   FakeExtractionEngine? engine,
   FakeClientRequestsRepository? clientRequests,
   FakePublicRequestsRepository? publicRequests,
+  FakeOffersRepository? offers,
 }) async {
   final consentRepo = consent ?? FakeConsentRepository(grants: [activeGrant()]);
   ConsentHandoff.take();
@@ -109,6 +113,7 @@ Future<AppServices> pumpClient(
     requests: requests,
     clientRequests: clientRequests ?? FakeClientRequestsRepository(),
     publicRequests: publicRequests ?? FakePublicRequestsRepository(),
+    clientOffers: offers ?? FakeOffersRepository(),
     publicRequestDraftStore: MemoryPublicRequestDraftStore(),
     notifications: notifications ?? FakeNotificationsRepository(),
     responses: responses ?? FakeResponsesRepository(),
@@ -131,6 +136,15 @@ Future<AppServices> pumpClient(
         clientReaccept: (c, id) => scoped(ConsentPage.reaccept(officeId: id)),
         clientRequest: (c, id) => ClientRequestPage(requestId: id),
         notifications: (c) => const NotificationsPage(),
+        clientPublicRequest: (c, id) =>
+            scoped(PublicRequestPage(publicRequestId: id)),
+        clientChooseOffer: (c, a) => scoped(
+          ChooseOfferPage(
+            publicRequestId: a.publicRequestId,
+            offerId: a.offerId,
+            previousAccess: a.previousAccess,
+          ),
+        ),
       ),
     ),
   );

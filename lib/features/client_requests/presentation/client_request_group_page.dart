@@ -228,7 +228,13 @@ class _OfficeRow extends StatelessWidget {
 
     final Widget status;
     final String action;
-    if (!r.showsStatus) {
+    if (r.status == ClientRequestStatus.declined && !r.accessWithdrawn) {
+      action = ClientRequestGroupCopy.view;
+      status = Text(
+        ClientRequestGroupCopy.refused,
+        style: AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia),
+      );
+    } else if (!r.showsStatus) {
       action = ClientRequestGroupCopy.view;
       status = Column(
         crossAxisAlignment: CrossAxisAlignment.start,

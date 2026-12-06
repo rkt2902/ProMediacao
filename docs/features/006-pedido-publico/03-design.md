@@ -546,7 +546,7 @@ Goldens de `test/design_review/` só no modo 2 (polimento), depois da implementa
   3. **Minho Seguros Mediação** (Braga, ASF 389 115 240), recebida a 5 dez 2026, 09:20. Tranquilidade. De 380 a 495 € (cerca de 32 a 41 € por mês). RC, danos próprios, assistência em viagem. Franquia: fixa de 300 €. Válida até 13 dez 2026. Sem nota.
 - Com a 3.ª oferta (5 dez, 09:20) o pedido passa a **"Escolha até 19 dez 2026"** (14 dias).
 - **Escolha:** Ribeira Seguros, a 5 dez 2026, 18:20. Prazo de confirmação: **10 dez 2026** (3 dias úteis: 7, 9 e 10; o dia 8 é feriado).
-- **Prémio firme:** 498 € (dentro do intervalo); variante 590 € (13% acima do máximo, motivo "Os dados completos diferem do resumo").
+- **Prémio firme:** 498 € (dentro do intervalo); variante 590 € (14% acima do máximo, motivo "Os dados completos diferem do resumo").
 - **Mediadora:** Ana Martins (Ribeira Seguros), como na 006a. Listas de seguradoras (004a) e de franquias são de exemplo até o conteúdo estar feito (risco já registado na spec).
 
 ## Fluxos
@@ -609,15 +609,17 @@ Goldens de `test/design_review/` só no modo 2 (polimento), depois da implementa
   - **Expirada:** carimbo inativo "Expirada" (`schedule`) na cabeça; os valores ficam em `tintaMedia`; sem botão, com "Válida até 12 dez 2026. Já não pode ser escolhida."
   - **Já não disponível** (bloqueio, ou escritório que deixou de poder receber): carimbo inativo "Já não disponível" (`block`), só a cabeça e "Esta oferta já não pode ser escolhida." Sem valores, sem motivo.
   - **Escolhida:** na cabeça, `check_circle_outline` + "Escolheu esta oferta a 5 dez 2026, 18:20" em `corpoForte`. As outras perdem o botão ativo: `SecondaryButton` desativado com a razão "Já escolheu uma oferta. Pode escolher outra se Ribeira Seguros não confirmar até 10 dez 2026."
-  - **Confirmada:** na folha escolhida, por baixo do prémio, a comparação: duas colunas "Indicativo" | "Confirmado" (rótulo `rotulo` `tintaMedia`, valor em `subtitulo`): "410 a 520 €" | "498 €". "Dentro do intervalo da oferta." Acima do máximo: "590 €" + "13% acima do máximo" (`corpoForte`) + "Motivo do escritório: Os dados completos diferem do resumo." Nunca a cor `erro` no número: o aviso é que diz.
-- **Acima de 10% (3.9):** `InlineNotice` de aviso (`warning_amber`), a seguir à linha de estado: "O prémio confirmado está 13% acima do máximo da oferta." / "Pode continuar com Ribeira Seguros ou retirar-lhe o acesso e voltar às outras ofertas válidas. As outras ofertas continuam aqui até ao fim da validade." + `SecondaryButton` perigo "Retirar acesso e voltar às ofertas" → `ConfirmSheet` "Retirar o acesso a Ribeira Seguros?" / "O escritório deixa de ver os seus dados e o pedido de Automóvel que lhe fez. Volta às ofertas que ainda são válidas." / "Manter o acesso" | "Retirar o acesso" (destrutivo).
+  - **Confirmada:** a comparação fica na cabeça, logo por baixo da linha de estado (e não dentro da folha, que em largo fica abaixo da dobra): duas colunas "Indicativo" | "Confirmado" em `larguraFormulario` (rótulo `rotulo` `tintaMedia`, valor em `subtitulo`): "410 a 520 €" | "498 €" + "Dentro do intervalo da oferta." Acima do máximo: "590 €" + "14% acima do máximo" (`corpoForte`) + "Motivo do escritório: Os dados completos diferem do resumo." Nunca a cor `erro` no número: o aviso é que diz. A folha escolhida mantém só "Escolheu esta oferta a {data}".
+  - **Confirmada, sem escolher outra:** as outras folhas ficam sem botão, e o apoio da secção ganha "As outras ofertas ficam aqui até ao fim da validade. Para escolher outra, retire primeiro o acesso a Ribeira Seguros."
+  - **Terminou sem escolha:** em vez do apoio, "O pedido terminou sem escolha." / "As ofertas já não podem ser escolhidas e nenhum escritório recebeu os seus dados. Pode publicar um pedido novo." + `SecondaryButton` "Fazer novo pedido público"; as folhas ficam em modo compacto, sem botão.
+- **Acima de 10% (3.9):** `InlineNotice` de aviso (`warning_amber`), a seguir à linha de estado: "O prémio confirmado está 14% acima do máximo da oferta." / "Pode continuar com Ribeira Seguros ou retirar-lhe o acesso e voltar às outras ofertas válidas. As outras ofertas continuam aqui até ao fim da validade." + `SecondaryButton` perigo "Retirar acesso e voltar às ofertas" → `ConfirmSheet` "Retirar o acesso a Ribeira Seguros?" / "O escritório deixa de ver os seus dados e o pedido de Automóvel que lhe fez. Volta às ofertas que ainda são válidas." / "Manter o acesso" | "Retirar o acesso" (destrutivo).
 - **Escolher outra (3.7)**, depois do prazo ou da recusa: "Escolher esta oferta" abre primeiro um `ConfirmSheet` "E o acesso de Ribeira Seguros?" / "Ribeira Seguros tem acesso aos seus dados desde 5 dez 2026. Ao escolher outra oferta, pode retirar-lhe o acesso ou mantê-lo." / dois botões iguais "Manter o acesso" | "Retirar o acesso", ambos contorno (decisão do cliente sobre dados: nenhum é o principal). A resposta segue para a página de escolha (linha "Retira o acesso a Ribeira Seguros ao mesmo tempo." no grupo "Quem passa a ver") e é feita na mesma operação do servidor (decisão 3).
 - **O que os escritórios veem:** a folha da 006a com o pé "Ofertas: 3 de 3 · Já não aceita ofertas". Com escolha: "Já não é visto pelos escritórios aderentes: escolheu uma oferta." (regra "têm de ser verdade no estado atual").
 - **Cancelar:** só até à escolha (spec 2.6); depois o bloco desaparece. A confirmação passa a dizer "…e as ofertas que recebeu deixam de poder ser escolhidas."
 
 ### 10. Escolher a oferta de {escritório} [cliente; novo, página de consentimento]
 
-- **Hierarquia:** 1.º título com o nome do escritório; 2.º quem passa a ver e o que fica consigo; 3.º a oferta (folha compacta); 4.º o que acontece a seguir; 5.º o texto completo; 6.º a barra com a frase e os dois botões.
+- **Hierarquia:** 1.º título com o nome do escritório e a frase "dá acesso… e só a este"; 2.º a oferta (folha compacta, para lembrar o que escolheu); 3.º quem passa a ver e o que fica consigo; 4.º o que acontece a seguir; 5.º o texto completo; 6.º a barra com a frase e os dois botões.
 - **Composição** (coluna 640 nos três tamanhos; separador "Dar acesso", como o "Dar acesso de novo" da 005a):
   - Voltar "Ofertas".
   - Título `titulo`: "Escolher a oferta de Ribeira Seguros" (nome com quebra). Por baixo, `corpo` `tintaMedia`: "Ao escolher, dá acesso aos seus dados a este escritório, e só a este."
@@ -630,7 +632,7 @@ Goldens de `test/design_review/` só no modo 2 (polimento), depois da implementa
     2. "Responde à lista do que o escritório precisa, como num pedido normal."
     3. "O escritório confirma o prémio até 10 dez 2026 (3 dias úteis). Se não confirmar, pode escolher outra oferta."
   - **Texto completo:** o consentimento da 001 com o nome do escritório, "Versão do texto: v0-rascunho".
-  - **Barra fixa** (`folha` + régua): "A sua resposta fica registada com data e hora." + `ButtonPair` iguais "Cancelar" | "Dar acesso e escolher" (cheio). Compacto: empilhados, "Cancelar" em cima. Médio e largo: lado a lado, `larguraFormulario`.
+  - **Barra fixa** (`folha` + régua): "Ao escolher, Ribeira Seguros passa a ver os seus dados." (`corpoForte`, médio e largo) / "A sua resposta fica registada com data e hora." + `ButtonPair` iguais "Cancelar" | "Dar acesso e escolher" (cheio). Compacto: empilhados, "Cancelar" em cima. Médio e largo: lado a lado, `larguraFormulario`.
 - **Variante "voltar a dar acesso"** (concessão retirada antes, spec 3.6): por baixo do título, "Retirou o acesso a este escritório a 26 nov 2026. Ao escolher, volta a ter acesso." e o texto completo na variante da 001.
 - **Variante "escolher outra"** com "Retirar o acesso": no grupo "Quem passa a ver" entra a 1.ª linha "Ribeira Seguros deixa de ver os seus dados ao mesmo tempo." (com `undo`).
 - **Estados:**
@@ -662,7 +664,7 @@ Goldens de `test/design_review/` só no modo 2 (polimento), depois da implementa
 
 - **Largo:** a folha (640) à esquerda e, a `s48`, uma coluna fixa ao scroll (`StickyPanelLayout`) com o grupo **"A sua oferta"**:
   - antes de dar: "Ofertas: 1 de 3" + `ItemProgress` de 3 + "Aceita ofertas até 8 dez 2026" (`registo`); apoio "Cada escritório dá uma oferta e pode alterá-la uma vez. O escritório não vê as ofertas dos outros."; `PrimaryButton` "Dar oferta" com seta (leva a outra página);
-  - depois de dar: a folha da oferta, como o cliente a vê, + `check_circle_outline` "Oferta enviada a 4 dez 2026, 11:02" + "Pode alterá-la uma vez enquanto o pedido estiver aberto." + `TextAction` "Alterar a oferta". Ao chegar do envio, a folha entra com fundo `realce` que desvanece (`AppMotion.realce`): o resultado está no sítio, sem toast.
+  - depois de dar: `check_circle_outline` "Oferta enviada a 4 dez 2026, 11:02" + "Pode alterá-la uma vez enquanto o pedido estiver aberto." + `TextAction` "Alterar a oferta", **por cima** da folha da oferta (o resultado fica à vista sem scroll). Na folha do mediador, a cabeça diz "Enviada a {data, hora}" em vez de "Oferta n de 3": a ordem de chegada é do cliente. Ao chegar do envio, a folha entra com fundo `realce` que desvanece (`AppMotion.realce`): o resultado está no sítio, sem toast.
 - **Médio e compacto:** barra fixa com "Ofertas: 1 de 3 · até 8 dez 2026" + "Dar oferta"; depois de dar, a barra sai e a secção "A sua oferta" fica entre a folha e "O que o escritório não vê".
 - **Bloquear este cliente** (fim do resumo, como o bloco de cancelar do cliente): "Se este pedido lhe parecer falso ou abusivo, pode bloquear quem o publicou. Não fica a saber quem é." + `SecondaryButton` perigo "Bloquear este cliente".
   - `ConfirmSheet`: "Bloquear quem publicou este pedido?" / "Deixa de ver os pedidos públicos desta pessoa, os de agora e os futuros, e ela deixa de lhe poder fazer pedidos. Se lhe deu uma oferta, deixa de poder ser escolhida." / "Não fica a saber quem é, e a pessoa não sabe que foi bloqueada. Pode desbloquear em Clientes, «Bloqueados por pedido público»." / "Cancelar" | "Bloquear" (destrutivo).
@@ -677,12 +679,12 @@ Goldens de `test/design_review/` só no modo 2 (polimento), depois da implementa
   - Largo: grelha `larguraFormulario` 400 + coluna fixa ao scroll, a `s48`, com **"Assim o cliente vê a sua oferta"**: a folha da oferta à largura de uma coluna da comparação (400), atualizada a cada campo, e por baixo "O cliente vê as ofertas por ordem de chegada, sem nenhuma em destaque. O escritório nunca vê as outras."
   - Médio e compacto: o formulário e, no fim, a mesma folha com o mesmo título.
   - Secções numeradas (como o formulário do pedido público):
-    1. **Seguradora:** campo de escolha (lista da 004a + "Outra"; "Outra" abre um campo de texto "Nome da seguradora").
+    1. **Seguradora:** campo de escolha sem rótulo repetido (o título da secção já o diz; o rótulo fica para a leitura de ecrã), ajuda "A lista das seguradoras, ou «Outra»."; "Outra" abre um campo de texto "Nome da seguradora".
     2. **Prémio anual:** "Mínimo" e "Máximo", lado a lado (em compacto também, cada um com metade), sufixo "€". Ajuda: "O máximo pode ir até 1,35 vezes o mínimo." Por baixo, ao vivo, em `corpoPequeno` `tintaMedia`: "O cliente vê: 410 a 520 € por ano, cerca de 34 a 43 € por mês."
     3. **Coberturas:** `CheckRow` das 5 do tipo (Automóvel: Responsabilidade civil; Danos próprios; Quebra de vidros; Assistência em viagem; Veículo de substituição. Multirriscos: Incêndio; Danos por água; Fenómenos sísmicos; Roubo; Responsabilidade civil familiar), contagem "4 de 5".
     4. **Franquia e validade:** Franquia (campo de escolha da lista do tipo); Validade (campo de escolha "15 dias · até 20 dez 2026", de 7 a 30 dias).
     5. **Nota (opcional):** caixa de 4 linhas (`campoMensagem`) com contador "68 de 200" e a ajuda fixa "Sem contactos: o cliente vê os contactos do escritório depois de escolher a sua oferta."
-  - **Barra fixa:** "Ao enviar, o cliente vê esta oferta com o nome do escritório, o distrito e o n.º ASF." / "Pode alterá-la uma vez enquanto o pedido estiver aberto." + `ButtonPair` iguais "Cancelar" | "Enviar oferta" (cheio).
+  - **Barra fixa (médio e largo):** "O cliente vê a oferta com o nome do escritório e o n.º ASF." / "Pode alterá-la uma vez enquanto o pedido estiver aberto." + `ButtonPair` iguais "Cancelar" | "Enviar oferta" (cheio). **Compacto:** é um formulário de ecrã inteiro, por isso o mesmo bloco vai no fluxo, no fim, depois de "Assim o cliente vê a sua oferta" (regra "Teclado virtual" do `DESIGN.md`; uma barra fixa com a frase e dois botões de 56 ocupava metade do ecrã).
 - **Alterar (edição única):** a mesma página com o título "Alterar a oferta", `InlineNotice` "Só pode alterar esta oferta uma vez." / "Depois de guardar, fica como está até ao fim da validade. O cliente vê «Alterada a {data}»." e "Guardar alterações".
 - **Estados:**
   - Vazio (início): campos vazios, a folha da direita com "—" nos valores e "Preencha o formulário para ver a oferta como o cliente a vê." O botão não fica desativado por faltar algo (como o formulário da 006a): ao carregar, os erros aparecem no sítio e a página desce até ao primeiro.
@@ -699,8 +701,8 @@ Goldens de `test/design_review/` só no modo 2 (polimento), depois da implementa
 
 - Na cabeça de Pedidos públicos, `TextAction` "As minhas ofertas · 5" (âncora para a secção).
 - Secção "As minhas ofertas" (contagem). Apoio: "As ofertas do escritório, das mais recentes. Não mostram quem foi escolhido nem porquê."
-- Tabela (largo): Pedido (tipo + "Ref. 7KQ-4M2" + distrito) | Oferta ("410 a 520 €" + seguradora) | Estado (carimbo, `colunaEstado`) | Data (`colunaData`: "Enviada a 4 dez 2026" / "Válida até 18 dez 2026").
-- Carimbos: **Enviada** (pendente, `schedule`), **Escolhida** (ativo, `check`; decisão 4), **Não escolhida** (inativo, `remove_circle_outline`), **Expirada** (inativo, `schedule`), **Cancelado pelo cliente** (inativo, `block`). A Escolhida tem `TextAction` "Abrir o pedido" (o pedido normal).
+- Tabela (largo): Pedido (tipo + "Ref. 7KQ-4M2" + distrito) | Oferta (`colunaEtapa`: "410 a 520 €" + seguradora) | Estado (`colunaData`: carimbo, a data em `registo` e, na Escolhida, `TextAction` "Abrir o pedido").
+- Carimbos: **Enviada** (pendente, `schedule`), **Escolhida** (ativo, `check`; decisão 4), **Não escolhida** (inativo, `remove_circle_outline`), **Expirada** (inativo, `schedule`), **Cancelado** (inativo, `block`) com "Pelo cliente, a 6 dez 2026" (o carimbo inteiro "Cancelado pelo cliente" não cabe em nenhuma coluna). Por baixo do carimbo, a data em `registo`. A Escolhida tem `TextAction` "Abrir o pedido" (o pedido normal).
 - Médio: Pedido | Estado; compacto: linhas empilhadas.
 - Vazio: "Ainda não deu ofertas." / "Abra um pedido público e carregue em «Dar oferta». As ofertas que der ficam aqui." Mostrar mais como na lista.
 
@@ -710,14 +712,14 @@ Goldens de `test/design_review/` só no modo 2 (polimento), depois da implementa
 - **Secção "Confirmar o prémio"** (primeira secção; área de trabalho `folha`):
   - Apoio: "O cliente escolheu a sua oferta a 5 dez 2026, 18:20. Confirme o prémio depois de ver os dados completos." + "Tem até 10 dez 2026 (3 dias úteis). Depois disso, o cliente pode escolher outra oferta."
   - Linha "A sua oferta: 410 a 520 € por ano · Fidelidade".
-  - Campo "Prémio anual confirmado" (€), com o resultado ao vivo por baixo: "Dentro do intervalo da oferta." ou "13% acima do máximo da oferta (520 €). Indique o motivo." (`corpoForte`).
+  - Campo "Prémio anual confirmado" (€), com o resultado ao vivo por baixo: "Dentro do intervalo da oferta." ou "14% acima do máximo da oferta (520 €). Indique o motivo." (`corpoForte`).
   - Acima do máximo: grupo de rádios **Motivo** (obrigatório): "Os dados completos diferem do resumo"; "Histórico de sinistros"; "Agravamento da seguradora"; "Outro".
   - Apoio fixo: "O cliente vê o valor ao lado da oferta. Acima do máximo, vê a percentagem e o motivo. Mais de 10% acima, pode retirar o acesso e voltar às outras ofertas."
-  - `PrimaryButton` "Confirmar prémio" → `ConfirmSheet` "Confirmar o prémio de 590 €?" / "O cliente vê: indicativo 410 a 520 €, confirmado 590 €, 13% acima do máximo, com o motivo «Os dados completos diferem do resumo». Só pode confirmar uma vez." / "Rever" | "Confirmar prémio".
+  - `PrimaryButton` "Confirmar prémio" → `ConfirmSheet` "Confirmar o prémio de 590 €?" / "O cliente vê: indicativo 410 a 520 €, confirmado 590 €, 14% acima do máximo, com o motivo «Os dados completos diferem do resumo». Só pode confirmar uma vez." / "Rever" | "Confirmar prémio".
   - Confirmado: no sítio, `check_circle_outline` "Prémio confirmado: 498 € a 7 dez 2026, 16:05" + "Dentro do intervalo da oferta (410 a 520 €)."
   - Prazo passado: linha `schedule` "Prazo de confirmação passado a 10 dez 2026." + "Ainda pode confirmar enquanto o cliente não escolher outra oferta." O formulário continua ativo.
   - Estados: "A confirmar…"; erro no diálogo "Não foi possível confirmar o prémio. Nada foi alterado. Tente de novo."; o cliente escolheu outra entretanto: "O cliente escolheu outra oferta. Este prémio já não pode ser confirmado." (sem dizer qual); offline: botão desativado com a razão.
-- **Secção "Pedido público"** (só leitura): "O resumo que o cliente publicou e a oferta que escolheu." + a folha do resumo + a folha da sua oferta (lado a lado em largo, empilhadas em médio e compacto).
+- **Secção "Pedido público"** (só leitura): "O resumo que o cliente publicou e a oferta que escolheu." + a folha do resumo e, por baixo, a folha da sua oferta em modo compacto (a coluna é 640 em todos os tamanhos: lado a lado, a lista de definição do resumo não cabe).
 - **Secções da 003** (o que pediu ao cliente, ficheiros, etapas) sem mudanças.
 - **Recusar o pedido** (bloco no fim): "Se o escritório não puder aceitar este pedido, recuse-o. O cliente pode escolher outra oferta." + `SecondaryButton` perigo "Recusar o pedido" → `ConfirmSheet` "Recusar este pedido?" / "O cliente vê «Este escritório não pode aceitar este pedido» e pode escolher outra oferta. Não se desfaz." / "O acesso aos dados do cliente mantém-se até ele o retirar." / "Cancelar" | "Recusar o pedido" (destrutivo).
 
@@ -750,9 +752,9 @@ Goldens de `test/design_review/` só no modo 2 (polimento), depois da implementa
 | Escolher a oferta | coluna; botões empilhados, "Cancelar" em cima | coluna 640; botões lado a lado | igual ao médio |
 | Pedido feito | 005a | 005a | 005a, com a margem do progresso |
 | Resumo com oferta | barra fixa "Dar oferta"; "A sua oferta" por baixo da folha | igual ao compacto | folha 640 + coluna fixa "A sua oferta" |
-| Dar oferta | formulário, folha no fim, botões empilhados | igual, botões lado a lado | 400 + coluna fixa com a folha |
+| Dar oferta | formulário, folha no fim e os botões no fluxo, empilhados | formulário, folha no fim; barra fixa, botões lado a lado | 400 + coluna fixa (400) com a folha; barra fixa |
 | As minhas ofertas | linhas empilhadas | Pedido + Estado | 4 colunas |
-| Confirmar o prémio | coluna; rádios em linhas | coluna 640 | coluna 640 (secção Pedido público com as duas folhas lado a lado) |
+| Confirmar o prémio | coluna; rádios em linhas | coluna 640 | coluna 640 |
 | Bloqueados | página inteira | folha lateral 440 | folha lateral 440 |
 
 ## Matriz de estados (006b)
@@ -790,13 +792,14 @@ Com "reduzir movimento", corte direto; o realce fica estático e sai sem transi�
 ## Copy final (006b)
 
 - **Fixas, repetidas de propósito:** "Indicativo" + "Sujeito a confirmação com os dados completos."; "Por ordem de chegada."; "Os escritórios não veem as ofertas uns dos outros."; "Ao escolher, dá acesso aos seus dados a este escritório, e só a este."; "Os outros escritórios que lhe deram oferta não sabem que escolheu, nem quem."
-- **Números:** "410 a 520 €" (sem "de", porque o rótulo "Prémio anual" já está na linha); "por ano · cerca de 34 a 43 € por mês" (o mês arredonda à unidade); percentagem inteira, arredondada para cima ("13% acima do máximo"), para nunca parecer menor do que é.
+- **Números:** "410 a 520 €" (sem "de", porque o rótulo "Prémio anual" já está na linha); "por ano · cerca de 34 a 43 € por mês" (o mês arredonda à unidade); percentagem inteira, arredondada para cima ("14% acima do máximo"), para nunca parecer menor do que é.
 - **Proibido:** "proposta", "orçamento", "melhor", "mais barata", "recomendada", "promoção"; cor no preço.
 - **Desvios à spec:**
   - 3.4: "de {mín} a {máx} € por ano" passa a "410 a 520 €" + "por ano · cerca de…" (o número em serifa fica sozinho na linha e alinha entre colunas).
   - 3.4: o selo fixo é a `TagLabel` "Indicativo" + a frase, não um carimbo: o carimbo é para estados, e uma frase de 45 caracteres em maiúsculas ocupava a largura de uma coluna.
   - 5.9: "Cancelado pelo cliente" mantém-se; "Não escolhida" também quando o pedido termina sem escolha.
   - 6.4: do lado do mediador, "Bloquear este cliente" no botão e "quem publicou este pedido" no diálogo, para não sugerir que o escritório sabe quem é.
+  - 5.9: o carimbo diz "Cancelado" e a linha por baixo "Pelo cliente, a {data}".
 
 ## Acessibilidade (006b)
 
@@ -805,7 +808,7 @@ Com "reduzir movimento", corte direto; o realce fica estático e sai sem transi�
 - O botão desativado "Escolher esta oferta" tem a razão como descrição.
 - "Dar acesso e escolher" tem a frase da barra como descrição; o foco inicial da página fica no título.
 - A folha ao vivo do mediador é região viva educada (lê só quando o prémio muda, não a cada tecla).
-- "13% acima do máximo" nunca só pela cor: é texto em `corpoForte`.
+- "14% acima do máximo" nunca só pela cor: é texto em `corpoForte`.
 
 ## Teste de cara de IA (006b)
 
@@ -841,4 +844,6 @@ Com "reduzir movimento", corte direto; o realce fica estático e sai sem transi�
 
 ## Renders (006b)
 
-Em `renders/006b/` (comando e tabela do gate em `renders/README.md`). Storyboard: `renders/006b/fluxo-006b.png`.
+Em `renders/006b/` (comando, tabela do gate e índice em `renders/README.md`): 159 PNG (3 tamanhos por estado, páginas inteiras e o storyboard `renders/006b/fluxo-006b.png`). HTML em `renders/src/` (`ofertas.*`, `escolher.html`, `pedido-feito.html`, `meus-pedidos-ofertas.html`, `mediador-ofertas.html`, `fluxos-006b.html`), lista em `src/shots-006b.js`.
+
+**Não renderizado** (descrito acima ou igual a ecrãs aprovados): a variante "voltar a dar acesso" da escolha (a Joana nunca deu acesso; é o texto da 001); as notificações do cliente (sino da 005a com as frases do ecrã 18); a carregar e erro de As minhas ofertas e de Bloqueados (iguais à lista da 006a); "A confirmar…" e o erro no diálogo de confirmar (iguais aos da 005a); o pedido feito com o prémio confirmado; a escala de texto 1.3 (fica para os goldens do polimento).

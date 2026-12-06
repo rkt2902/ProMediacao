@@ -10,6 +10,7 @@ import '../features/auth/presentation/forgot_password_page.dart';
 import '../features/auth/presentation/session_gate_page.dart';
 import '../features/auth/presentation/set_password_page.dart';
 import '../features/mediator/presentation/create_client_form.dart';
+import '../features/requests/domain/offer_models.dart';
 import 'page_transition.dart';
 import 'route_builders.dart';
 import 'routes.dart';
@@ -409,14 +410,47 @@ GoRouter buildRouter(
             ),
           ),
         ),
+        routes: [
+          // 006b: a escolha por cima das ofertas (voltar "Ofertas").
+          GoRoute(
+            path: 'escolher/:offerId',
+            pageBuilder: (c, s) => fadePage(
+              c,
+              s,
+              Builder(
+                builder: (c) => builders.clientChooseOffer(
+                  c,
+                  ChooseOfferArgs(
+                    publicRequestId: s.pathParameters['publicRequestId'] ?? '',
+                    offerId: s.pathParameters['offerId'] ?? '',
+                    previousAccess: PreviousAccessDecision.parse(
+                      s.uri.queryParameters[AppRoutes.previousAccessParam],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
       // 006a: lista e resumo do mediador, rotas de topo separadas (abrir o
       // resumo, p.ex. pelo sino, não lê a lista por baixo: cada resumo lido
       // conta para o limite por hora).
+      // 006b: `?secao=as-minhas-ofertas` abre a mesma página em "As minhas
+      // ofertas" (decisão 7).
       GoRoute(
         path: AppRoutes.mediatorPublicRequests,
-        pageBuilder: (c, s) =>
-            fadePage(c, s, Builder(builder: builders.mediatorPublicRequests)),
+        pageBuilder: (c, s) => fadePage(
+          c,
+          s,
+          Builder(
+            builder:
+                s.uri.queryParameters[AppRoutes.sectionParam] ==
+                    AppRoutes.myOffersSection
+                ? builders.mediatorMyOffers
+                : builders.mediatorPublicRequests,
+          ),
+        ),
       ),
       GoRoute(
         path: AppRoutes.mediatorPublicRequestPattern,
@@ -430,6 +464,22 @@ GoRouter buildRouter(
             ),
           ),
         ),
+        routes: [
+          // 006b: "Dar oferta" por cima do resumo, que não é lido outra vez.
+          GoRoute(
+            path: 'dar-oferta',
+            pageBuilder: (c, s) => fadePage(
+              c,
+              s,
+              Builder(
+                builder: (c) => builders.mediatorOfferForm(
+                  c,
+                  s.pathParameters['publicRequestId'] ?? '',
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
       GoRoute(
         path: AppRoutes.register,
@@ -504,6 +554,13 @@ GoRouter buildRouter(
               s,
               Builder(builder: builders.mediatorPublicAdhesion),
             ),
+          ),
+          // 006b: "Bloqueados por pedido público" em página inteira
+          // (compacto), com Clientes por baixo.
+          GoRoute(
+            path: 'bloqueados-por-pedido-publico',
+            pageBuilder: (c, s) =>
+                fadePage(c, s, Builder(builder: builders.mediatorPublicBlocks)),
           ),
         ],
       ),

@@ -9,6 +9,7 @@ import '../../../core/design/typography.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../notifications/presentation/client_frame.dart';
 import '../../requests/application/client_request_result.dart';
+import '../../requests/application/request_public_context_controller.dart';
 import '../../requests/application/respond_controller.dart';
 import 'client_requests_copy.dart';
 import 'respond_copy.dart';
@@ -32,6 +33,9 @@ class ClientRequestPage extends StatefulWidget {
 
 class _ClientRequestPageState extends State<ClientRequestPage> {
   RespondController? _controller;
+
+  /// 006b: o pedido nasceu de uma escolha? ("Pedido público" e o aviso).
+  RequestPublicContextController? _publicContext;
 
   /// "Pedido feito" (005a), lido uma só vez ao chegar logo depois de pedir.
   ClientRequestResult? _made;
@@ -80,22 +84,38 @@ class _ClientRequestPageState extends State<ClientRequestPage> {
       context,
     ).clientRequestsHandoff.takeForRequest(widget.requestId);
     final controller = _controller = _create();
-    WidgetsBinding.instance.addPostFrameCallback((_) => controller.start());
+    final s = AppScope.of(context);
+    final context0 = _publicContext = _createContext(s);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      controller.start();
+      context0.start();
+    });
   }
+
+  RequestPublicContextController _createContext(AppServices s) =>
+      RequestPublicContextController(
+        s.clientOffers.requestContext,
+        s.connectivity,
+        requestId: widget.requestId,
+        handoff: s.offersHandoff,
+      );
 
   @override
   void didUpdateWidget(ClientRequestPage old) {
     super.didUpdateWidget(old);
     if (old.requestId != widget.requestId) {
       _controller?.dispose();
+      _publicContext?.dispose();
       _made = null;
       _controller = _create()..start();
+      _publicContext = _createContext(AppScope.of(context))..start();
     }
   }
 
   @override
   void dispose() {
     _controller?.dispose();
+    _publicContext?.dispose();
     _scroll.dispose();
     _toast.dispose();
     _barHeight.dispose();
@@ -179,6 +199,7 @@ class _ClientRequestPageState extends State<ClientRequestPage> {
                       toast: _toast,
                       actions: _actions,
                       made: _made,
+                      publicContext: _publicContext,
                     ),
                   },
                 ),

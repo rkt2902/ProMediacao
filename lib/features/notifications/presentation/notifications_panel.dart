@@ -9,6 +9,7 @@ import '../../../core/design/typography.dart';
 import '../../../core/widgets/widgets.dart';
 import '../domain/notification_models.dart';
 import 'notifications_body.dart';
+import 'client_open.dart';
 import 'mediator_open.dart';
 import 'notifications_copy.dart';
 
@@ -100,11 +101,12 @@ class _NotificationsPanelState extends State<NotificationsPanel> {
       return;
     }
     final controller = AppScope.of(context).notifications;
-    final id = controller.open(n);
-    if (id == null) return;
+    final route = clientNotificationRoute(n);
+    controller.open(n);
+    if (route == null) return;
     final router = GoRouter.of(context);
     Navigator.of(context).pop();
-    router.go(AppRoutes.clientRequest(id));
+    router.go(route);
   }
 
   @override

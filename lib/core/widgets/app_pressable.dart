@@ -99,6 +99,9 @@ class _AppPressableState extends State<AppPressable> {
         },
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
+          // A semântica do toque vem só do `Semantics` de fora: com a do
+          // GestureDetector a web criava um segundo nó `role=button` (bug 16).
+          excludeFromSemantics: true,
           onTapDown: _enabled ? (_) => setState(() => _pressed = true) : null,
           onTapUp: (_) => setState(() => _pressed = false),
           onTapCancel: () => setState(() => _pressed = false),
@@ -106,7 +109,11 @@ class _AppPressableState extends State<AppPressable> {
           child: Stack(
             clipBehavior: Clip.none,
             children: [
-              widget.builder(context, state),
+              // Com rótulo próprio, o conteúdo visual não repete o anúncio.
+              ExcludeSemantics(
+                excluding: widget.semanticsLabel != null,
+                child: widget.builder(context, state),
+              ),
               Positioned(
                 left: -(AppStroke.foco + ringOut),
                 right: -(AppStroke.foco + ringOut),

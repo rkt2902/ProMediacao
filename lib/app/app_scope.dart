@@ -19,6 +19,7 @@ import '../features/notifications/domain/notifications_repository.dart';
 import '../features/requests/application/client_request_result.dart';
 import '../features/requests/application/created_batch.dart';
 import '../features/requests/application/file_preparation.dart';
+import '../features/requests/application/offers_handoff.dart';
 import '../features/requests/application/public_request_drafts.dart';
 import '../features/requests/application/public_requests_handoff.dart';
 import '../features/requests/application/upload_verification.dart';
@@ -27,6 +28,7 @@ import '../features/requests/data/document_picker.dart';
 import '../features/requests/data/public_request_draft_store.dart';
 import '../features/requests/data/supabase_client_requests_repository.dart';
 import '../features/requests/data/supabase_file_storage.dart';
+import '../features/requests/data/supabase_offers_repository.dart';
 import '../features/requests/data/supabase_public_requests_repository.dart';
 import '../features/requests/data/supabase_request_email_sender.dart';
 import '../features/requests/data/supabase_signed_file_urls.dart';
@@ -34,6 +36,7 @@ import '../features/requests/data/supabase_requests_repository.dart';
 import '../features/requests/data/supabase_responses_repository.dart';
 import '../features/requests/domain/client_requests_repository.dart';
 import '../features/requests/domain/file_storage.dart';
+import '../features/requests/domain/offers_repository.dart';
 import '../features/requests/domain/public_requests_repository.dart';
 import '../features/requests/domain/request_email_sender.dart';
 import '../features/requests/domain/requests_repository.dart';
@@ -67,6 +70,8 @@ class AppServices {
     this._clientRequests,
     this._publicRequests,
     this._officePublicRequests,
+    this._clientOffers,
+    this._officeOffers,
     PublicRequestDraftStore? publicRequestDraftStore,
     this._registration,
     this.turnstile = TurnstileConfig.environment,
@@ -261,6 +266,28 @@ class AppServices {
   /// Clientes (lidos uma só vez).
   final PublicRequestsHandoff publicRequestsHandoff = PublicRequestsHandoff();
 
+  // ---- 006b: ofertas, escolha, prémio, Recusar e Bloquear -------------------
+
+  ClientOffersRepository? _clientOffers;
+  OfficeOffersRepository? _officeOffers;
+  SupabaseOffersRepository? _offersDb;
+
+  SupabaseOffersRepository get _offersSupabase =>
+      _offersDb ??= SupabaseOffersRepository(Supabase.instance.client);
+
+  /// Ofertas do pedido da cliente, escolher e o contexto do pedido nascido
+  /// da escolha (RPC da 006b).
+  ClientOffersRepository get clientOffers => _clientOffers ??= _offersSupabase;
+
+  /// Dar e alterar oferta, as minhas ofertas, confirmar o prémio, recusar,
+  /// bloquear e desbloquear (RPC da 006b).
+  OfficeOffersRepository get officeOffers => _officeOffers ??= _offersSupabase;
+
+  /// "Oferta enviada" para o resumo, o resumo lido para "Dar oferta", e
+  /// "Acesso dado a {escritório}. Pedido feito." para o ecrã de resposta
+  /// (lidos uma só vez).
+  final OffersHandoff offersHandoff = OffersHandoff();
+
   void _onSession() {
     final id = session.status == SessionStatus.signedIn
         ? session.session?.userId
@@ -277,6 +304,7 @@ class AppServices {
     requestsHandoff.clear();
     clientRequestsHandoff.clear();
     publicRequestsHandoff.clear();
+    offersHandoff.clear();
     publicRequestDrafts.forget();
     // Outra pessoa: nada do que foi lido fica em memória (4.22).
     _readingHub?.dispose();
@@ -288,6 +316,7 @@ class AppServices {
     session.removeListener(_onSession);
     _notifications?.dispose();
     clientRequestsHandoff.dispose();
+    offersHandoff.dispose();
     clientLink.dispose();
     passwordReset.dispose();
     session.dispose();

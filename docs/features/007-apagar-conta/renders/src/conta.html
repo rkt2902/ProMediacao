@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Com quem partilho com "Apagar a conta" · referência 007a</title>
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/base.css">
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/pedidos.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/respostas.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/hierarquia.css">
+<link rel="stylesheet" href="../../../005-pedidos-cliente/renders/src/cliente.css">
+<link rel="stylesheet" href="../../../006-pedido-publico/renders/src/publico.css">
+<link rel="stylesheet" href="apagar.css">
+</head>
+<!-- "Com quem partilho" (001), resumido: só o que importa à 007. Estados (?estado=):
+     normal     Maria do Carmo, 2 escritórios com acesso; "A sua conta" ganha a 3.ª linha "Apagamento" (âncora #conta)
+     cancelado  chegada depois de cancelar o apagamento (na app): aviso na cabeça; os escritórios aparecem como Retirado -->
+<body data-colofao="cliente">
+<main class="frame"><div class="in" id="pagina"></div></main>
+<script src="../../../002-novo-pedido/renders/src/catalogo.js"></script>
+<script src="../../../003-responde-pedido/renders/src/respostas.js"></script>
+<script src="../../../005-pedidos-cliente/renders/src/cliente.js"></script>
+<script src="../../../006-pedido-publico/renders/src/publico.js"></script>
+<script src="apagar.js"></script>
+<script src="../../../002-novo-pedido/renders/src/estado.js"></script>
+<script>
+(function () {
+  const e = document.body.dataset.estado;
+  const P = document.getElementById('pagina');
+  const cancelado = e === 'cancelado';
+  const c = AP.maria;
+
+  const linhaEsc = (nome, carimbo, quando) => `<div class="linha"><p class="corpoForte esc-n">${nome}</p>
+    <div class="estado mt8">${carimbo}<span class="registo tenue">${quando}</span></div></div>`;
+  const ativo = F.carimbo('ativo', 'Ativo', IC.feito);
+  const retirado = F.carimbo('inativo', 'Retirado', IC.retirado);
+
+  const cab = `<header class="cabeca-pag"><h1 class="titulo mt32">Com quem partilho</h1>
+    <p class="corpo ident mt4">Os escritórios que podem ver os seus dados e documentos.</p></header>`;
+  const aviso = cancelado ? R.aviso(IC.ok, '<p class="corpoForte">Apagamento cancelado. A sua conta continua.</p><p class="corpoPequeno mt4">Os escritórios não voltaram a ter acesso. Se quiser partilhar de novo, aceite o próximo pedido de cada um.</p>', '', 'mt32') : '';
+
+  const grupos = cancelado
+    ? `<h2 class="rotulo media mt48">Sem acesso</h2><div class="lista mt8">
+        ${linhaEsc(ESC.R, retirado, 'Retirado a 6 dez 2026, 10:14')}${linhaEsc(ESC.V, retirado, 'Retirado a 6 dez 2026, 10:14')}</div>`
+    : `<h2 class="rotulo media mt48">Com acesso</h2><div class="lista mt8">
+        ${linhaEsc(ESC.R, ativo, 'Desde 14 nov 2026, 16:40')}${linhaEsc(ESC.V, ativo, 'Desde 20 nov 2026, 09:05')}</div>`;
+
+  const conta = C.seccao('A sua conta', '', `<div class="lista conta-l mt16">
+      <div class="linha"><p class="rotulo media">Email</p><p class="corpo mt4" style="overflow-wrap:anywhere">${c.email}</p></div>
+      <div class="linha duas"><div class="texto"><p class="rotulo media">Palavra-passe</p><p class="corpo mt4">Ainda não criou. Entra com um link enviado para o seu email.</p></div>
+        <div class="acoes">${btn('Criar palavra-passe')}</div></div>
+      <div class="linha duas"><div class="texto"><p class="rotulo media">Apagamento</p><p class="corpo mt4">Pode apagar a conta e os seus dados quando quiser. Tem 7&nbsp;dias para desistir.</p></div>
+        <div class="acoes">${btn('Apagar a conta', 'contorno perigo')}</div></div></div>`, 'conta');
+
+  P.innerHTML = C.pasta(1) + `<div class="col-leitura">${cab}${aviso}${grupos}
+    <p class="corpoPequeno media mt32">Retirar é imediato e não precisa de justificação. Cada resposta fica registada com data, hora e a versão do texto que aceitou.</p>
+    ${conta}</div>`;
+})();
+</script>
+<script src="../../../002-novo-pedido/renders/src/colofao.js"></script>
+</body>
+</html>

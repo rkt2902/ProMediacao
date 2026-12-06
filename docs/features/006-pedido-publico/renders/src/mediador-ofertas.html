@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mediador: ofertas, prémio firme, recusar e bloquear · referência 006b</title>
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/base.css">
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/pedidos.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/respostas.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/hierarquia.css">
+<link rel="stylesheet" href="../../../005-pedidos-cliente/renders/src/cliente.css">
+<link rel="stylesheet" href="publico.css">
+<link rel="stylesheet" href="ofertas.css">
+</head>
+<!-- ?ecra=
+     resumo:  ?estado=normal (antes de dar) | enviada (acabou de enviar: realce) | alterada | offline | bloquear (confirmação) |
+              bloqueado (depois de bloquear) | a-carregar
+     oferta:  ?estado=normal | inicio | erro (validação) | nota (nota com contactos, servidor) | a-enviar | erro-rede |
+              fechado (já não aceita ofertas) | offline | alterar (edição única)
+     ofertas: ?estado=normal (lista + As minhas ofertas) | vazio
+     pedido:  ?estado=normal (498 €) | acima (590 € e motivo) | confirmar (diálogo) | confirmado | prazo | recusar (diálogo)
+     bloqueados (folha lateral em Clientes; página no telemóvel)
+     notificacoes (sino) -->
+<body data-colofao="mediador">
+<div id="offline"></div>
+<main class="frame principal-pag"><div class="in" id="pagina"></div></main>
+<div class="veu folha"></div>
+<aside class="folha folha-lateral superficie" role="dialog" aria-modal="true" id="painel"></aside>
+<main class="frame pag-notif form-pagina"><div class="in" id="pagina-notif"></div></main>
+<main class="frame pag-bloq form-pagina"><div class="in" id="pagina-bloq"></div></main>
+<div class="barra-fixa" id="barra"></div>
+<div id="dialogo"></div>
+<script src="../../../002-novo-pedido/renders/src/catalogo.js"></script>
+<script src="../../../003-responde-pedido/renders/src/respostas.js"></script>
+<script src="../../../005-pedidos-cliente/renders/src/cliente.js"></script>
+<script src="publico.js"></script>
+<script src="ofertas.js"></script>
+<script src="../../../002-novo-pedido/renders/src/estado.js"></script>
+<script>
+(function () {
+  const q = new URLSearchParams(location.search);
+  const ecra = q.get('ecra') || 'resumo';
+  const e = document.body.dataset.estado;
+  const P = document.getElementById('pagina');
+  const B = document.getElementById('barra');
+  const off = e === 'offline';
+  const R1 = OFS[0];
+  const semBarra = () => B.remove();
+  const barra = (html, cls = '') => { B.className = `barra-fixa ${cls}`; B.innerHTML = `<div class="frame"><div class="in bloco-b">${html}</div></div>`; };
+  const ofertasN = (n) => `<div class="ofertas-n"><span class="corpoPequeno">Ofertas: ${n} de 3</span>${R.prog(n, 3)}</div>`;
+  const naoVe = `<div class="mt48"><div class="grupo-ic"><span class="ic">${IC.naoVer}</span><h2 class="rotulo media">O que o escritório não vê</h2></div>
+      <div class="linhas-g"><p class="corpo">Quem é o cliente. Os dados dele só chegam ao escritório se ele escolher a sua oferta; a partir daí, é um pedido normal.</p>
+      <p class="corpo">Os outros pedidos deste cliente, e as ofertas dos outros escritórios.</p></div></div>`;
+
+  // ======================= Resumo com "Dar oferta" =======================
+  if (ecra === 'resumo') {
+    if (off) document.getElementById('offline').innerHTML = F.offline('Sem ligação à internet. Está a ver o resumo carregado às 10:52; pode não estar atualizado.');
+    const topo = C.voltar('Pedidos públicos') + C.pastaMed();
+    if (e === 'bloqueado') {
+      P.innerHTML = topo + `<section class="col-leitura"><h1 class="titulo mt32">Este pedido já não está disponível</h1>
+        <p class="corpo mt8">Bloqueou quem publicou este pedido. Pode desbloquear em Clientes, «Bloqueados por pedido público».</p>
+        <div class="btn contorno principal mt24">Ver pedidos públicos</div></section>`;
+      semBarra(); return;
+    }
+    if (e === 'a-carregar') {
+      P.innerHTML = topo + `<div aria-busy="true"><div class="col-leitura"><div class="esq l-titulo w50 mt32"></div><div class="esq l-corpo w80 mt8"></div></div>
+        <div class="res-of mt32"><div>${P6.fichaSkel()}</div><div class="so-largo"><div class="esq l-peq w40"></div><div class="esq l-corpo w60 mt16"></div><div class="esq mt24" style="height:56px;width:60%"></div></div></div></div>`;
+      semBarra(); return;
+    }
+    const deu = e === 'enviada' || e === 'alterada';
+    const n = 1;
+    const folhaMed = OF.folha(R1, { meta: e === 'alterada' ? 'Enviada a 4 dez 2026, 11:02 · alterada a 4 dez 2026, 15:10' : 'Enviada a 4 dez 2026, 11:02', realce: e === 'enviada' });
+    const estadoOf = deu ? `<p class="corpo enviada mt16"><span class="ic">${IC.ok}</span><span>${e === 'alterada' ? 'Oferta alterada a 4 dez 2026, 15:10' : 'Oferta enviada a 4 dez 2026, 11:02'}</span></p>
+        <p class="corpoPequeno media mt4">${e === 'alterada' ? 'Já alterou esta oferta uma vez: fica como está até ao fim da validade.' : 'Pode alterá-la uma vez enquanto o pedido estiver aberto.'}</p>
+        ${e === 'alterada' ? '' : `<div class="mt4" style="margin-left:calc(-1 * var(--s4))">${ta('', 'Alterar a oferta')}</div>`}` : '';
+    const grupoOf = deu
+      ? `<div class="grupo-cab"><h2 class="rotulo media">A sua oferta</h2><span class="registo tenue">Assim a vê o cliente</span></div>${estadoOf.replace('enviada mt16', 'enviada mt12')}<div class="mt16">${folhaMed}</div>`
+      : `<div class="grupo-cab"><h2 class="rotulo media">A sua oferta</h2></div><div class="of-cont">${ofertasN(n)}<p class="registo tenue mt8">Aceita ofertas até 8 dez 2026</p></div>
+         <p class="corpoPequeno media mt16">Cada escritório dá uma oferta e pode alterá-la uma vez. O escritório não vê as ofertas dos outros.</p>
+         <div class="mt24"><div class="btn ${off ? 'desativado' : 'cheio'} principal largo">Dar oferta<span class="ic" style="margin:0 0 0 var(--s8)">${IC.seta}</span></div></div>
+         ${off ? '<p class="razao mt8">Sem ligação. Pode dar a oferta quando a ligação voltar.</p>' : ''}`;
+    const bloquear = `<div class="bloquear-bloco"><p class="corpo media">Se este pedido lhe parecer falso ou abusivo, pode bloquear quem o publicou. Não fica a saber quem é.</p>
+      ${btn('Bloquear este cliente', off ? 'desativado' : 'contorno perigo')}</div>`;
+    const pe = `<span>Publicado há 1 dia</span><span>Ofertas: ${n} de 3</span><span>Aceita ofertas até 8 dez 2026</span>`;
+    P.innerHTML = topo + `<header class="cabeca-pag col-leitura"><h1 class="titulo mt32">Pedido público</h1>
+      <p class="corpo ident mt8">Um resumo publicado por um cliente. Não mostra nome, contactos nem documentos.</p></header>
+      <div class="res-of mt32"><div>${P6.ficha('auto', { pe })}
+        ${deu ? `<section class="nao-largo mt48">${grupoOf}</section>` : ''}${naoVe}${bloquear}</div>
+        <aside class="so-largo lado-of">${grupoOf}</aside></div>`;
+    if (deu) semBarra();
+    else barra(`<div class="linha-barra"><div class="autoriza"><p class="corpoForte">Ofertas: 1 de 3</p><p class="corpoPequeno media">Aceita ofertas até 8 dez 2026</p></div>
+      <div class="lado">${btn(`Dar oferta<span class="ic" style="margin:0 0 0 var(--s8)">${IC.seta}</span>`, off ? 'desativado principal' : 'cheio principal')}${off ? '<p class="razao">Sem ligação. Pode dar a oferta quando a ligação voltar.</p>' : ''}</div></div>`, 'nao-largo');
+    if (e === 'bloquear') {
+      document.getElementById('dialogo').innerHTML = C.dlg(`<h2 class="subtitulo">Bloquear quem publicou este pedido?</h2>
+        <p class="corpo mt12">Deixa de ver os pedidos públicos desta pessoa, os de agora e os futuros, e ela deixa de lhe poder fazer pedidos. Se lhe deu uma oferta, deixa de poder ser escolhida.</p>
+        <p class="corpo mt12">Não fica a saber quem é, e a pessoa não sabe que foi bloqueada. Pode desbloquear em Clientes, «Bloqueados por pedido público».</p>
+        <div class="mt24">${OF.par('Cancelar', 'Bloquear', 'destrutivo')}</div>`);
+    }
+    return;
+  }
+
+  // ======================= Dar oferta =======================
+  if (ecra === 'oferta') {
+    if (off) document.getElementById('offline').innerHTML = F.offline('Sem ligação à internet. Pode continuar a preencher; enviar fica disponível quando a ligação voltar.');
+    const inicio = e === 'inicio', erroV = e === 'erro', erroNota = e === 'nota', alterar = e === 'alterar';
+    const caixa = (v, suf = '', cls = '') => `<div class="caixa ${cls}"><span class="valor">${v || ''}</span>${suf ? `<span class="corpo sufixo">${suf}</span>` : ''}</div>`;
+    const erroMsg = (t) => `<p class="msg-erro"><span class="ic">${IC.erro}</span><span>${t}</span></p>`;
+    const max = erroV ? '600' : '520';
+    const cobOn = inicio || erroV ? [0, 0, 0, 0, 0] : R1.cob;
+    const nota = erroNota ? 'Com garagem e sem sinistros, o valor final deve ficar perto do mínimo. Para mais detalhes ligue-me: 912 345 678.' : inicio ? '' : R1.nota;
+    const premio = `<div class="par-campos"><div class="campo"><label class="rotulo">Mínimo</label>${caixa(inicio ? '' : '410', '€')}</div>
+        <div class="campo ${erroV ? 'erro' : ''}"><label class="rotulo">Máximo</label>${caixa(inicio ? '' : max, '€')}</div></div>
+      ${erroV ? `<div class="mt8">${erroMsg('O máximo não pode passar de 553,50&nbsp;€.')}</div>` : ''}
+      <p class="corpoPequeno media mt8">O máximo pode ir até 1,35 vezes o mínimo.</p>
+      ${inicio || erroV ? '' : '<p class="corpoPequeno media mt4">O cliente vê: 410 a 520&nbsp;€ por ano, cerca de 34 a 43&nbsp;€ por mês.</p>'}`;
+    const cob = `${erroV ? `<div>${erroMsg('Escolha pelo menos uma cobertura.')}</div>` : ''}<div class="tipos${erroV ? ' mt8' : ''}">${COB_AUTO.map((c, i) => `<div class="tipo ${cobOn[i] ? 'on' : ''}">${C.ck(cobOn[i])}<div class="tx"><p class="corpo">${c}</p></div></div>`).join('')}</div>`;
+    const franq = `<div class="campo"><label class="rotulo">Franquia</label>${P6.esc(inicio ? '' : '2% do valor do veículo')}</div>
+      <div class="campo mt16"><label class="rotulo">Validade</label>${P6.esc(inicio ? '' : '14 dias · até 18 dez 2026')}<p class="corpoPequeno media">De 7 a 30 dias. O cliente pode escolher a oferta até lá.</p></div>`;
+    const notaF = `<div class="campo ${erroNota ? 'erro' : ''}" aria-label="Nota">
+      <div class="caixa area"><span class="valor">${nota}</span></div>
+      ${erroNota ? erroMsg('A nota não pode ter contactos. O cliente vê os seus contactos depois de escolher a sua oferta.') : ''}
+      <div class="pe"><p class="corpoPequeno media">Sem contactos: o cliente vê os contactos do escritório depois de escolher a sua oferta.</p><span class="registo tenue" style="flex:none">${nota.length} de 200</span></div></div>`;
+    const form = C.sn('1', 'Seguradora', `<div class="campo" aria-label="Seguradora">${P6.esc(inicio ? '' : 'Fidelidade')}<p class="corpoPequeno media">A lista das seguradoras, ou «Outra».</p></div>`)
+      + C.sn('2', 'Prémio anual', premio, 'premio')
+      + C.sn('3', `Coberturas <span class="registo tenue">${inicio || erroV ? '' : '4 de 5'}</span>`, cob)
+      + C.sn('4', 'Franquia e validade', franq)
+      + C.sn('5', 'Nota <span class="opc corpo">(opcional)</span>', notaF, 'nota');
+    const vazia = { n: 1, esc: 'Ribeira Seguros', dist: 'Porto', asf: '407 285 113', seg: '—', min: '—', max: '—', mes: '— a —', cob: [0, 0, 0, 0, 0], franq: '—', ate: '—', nota: '' };
+    const o = inicio ? vazia : Object.assign({}, R1, erroV ? { max: '600', mes: '34 a 50', cob: [0, 0, 0, 0, 0] } : {}, erroNota ? { nota } : {});
+    const folhaViva = inicio ? `<p class="corpoPequeno media" style="margin-bottom:var(--s8)">Preencha o formulário para ver a oferta como o cliente a vê.</p>${OF.folha(o, { compacto: true, meta: 'Oferta do escritório' })}` : OF.folha(o, { meta: 'Oferta de Ribeira Seguros' });
+    const apoioViva = '<p class="corpoPequeno media mt12">O cliente vê as ofertas por ordem de chegada, sem nenhuma em destaque. O escritório nunca vê as outras.</p>';
+    const aviso = alterar ? R.aviso(IC.info, '<p class="corpoForte">Só pode alterar esta oferta uma vez.</p><p class="corpoPequeno mt4">Depois de guardar, fica como está até ao fim da validade. O cliente vê «Alterada a» e a data.</p>', '', 'mt24') : '';
+    P.innerHTML = C.voltar('Pedido público') + C.pastaMed() + `<header class="cabeca-pag col-leitura"><h1 class="titulo mt32">${alterar ? 'Alterar a oferta' : 'Dar oferta'}</h1>
+      <p class="corpo ident mt8">Automóvel em Braga · Ref. 7KQ-4M2</p>
+      <div class="resumo-linha mt4"><span class="corpoPequeno media">SUV · 2019 a 2020 · híbrido · danos próprios · 30 a 39 anos</span>${ta('', 'Ver o resumo')}</div>${aviso}</header>
+      <div class="np mt48"><div>${form}<section class="sn nao-largo"><div class="sn-cab"><h2 class="subtitulo">Assim o cliente vê a sua oferta</h2></div><div class="mt16">${folhaViva}</div>${apoioViva}</section></div>
+      <aside class="so-largo lado-fixo"><div class="grupo-cab" style="padding-top:0"><h2 class="rotulo media">Assim o cliente vê a sua oferta</h2></div><div class="mt16">${folhaViva}</div>${apoioViva}</aside></div>`;
+    // Barra
+    let av = '', acao = alterar ? 'Guardar alterações' : 'Enviar oferta', aCls = 'cheio', canc = 'contorno', razao = '', botoes;
+    if (e === 'a-enviar') { acao = '<span class="spin"></span>A enviar a oferta…'; canc = 'desativado'; }
+    if (e === 'erro-rede') { av = R.aviso(IC.erro, '<p class="corpo">Não foi possível enviar a oferta. Pode tentar de novo: não fica repetida.</p>', '', 'erro'); acao = `<span class="ic">${IC.tentar}</span>Tentar de novo`; }
+    if (off) { aCls = 'desativado'; razao = 'Sem ligação. Pode enviar quando a ligação voltar.'; }
+    botoes = `<div class="par-seg">${btn('Cancelar', canc)}${btn(acao, aCls)}</div>`;
+    if (e === 'fechado') {
+      av = R.aviso(IC.erro, '<p class="corpoForte">Este pedido já não aceita ofertas.</p><p class="corpoPequeno mt4">Pode ter chegado a 3 ofertas ou fechado entretanto. Nada foi enviado.</p>', '', 'erro');
+      botoes = `<div class="par-seg">${btn('Ver pedidos públicos', 'contorno')}</div>`;
+    }
+    const conteudo = (`${av}<div class="linha-barra">${e === 'fechado' ? '<div></div>' : `<div class="autoriza"><p class="corpoForte nao-compacto">O cliente vê a oferta com o nome do escritório e o n.º ASF.</p><p class="corpoPequeno media">${alterar ? 'Esta é a única alteração.' : 'Pode alterá-la uma vez enquanto o pedido estiver aberto.'}</p></div>`}
+      <div class="lado">${botoes}${razao ? `<p class="razao">${razao}</p>` : ''}</div></div>`);
+    // Compacto: formulário de ecrã inteiro, os botões vão no fluxo, depois da folha ao vivo (regra "Teclado virtual")
+    barra(conteudo, 'nao-compacto');
+    P.querySelector('.np > div').insertAdjacentHTML('beforeend', `<div class="so-compacto fim-form">${conteudo}</div>`);
+    return;
+  }
+
+  // ======================= Pedidos públicos + As minhas ofertas =======================
+  if (ecra === 'ofertas') {
+    semBarra();
+    const vazio = e === 'vazio';
+    const L = [
+      ['Multirriscos Habitação', 'R3P-9XA', 'Apartamento · 75 a 100 m² · 2000 a 2009 · arrendatário · 25 a 29 anos', 'Porto', 2, true, 'há 1 dia', '13 dez 2026'],
+      ['Automóvel', 'K7D-3PW', 'Citadino · 2015 a 2016 · gasolina · só responsabilidade civil · 18 a 24 anos', 'Braga', 0, false, 'hoje', '17 dez 2026'],
+      ['Automóvel', 'N5Q-2ZT', 'Renault Clio · 2021 a 2022 · gasolina · todos os riscos · 50 a 59 anos', 'Viana do Castelo', 1, false, 'há 2 dias', '15 dez 2026'],
+    ];
+    const linhaL = ([t, ref, res, dist, n, sua, quando, ate]) => `<div class="lin"><div style="min-width:0"><div class="nome-tag"><span class="corpoForte ligacao">${t}</span><span class="registo tenue ref">Ref. ${ref}</span></div>
+        <p class="corpoPequeno media mt4">${res}</p><p class="corpoPequeno media mt4 so-medio">${dist} · publicado ${quando}</p></div>
+      <div class="c-dist"><p class="corpo">${dist}</p></div>
+      <div class="c-of"><div class="ofertas-n"><span class="corpoPequeno"><span class="so-compacto">Ofertas: </span>${n} de 3</span>${R.prog(n, 3)}</div>${sua ? '<p class="registo tenue mt4">inclui a sua</p>' : ''}</div>
+      <div class="c-pub"><p class="corpoPequeno">${quando[0].toUpperCase() + quando.slice(1)}</p><p class="registo tenue mt4">Ofertas até ${ate}</p></div></div>`;
+    const lista = `<div class="filtros mt32"><div class="campo"><label class="rotulo">Tipo</label>${P6.esc('Todos')}</div><div class="campo"><label class="rotulo">Distrito</label>${P6.esc('Todos')}</div></div>
+      <div class="tabela tpp mt24"><div class="lin cab rotulo media"><span>Pedido</span><span class="c-dist">Distrito</span><span class="c-of">Ofertas</span><span class="c-pub">Publicado</span></div>${L.map(linhaL).join('')}</div>
+      <div class="mais-pag"><span class="registo tenue">A mostrar 3 de 3</span></div>`;
+    const MO = [
+      ['Automóvel', '7KQ-4M2', 'Braga', '410 a 520&nbsp;€', 'Fidelidade', F.carimbo('ativo', 'Escolhida', IC.check), 'Escolhida a 5 dez 2026', ta(IC.seta, 'Abrir o pedido')],
+      ['Multirriscos Habitação', 'R3P-9XA', 'Porto', '180 a 230&nbsp;€', 'Allianz', F.carimbo('pendente', 'Enviada', IC.pendente), 'Válida até 21 dez 2026', ''],
+      ['Automóvel', 'B6W-7LD', 'Viana do Castelo', '290 a 360&nbsp;€', 'Fidelidade', F.carimbo('inativo', 'Não escolhida', IC.coberto), 'Pedido fechado a 10 dez 2026', ''],
+      ['Automóvel', 'H2V-5JR', 'Porto', '520 a 690&nbsp;€', 'Generali', F.carimbo('inativo', 'Expirada', IC.pendente), 'Válida até 11 dez 2026', ''],
+      ['Multirriscos Habitação', 'Z4N-8QE', 'Braga', '210 a 270&nbsp;€', 'Ageas', F.carimbo('inativo', 'Cancelado', IC.recusado), 'Pelo cliente, a 6 dez 2026', ''],
+    ];
+    const linhaMO = ([t, ref, dist, v, seg, car, data, ac]) => `<div class="lin"><div style="min-width:0"><div class="nome-tag"><span class="corpoForte">${t}</span><span class="registo tenue ref">Ref. ${ref}</span></div>
+        <p class="corpoPequeno media mt4">${dist}</p><p class="corpoPequeno mt4 so-medio">${v} por ano · ${seg}</p></div>
+      <div class="c-of"><p class="corpo num">${v}</p><p class="corpoPequeno media">${seg}</p></div>
+      <div class="c-est"><div class="pilha">${car}<span class="registo tenue">${data}</span>${ac}</div></div></div>`;
+    const minhas = `<section class="seccao" id="minhas"><div class="seccao-cab"><h2 class="subtitulo">As minhas ofertas</h2>${vazio ? '' : '<span class="registo tenue">5</span>'}</div>
+      ${vazio ? `<div class="seccao-corpo"><p class="corpoForte">Ainda não deu ofertas.</p><p class="corpo media mt4">Abra um pedido público e carregue em «Dar oferta». As ofertas que der ficam aqui.</p></div>`
+      : `<p class="corpoPequeno media mt12 col-leitura">As ofertas do escritório, das mais recentes. Não mostram quem foi escolhido nem porquê.</p>
+        <div class="tabela tmo mt24"><div class="lin cab rotulo media"><span>Pedido</span><span class="c-of">Oferta</span><span class="c-est">Estado</span></div>${MO.map(linhaMO).join('')}</div>`}</section>`;
+    P.innerHTML = C.voltar('Clientes') + C.pastaMed() + `<header class="cabeca-pag col-leitura"><h1 class="titulo mt32">Pedidos públicos</h1>
+      <p class="corpo ident mt8">Resumos publicados por clientes sem acesso ao escritório. Não mostram nome, contactos nem documentos.</p>
+      <div class="linha-acao mt8"><span class="registo tenue">Automóvel e Multirriscos Habitação · Braga, Porto e Viana do Castelo</span>${ta('', 'Alterar tipos e distritos')}</div>
+      ${vazio ? '' : `<div class="atalhos">${ta(IC.seta, 'As minhas ofertas · 5')}</div>`}</header>${lista}${minhas}`;
+    return;
+  }
+
+  // ======================= Pedido nascido da escolha: confirmar o prémio =======================
+  if (ecra === 'pedido') {
+    const acima = e === 'acima' || e === 'confirmar';
+    const confirmado = e === 'confirmado';
+    const prazo = e === 'prazo';
+    const valor = acima ? '590' : '498';
+    const resultado = acima
+      ? `<p class="corpoForte resultado-p"><span class="ic">${IC.aviso}</span><span>13% acima do máximo da oferta (520&nbsp;€). Indique o motivo.</span></p>`
+      : `<p class="corpoPequeno media resultado-p"><span class="ic">${IC.ok}</span><span>Dentro do intervalo da oferta.</span></p>`;
+    const linhaPrazo = prazo ? `<div class="estado-pp fechado"><span class="ic">${IC.pendente}</span><div><p class="corpoForte">Prazo de confirmação passado a 10 dez 2026.</p><p class="corpoPequeno media">Ainda pode confirmar enquanto o cliente não escolher outra oferta.</p></div></div>` : '';
+    const motivo = acima ? `<div class="motivo"><span class="rotulo">Motivo</span><div class="mt8">${P6.linhas(['Os dados completos diferem do resumo', 'Histórico de sinistros', 'Agravamento da seguradora', 'Outro'], 'Os dados completos diferem do resumo')}</div></div>` : '';
+    const corpoConf = confirmado
+      ? `<p class="corpoForte enviada"><span class="ic">${IC.ok}</span><span>Prémio confirmado: 498&nbsp;€ a 7 dez 2026, 16:05</span></p><p class="corpoPequeno media mt4">Dentro do intervalo da oferta (410 a 520&nbsp;€). O cliente vê os dois valores lado a lado.</p>`
+      : `${linhaPrazo}<div class="oferta-linha ${prazo ? 'mt16' : ''}"><span class="rotulo media">A sua oferta</span><span class="corpo">410 a 520&nbsp;€ por ano · Fidelidade</span></div>
+        <div class="campo mt16" style="max-width:var(--colunaData)"><label class="rotulo">Prémio anual confirmado</label><div class="caixa"><span class="valor">${valor}</span><span class="corpo sufixo">€</span></div></div>
+        ${resultado}${motivo}
+        <p class="corpoPequeno media mt16">O cliente vê o valor ao lado da oferta. Acima do máximo, vê a percentagem e o motivo. Mais de 10% acima, pode retirar o acesso e voltar às outras ofertas.</p>
+        <div class="btn cheio principal mt24">Confirmar prémio</div>`;
+    const sConf = `<section class="seccao"><div class="seccao-cab"><h2 class="subtitulo">Confirmar o prémio</h2></div>
+      ${confirmado ? '' : '<div class="apoio mt12"><p class="corpoPequeno media">O cliente escolheu a sua oferta a 5 dez 2026, 18:20. Confirme o prémio depois de ver os dados completos.</p><p class="corpoPequeno media">Tem até 10 dez 2026 (3 dias úteis). Depois disso, o cliente pode escolher outra oferta.</p></div>'}
+      <div class="trabalho mt24" style="padding-top:var(--s24)">${corpoConf}</div></section>`;
+    const sPub = `<section class="seccao"><div class="seccao-cab"><h2 class="subtitulo">Pedido público</h2></div>
+      <p class="corpoPequeno media mt12">O resumo que o cliente publicou e a oferta que escolheu.</p>
+      <div class="mt16">${P6.ficha('auto', { pe: '<span>Publicado a 3 dez 2026</span><span>Ofertas: 3 de 3</span>' })}</div>
+      <div class="mt16">${OF.folha(R1, { compacto: true, meta: 'A sua oferta · enviada a 4 dez 2026, 11:02' })}</div></section>`;
+    const itens = [{ k: 'D', x: 'Dados do tomador (Cartão de Cidadão)' }, { k: 'D', x: 'Carta de condução' }, { k: 'D', x: 'Documento Único Automóvel (DUA / livrete)' }, { k: 'I', x: 'Morada' }, { k: 'I', x: 'Coberturas pretendidas' }, { k: 'I', x: 'Franquias (danos próprios)' }];
+    const sItens = `<section class="seccao"><div class="seccao-cab"><h2 class="subtitulo">O que pediu ao cliente</h2><span class="registo tenue">${confirmado ? '6 de 6 respondidos' : '0 de 6 respondidos'}</span></div>
+      <div class="seccao-corpo">${itens.map((i) => R.it(i, confirmado ? 'ok' : 'por', confirmado ? 'Respondido' : 'Por responder', '')).join('')}</div></section>`;
+    const recusar = confirmado ? '' : `<div class="bloquear-bloco"><p class="corpo media">Se o escritório não puder aceitar este pedido, recuse-o. O cliente pode escolher outra oferta.</p>${btn('Recusar o pedido', 'contorno perigo')}</div>`;
+    P.innerHTML = C.voltar('Joana Rebelo Antunes') + C.pastaMed() + `<article class="col-leitura"><header class="cabeca-pag">
+      <div class="nome-tag mt32"><h1 class="titulo">Automóvel</h1>${C.tag('Pedido pelo cliente')}</div>
+      <p class="corpo ident mt4">De Joana Rebelo Antunes</p>
+      <div class="meta quem"><span class="corpoPequeno media">joana.antunes@exemplo.pt</span><span class="registo tenue">Pedido a 5 dez 2026, 18:20</span></div>
+      <div class="mt16">${F.trilho(confirmado ? 2 : 1, confirmado ? 'Etapa 2 de 4: Documentos enviados' : 'Etapa 1 de 4: Pedido criado')}</div></header>
+      ${sConf}${sPub}${sItens}${recusar}</article>`;
+    semBarra();
+    if (e === 'confirmar') document.getElementById('dialogo').innerHTML = C.dlg(`<h2 class="subtitulo">Confirmar o prémio de 590&nbsp;€?</h2>
+      <p class="corpo mt12">O cliente vê: indicativo 410 a 520&nbsp;€, confirmado 590&nbsp;€, 13% acima do máximo, com o motivo «Os dados completos diferem do resumo».</p>
+      <p class="corpo mt12">Só pode confirmar uma vez.</p><div class="mt24">${OF.par('Rever', 'Confirmar prémio')}</div>`);
+    if (e === 'recusar') document.getElementById('dialogo').innerHTML = C.dlg(`<h2 class="subtitulo">Recusar este pedido?</h2>
+      <p class="corpo mt12">O cliente vê «Este escritório não pode aceitar este pedido» e pode escolher outra oferta. Não se desfaz.</p>
+      <p class="corpo mt12">O acesso aos dados do cliente mantém-se até ele o retirar.</p><div class="mt24">${OF.par('Cancelar', 'Recusar o pedido', 'destrutivo')}</div>`);
+    return;
+  }
+
+  // ======================= Bloqueados por pedido público =======================
+  if (ecra === 'bloqueados') {
+    semBarra();
+    const linha = `<div class="bloq"><div><p class="corpoForte">Automóvel · Ref. 7KQ-4M2</p><p class="registo tenue mt4">Bloqueado a 4 dez 2026</p></div>${ta('', 'Desbloquear')}</div>`;
+    const corpo = `<p class="corpoPequeno media">Pessoas que bloqueou a partir de um resumo. O escritório não sabe quem são. Desbloquear não avisa ninguém.</p><div class="regua-t mt16">${linha}</div>`;
+    document.getElementById('painel').innerHTML = `<div class="cab-folha"><div class="meta"><h2 class="subtitulo">Bloqueados por pedido público</h2><span class="registo tenue">1</span></div>${ta(IC.tirar, 'Fechar')}</div><div class="corpo-folha" style="padding-top:var(--s24)">${corpo}</div>`;
+    document.getElementById('pagina-bloq').innerHTML = C.voltar('Clientes') + C.pastaMed() + `<div class="col-leitura"><h1 class="titulo mt32">Bloqueados por pedido público</h1><div class="mt16">${corpo}</div></div>`;
+    P.innerHTML = C.pastaMed() + `<div class="cabeca mt32"><div><h1 class="titulo">Clientes</h1><p class="registo tenue mt4">3 clientes · 1 pendente · 1 recusado</p></div></div>
+      <div class="conta-g mt48"><div class="grupo-cab" style="padding-top:0"><h2 class="rotulo media">A sua conta e o escritório</h2></div>
+        <div class="linha-c"><div class="tx"><p class="corpoForte">Pedidos públicos</p><p class="corpoPequeno media">Resumos de clientes sem acesso, nos tipos e distritos que escolheu.</p></div><div class="dir"><span class="registo tenue">Ligado · 2 tipos · 3 distritos</span>${ta('', 'Alterar')}</div></div>
+        <div class="linha-c"><div class="tx"><p class="corpoForte">Bloqueados por pedido público</p><p class="corpoPequeno media">Pessoas que bloqueou a partir de um resumo, sem saber quem são.</p></div><div class="dir"><span class="registo tenue">1</span>${ta(IC.seta, 'Ver')}</div></div></div>`;
+    return;
+  }
+
+  // ======================= Sino =======================
+  if (ecra === 'notificacoes') {
+    semBarra();
+    const N = [
+      ['A sua oferta foi escolhida: Automóvel, Braga', '5 dez 2026, 18:20', true],
+      ['Novo pedido público: Multirriscos Habitação, Porto', '5 dez 2026, 09:14', true],
+      ['Novo pedido público: Automóvel, Braga', '3 dez 2026, 10:40', false],
+    ];
+    const ln = N.map(([t, d, nova]) => `<div class="notif ${nova ? '' : 'lida'}" role="link"><span class="marca" aria-hidden="true"></span>
+      <div style="min-width:0"><p class="corpoForte t1">${t}</p><p class="registo tenue mt4">${nova ? 'Por ler · ' : ''}${d}</p></div><span class="ic">${IC.seguir}</span></div>`).join('');
+    document.getElementById('painel').innerHTML = `<div class="cab-folha"><div class="meta"><h2 class="subtitulo">Notificações</h2><span class="registo tenue">2 por ler</span></div>${ta(IC.tirar, 'Fechar')}</div><div class="corpo-folha">${ln}</div>`;
+    document.getElementById('pagina-notif').innerHTML = C.voltar('Clientes') + C.pastaMed(true) + `<div class="meta mt32"><h1 class="titulo">Notificações</h1><span class="registo tenue">2 por ler</span></div><div class="mt8">${ln}</div>`;
+    P.innerHTML = C.pastaMed(true) + `<div class="cabeca mt32"><div><h1 class="titulo">Clientes</h1><p class="registo tenue mt4">4 clientes · 1 pendente · 1 recusado</p></div></div>
+      <div class="entrada-pp mt24"><div class="tx"><p class="corpoForte">Pedidos públicos</p><span class="corpoPequeno media">5 abertos nos seus tipos e distritos</span></div>${ta(IC.seta, 'Ver pedidos públicos')}</div>`;
+  }
+})();
+</script>
+<script src="../../../002-novo-pedido/renders/src/colofao.js"></script>
+</body>
+</html>

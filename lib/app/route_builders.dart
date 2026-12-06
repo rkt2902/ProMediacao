@@ -15,16 +15,20 @@ import '../features/mediator/presentation/form_page.dart';
 import '../features/mediator/presentation/reading_rules_page.dart';
 import '../features/mediator/presentation/mediator_home_page.dart';
 import '../features/mediator/presentation/mediator_request_page.dart';
+import '../features/mediator/presentation/offer_form_page.dart';
+import '../features/mediator/presentation/public_blocks_view.dart';
 import '../features/mediator/presentation/new_request_page.dart';
 import '../features/mediator/presentation/public_request_summary_page.dart';
 import '../features/mediator/presentation/public_requests_adhesion_sheet.dart';
 import '../features/mediator/presentation/public_requests_list_page.dart';
 import '../features/notifications/presentation/mediator_notifications_page.dart';
 import '../features/notifications/presentation/notifications_page.dart';
+import '../features/public_requests/presentation/choose_offer_page.dart';
 import '../features/public_requests/presentation/new_request_choice_page.dart';
 import '../features/public_requests/presentation/public_request_form_page.dart';
 import '../features/public_requests/presentation/public_request_page.dart';
 import '../features/public_requests/presentation/public_request_preview_page.dart';
+import '../features/requests/domain/offer_models.dart';
 
 /// Como se chegou ao Novo pedido.
 class NewRequestArgs {
@@ -66,6 +70,22 @@ class PublicRequestFormArgs {
   final bool fromChoice;
 }
 
+/// Como se chegou a "Escolher a oferta de {escritório}" (006b).
+class ChooseOfferArgs {
+  const ChooseOfferArgs({
+    required this.publicRequestId,
+    required this.offerId,
+    this.previousAccess,
+  });
+
+  final String publicRequestId;
+  final String offerId;
+
+  /// A resposta a "E o acesso de {escritório}?" (`?anterior=`), quando a
+  /// cliente troca de oferta (decisão 3); nula nas outras escolhas.
+  final PreviousAccessDecision? previousAccess;
+}
+
 /// Ecrãs por papel (podem ser trocados nos testes).
 class RouteBuilders {
   const RouteBuilders({
@@ -95,6 +115,10 @@ class RouteBuilders {
     this.mediatorPublicRequests = _mediatorPublicRequests,
     this.mediatorPublicRequest = _mediatorPublicRequest,
     this.mediatorPublicAdhesion = _mediatorPublicAdhesion,
+    this.clientChooseOffer = _clientChooseOffer,
+    this.mediatorOfferForm = _mediatorOfferForm,
+    this.mediatorMyOffers = _mediatorMyOffers,
+    this.mediatorPublicBlocks = _mediatorPublicBlocks,
   });
 
   final WidgetBuilder adminHome;
@@ -180,6 +204,26 @@ class RouteBuilders {
   /// (`/mediador/receber-pedidos-publicos`).
   final WidgetBuilder mediatorPublicAdhesion;
 
+  // 006b: ofertas.
+
+  /// "Escolher a oferta de {escritório}"
+  /// (`/cliente/pedidos-publicos/:id/escolher/:offerId`). Tarefa 3.
+  final Widget Function(BuildContext context, ChooseOfferArgs args)
+  clientChooseOffer;
+
+  /// "Dar oferta" / "Alterar a oferta"
+  /// (`/mediador/pedidos-publicos/:id/dar-oferta`). Tarefa 4.
+  final Widget Function(BuildContext context, String publicRequestId)
+  mediatorOfferForm;
+
+  /// Pedidos públicos aberta em "As minhas ofertas"
+  /// (`/mediador/pedidos-publicos?secao=as-minhas-ofertas`). Tarefa 4.
+  final WidgetBuilder mediatorMyOffers;
+
+  /// "Bloqueados por pedido público" em página inteira
+  /// (`/mediador/bloqueados-por-pedido-publico`). Tarefa 4.
+  final WidgetBuilder mediatorPublicBlocks;
+
   static Widget _admin(BuildContext c) => const AdminHomePage();
   static Widget _mediator(BuildContext c) => const MediatorHomePage();
   static Widget _consent(BuildContext c, String id) => ConsentPage(grantId: id);
@@ -235,6 +279,19 @@ class RouteBuilders {
       PublicRequestSummaryPage(publicRequestId: id);
   static Widget _mediatorPublicAdhesion(BuildContext c) =>
       const PublicRequestsAdhesionSheet(asPage: true);
+
+  static Widget _clientChooseOffer(BuildContext c, ChooseOfferArgs a) =>
+      ChooseOfferPage(
+        publicRequestId: a.publicRequestId,
+        offerId: a.offerId,
+        previousAccess: a.previousAccess,
+      );
+  static Widget _mediatorOfferForm(BuildContext c, String id) =>
+      OfferFormPage(publicRequestId: id);
+  static Widget _mediatorMyOffers(BuildContext c) =>
+      const PublicRequestsListPage(scrollToMyOffers: true);
+  static Widget _mediatorPublicBlocks(BuildContext c) =>
+      const PublicBlocksView(asPage: true);
 }
 
 /// Documento ao lado da ficha (telemóvel): pedido, ficheiro e o campo de

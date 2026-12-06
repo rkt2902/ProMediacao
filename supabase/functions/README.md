@@ -140,6 +140,39 @@ Código: `send-request-email/index.ts`, `_shared/request_email.ts` (copy e HTML,
 
 Erros: `{ "error": { "code": "..." } }` com códigos fixos (`forbidden`, `invalid_input`, `already_client`, `declined`, `not_pending`, `too_soon` com `retry_after_seconds`, `send_failed`, `cannot_invite`, `not_found`, `server_error`). Nunca há texto técnico.
 
+## `account-deletion` (feature 007a, tarefa 1b; POR PUBLICAR): apagar a conta
+
+Emails do apagamento, cancelar pelo link do email, reautenticação por link mágico e o apagamento final. Lógica em `account-deletion/logic.ts` e copy dos emails em `account-deletion/emails.ts` (puros; teste: `node --experimental-strip-types supabase/tests/007a_deletion_check.mjs`). O lado da base de dados (RPCs, bloqueio, transação do apagamento) está na migração `20261207120000_007a_account_deletion.sql`, com o contrato completo no cabeçalho.
+
+| Pedido (POST) | Quem chama | Resposta |
+| --- | --- | --- |
+| `{ "action": "reauth" }` | cliente com sessão | `200 { ok, next_allowed_at }`; `403 forbidden` (não é cliente); `409 already_pending`; `429 too_soon { retry_after_seconds }` (60 s por destinatário, partilhado com os outros envios); `502 send_failed`; `503 email_unavailable` (sem `APP_URL`/`AUTH_REDIRECT_URL`) |
+| `{ "action": "cancel_by_link", "token": "<43 car.>" }` | página sem sessão `/cancelar-apagamento#t=<token>` (chave anon) | `200 { ok, outcome: "cancelled", email }` ou `200 { ok, outcome: "invalid" }` (nunca diz porquê). Cancelar termina TODAS as sessões da conta |
+| `{ "action": "run" }` + cabeçalho `x-cron-secret` | tarefa agendada (`pg_cron` de 5 em 5 min, via `pg_net`) e as RPCs de pedir/cancelar (para o email sair logo) | `200 { ok, accepted }` e trabalha em segundo plano (até ~100 s); `401 unauthenticated` com segredo errado |
+
+Como funciona
+- **Apagamento:** para cada pedido vencido, `account_deletion_claim_erase` reserva-o (10 min) e devolve os objetos do Storage com o prefixo do cliente; a função remove-os pela **Storage API** (apagar `storage.objects` por SQL deixa os ficheiros órfãos e é recusado pelo trigger `protect_delete`); só depois chama `erase_account`, que apaga tudo numa transação, verifica 0 linhas fora das conservadas e devolve o email uma única vez, para o último email. Uma falha (Storage ou base de dados) fica registada só com um código e repete na corrida seguinte.
+- **Emails:** pedido aceite (com o botão "Cancelar o apagamento", token de uso único novo em cada tentativa, guardado só como hash), apagamento concluído e apagamento cancelado. `_shared/mailer.ts` (Brevo/Resend). Sem fornecedor configurado: nada sai, o estado fica "falhou" e a app mostra-o na carência; nunca bloqueia o pedido nem o cancelamento. Com fornecedor: 1.ª tentativa logo, até 3 tentativas com 4 min de intervalo.
+- **Reautenticação:** marca `user_metadata.purpose = "apagar"` (e limpa `office_name`/`mediator_name`), pede o link mágico (`signInWithOtp`, `shouldCreateUser: false`) com regresso a `{origem da app}/cliente/conta/apagar` e limpa `purpose` logo a seguir (o Auth monta o email durante o pedido). O link novo dá uma sessão com `amr` recente: o servidor só aceita o pedido de apagamento com sessão autenticada há menos de 10 min.
+- Registos só com códigos e contagens; nunca emails, ids de clientes ou tokens.
+
+O que o lead faz depois de aplicar a migração 007a (no gate 3)
+1. Segredo novo, aleatório com 32+ caracteres (o mesmo valor vai para o Vault no passo 3):
+   ```
+   supabase secrets set --project-ref aboducqavmsmlzslrseu ACCOUNT_DELETION_CRON_SECRET=<aleatório>
+   ```
+   `APP_URL` (ou `AUTH_REDIRECT_URL`) já usados pela 002 dão a origem dos links. Os do fornecedor (`NOTICE_EMAIL_*`) são os mesmos da 002.
+2. Publicar: `supabase functions deploy account-deletion --project-ref aboducqavmsmlzslrseu` (com verificação de JWT; a pasta `_shared/` vai junto).
+3. No SQL Editor (os valores nunca no repositório):
+   ```sql
+   select vault.create_secret('https://aboducqavmsmlzslrseu.supabase.co/functions/v1/account-deletion', 'account_deletion_function_url');
+   select vault.create_secret('<chave anon do projeto>', 'account_deletion_anon_key');
+   select vault.create_secret('<o mesmo ACCOUNT_DELETION_CRON_SECRET>', 'account_deletion_cron_secret');
+   select private.account_deletion_ping();  -- true; em net._http_response aparece um 200
+   ```
+4. Authentication > URL Configuration: acrescentar `{origem da app}/cliente/conta/apagar` às Redirect URLs.
+5. Template do Magic Link (decisão 3 do design, A): ramo próprio **antes** do ramo `office_name`: `{{ if eq .Data.purpose "apagar" }}` assunto "Confirme que é você para apagar a conta", botão "Confirmar e continuar" e "Se não pediu, ignore este email: sem o link, nada é apagado." (o ficheiro `supabase/templates/magic-link.html` não é deste pacote: designer/lead). O assunto do template é um só: fica genérico ou passa a usar o mesmo `if`.
+
 ## O que o Henrique tem de fazer (por esta ordem)
 
 1. Aplicar no SQL Editor, por esta ordem, `migrations/20261126120000_001_fundacao.sql`, `migrations/20261126130000_001b_send_throttle.sql` (limite de 60 s), `migrations/20261126140000_001c_declined_final.sql` ("recusada é final" na RLS e listas por data de atualização) e `migrations/20261126150000_001d_hardening.sql` (auxiliares no esquema `private`, nome de escritório único, `office_client_count()`). Confirmar "aplicada". O esquema `private` nunca deve ser acrescentado a Settings > API > Exposed schemas.

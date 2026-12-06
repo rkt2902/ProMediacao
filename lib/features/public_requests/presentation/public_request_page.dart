@@ -6,9 +6,16 @@ import '../../../app/routes.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/typography.dart';
 import '../../../core/widgets/widgets.dart';
+import '../../consent/application/consent_scope.dart';
 import '../../notifications/presentation/client_frame.dart';
 import '../../requests/application/public_request_controller.dart';
+import '../../requests/application/public_request_offers_controller.dart';
+import '../../requests/domain/offer_models.dart';
 import '../../requests/domain/public_request_models.dart';
+import 'offers_copy.dart';
+import 'offers_dialogs.dart';
+import 'offers_section.dart';
+import 'public_request_status.dart';
 import 'public_requests_copy.dart';
 import 'public_summary_rows.dart';
 import 'see_group.dart';
@@ -29,10 +36,13 @@ class PublicRequestPage extends StatefulWidget {
 
 class _PublicRequestPageState extends State<PublicRequestPage> {
   PublicRequestController? _c;
+  PublicRequestOffersController? _offers;
+  bool _offersStarted = false;
   bool _hasOffices = false;
   bool _officesAsked = false;
 
   PublicRequestController get c => _c!;
+  PublicRequestOffersController get offers => _ensureOffers();
 
   /// "Pedir a um escritório": só com escritórios (lido uma vez, só quando o
   /// pedido terminou sem ofertas).
@@ -61,8 +71,19 @@ class _PublicRequestPageState extends State<PublicRequestPage> {
     )..start();
   }
 
+  /// Só os pedidos com ofertas precisam das ofertas e do consentimento (a
+  /// retirada do acesso): criado ao primeiro uso.
+  PublicRequestOffersController _ensureOffers() =>
+      _offers ??= PublicRequestOffersController(
+        AppScope.of(context).clientOffers,
+        ConsentScope.of(context),
+        AppScope.of(context).connectivity,
+        c,
+      );
+
   @override
   void dispose() {
+    _offers?.dispose();
     _c?.dispose();
     super.dispose();
   }
@@ -80,7 +101,9 @@ class _PublicRequestPageState extends State<PublicRequestPage> {
             canPop: !cancelling,
             child: ConfirmSheet(
               title: PublicRequestsCopy.cancelTitle(typeName),
-              message: PublicRequestsCopy.cancelMessage,
+              message: c.detail?.request.phase == PublicRequestPhase.waiting
+                  ? PublicRequestsCopy.cancelMessage
+                  : OffersCopy.cancelMessageWithOffers,
               body: Text(
                 PublicRequestsCopy.cancelWarn,
                 style: AppType.corpoPequeno.copyWith(
@@ -116,21 +139,58 @@ class _PublicRequestPageState extends State<PublicRequestPage> {
     return ListenableBuilder(
       listenable: Listenable.merge([c, services.connectivity]),
       builder: (context, _) {
-        final loadedAt = c.loadedAt;
-        return ClientFrame(
-          backLabel: PublicRequestsCopy.backToMyRequests,
-          backTo: AppRoutes.client,
-          offlineMessage: loadedAt == null
-              ? null
-              : PublicRequestsCopy.offlinePage(loadedAt),
-          child: Padding(
-            padding: const EdgeInsets.only(top: PageFrame.contentTop),
-            child: _body(context),
-          ),
-        );
+        // As ofertas só existem a partir do primeiro estado com ofertas.
+        if (c.detail?.request.phase.hasOffersSection ?? false) _ensureOffers();
+        return ListenableBuilder(listenable: _offers ?? c, builder: _frame);
       },
     );
   }
+
+  Widget _frame(BuildContext context, Widget? _) {
+    final loadedAt = c.loadedAt;
+    return ClientFrame(
+      backLabel: PublicRequestsCopy.backToMyRequests,
+      backTo: AppRoutes.client,
+      maxWidth: _wide() ? AppSize.larguraLista : AppSize.larguraLeitura,
+      offlineMessage: loadedAt == null
+          ? null
+          : (c.detail?.request.phase.hasOffersSection ?? false)
+          ? OffersCopy.offlinePage(loadedAt)
+          : PublicRequestsCopy.offlinePage(loadedAt),
+      child: Padding(
+        padding: const EdgeInsets.only(top: PageFrame.contentTop),
+        child: _body(context),
+      ),
+    );
+  }
+
+  /// A secção Ofertas alarga a página (só em largo, com 2 ou 3 folhas).
+  bool _wide() =>
+      AppBreakpoints.fromContext(context) == Breakpoint.largo &&
+      c.load == PublicRequestLoad.ready &&
+      (c.detail?.request.phase.hasOffersSection ?? false) &&
+      OffersSection.isWide(offers);
+
+  Future<void> _choose(String offerId) async {
+    final nav = offers.startChoose(offerId);
+    if (nav != null) {
+      _goChoose(nav);
+      return;
+    }
+    if (!offers.askingPreviousAccess) return;
+    final next = await showPreviousAccessSheet(context, offers);
+    if (next != null && mounted) _goChoose(next);
+  }
+
+  void _goChoose(ChooseNavigation nav) => context.go(
+    AppRoutes.clientChooseOffer(
+      widget.publicRequestId,
+      nav.offerId,
+      previousAccess: nav.previousAccess,
+    ),
+  );
+
+  Future<void> _withdraw() => showWithdrawAccessSheet(context, offers);
 
   Widget _body(BuildContext context) {
     final bp = AppBreakpoints.fromContext(context);
@@ -200,7 +260,22 @@ class _PublicRequestPageState extends State<PublicRequestPage> {
     final r = d.request;
     final muted = AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia);
     final published = c.published;
-    final status = _StatusLine(request: r);
+    final withOffers = r.phase.hasOffersSection;
+
+    if (withOffers && !_offersStarted) {
+      _offersStarted = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) offers.start();
+      });
+    }
+
+    Widget narrow(Widget w) => Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: AppSize.larguraLeitura),
+        child: w,
+      ),
+    );
 
     final head = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -219,19 +294,42 @@ class _PublicRequestPageState extends State<PublicRequestPage> {
           style: AppType.corpo.copyWith(color: AppColors.tintaMedia),
         ),
         Text(
-          PublicRequestsCopy.publishedAt(r.publishedAt),
+          withOffers && r.offersCount > 0
+              ? '${PublicRequestsCopy.publishedAt(r.publishedAt)} · '
+                    '${OffersCopy.subtitleOffers(r.offersCount)}'
+              : PublicRequestsCopy.publishedAt(r.publishedAt),
           style: AppType.registo.copyWith(color: AppColors.tintaMedia),
         ),
         const SizedBox(height: AppSpace.s24),
-        status,
+        PublicRequestStatusBlock(
+          request: r,
+          onRespond: (id) => context.go(AppRoutes.clientRequest(id)),
+        ),
+        if (withOffers && offers.showOverThreshold && r.choice != null) ...[
+          const SizedBox(height: AppSpace.s24),
+          InlineNotice(
+            kind: NoticeKind.aviso,
+            icon: Icons.warning_amber,
+            message: OffersCopy.overThresholdTitle(r.choice!.aboveMaxPct ?? 0),
+            detail: OffersCopy.overThresholdBody(r.choice!.officeName),
+            actions: SecondaryButton(
+              label: OffersCopy.withdrawAndBack,
+              danger: true,
+              principal: true,
+              expand: true,
+              onPressed: offers.canWithdraw ? _withdraw : null,
+              disabledReason: c.online ? null : OffersCopy.withdrawOffline,
+            ),
+          ),
+        ],
       ],
     );
 
     if (r.status == PublicRequestStatus.noOffers && !_officesAsked) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _askOffices());
     }
-    final Widget? offers = switch (r.status) {
-      PublicRequestStatus.waiting => Column(
+    final Widget? waitingOrNone = switch (r.phase) {
+      PublicRequestPhase.waiting => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -248,12 +346,23 @@ class _PublicRequestPageState extends State<PublicRequestPage> {
           ),
         ],
       ),
-      PublicRequestStatus.noOffers => _NoOffers(
+      PublicRequestPhase.noOffers => _NoOffers(
         hasOffices: _hasOffices,
         typeCode: r.typeCode,
       ),
       _ => null,
     };
+    final Widget? offersBlock = withOffers
+        ? OffersSection(
+            controller: offers,
+            onChoose: _choose,
+            onNewPublic: () => context.go(
+              AppRoutes.clientPublicRequestFormFor(typeCode: r.typeCode),
+            ),
+          )
+        : waitingOrNone == null
+        ? null
+        : narrow(waitingOrNone);
 
     final sheet = PublicSummarySheet(
       title: r.typeName,
@@ -261,135 +370,83 @@ class _PublicRequestPageState extends State<PublicRequestPage> {
       reference: r.ref.isEmpty ? null : r.ref,
       referenceFallback: PublicRequestsCopy.refPending,
       rows: summaryRows(d.summary),
-      footer: PublicRequestsCopy.sheetFooter(r, DateTime.now()),
+      footer: withOffers
+          ? OffersCopy.sheetFooter(r, DateTime.now())
+          : PublicRequestsCopy.sheetFooter(r, DateTime.now()),
       showSimplifications: true,
+      // Por baixo da página de escolha (rota filha) este ecrã fica fora do
+      // layout; uma área de seleção aí rebenta ao ordenar os seus textos.
+      selectable: ModalRoute.of(context)?.isCurrent ?? true,
     );
+
+    final seeText = switch (r.phase) {
+      PublicRequestPhase.waiting || PublicRequestPhase.withOffers =>
+        PublicRequestsCopy.whoSeesRequest(r.typeName, r.districtLabel),
+      PublicRequestPhase.toChoose => OffersCopy.notSeenThree(r.offersCount),
+      PublicRequestPhase.chosen ||
+      PublicRequestPhase.confirmed => OffersCopy.notSeenChose,
+      PublicRequestPhase.cancelled => PublicRequestsCopy.notSeenCancelled,
+      _ => PublicRequestsCopy.notSeenAnymore,
+    };
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        head,
-        if (published != null && r.status == PublicRequestStatus.waiting) ...[
+        narrow(head),
+        if (published != null && r.phase == PublicRequestPhase.waiting) ...[
           const SizedBox(height: AppSpace.s24),
-          const InlineNotice(
-            icon: Icons.check_circle_outline,
-            message: PublicRequestsCopy.publishedTitle,
-            detail: PublicRequestsCopy.publishedDetail,
-            messageIsHeader: true,
+          narrow(
+            const InlineNotice(
+              icon: Icons.check_circle_outline,
+              message: PublicRequestsCopy.publishedTitle,
+              detail: PublicRequestsCopy.publishedDetail,
+              messageIsHeader: true,
+            ),
           ),
         ],
-        if (offers != null) ...[const SizedBox(height: AppSpace.s48), offers],
-        const SizedBox(height: AppSpace.s48),
-        const SectionHeader(title: PublicRequestsCopy.whatOfficesSee),
-        const SizedBox(height: AppSpace.s12),
-        Text(switch (r.status) {
-          PublicRequestStatus.waiting => PublicRequestsCopy.whoSeesRequest(
-            r.typeName,
-            r.districtLabel,
-          ),
-          PublicRequestStatus.cancelled => PublicRequestsCopy.notSeenCancelled,
-          _ => PublicRequestsCopy.notSeenAnymore,
-        }, style: muted),
-        const SizedBox(height: AppSpace.s16),
-        sheet,
-        if (c.showCancel) ...[
+        if (offersBlock != null) ...[
           const SizedBox(height: AppSpace.s48),
-          const AppRule(),
-          const SizedBox(height: AppSpace.s24),
-          Text(PublicRequestsCopy.cancelBlock, style: AppType.corpo),
-          const SizedBox(height: AppSpace.s16),
-          SecondaryButton(
-            label: PublicRequestsCopy.cancelRequest,
-            danger: true,
-            principal: true,
-            expand: true,
-            onPressed: c.canCancel ? _cancel : null,
-            disabledReason: c.online
-                ? null
-                : PublicRequestsCopy.cancelOfflineReason,
-          ),
+          offersBlock,
         ],
         const SizedBox(height: AppSpace.s48),
-      ],
-    );
-  }
-}
-
-/// A linha de estado: ícone + frase (como a `StageTrack` sem trilho).
-class _StatusLine extends StatelessWidget {
-  const _StatusLine({required this.request});
-
-  final MyPublicRequest request;
-
-  @override
-  Widget build(BuildContext context) {
-    final r = request;
-    final (IconData icon, String text, bool strong) = switch (r.status) {
-      PublicRequestStatus.waiting => (
-        Icons.schedule,
-        PublicRequestsCopy.waitingUntil(r.openUntil),
-        true,
-      ),
-      PublicRequestStatus.noOffers => (
-        Icons.schedule,
-        PublicRequestsCopy.endedNoOffers(r.closedAt ?? r.openUntil),
-        false,
-      ),
-      PublicRequestStatus.cancelled => (
-        Icons.block,
-        PublicRequestsCopy.cancelledBy(
-          r.cancelledAt ?? r.closedAt ?? r.openUntil,
-        ),
-        false,
-      ),
-      PublicRequestStatus.closed => (
-        Icons.schedule,
-        PublicRequestsCopy.statusLine(r),
-        false,
-      ),
-    };
-    final color = strong ? AppColors.tinta : AppColors.tintaMedia;
-    return Semantics(
-      container: true,
-      label: text,
-      excludeSemantics: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        narrow(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Padding(
-                padding: const EdgeInsets.only(top: AppSpace.s4),
-                child: Icon(icon, size: AppSize.iconePequeno, color: color),
-              ),
-              const SizedBox(width: AppSpace.s8),
-              Expanded(
-                child: Text(
-                  text,
-                  style: (strong ? AppType.corpoForte : AppType.corpo).copyWith(
-                    color: color,
-                  ),
+              const SectionHeader(title: PublicRequestsCopy.whatOfficesSee),
+              const SizedBox(height: AppSpace.s12),
+              Text(seeText, style: muted),
+              const SizedBox(height: AppSpace.s16),
+              sheet,
+              if (c.showCancel) ...[
+                const SizedBox(height: AppSpace.s48),
+                const AppRule(),
+                const SizedBox(height: AppSpace.s24),
+                Text(
+                  withOffers
+                      ? OffersCopy.cancelBlockWithOffers
+                      : PublicRequestsCopy.cancelBlock,
+                  style: AppType.corpo,
                 ),
-              ),
+                const SizedBox(height: AppSpace.s16),
+                SecondaryButton(
+                  label: PublicRequestsCopy.cancelRequest,
+                  danger: true,
+                  principal: true,
+                  expand: true,
+                  onPressed: c.canCancel ? _cancel : null,
+                  disabledReason: c.online
+                      ? null
+                      : PublicRequestsCopy.cancelOfflineReason,
+                ),
+              ],
             ],
           ),
-          if (r.status == PublicRequestStatus.waiting)
-            Padding(
-              padding: const EdgeInsetsDirectional.only(
-                start: AppSize.iconePequeno + AppSpace.s8,
-              ),
-              child: Text(
-                PublicRequestsCopy.closesEarly,
-                style: AppType.corpoPequeno.copyWith(
-                  color: AppColors.tintaMedia,
-                ),
-              ),
-            ),
-        ],
-      ),
+        ),
+        const SizedBox(height: AppSpace.s48),
+      ],
     );
   }
 }

@@ -130,7 +130,7 @@ void main() {
         expect(find.byType(StageStrip), findsOneWidget);
         expect(find.byType(MessageNote), findsOneWidget);
         // Enviar desativado, com a razão escrita.
-        expect(find.text('Faltam 3 itens.'), findsOneWidget);
+        expect(find.text('Faltam 3\u00A0itens.'), findsOneWidget);
         final send = tester.widget<PrimaryButton>(
           find.widgetWithText(PrimaryButton, RespondCopy.send),
         );
@@ -566,8 +566,8 @@ void main() {
       );
       expect(
         find.text(
-          'Vai enviar o pedido de Automóvel: 2 documentos (2 ficheiros) e 1 '
-          'dado.',
+          'Vai enviar o pedido de Automóvel: 2\u00A0documentos '
+          '(2\u00A0ficheiros) e 1\u00A0dado.',
         ),
         findsOneWidget,
       );

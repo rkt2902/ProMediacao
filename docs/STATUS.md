@@ -1,6 +1,6 @@
 # Estado do projeto
 
-Atualizado: 2026-12-06 (005a no PR #10 à espera do merge; 006a completa e aprovada (gate 4, 06/12), no PR #10; design da 006b em curso para o gate 2)
+Atualizado: 2026-12-06 (troca de chat a pedido do Henrique; tudo no `main`, menos a app da 007a em curso, guardada em `docs/wip/007a-app-wip.patch`)
 
 ## Agora
 
@@ -11,12 +11,15 @@ Atualizado: 2026-12-06 (005a no PR #10 à espera do merge; 006a completa e aprov
 - Testes: `flutter test --exclude-tags design-review` 1190 verdes; `flutter analyze` só com os 6 erros antigos de `spike/004_extraction/pdfrx_probe`. Goldens da 001 a 004a regenerados (`test/design_review/`).
 - Uso: último registo (36.º, 02/12) janela nova; ver `docs/usage-log.md`.
 
-## Ponto de retoma (06/12)
+## Ponto de retoma (06/12, noite, chat novo)
 
-1. *(feito: gate 4 da 006a aprovado a 06/12; PR #10 passa a cobrir 005a + 006a)*
-2. **006b, design para o gate 2** (designer opus, em curso): secção "Gate 2 da 006b" em `docs/features/006-pedido-publico/03-design.md` e renders em `renders/006b/`. Depois: gate 2 com o Henrique, `04-plan.md` da 006b pelo lead.
-3. **PR #10 (005a + 006a) à espera do merge do Henrique.** Quando ele disser "vou fazer merge", confirmar testes verdes no último commit. Depois do merge, o branch recomeça do `main` (ver regras de git).
-4. Antes de clientes reais: chave Turnstile (registo fechado desde 05/12), parecer jurídico, feature "Apagar a conta"; verificar o trigger do 1.º início de sessão com o 1.º registo real.
+Branch: partir do `main` (tudo integrado a 06/12). O branch da sessão anterior era `ccr-bd31650b-6ydnwu`.
+
+1. **007a Apagar a conta** (`docs/features/007-apagar-conta/04-plan.md`):
+   - **Gate 3 APROVADO pelo Henrique a 06/12 ("Aplica e configura"), ainda NÃO aplicado.** Fazer pela ordem: aplicar `supabase/migrations/20261207120000_007a_account_deletion.sql` (API de gestão); publicar a função `account-deletion` e a `create-client` (resposta neutra a `client_unavailable`, já no repositório, por publicar); definir o segredo `ACCOUNT_DELETION_CRON_SECRET` (valor aleatório, nunca no chat) e os 3 `vault.create_secret` do cabeçalho da migração; acrescentar `{origem da app}/cliente/conta/apagar` às Redirect URLs do Auth (passo a passo em `supabase/functions/README.md`, secção account-deletion; o template do Magic Link fica para quando houver Brevo e domínio). Verificar ao vivo com as queries 1 a 8 do fim da migração e `supabase/tests/007a_isolation_matrix.sql` (esperado 35/0); registar em `docs/decisions.md`.
+   - **App (tarefa 2) a meio:** o trabalho está em `docs/wip/007a-app-wip.patch` (27 ficheiros; aplica-se limpo com `git apply docs/wip/007a-app-wip.patch` sobre o `main`). Com o patch aplicado, 54 testes falhavam (sobretudo `test/features/auth/auth_screens_test.dart` e `qa_fixes_test.dart`, mais 1 em `router_002`, `router_006a` e `client_request_page_test`): retomar com um flutter-dev (opus), acabar os ecrãs, pôr os testes verdes, apagar o patch. Depois QA (opus) e polimento.
+2. **006b** (`docs/features/006-pedido-publico/04-plan-006b.md`, QA em `05-qa-006b.md`): `006b2` e `006b3` aplicadas e verificadas ao vivo a 06/12 (006b3 10/0, 006b 43/0). Falta: flutter-dev usa `status`/`refused_at` do `get_request` no BUG-6 da app (`client_request_group_page.dart`, `respond_view.dart`) e a barra fixa "Enviar" escondida num pedido recusado (`client_request_page.dart`), e tira o `skip` de `test/features/client_requests/qa_006b_refused_test.dart`; reteste do QA; polimento (designer opus; renders ainda com 13% → 14%); gate 4 com o risco Q11 (o escritório percebe que houve uma escolha).
+3. Antes de clientes reais: chave Turnstile (registo fechado desde 05/12), Brevo + domínio (emails da 007a), parecer jurídico, rever as listas da 006b (`PENDENTES-HENRIQUE.md`).
 
 ## Como retomar (chat novo)
 
@@ -30,9 +33,8 @@ Atualizado: 2026-12-06 (005a no PR #10 à espera do merge; 006a completa e aprov
 
 ## Bugs e riscos em aberto
 
-- 003: `respond_copy.dart` ainda sem espaço não separável entre número e palavra (`confirmSummary`, `confirmSummaryShort`, `reasonMissing`, `andMore`); depois regenerar `responder-confirmar-*` da 003 (sobra do polimento da 005a, baixa).
 
-- 001: bug 14 (aviso offline só depois de um pedido falhar). O bug 16 (botões anunciados duas vezes, `app_pressable.dart:72`) não foi replicado nos widgets novos, mas continua no da 001.
+- 001: bug 14 (aviso offline só depois de um pedido falhar). O bug 16 (botões anunciados duas vezes) foi corrigido a 06/12 (`AppPressable`, confirmado no build web: um nó de botão por ação); falta o teste à mão com TalkBack/VoiceOver (checklist 8 da 001).
 - 003: ver ressalvas do `05-qa.md`: teto de 2 MB por imagem por confirmar com fotos reais (D2: se alguma passar, recomprimir a q70); `url_launcher` em falta para abrir/descarregar fora da web; HEIC escolhido em "Escolher ficheiro" não é lido na app nativa; cancelar durante a troca deixa a troca feita; objeto novo órfão se o antigo sair noutro aparelho (limpeza passada 1 h); o aviso de saída só cobre uploads ativos.
 - 002: email com sessão real por testar; o limite de 60 s faz falhar o email de um 2.º lote ao mesmo cliente em menos de 60 s; `_refresh` do `ClientsController` limita a 199 linhas; o motivo da retirada não é mostrado ao mediador ("Sem acesso", decisão D1).
 

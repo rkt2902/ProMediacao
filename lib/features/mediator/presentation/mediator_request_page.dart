@@ -8,11 +8,14 @@ import '../../../core/format/dates.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../auth/presentation/session_colophon.dart';
 import '../../notifications/presentation/mediator_frame.dart';
+import '../../requests/application/premium_confirm_controller.dart';
+import '../../requests/application/refuse_request_controller.dart';
 import '../../requests/application/request_detail_controller.dart';
 import '../../requests/application/responses_view_controller.dart';
 import '../../requests/domain/request_models.dart';
 import '../data/file_url_opener.dart';
 import 'mediator_copy.dart';
+import 'premium_confirm_section.dart';
 import 'request_copy.dart';
 import 'request_head.dart';
 import 'request_parts.dart';
@@ -50,6 +53,10 @@ class _MediatorRequestPageState extends State<MediatorRequestPage> {
   RequestDetailController? _controller;
   ResponsesViewController? _responses;
 
+  // 006b: só nos pedidos do cliente (pode ter nascido de uma escolha).
+  PremiumConfirmController? _premium;
+  RefuseRequestController? _refuse;
+
   RequestDetailController get c => _controller!;
 
   @override
@@ -69,8 +76,26 @@ class _MediatorRequestPageState extends State<MediatorRequestPage> {
     )..start();
   }
 
+  /// Cria as secções da escolha quando se sabe que o pedido é do cliente.
+  void _ensureChosenControllers(RequestDetail d) {
+    if (_premium != null || d.origin != RequestOrigin.cliente) return;
+    final s = AppScope.of(context);
+    _premium = PremiumConfirmController(
+      s.officeOffers,
+      s.connectivity,
+      requestId: widget.requestId,
+    )..start();
+    _refuse = RefuseRequestController(
+      s.officeOffers,
+      s.connectivity,
+      requestId: widget.requestId,
+    )..start();
+  }
+
   @override
   void dispose() {
+    _premium?.dispose();
+    _refuse?.dispose();
     _controller?.dispose();
     _responses?.dispose();
     super.dispose();
@@ -96,6 +121,9 @@ class _MediatorRequestPageState extends State<MediatorRequestPage> {
         final online = services.connectivity.online;
         final session = services.session;
         final detail = c.detail;
+        if (c.load == RequestDetailLoad.ready && detail != null) {
+          _ensureChosenControllers(detail);
+        }
         if (c.load == RequestDetailLoad.ready &&
             detail != null &&
             detail.stage != RequestStage.created) {
@@ -105,6 +133,8 @@ class _MediatorRequestPageState extends State<MediatorRequestPage> {
             requestId: widget.requestId,
             opener: widget.opener,
             now: widget.now,
+            premium: _premium,
+            refuse: _refuse,
           );
         }
         return MediatorFrame(
@@ -133,6 +163,8 @@ class _MediatorRequestPageState extends State<MediatorRequestPage> {
                 detail: detail!,
                 responses: _responses!,
                 currentUserName: session.session?.fullName,
+                premium: _premium,
+                refuse: _refuse,
               ),
             },
           ),
@@ -148,11 +180,17 @@ class _NotSent extends StatelessWidget {
     required this.detail,
     required this.responses,
     required this.currentUserName,
+    this.premium,
+    this.refuse,
   });
 
   final RequestDetail detail;
   final ResponsesViewController responses;
   final String? currentUserName;
+
+  /// Pedido nascido de uma escolha (006b).
+  final PremiumConfirmController? premium;
+  final RefuseRequestController? refuse;
 
   Widget _note(RequestDetail d) => MessageNote(
     label: RequestCopy.noteLabel(d, currentUserName),
@@ -175,6 +213,8 @@ class _NotSent extends StatelessWidget {
       children: [
         RequestHead(detail: d),
         const SizedBox(height: AppSpace.s32),
+        if (premium != null)
+          ChosenTopSections(premium: premium!, refuse: refuse),
         // Pedido do cliente: a nota vem antes do trabalho (render do gate 2).
         if (d.origin == RequestOrigin.cliente && d.message != null) ...[
           _note(d),
@@ -227,6 +267,8 @@ class _NotSent extends StatelessWidget {
         ),
         const SizedBox(height: AppSpace.s24),
         Text(RequestCopy.readOnly, style: muted),
+        if (premium != null && refuse != null)
+          ChosenRefuseSection(premium: premium!, refuse: refuse!),
         const SizedBox(height: AppSpace.s48),
       ],
     );

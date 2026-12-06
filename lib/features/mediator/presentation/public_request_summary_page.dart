@@ -10,11 +10,14 @@ import '../../notifications/presentation/mediator_frame.dart';
 import '../../public_requests/presentation/public_requests_copy.dart';
 import '../../public_requests/presentation/public_summary_rows.dart';
 import '../../public_requests/presentation/see_group.dart';
+import '../../requests/application/block_client_controller.dart';
 import '../../requests/application/public_request_summary_controller.dart';
 import '../../requests/domain/public_request_models.dart';
 import 'mediator_copy.dart';
+import 'offers_copy.dart';
 import 'public_requests_copy.dart';
 import 'request_parts.dart';
+import 'summary_offer_group.dart';
 
 /// Resumo de um pedido público para o mediador (006a, ecrã 8): a mesma folha
 /// do cliente, sem as marcas de simplificação e sem selecionar o texto, e o
@@ -32,6 +35,7 @@ class PublicRequestSummaryPage extends StatefulWidget {
 
 class _PublicRequestSummaryPageState extends State<PublicRequestSummaryPage> {
   PublicRequestSummaryController? _c;
+  BlockClientController? _block;
 
   PublicRequestSummaryController get c => _c!;
 
@@ -44,20 +48,32 @@ class _PublicRequestSummaryPageState extends State<PublicRequestSummaryPage> {
       s.officePublicRequests,
       s.connectivity,
       publicRequestId: widget.publicRequestId,
+      offers: s.officeOffers,
+      offersHandoff: s.offersHandoff,
     )..start();
+    _block = BlockClientController(
+      s.officeOffers,
+      s.connectivity,
+      publicRequestId: widget.publicRequestId,
+    );
   }
 
   @override
   void dispose() {
+    _block?.dispose();
     _c?.dispose();
     super.dispose();
   }
 
   void _toList() => goTo(context, AppRoutes.mediatorPublicRequests);
 
+  void _giveOffer() =>
+      goTo(context, AppRoutes.mediatorOfferForm(widget.publicRequestId));
+
   @override
   Widget build(BuildContext context) {
     final services = AppScope.of(context);
+    final wide = AppBreakpoints.fromContext(context) == Breakpoint.largo;
     return ListenableBuilder(
       listenable: Listenable.merge([
         c,
@@ -67,17 +83,31 @@ class _PublicRequestSummaryPageState extends State<PublicRequestSummaryPage> {
       builder: (context, _) {
         final online = services.connectivity.online;
         final session = services.session;
+        final r = c.request;
+        final showBar =
+            !wide &&
+            c.load == PublicSummaryLoad.ready &&
+            r != null &&
+            c.myOfferLoaded &&
+            c.myOffer == null;
         return MediatorFrame(
           tabLabel: session.session?.officeName ?? MediatorCopy.fallbackOffice,
           accountName: accountNameFor(session.session),
           onSignOut: session.signOut,
           backLabel: MediatorPublicCopy.backToList,
           onBack: _toList,
-          maxWidth: AppSize.larguraLeitura,
+          maxWidth: wide ? AppSize.larguraLista : AppSize.larguraLeitura,
           banner: OfflineBar(
             visible: !online,
             message: MediatorPublicCopy.offlineSummary(c.loadedAt),
           ),
+          bottom: showBar
+              ? GiveOfferBar(
+                  request: r,
+                  reason: giveOfferBlockReason(c, r),
+                  onGive: _giveOffer,
+                )
+              : null,
           colophon: const SessionColophon(),
           child: Padding(
             padding: const EdgeInsets.only(top: PageFrame.contentTop),
@@ -120,7 +150,12 @@ class _PublicRequestSummaryPageState extends State<PublicRequestSummaryPage> {
           children: [
             title(MediatorPublicCopy.unavailableTitle),
             const SizedBox(height: AppSpace.s8),
-            Text(MediatorPublicCopy.unavailableBody, style: muted),
+            Text(
+              c.blocked
+                  ? MediatorOffersCopy.blockedSupport
+                  : MediatorPublicCopy.unavailableBody,
+              style: muted,
+            ),
             const SizedBox(height: AppSpace.s24),
             PrimaryButton(
               label: MediatorPublicCopy.entryView,
@@ -165,6 +200,56 @@ class _PublicRequestSummaryPageState extends State<PublicRequestSummaryPage> {
     }
     final r = c.request;
     if (r == null) return const SizedBox.shrink();
+    final wide = bp == Breakpoint.largo;
+    final group = YourOfferGroup(
+      controller: c,
+      request: r,
+      showGiveButton: wide,
+      onGive: _giveOffer,
+      onEdit: _giveOffer,
+    );
+    final notSeen = const SeeGroup(
+      icon: Icons.visibility_off,
+      title: MediatorPublicCopy.notSeenTitle,
+      lines: MediatorPublicCopy.notSeen,
+    );
+    final sheet = _sheet(r);
+    final Widget main;
+    if (wide) {
+      main = Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: AppSize.larguraLeitura,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                sheet,
+                const SizedBox(height: AppSpace.s32),
+                notSeen,
+              ],
+            ),
+          ),
+          const SizedBox(width: AppSpace.s48),
+          Expanded(child: group),
+        ],
+      );
+    } else {
+      main = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          sheet,
+          if (c.myOffer != null) ...[
+            const SizedBox(height: AppSpace.s32),
+            group,
+          ],
+          const SizedBox(height: AppSpace.s32),
+          notSeen,
+        ],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -173,12 +258,17 @@ class _PublicRequestSummaryPageState extends State<PublicRequestSummaryPage> {
         const SizedBox(height: AppSpace.s8),
         Text(MediatorPublicCopy.summaryIntro, style: muted),
         const SizedBox(height: AppSpace.s32),
-        _sheet(r),
-        const SizedBox(height: AppSpace.s32),
-        const SeeGroup(
-          icon: Icons.visibility_off,
-          title: MediatorPublicCopy.notSeenTitle,
-          lines: MediatorPublicCopy.notSeen,
+        main,
+        const SizedBox(height: AppSpace.s48),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: AppSize.larguraLeitura),
+            child: BlockClientBlock(
+              controller: _block!,
+              onBlocked: c.markBlocked,
+            ),
+          ),
         ),
         const SizedBox(height: AppSpace.s48),
       ],

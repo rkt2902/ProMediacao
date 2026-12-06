@@ -94,8 +94,9 @@ class PublicRequestController extends ChangeNotifier {
   PublicCancelPhase get cancelPhase => _phase;
   PublicCancelError? get cancelError => _cancelError;
 
-  /// O bloco "Cancelar o pedido" existe (só à espera de ofertas).
-  bool get showCancel => _detail != null && _detail!.request.status.canCancel;
+  /// O bloco "Cancelar o pedido" existe (006b: até à escolha, com ou sem
+  /// ofertas).
+  bool get showCancel => _detail != null && _detail!.request.phase.canCancel;
 
   /// "Cancelar o pedido" ativo (offline: desativado com "Sem ligação. Pode
   /// cancelar quando a ligação voltar.").

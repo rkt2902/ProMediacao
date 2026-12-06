@@ -1,4 +1,6 @@
-# Renders da 006a: pedido público (gate 2, 1.ª volta)
+# Renders da 006: pedido público (gate 2 da 006a e da 006b)
+
+A 006a está nesta pasta; a 006b está em `006b/` (ver "Gate 2 da 006b", no fim).
 
 Estas são as referências visuais de cada ecrã e estado da fase 006a, feitas **antes** da implementação.
 
@@ -129,3 +131,91 @@ A **decisão 2** ("Propostas" na 005a) não tem render: é tirar uma secção de
 - O link expirado (ecrã da 001).
 - Os estados de carregar, erro e offline de Os meus pedidos (iguais à 005a).
 - O que é da 006b e da 006c: ofertas, escolha, suspensão, limite de leitura, fusível e admin.
+
+---
+
+# Gate 2 da 006b: ofertas, escolha, prémio firme, Recusar e Bloquear
+
+Referências da fase 006b em `006b/`, feitas **antes** da implementação, com o mesmo método e o mesmo harness da 006a.
+
+- **O que é novo:** `src/ofertas.css` e `src/ofertas.js` (a folha da oferta `OfferSheet` e as fixtures), e as páginas `src/ofertas.html`, `src/escolher.html`, `src/pedido-feito.html`, `src/meus-pedidos-ofertas.html`, `src/mediador-ofertas.html` e `src/fluxos-006b.html`. Reutiliza tudo o que a 006a reutiliza, mais `publico.css` e `publico.js`.
+- **Gerar de novo:** `node docs/features/006-pedido-publico/renders/src/shoot.js 006b [nomes, aceita prefixo*]`. A lista está em `src/shots-006b.js`; `fluxo-006b` usa os PNG, por isso gera-se no fim. Sem o argumento `006b`, o comando gera a 006a como antes.
+- **Abrir no navegador:** `http://localhost:8000/docs/features/006-pedido-publico/renders/src/ofertas.html?estado=normal` (estados no comentário de cada página).
+- **Ícones:** nenhum novo (`check`, `remove_circle_outline`, `schedule`, `block`, `undo`, `visibility`, `visibility_off`, `warning_amber`, do subconjunto da 005a).
+- **Dados fictícios** (fixtures do `03-design.md`, "Fixtures (006b)"): o Automóvel da Joana em Braga (`7KQ-4M2`); 3 ofertas por ordem de chegada (Ribeira Seguros 410 a 520 €, Gabinete … Vale do Sousa & Filhos, Lda. 465 a 590 € com a nota de 194 caracteres, Minho Seguros Mediação 380 a 495 € sem nota); escolha a 5 dez 2026, prazo de confirmação a 10 dez (o dia 8 é feriado); prémio firme 498 € ou 590 € (14% acima).
+
+## Para o gate 2 da 006b (um por assunto)
+
+| # | Ficheiro (em `006b/`) | O que mostra |
+| --- | --- | --- |
+| 1 | `fluxo-006b.png` | Storyboard em três filas: a mediadora dá a oferta (desktop); a cliente compara e escolhe (telemóvel); o escritório confirma o prémio e a cliente vê os dois valores |
+| 2 | `ofertas-completo-desktop.png`, `ofertas-telemovel.png`, `ofertas-uma-desktop.png` | **Decisão 1**: as 3 folhas lado a lado com as linhas alinhadas, por ordem de chegada, "Indicativo" em todas, o mesmo botão; empilhadas no telemóvel; 1 oferta em 640 |
+| 3 | `ofertas-indisponivel-desktop.png`, `ofertas-terminou-telemovel.png` | Oferta expirada e "Já não disponível" (bloqueio, sem motivo); 14 dias sem escolha |
+| 4 | `escolher-completo-desktop.png`, `escolher-telemovel.png`, `escolher-outra-telemovel.png` | A escolha é o consentimento: o nome do escritório, "Quem passa a ver / Fica consigo", o que acontece a seguir, o texto da 001; "Cancelar" e "Dar acesso e escolher" iguais |
+| 5 | `pedido-feito-desktop.png`, `meus-pedidos-ofertas-telemovel.png` | Depois de escolher: o ecrã de resposta da 005a com "Acesso dado a Ribeira Seguros. Pedido feito." e a secção "Pedido público"; Os meus pedidos com os estados novos |
+| 6 | `ofertas-escolhida-telemovel.png`, `ofertas-prazo-desktop.png`, `ofertas-trocar-telemovel.png`, `ofertas-recusado-desktop.png` | À espera da confirmação (as outras sem "Escolher", com a razão); prazo passado; **decisão 3**: "E o acesso de Ribeira Seguros?" com dois botões iguais; o escritório recusou |
+| 7 | `ofertas-confirmado-desktop.png`, `ofertas-acima-completo-telemovel.png`, `ofertas-retirar-telemovel.png` | Indicativo e confirmado lado a lado na cabeça; 14% acima com o motivo, o aviso e "Retirar acesso e voltar às ofertas" |
+| 8 | `mediador-resumo-desktop.png`, `mediador-resumo-enviada-desktop.png`, `mediador-resumo-telemovel.png` | O resumo com a coluna "A sua oferta" e "Dar oferta"; depois de enviar, "Oferta enviada" no sítio, por cima da folha como o cliente a vê |
+| 9 | `mediador-oferta-completo-desktop.png`, `mediador-oferta-completo-telemovel.png`, `mediador-oferta-erro-desktop.png`, `mediador-oferta-nota-telemovel.png` | **Decisão 2**: "Dar oferta" numa página com "Assim o cliente vê a sua oferta" ao vivo; validação do intervalo (1,35 ×) e nota com contactos |
+| 10 | `mediador-ofertas-desktop.png`, `mediador-ofertas-telemovel.png` | **Decisão 4 e 7**: "As minhas ofertas" como 2.ª secção de Pedidos públicos, com os 5 carimbos (Escolhida a verde) |
+| 11 | `mediador-pedido-completo-desktop.png`, `mediador-pedido-acima-desktop.png`, `mediador-pedido-confirmar-telemovel.png`, `mediador-pedido-confirmado-desktop.png` | O pedido nascido da escolha: "Confirmar o prémio" com o motivo acima do máximo, a confirmação antes e o resultado no sítio |
+| 12 | `mediador-pedido-recusar-telemovel.png`, `mediador-resumo-bloquear-desktop.png`, `mediador-bloqueados-desktop.png` | Recusar (final, o acesso mantém-se); Bloquear pelo resumo sem saber quem é; desbloquear em Clientes |
+
+As **decisões 5 e 6** (o cliente não recusa nem bloqueia; "Alterada a" visível ao cliente) não têm render próprio: estão descritas no `03-design.md` (a 6 aparece em `mediador-resumo-alterada-*`).
+
+## Índice da 006b
+
+### 9. Pedido público com ofertas (`src/ofertas.html`)
+| Ficheiros | Estado |
+| --- | --- |
+| `ofertas-uma-*` | 1 oferta, o pedido ainda aceita ofertas ("1 oferta. Pode escolher já.") |
+| `ofertas-*`, `ofertas-completo-*` | 3 ofertas, "Escolha até 19 dez 2026" |
+| `ofertas-indisponivel-*` | Uma expirada e uma "Já não disponível" |
+| `ofertas-escolhida-*` | À espera da confirmação, "Responder ao pedido"; as outras desativadas com a razão |
+| `ofertas-prazo-*`, `ofertas-trocar-*` | O escritório não confirmou no prazo; a pergunta antes de escolher outra |
+| `ofertas-recusado-*` | O escritório recusou; pode escolher outra |
+| `ofertas-confirmado-*`, `ofertas-acima-*`, `ofertas-acima-completo-telemovel`, `ofertas-retirar-*` | Prémio dentro; 14% acima com o aviso; confirmação de retirar o acesso |
+| `ofertas-terminou-*` | 14 dias sem escolha |
+| `ofertas-a-carregar-*`, `ofertas-offline-*` | Skeleton; sem ligação ("Escolher" e "Cancelar" desativados com a razão) |
+
+### 10. Escolher a oferta (`src/escolher.html`)
+| Ficheiros | Estado |
+| --- | --- |
+| `escolher-*`, `escolher-completo-*` | Ribeira Seguros |
+| `escolher-outra-*` | Minho Seguros Mediação, com "Ribeira Seguros deixa de ver os seus dados ao mesmo tempo." |
+| `escolher-a-partilhar-*`, `escolher-erro-*` | "A partilhar…"; rede (na barra, "Tentar de novo") |
+| `escolher-indisponivel-*` | O servidor recusou: só "Voltar às ofertas" |
+| `escolher-offline-*`, `escolher-a-carregar-*` | Faixa e botão desativado com a razão; skeleton |
+
+### 11 e 12. Depois de escolher (`src/pedido-feito.html`, `src/meus-pedidos-ofertas.html`)
+| Ficheiros | Estado |
+| --- | --- |
+| `pedido-feito-*`, `pedido-feito-completo-telemovel` | Ecrã de resposta da 005a com o aviso e a secção "Pedido público" |
+| `meus-pedidos-ofertas-*` | O pedido em "Por responder" e os estados novos em "Pedidos públicos" |
+
+### 13 e 14. Mediador: resumo e Dar oferta (`src/mediador-ofertas.html?ecra=resumo|oferta`)
+| Ficheiros | Estado |
+| --- | --- |
+| `mediador-resumo-*`, `-completo-*` | Antes de dar: "Dar oferta" na coluna (largo) ou na barra fixa |
+| `mediador-resumo-enviada-*`, `mediador-resumo-enviada-completo-telemovel`, `mediador-resumo-alterada-*` | Oferta enviada (realce); já alterada uma vez |
+| `mediador-resumo-offline-*`, `mediador-resumo-a-carregar-*` | Sem ligação; skeleton |
+| `mediador-resumo-bloquear-*`, `mediador-resumo-bloqueado-*` | Confirmação do bloqueio; depois de bloquear |
+| `mediador-oferta-*`, `-completo-*` | Formulário preenchido e a folha ao vivo (no telemóvel, os botões no fim do fluxo) |
+| `mediador-oferta-inicio-*` | Vazio |
+| `mediador-oferta-erro-*`, `mediador-oferta-nota-*` | Validação (intervalo, coberturas); nota com contactos recusada pelo servidor |
+| `mediador-oferta-a-enviar-*`, `mediador-oferta-erro-rede-*`, `mediador-oferta-fechado-*`, `mediador-oferta-offline-*` | "A enviar a oferta…"; rede; já não aceita ofertas; sem ligação |
+| `mediador-oferta-alterar-*` | Edição única |
+
+### 15 a 18. Mediador: As minhas ofertas, confirmar o prémio, bloqueados, sino
+| Ficheiros | Estado |
+| --- | --- |
+| `mediador-ofertas-*`, `-completo-*`, `mediador-ofertas-vazio-*` | Lista com "inclui a sua" e As minhas ofertas com os 5 estados; vazio |
+| `mediador-pedido-*`, `-completo-*` | Confirmar o prémio, 498 € (dentro) |
+| `mediador-pedido-acima-*`, `mediador-pedido-confirmar-*` | 590 €, motivo; a confirmação antes |
+| `mediador-pedido-confirmado-*`, `mediador-pedido-prazo-*`, `mediador-pedido-recusar-*` | Confirmado; prazo passado; recusar |
+| `mediador-bloqueados-*` | Bloqueados por pedido público (folha lateral; página no telemóvel) |
+| `mediador-notificacoes-*` | "A sua oferta foi escolhida: Automóvel, Braga" |
+
+## Não renderizado (006b)
+
+Ver o fim do `03-design.md` ("Renders (006b)").

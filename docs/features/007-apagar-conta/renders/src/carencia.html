@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A sua conta vai ser apagada · referência 007a</title>
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/base.css">
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/pedidos.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/respostas.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/hierarquia.css">
+<link rel="stylesheet" href="../../../005-pedidos-cliente/renders/src/cliente.css">
+<link rel="stylesheet" href="../../../006-pedido-publico/renders/src/publico.css">
+<link rel="stylesheet" href="apagar.css">
+</head>
+<!-- Ecrã da carência: o único ecrã acessível enquanto a conta está "em apagamento" (qualquer endereço da app leva aqui;
+     um link mágico novo também). Estados (?estado=):
+     pedido      chegada depois de pedir: aviso "Apagamento pedido." na cabeça
+     normal      visita seguinte (sem aviso)
+     ja-pedido   pedido repetido noutro aparelho ou separador: o servidor devolve o pedido que já existe
+     a-cancelar  "A cancelar…" no botão
+     erro        falhou o cancelamento: erro no elemento, a conta continua marcada
+     offline     faixa; botão desativado com a razão
+     sem-email   o email com o link para cancelar falhou 3 vezes: diz-se, e cancelar aqui continua possível -->
+<body data-colofao="cliente">
+<div id="offline"></div>
+<main class="frame"><div class="in" id="pagina"></div></main>
+<script src="../../../002-novo-pedido/renders/src/catalogo.js"></script>
+<script src="../../../003-responde-pedido/renders/src/respostas.js"></script>
+<script src="../../../005-pedidos-cliente/renders/src/cliente.js"></script>
+<script src="../../../006-pedido-publico/renders/src/publico.js"></script>
+<script src="apagar.js"></script>
+<script src="../../../002-novo-pedido/renders/src/estado.js"></script>
+<script>
+(function () {
+  const e = document.body.dataset.estado;
+  const P = document.getElementById('pagina');
+  const c = AP.maria;
+  const off = e === 'offline';
+  if (off) document.getElementById('offline').innerHTML = F.offline('Sem ligação à internet. Cancelar o apagamento fica disponível quando a ligação voltar.');
+
+  // Sem sino: durante a carência não há notificações nem outras páginas. "Sair" fica.
+  const topo = C.pasta(0, 'Os meus dados', false);
+  const cab = `<header class="cabeca-pag"><h1 class="titulo mt32">A sua conta vai ser apagada a ${AP.data}</h1>
+    <p class="corpo ident mt4" style="overflow-wrap:anywhere">${c.email}</p>
+    <p class="registo tenue mt4">Pedido a ${AP.pedido} · apagamento a ${AP.dataHora}</p></header>`;
+
+  const avisos = {
+    pedido: R.aviso(IC.ok, '<p class="corpoForte">Apagamento pedido.</p><p class="corpoPequeno mt4">Os escritórios já não veem os seus dados. Vai receber um email com um link para cancelar.</p>', '', 'mt32'),
+    'ja-pedido': R.aviso(IC.info, `<p class="corpoForte">O apagamento já tinha sido pedido.</p><p class="corpoPequeno mt4">Foi pedido a ${AP.reg(AP.pedido)}. Nada foi repetido e a data não mudou.</p>`, '', 'mt32'),
+    'sem-email': R.aviso(IC.aviso, `<p class="corpoForte">Não conseguimos enviar o email com o link para cancelar.</p><p class="corpoPequeno mt4">O apagamento continua marcado para ${AP.reg(AP.data)}. Pode cancelar aqui até lá.</p>`, '', 'mt32'),
+  };
+
+  const botao = e === 'a-cancelar' ? `<div class="btn cheio principal"><span class="spin"></span>A cancelar…</div>`
+    : btn('Cancelar o apagamento', off ? 'desativado principal' : 'cheio principal');
+  const acao = `<div class="acao-carencia">${botao}
+    ${off ? '<p class="razao mt8">Precisa de ligação para cancelar o apagamento.</p>' : ''}
+    ${e === 'erro' ? '<p class="msg-erro"><span class="ic">' + IC.erro + '</span><span>Não foi possível cancelar. A conta continua marcada para apagar. Tente de novo.</span></p>' : ''}
+    <p class="corpoPequeno depois">A conta volta ao normal. Os escritórios não voltam a ter acesso: se quiser partilhar de novo, aceite o próximo pedido de cada um.</p></div>`;
+
+  const sFeito = C.seccao('O que já aconteceu', AP.pedido, `<div class="seccao-corpo" style="margin-top:var(--s16)">${AP.frases([
+    [IC.feito, `Os ${AP.n(c.esc, 'escritório', 'escritórios')} com acesso deixaram de ver os seus dados.`],
+    [IC.feito, 'O seu pedido público foi cancelado e as ofertas foram apagadas.'],
+    [IC.feito, 'As sessões noutros aparelhos terminaram.'],
+  ], 'feito')}</div>`);
+  const sFalta = C.seccao('O que acontece a seguir', `a ${AP.data}`, `<div class="seccao-corpo" style="margin-top:var(--s16)">${AP.frases([
+    [IC.pendente, `Os seus ${AP.n(c.fich, 'ficheiro', 'ficheiros')}, os ${AP.n(c.ped, 'pedido', 'pedidos')} e a conta são apagados.`],
+    [IC.pendente, 'Recebe um último email a confirmar. Depois, o seu email não fica guardado.'],
+    [IC.pendente, 'Fica conservado, sem o seu nome, o registo das autorizações e das ações, durante 5&nbsp;anos.'],
+  ])}</div>`);
+  const nota = `<p class="corpoPequeno media mt32">Enquanto espera, a conta está parada: os pedidos e os documentos já não abrem.</p>`;
+
+  P.innerHTML = topo + `<article class="col-leitura">${cab}${avisos[e] || ''}${acao}${sFeito}${sFalta}${nota}</article>`;
+})();
+</script>
+<script src="../../../002-novo-pedido/renders/src/colofao.js"></script>
+</body>
+</html>
