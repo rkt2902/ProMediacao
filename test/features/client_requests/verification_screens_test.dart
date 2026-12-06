@@ -618,7 +618,7 @@ void main() {
       expect(find.text('Já enviado'), findsOneWidget);
       expect(find.text('0 de 1 enviados de novo'), findsOneWidget);
       expect(find.text('Faltam 1 itens.'), findsNothing);
-      expect(find.text('Falta 1 item.'), findsOneWidget);
+      expect(find.text('Falta 1\u00A0item.'), findsOneWidget);
       final send = tester.widget<PrimaryButton>(
         find.widgetWithText(PrimaryButton, RespondCopy.send),
       );
