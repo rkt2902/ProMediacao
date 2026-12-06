@@ -28,7 +28,7 @@ window.OF = {
       : f.estado === 'indisp' ? F.carimbo('inativo', 'Já não disponível', IC.recusado) : '';
     const linhaEsc = f.estado === 'escolhida' ? `<p class="corpoForte of-esc"><span class="ic">${IC.ok}</span><span>Escolheu esta oferta a 5 dez 2026, 18:20</span></p>`
       : f.estado === 'recusada' ? `<p class="corpoForte of-esc"><span class="ic">${IC.recusado}</span><span>Ribeira Seguros recusou o pedido a 8 dez 2026</span></p>` : '';
-    const cab = `<div class="of-r of-cab">${f.semNum ? '' : `<p class="registo tenue of-meta"><span>Oferta ${o.n} de ${total}</span><span>Recebida a ${o.quando}</span>${f.alterada ? '<span>Alterada a 4 dez 2026, 15:10</span>' : ''}</p>`}
+    const cab = `<div class="of-r of-cab">${f.meta ? `<p class="registo tenue of-meta"><span>${f.meta}</span></p>` : `<p class="registo tenue of-meta"><span>Oferta ${o.n} de ${total}</span><span>Recebida a ${o.quando}</span>${f.alterada ? '<span>Alterada a 4 dez 2026, 15:10</span>' : ''}</p>`}
       ${carimbo ? `<div class="mt8">${carimbo}</div>` : ''}
       <h3 class="subtitulo of-nome">${o.esc}</h3><p class="registo tenue mt4">${o.dist} · N.º ASF ${o.asf}</p>${linhaEsc ? `<div class="mt12">${linhaEsc}</div>` : ''}</div>`;
     if (f.estado === 'indisp') {

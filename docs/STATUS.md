@@ -1,6 +1,6 @@
 # Estado do projeto
 
-Atualizado: 2026-12-06 (005a no PR #10 à espera do merge; **006a completa, gate 4 à espera do Henrique**; design da 006b em curso para o gate 2)
+Atualizado: 2026-12-06 (005a no PR #10 à espera do merge; 006a completa e aprovada (gate 4, 06/12), no PR #10; design da 006b em curso para o gate 2)
 
 ## Agora
 
@@ -13,9 +13,9 @@ Atualizado: 2026-12-06 (005a no PR #10 à espera do merge; **006a completa, gate
 
 ## Ponto de retoma (06/12)
 
-1. **Gate 4 da 006a, à espera do Henrique.** Tudo feito: QA passa com ressalvas (`05-qa.md`), 006a2 aplicada e verificada (05/12), polimento fechado em 3 ciclos (`polimento.md`), 1538 testes verdes. Pergunta: aprovar e juntar a 006a ao PR #10 (recomendado: atualizar título/descrição do PR #10 para 005a + 006a e um só merge; antes do merge confirmar testes verdes no último commit).
+1. *(feito: gate 4 da 006a aprovado a 06/12; PR #10 passa a cobrir 005a + 006a)*
 2. **006b, design para o gate 2** (designer opus, em curso): secção "Gate 2 da 006b" em `docs/features/006-pedido-publico/03-design.md` e renders em `renders/006b/`. Depois: gate 2 com o Henrique, `04-plan.md` da 006b pelo lead.
-3. **005a, gate 4:** PR #10 à espera do merge do Henrique (o branch leva a 006a por cima).
+3. **PR #10 (005a + 006a) à espera do merge do Henrique.** Quando ele disser "vou fazer merge", confirmar testes verdes no último commit. Depois do merge, o branch recomeça do `main` (ver regras de git).
 4. Antes de clientes reais: chave Turnstile (registo fechado desde 05/12), parecer jurídico, feature "Apagar a conta"; verificar o trigger do 1.º início de sessão com o 1.º registo real.
 
 ## Como retomar (chat novo)

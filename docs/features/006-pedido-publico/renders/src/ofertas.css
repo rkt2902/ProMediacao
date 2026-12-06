@@ -71,13 +71,13 @@
 .campo.erro .caixa.area { border-color: var(--erro); }
 .resumo-linha { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s12); }
 
-/* As minhas ofertas: Pedido | Oferta 200 | Estado 152 | Data 248 */
-.tmo .lin { grid-template-columns: minmax(0, 1fr) var(--colunaEtapa) var(--colunaEstado) var(--colunaData); align-items: start; }
+/* As minhas ofertas: Pedido | Oferta 200 | Estado e data 248 */
+.tmo .lin { grid-template-columns: minmax(0, 1fr) var(--colunaEtapa) var(--colunaData); align-items: start; }
 .tmo .lin:not(.cab) { padding: var(--s16) 0; }
 .tmo .so-medio { display: none; }
 @media (max-width: 1100px) {
   .tmo .lin { grid-template-columns: minmax(0, 1fr) var(--colunaData); }
-  .tmo .c-of, .tmo .c-data { display: none; }
+  .tmo .c-of { display: none; }
   .tmo .so-medio { display: block; }
 }
 @media (max-width: 639px) {
@@ -87,6 +87,7 @@
   .tmo .c-est { margin-top: var(--s12); }
 }
 .tmo .c-est .pilha { gap: var(--s4); }
+.tmo .c-est .acao { margin-left: calc(-1 * var(--s4)); }
 
 /* Rádios de motivo na área de trabalho */
 .motivo { margin-top: var(--s24); }
@@ -105,3 +106,10 @@
 .comp.comp-cab { max-width: var(--larguraFormulario); margin-top: var(--s12); }
 .lin-ic { display: flex; gap: var(--s8); align-items: flex-start; }
 .lin-ic .ic { margin-top: var(--s4); }
+.pag-bloq { display: none; }
+@media (max-width: 639px) {
+  [data-folha="bloqueados"] main.principal-pag, [data-folha="bloqueados"] .veu, [data-folha="bloqueados"] .folha-lateral, [data-folha="bloqueados"] .colofao { display: none; }
+  [data-folha="bloqueados"] .pag-bloq { display: block; }
+}
+.campo .caixa .sufixo { color: var(--tintaMedia); flex: none; }
+.oferta-linha { display: flex; flex-wrap: wrap; column-gap: var(--s12); align-items: baseline; }

@@ -35,7 +35,7 @@ Atualizado: 2026-12-02
 
 - [ ] **Rever o aviso de privacidade do registo** (rascunho escrito por um agente; tabela `public_request_texts`, `aviso_privacidade` 2026-12-03) e levá-lo ao jurista. Uma versão nova é uma linha nova.
 
-- [ ] **Gate 4 da 005a: rever e fazer o merge do PR #10** (https://github.com/rkt2902/ProMediacao/pull/10). Squash sugerido: `feat: pedidos iniciados pelo cliente (005a)`.
+- [ ] **Fazer o merge do PR #10 (005a + 006a, gates 4 aprovados)** (https://github.com/rkt2902/ProMediacao/pull/10). Antes, dizer ao lead "vou fazer merge" para ele confirmar os testes no último commit. Squash sugerido: `feat: pedidos do cliente e pedido público (005a e 006a)`.
 - [ ] **Checklist manual da 005a** (8 passos): `docs/features/005-pedidos-cliente/05-qa.md`, quando a app estiver online.
 
 - [ ] **Rever as listas do pedido público (006a):** os 36 modelos de automóvel "comuns" (os outros aparecem só pelo segmento, para não identificar a pessoa) e os distritos de baixa densidade (Beja, Bragança, Castelo Branco, Évora, Guarda, Portalegre). Estão na migração `supabase/migrations/20261204120000_006a_public_requests.sql` (tabela `public_request_options`); diz ao lead o que mudar.
