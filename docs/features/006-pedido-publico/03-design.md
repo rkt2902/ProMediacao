@@ -454,6 +454,8 @@ Com "reduzir movimento": tudo passa a corte direto; o realce fica estático e sa
 
 ## Notas para a 006b/006c
 
+> A 006b está desenhada em "Gate 2 da 006b", no fim deste ficheiro; onde as duas diferem, vale essa secção (dar a oferta numa página própria em vez de folha lateral; selo "Indicativo" como `TagLabel`).
+
 - **Ofertas (006b):**
   - Ocupam a secção "Ofertas" do ecrã 5, por ordem de chegada.
   - Com 2 ou 3 ofertas em largo, a página passa de 640 para `larguraLista` e as ofertas ficam lado a lado em colunas iguais. Em médio e compacto, em lista com régua.
@@ -499,3 +501,344 @@ Com "reduzir movimento": tudo passa a corte direto; o realce fica estático e sa
 | Lista e resumo | `renders/mediador-lista-*` (normal, completo, vazio, a-carregar, erro, offline, sem-adesao), `renders/mediador-resumo-*` (normal, completo, a-carregar, indisponivel) |
 
 Goldens de `test/design_review/` só no modo 2 (polimento), depois da implementação.
+
+---
+
+# Gate 2 da 006b: ofertas, escolha, prémio firme, Recusar e Bloquear
+
+> **1.ª volta, 06/12/2026.** Âmbito: stories 3.4 a 3.9, 5.6 a 5.10, 6 e 7.3 de `02-spec.md` e as linhas da matriz da story 9 que tocam em ofertas, escolha e bloqueio, com as decisões do gate 1, os riscos R1 a R5 de 05/12 e o P2.1 do polimento da 006a (`docs/decisions.md`). Renders em `renders/006b/` (tabela do gate e índice em `renders/README.md`).
+> Classificação: **extensão com a mesma identidade.** Continua a direção "o mesmo papel dos dois lados" e a regra "Dados que saem do cliente" do `DESIGN.md`. **Nenhum token novo, nenhuma cor nova, nenhuma fonte nova, nenhum ícone novo** (só os do subconjunto da 005a: `check`, `check_circle_outline`, `remove_circle_outline`, `schedule`, `block`, `undo`, `visibility`, `visibility_off`, `warning_amber`, `error_outline`, `arrow_forward`). Uma extensão de uso proposta: o carimbo "Escolhida" em `estadoAtivo` (decisão 4).
+
+## Diagnóstico (006b)
+
+- **Tarefa principal:**
+  - **Cliente:** comparar até 3 ofertas sem ser empurrado para nenhuma, e decidir a quem dá os seus dados sabendo exatamente o que passa a ver quem.
+  - **Mediador:** dar uma oferta honesta em poucos minutos a partir do resumo e, se for escolhido, confirmar o prémio com os dados completos.
+- **O que falharia com o default:**
+  - uma grelha de 3 `Card`s iguais com o preço gigante, um chip "Mais barata" e um botão cheio "Escolher" em cada um (é um comparador de preços, que a spec proíbe: sem ordenar, sem "melhor", sem destaque);
+  - "Escolher" a abrir um `AlertDialog` "Tem a certeza?" (a partilha dos dados passaria por um clique de confirmação);
+  - o formulário da oferta num diálogo, sem o mediador ver o que o cliente vai ver;
+  - o prémio confirmado num `SnackBar`, sem a comparação com o indicativo.
+- **O que tem de ficar evidente:**
+  1. As ofertas comparam-se **linha a linha**: o preço, a seguradora, as coberturas e a franquia de cada uma estão à mesma altura, por ordem de chegada, sem nenhuma em destaque.
+  2. Cada oferta diz que é **indicativa**, sempre, no mesmo sítio.
+  3. Escolher **é** dar acesso: o passo diz quem passa a ver e o que fica consigo, com o nome do escritório, e só o servidor faz a partilha.
+  4. Depois de escolher, o cliente vê o **indicativo e o firme lado a lado**, com a diferença em percentagem e o motivo.
+  5. Do lado do mediador, a oferta é **o mesmo objeto** que o cliente vê ("Assim o cliente vê a sua oferta"), e nada lhe diz o que os outros escritórios ofereceram.
+
+## Direção (006b)
+
+- **Escolhida: "Mapa comparativo".** Cada oferta é uma **folha de oferta** (`OfferSheet`, componente novo: `folha`, régua `fino`, raio `superficie`, sem sombra, como a `PublicSummarySheet`) com as linhas sempre na mesma ordem: prémio, seguradora, coberturas, franquia, validade, nota.
+  - Em largo, com 2 ou 3 ofertas, as folhas ficam lado a lado em colunas iguais e **as linhas alinham entre folhas** (a linha "Coberturas" tem a altura da mais alta). Lê-se como o mapa comparativo que um mediador faz em papel, mas sem coluna "recomendada".
+  - Em médio e compacto, as folhas ficam umas por baixo das outras, com as mesmas linhas pela mesma ordem.
+  - A folha do mediador ("Assim o cliente vê a sua oferta") e a do cliente são o mesmo componente, com o mesmo texto.
+- **Porquê:** a comparação honesta vem do alinhamento, não da cor. Com as linhas à mesma altura, a diferença de franquia ou de coberturas vê-se sem nenhuma marca a apontá-la, e nenhuma oferta precisa de ser "a primeira" a não ser por ter chegado primeiro.
+- **Descartadas:**
+  1. **Grelha de 3 cartões com preço grande e botão cheio.** A mais previsível; é a cara de um comparador de preços, põe o preço acima de tudo e convida a ordenar.
+  2. **Uma oferta de cada vez, com "seguinte" e um resumo final só com os preços.** Esconde a comparação das coberturas e da franquia, e o resumo de preços seria o comparador por outra porta.
+
+## Fixtures (006b)
+
+- **Pedido:** o Automóvel da Joana Rebelo Antunes em Braga (ref. `7KQ-4M2`, publicado a 3 dez 2026, 10:40). Hoje, nos renders do cliente, é 5 dez 2026 (sábado).
+- **Ofertas, por ordem de chegada:**
+  1. **Ribeira Seguros** (Porto, ASF 407 285 113), recebida a 4 dez 2026, 11:02. Fidelidade. De 410 a 520 € por ano (cerca de 34 a 43 € por mês). RC, danos próprios, quebra de vidros, assistência em viagem; sem veículo de substituição. Franquia: 2% do valor do veículo. Válida até 18 dez 2026. Nota: "Com garagem e sem sinistros, o valor final deve ficar perto do mínimo."
+  2. **Gabinete de Mediação de Seguros Vale do Sousa & Filhos, Lda.** (Porto, ASF 512 004 871), recebida a 4 dez 2026, 18:35. Ageas. De 465 a 590 € (cerca de 39 a 49 € por mês). As 5 coberturas. Franquia: 4% do valor do veículo. Válida até 12 dez 2026. Nota de 190 caracteres (o caso longo).
+  3. **Minho Seguros Mediação** (Braga, ASF 389 115 240), recebida a 5 dez 2026, 09:20. Tranquilidade. De 380 a 495 € (cerca de 32 a 41 € por mês). RC, danos próprios, assistência em viagem. Franquia: fixa de 300 €. Válida até 13 dez 2026. Sem nota.
+- Com a 3.ª oferta (5 dez, 09:20) o pedido passa a **"Escolha até 19 dez 2026"** (14 dias).
+- **Escolha:** Ribeira Seguros, a 5 dez 2026, 18:20. Prazo de confirmação: **10 dez 2026** (3 dias úteis: 7, 9 e 10; o dia 8 é feriado).
+- **Prémio firme:** 498 € (dentro do intervalo); variante 590 € (13% acima do máximo, motivo "Os dados completos diferem do resumo").
+- **Mediadora:** Ana Martins (Ribeira Seguros), como na 006a. Listas de seguradoras (004a) e de franquias são de exemplo até o conteúdo estar feito (risco já registado na spec).
+
+## Fluxos
+
+### Cliente
+
+1. **Chega uma oferta.** Sino "Nova oferta no seu pedido público: Automóvel" e email "Tem uma oferta nova no seu pedido público" (sem valores nem nome do escritório, spec "Notificações"). Abre o pedido público: a linha de estado passa a "1 oferta. Pode escolher já." e a secção Ofertas mostra a folha.
+2. **Compara.** Com 2 ou 3, em largo, as folhas ficam lado a lado e a página alarga de 640 para `larguraLista` só na secção Ofertas (a cabeça, "O que os escritórios veem" e Cancelar mantêm 640).
+3. **Escolhe.** "Escolher esta oferta" abre a página **"Escolher a oferta de {escritório}"** (consentimento da 001 com o nome do escritório). "Dar acesso e escolher" → "A partilhar…" → o servidor cria a concessão e o pedido → ecrã de resposta da 005a com o aviso "Acesso dado a {escritório}. Pedido feito."
+4. **Espera a confirmação.** O pedido público mostra "À espera da confirmação de {escritório}, até {data}" e "Responder ao pedido". As outras ofertas continuam visíveis, com "Escolher esta oferta" desativado e a razão.
+5. **Prémio confirmado.** Sino "Prémio confirmado: Automóvel, {escritório}". O pedido público mostra "Indicativo | Confirmado" lado a lado. Acima do máximo: a percentagem e o motivo. Mais de 10% acima: aviso e "Retirar acesso e voltar às ofertas".
+6. **Ramos:** o escritório não confirma no prazo (pode escolher outra); o escritório recusa (pode escolher outra); uma oferta expira ("Expirada") ou o escritório bloqueia o cliente ("Já não disponível", sem dizer porquê); 14 dias sem escolha ("Terminou sem escolha"); escolher outra depois de uma recusa ou do prazo (pergunta primeiro se retira o acesso ao primeiro).
+
+### Mediador
+
+1. **Dar oferta.** No resumo (006a), "Dar oferta" (em largo, numa coluna à direita da folha; em médio e compacto, na barra fixa) abre a página **"Dar oferta"**: o formulário e, ao lado (largo) ou por baixo, "Assim o cliente vê a sua oferta", que muda à medida que se preenche. "Enviar oferta" → "A enviar a oferta…" → de volta ao resumo, com o bloco "A sua oferta" e "Oferta enviada a {data, hora}" no sítio (realce que desvanece; sem toast).
+2. **Alterar uma vez.** "Alterar a oferta" abre a mesma página com "Só pode alterar esta oferta uma vez." e "Guardar alterações". Depois: "Alterada a {data} · já não pode alterar".
+3. **As minhas ofertas.** 2.ª secção da página Pedidos públicos (atalho na cabeça), com carimbos Enviada, Escolhida, Não escolhida, Expirada, Cancelado pelo cliente.
+4. **Escolhida.** Sino "A sua oferta foi escolhida: Automóvel, Braga". O pedido normal aparece em Clientes com "Pedido pelo cliente" e, no ecrã do pedido, a secção **"Confirmar o prémio"** e a secção "Pedido público" (resumo e a sua oferta).
+5. **Confirmar o prémio.** Valor firme; acima do máximo, motivo obrigatório; confirmação antes ("Confirmar o prémio de 590 €?"). Depois: "Prémio confirmado: 590 € a 7 dez 2026, 16:05" no sítio.
+6. **Recusar** (no pedido, `ConfirmSheet`, final, sem motivo) e **Bloquear este cliente** (no resumo, sem revelar quem é; desbloquear em "Bloqueados por pedido público", no grupo da conta).
+
+## O que cada um vê, passo a passo
+
+| Passo | Cliente | Escritório da oferta | Outros escritórios |
+| --- | --- | --- | --- |
+| Oferta enviada | Sino e email "tem uma oferta nova"; a folha da oferta; "Ofertas: 1 de 3" no pé do resumo | "A sua oferta" no resumo, "Oferta enviada a {data, hora}"; "Enviada" em As minhas ofertas; na lista, "1 de 3 · inclui a sua" | Só "Ofertas: 1 de 3", nunca de quem nem quanto |
+| 3.ª oferta ou 5 dias | "Escolha até 19 dez 2026" | Deixa de ver o pedido na lista; a oferta fica "Enviada" | Igual |
+| Escolha | "À espera da confirmação de Ribeira Seguros, até 10 dez 2026"; ecrã de resposta; outras ofertas sem "Escolher" | Sino "A sua oferta foi escolhida: Automóvel, Braga"; pedido normal com o nome e o email do cliente (regras da 001), "Confirmar o prémio", "Escolhida" | Nada muda ("Enviada") |
+| Prémio confirmado | "Indicativo: 410 a 520 €. Confirmado: 498 €."; acima do máximo, "{n}% acima do máximo" e o motivo; acima de 10%, o aviso | "Prémio confirmado: 498 € a 7 dez 2026" | "Não escolhida", sem motivo nem quem foi escolhido |
+| Prazo de confirmação passado | "Ribeira Seguros não confirmou até 10 dez 2026"; as outras ofertas válidas voltam a ser escolhíveis | "Prazo de confirmação passado a 10 dez 2026"; ainda pode confirmar | Nada |
+| Recusa | "Ribeira Seguros não pode aceitar este pedido"; pode escolher outra; o escritório mantém o acesso até o cliente o retirar (005 2.5) | "Recusado" no pedido | Nada |
+| Bloqueio pelo resumo | A oferta desse escritório passa a "Já não disponível" (sem motivo); pedir-lhe pela 005a dá "Este escritório não está a aceitar novos pedidos seus neste momento" | Deixa de ver os pedidos públicos do cliente; a linha em "Bloqueados por pedido público" (referência e tipo) | Nada |
+| Oferta expirada | "Expirada" e sem "Escolher" | "Expirada" | Nada |
+| Cancelado / 14 dias sem escolha | "Cancelado por si" / "Terminou sem escolha a 19 dez 2026" | "Cancelado pelo cliente" / "Não escolhida" | Igual |
+
+## Ecrãs do cliente
+
+### 9. Pedido público com ofertas [cliente; evolução do ecrã 5]
+
+- **Hierarquia:** 1.º título e linha de estado; 2.º as ofertas; 3.º o que os escritórios veem (a folha do resumo); 4.º cancelar (só sem escolha).
+- **Linha de estado** (ícone `iconePequeno` + `corpoForte` + apoio `corpoPequeno` `tintaMedia`):
+  - Com ofertas: "1 oferta. Pode escolher já." / "Aceita ofertas até 8 dez 2026; fecha mais cedo se chegar a 3." (`schedule`)
+  - Para escolher: "Escolha até 19 dez 2026" / "Já não recebe ofertas. Se não escolher até lá, o pedido termina sem escolha." (`schedule`)
+  - Escolhido: "À espera da confirmação de Ribeira Seguros, até 10 dez 2026" / "O escritório confirma o prémio depois de ver os seus dados. Responda ao pedido para ele poder confirmar." + `PrimaryButton` "Responder ao pedido" com seta (a única ação principal do ecrã neste estado).
+  - Prazo passado: "Ribeira Seguros não confirmou até 10 dez 2026" / "Pode continuar à espera ou escolher outra oferta até 19 dez 2026." (`schedule`, `tintaMedia`)
+  - Recusado: "Ribeira Seguros não pode aceitar este pedido" / "Pode escolher outra oferta até 19 dez 2026. Ribeira Seguros continua com acesso aos seus dados até o retirar." (`block`)
+  - Confirmado: "Prémio confirmado por Ribeira Seguros a 7 dez 2026" (`check_circle_outline`).
+  - Terminou sem escolha: "Terminou sem escolha a 19 dez 2026" (`schedule`, `tintaMedia`).
+- **Secção Ofertas** (régua de secção; contagem "3 de 3" em `registo`):
+  - Apoio (`corpoPequeno` `tintaMedia`, até 640): "Por ordem de chegada. São indicativas: o escritório que escolher confirma o prémio depois de ver os seus dados." + "Os escritórios não veem as ofertas uns dos outros."
+  - Em largo com 2 ou 3: as folhas em colunas iguais (`s24` entre elas) em `larguraLista`. Com 1, a folha tem 640.
+- **Folha da oferta (`OfferSheet`):**
+  - Cabeça: "Oferta 1 · recebida a 4 dez 2026, 11:02" em `registo`; nome do escritório em `subtitulo` (quebra, nunca corta); "Porto · N.º ASF 407 285 113" em `registo`.
+  - Prémio: "410 a 520 €" em `subtitulo` (serifa, números tabulares) + "por ano · cerca de 34 a 43 € por mês" em `corpoPequeno` `tintaMedia`.
+  - `TagLabel` "Indicativo" + "Sujeito a confirmação com os dados completos." em `corpoPequeno` `tintaMedia`. Sempre, em todas as folhas, no mesmo sítio.
+  - Lista de definição com rótulo por cima (as colunas são estreitas): Seguradora; Coberturas (as 5 do tipo, sempre pela mesma ordem: incluídas com `check` em `tinta`, as outras com `remove_circle_outline` e "Sem {cobertura}" em `tintaMedia`, para a ausência se ler e se alinhar); Franquia; Válida até {data}; Nota do escritório (barra `cartolina` de 4 à esquerda, sobre `papel`, como a `MessageNote` dentro de uma folha).
+  - Pé: `SecondaryButton` "Escolher esta oferta" (56, à largura da folha), igual em todas. Nenhum botão cheio na secção: nenhuma oferta é a principal.
+  - Alterada pelo escritório: "Alterada a 4 dez 2026" no `registo` da cabeça (decisão 6).
+  - **Expirada:** carimbo inativo "Expirada" (`schedule`) na cabeça; os valores ficam em `tintaMedia`; sem botão, com "Válida até 12 dez 2026. Já não pode ser escolhida."
+  - **Já não disponível** (bloqueio, ou escritório que deixou de poder receber): carimbo inativo "Já não disponível" (`block`), só a cabeça e "Esta oferta já não pode ser escolhida." Sem valores, sem motivo.
+  - **Escolhida:** na cabeça, `check_circle_outline` + "Escolheu esta oferta a 5 dez 2026, 18:20" em `corpoForte`. As outras perdem o botão ativo: `SecondaryButton` desativado com a razão "Já escolheu uma oferta. Pode escolher outra se Ribeira Seguros não confirmar até 10 dez 2026."
+  - **Confirmada:** na folha escolhida, por baixo do prémio, a comparação: duas colunas "Indicativo" | "Confirmado" (rótulo `rotulo` `tintaMedia`, valor em `subtitulo`): "410 a 520 €" | "498 €". "Dentro do intervalo da oferta." Acima do máximo: "590 €" + "13% acima do máximo" (`corpoForte`) + "Motivo do escritório: Os dados completos diferem do resumo." Nunca a cor `erro` no número: o aviso é que diz.
+- **Acima de 10% (3.9):** `InlineNotice` de aviso (`warning_amber`), a seguir à linha de estado: "O prémio confirmado está 13% acima do máximo da oferta." / "Pode continuar com Ribeira Seguros ou retirar-lhe o acesso e voltar às outras ofertas válidas. As outras ofertas continuam aqui até ao fim da validade." + `SecondaryButton` perigo "Retirar acesso e voltar às ofertas" → `ConfirmSheet` "Retirar o acesso a Ribeira Seguros?" / "O escritório deixa de ver os seus dados e o pedido de Automóvel que lhe fez. Volta às ofertas que ainda são válidas." / "Manter o acesso" | "Retirar o acesso" (destrutivo).
+- **Escolher outra (3.7)**, depois do prazo ou da recusa: "Escolher esta oferta" abre primeiro um `ConfirmSheet` "E o acesso de Ribeira Seguros?" / "Ribeira Seguros tem acesso aos seus dados desde 5 dez 2026. Ao escolher outra oferta, pode retirar-lhe o acesso ou mantê-lo." / dois botões iguais "Manter o acesso" | "Retirar o acesso", ambos contorno (decisão do cliente sobre dados: nenhum é o principal). A resposta segue para a página de escolha (linha "Retira o acesso a Ribeira Seguros ao mesmo tempo." no grupo "Quem passa a ver") e é feita na mesma operação do servidor (decisão 3).
+- **O que os escritórios veem:** a folha da 006a com o pé "Ofertas: 3 de 3 · Já não aceita ofertas". Com escolha: "Já não é visto pelos escritórios aderentes: escolheu uma oferta." (regra "têm de ser verdade no estado atual").
+- **Cancelar:** só até à escolha (spec 2.6); depois o bloco desaparece. A confirmação passa a dizer "…e as ofertas que recebeu deixam de poder ser escolhidas."
+
+### 10. Escolher a oferta de {escritório} [cliente; novo, página de consentimento]
+
+- **Hierarquia:** 1.º título com o nome do escritório; 2.º quem passa a ver e o que fica consigo; 3.º a oferta (folha compacta); 4.º o que acontece a seguir; 5.º o texto completo; 6.º a barra com a frase e os dois botões.
+- **Composição** (coluna 640 nos três tamanhos; separador "Dar acesso", como o "Dar acesso de novo" da 005a):
+  - Voltar "Ofertas".
+  - Título `titulo`: "Escolher a oferta de Ribeira Seguros" (nome com quebra). Por baixo, `corpo` `tintaMedia`: "Ao escolher, dá acesso aos seus dados a este escritório, e só a este."
+  - Folha da oferta em modo compacto (cabeça, prémio, "Indicativo", seguradora; sem botão).
+  - Dois grupos de ícone (regra "Dados que saem do cliente", aqui com o verbo no futuro):
+    - **"Quem passa a ver"** (`visibility`): "Ribeira Seguros: o seu nome, email e telefone." / "Os dados e documentos que guardar aqui, e os que o escritório lhe pedir. Podem incluir dados de saúde." / "Todas as pessoas que trabalham neste escritório e usam o ProDossier."
+    - **"Fica consigo"** (`visibility_off`): "Os outros escritórios que lhe deram oferta não sabem que escolheu, nem quem." / "A administração da plataforma não vê os seus dados." / "Pode retirar o acesso quando quiser, em Com quem partilho."
+  - **O que acontece a seguir** (secção, 3 linhas numeradas com números Source Serif em `tintaTenue`, como os passos do registo):
+    1. "Ribeira Seguros recebe um pedido de Automóvel com o seu resumo e esta oferta."
+    2. "Responde à lista do que o escritório precisa, como num pedido normal."
+    3. "O escritório confirma o prémio até 10 dez 2026 (3 dias úteis). Se não confirmar, pode escolher outra oferta."
+  - **Texto completo:** o consentimento da 001 com o nome do escritório, "Versão do texto: v0-rascunho".
+  - **Barra fixa** (`folha` + régua): "A sua resposta fica registada com data e hora." + `ButtonPair` iguais "Cancelar" | "Dar acesso e escolher" (cheio). Compacto: empilhados, "Cancelar" em cima. Médio e largo: lado a lado, `larguraFormulario`.
+- **Variante "voltar a dar acesso"** (concessão retirada antes, spec 3.6): por baixo do título, "Retirou o acesso a este escritório a 26 nov 2026. Ao escolher, volta a ter acesso." e o texto completo na variante da 001.
+- **Variante "escolher outra"** com "Retirar o acesso": no grupo "Quem passa a ver" entra a 1.ª linha "Ribeira Seguros deixa de ver os seus dados ao mesmo tempo." (com `undo`).
+- **Estados:**
+  - A partilhar: "A partilhar…" com spinner no botão; "Cancelar" desativado.
+  - Erro de rede (na barra, por cima dos botões): "Não foi possível escolher esta oferta. Nada foi partilhado. Tente de novo." + o botão passa a "Tentar de novo" (a mesma chave: não fica repetido).
+  - Oferta já não disponível ou fora do prazo (o servidor recusa): `InlineNotice` de erro na barra "Esta oferta já não pode ser escolhida." / "Nada foi partilhado. Pode ter expirado ou deixado de estar disponível." + só "Voltar às ofertas".
+  - Offline: `OfflineBar` "Sem ligação à internet. Escolher fica disponível quando a ligação voltar." + "Dar acesso e escolher" desativado "Sem ligação. Pode escolher quando a ligação voltar." Sem aviso de erro (lição do P1.2 da 006a).
+  - A carregar: skeleton da folha e dos grupos; o botão desativado "Pode escolher quando a oferta estiver carregada."
+- **Sucesso:** a página do pedido normal (ecrã 11), com o aviso. Nada aparece como feito antes do servidor.
+
+### 11. Pedido feito ao escritório escolhido [cliente; ecrã de resposta da 005a]
+
+- O ecrã de resposta da 005a com 1 escritório, sem mudanças de estrutura:
+  - cabeça "Automóvel" + "Pedido ao escritório Ribeira Seguros" + `TagLabel` "Pedido por si" + data;
+  - aviso de sucesso (`check_circle_outline`): **"Acesso dado a Ribeira Seguros. Pedido feito."** / "Responda à lista do que o escritório precisa. Depois de ver os seus dados, confirma o prémio até 10 dez 2026.";
+  - "O que lhe pedem" (003);
+  - no sítio onde estava "Propostas" (decisão 2 da 006a): secção **"Pedido público"** com "A oferta que escolheu" (folha compacta) e `TextAction` "Ver o pedido público".
+- Com o prémio confirmado, a secção "Pedido público" mostra também "Indicativo | Confirmado".
+
+### 12. Os meus pedidos [cliente; evolução]
+
+- Na secção "Pedidos públicos", a linha de estado de cada pedido segue a linha de estado do ecrã 9 ("2 ofertas. Pode escolher já.", "Escolha até 19 dez 2026", "À espera da confirmação de Ribeira Seguros, até 10 dez 2026", "Prémio confirmado por Ribeira Seguros").
+- O pedido nascido da escolha aparece em "Por responder" como qualquer pedido feito pela cliente, com "Pedido por si" e "Pedido ao escritório Ribeira Seguros".
+- Ação da linha: "Ver as ofertas" com ofertas por escolher; "Ver o pedido" nos outros estados.
+
+## Ecrãs do mediador
+
+### 13. Resumo com "Dar oferta" [mediador; evolução do ecrã 8]
+
+- **Largo:** a folha (640) à esquerda e, a `s48`, uma coluna fixa ao scroll (`StickyPanelLayout`) com o grupo **"A sua oferta"**:
+  - antes de dar: "Ofertas: 1 de 3" + `ItemProgress` de 3 + "Aceita ofertas até 8 dez 2026" (`registo`); apoio "Cada escritório dá uma oferta e pode alterá-la uma vez. O escritório não vê as ofertas dos outros."; `PrimaryButton` "Dar oferta" com seta (leva a outra página);
+  - depois de dar: a folha da oferta, como o cliente a vê, + `check_circle_outline` "Oferta enviada a 4 dez 2026, 11:02" + "Pode alterá-la uma vez enquanto o pedido estiver aberto." + `TextAction` "Alterar a oferta". Ao chegar do envio, a folha entra com fundo `realce` que desvanece (`AppMotion.realce`): o resultado está no sítio, sem toast.
+- **Médio e compacto:** barra fixa com "Ofertas: 1 de 3 · até 8 dez 2026" + "Dar oferta"; depois de dar, a barra sai e a secção "A sua oferta" fica entre a folha e "O que o escritório não vê".
+- **Bloquear este cliente** (fim do resumo, como o bloco de cancelar do cliente): "Se este pedido lhe parecer falso ou abusivo, pode bloquear quem o publicou. Não fica a saber quem é." + `SecondaryButton` perigo "Bloquear este cliente".
+  - `ConfirmSheet`: "Bloquear quem publicou este pedido?" / "Deixa de ver os pedidos públicos desta pessoa, os de agora e os futuros, e ela deixa de lhe poder fazer pedidos. Se lhe deu uma oferta, deixa de poder ser escolhida." / "Não fica a saber quem é, e a pessoa não sabe que foi bloqueada. Pode desbloquear em Clientes, «Bloqueados por pedido público»." / "Cancelar" | "Bloquear" (destrutivo).
+  - Depois: o ecrã passa ao "Este pedido já não está disponível" da 006a, com o apoio "Bloqueou quem publicou este pedido. Pode desbloquear em Clientes." e "Ver pedidos públicos".
+- **Na lista** (ecrã 8), a coluna Ofertas ganha "inclui a sua" em `registo` quando o escritório já deu oferta.
+
+### 14. Dar oferta [mediador; novo]
+
+- **Hierarquia:** 1.º "Dar oferta" e o pedido a que responde; 2.º o formulário; 3.º "Assim o cliente vê a sua oferta"; 4.º a barra com "Enviar oferta".
+- **Composição:**
+  - Cabeça: "Dar oferta" (`titulo`) + "Automóvel em Braga · Ref. 7KQ-4M2" (`corpo` `tintaMedia`) + a linha do resumo da lista ("SUV · 2019 a 2020 · híbrido · danos próprios · 30 a 39 anos") + `TextAction` "Ver o resumo" (abre o resumo num diálogo só de leitura de 640 / folha alta em compacto).
+  - Largo: grelha `larguraFormulario` 400 + coluna fixa ao scroll, a `s48`, com **"Assim o cliente vê a sua oferta"**: a folha da oferta à largura de uma coluna da comparação (400), atualizada a cada campo, e por baixo "O cliente vê as ofertas por ordem de chegada, sem nenhuma em destaque. O escritório nunca vê as outras."
+  - Médio e compacto: o formulário e, no fim, a mesma folha com o mesmo título.
+  - Secções numeradas (como o formulário do pedido público):
+    1. **Seguradora:** campo de escolha (lista da 004a + "Outra"; "Outra" abre um campo de texto "Nome da seguradora").
+    2. **Prémio anual:** "Mínimo" e "Máximo", lado a lado (em compacto também, cada um com metade), sufixo "€". Ajuda: "O máximo pode ir até 1,35 vezes o mínimo." Por baixo, ao vivo, em `corpoPequeno` `tintaMedia`: "O cliente vê: 410 a 520 € por ano, cerca de 34 a 43 € por mês."
+    3. **Coberturas:** `CheckRow` das 5 do tipo (Automóvel: Responsabilidade civil; Danos próprios; Quebra de vidros; Assistência em viagem; Veículo de substituição. Multirriscos: Incêndio; Danos por água; Fenómenos sísmicos; Roubo; Responsabilidade civil familiar), contagem "4 de 5".
+    4. **Franquia e validade:** Franquia (campo de escolha da lista do tipo); Validade (campo de escolha "15 dias · até 20 dez 2026", de 7 a 30 dias).
+    5. **Nota (opcional):** caixa de 4 linhas (`campoMensagem`) com contador "68 de 200" e a ajuda fixa "Sem contactos: o cliente vê os contactos do escritório depois de escolher a sua oferta."
+  - **Barra fixa:** "Ao enviar, o cliente vê esta oferta com o nome do escritório, o distrito e o n.º ASF." / "Pode alterá-la uma vez enquanto o pedido estiver aberto." + `ButtonPair` iguais "Cancelar" | "Enviar oferta" (cheio).
+- **Alterar (edição única):** a mesma página com o título "Alterar a oferta", `InlineNotice` "Só pode alterar esta oferta uma vez." / "Depois de guardar, fica como está até ao fim da validade. O cliente vê «Alterada a {data}»." e "Guardar alterações".
+- **Estados:**
+  - Vazio (início): campos vazios, a folha da direita com "—" nos valores e "Preencha o formulário para ver a oferta como o cliente a vê." O botão não fica desativado por faltar algo (como o formulário da 006a): ao carregar, os erros aparecem no sítio e a página desce até ao primeiro.
+  - Validação: "Escreva o prémio mínimo."; "O máximo não pode passar de 553,50 €." (1,35 × mínimo, calculado); "O máximo tem de ser maior do que o mínimo."; "Escolha pelo menos uma cobertura."; "Escolha a franquia."
+  - Nota com contactos (servidor, no campo): "A nota não pode ter contactos. O cliente vê os seus contactos depois de escolher a sua oferta." O texto fica na caixa.
+  - A enviar: "A enviar a oferta…" com spinner; "Cancelar" desativado.
+  - Erro de rede (na barra): "Não foi possível enviar a oferta. Pode tentar de novo: não fica repetida." + "Tentar de novo".
+  - Recusada pelo servidor (fechado, 3 ofertas, já deu, deixou de ser elegível; sem distinguir): `InlineNotice` de erro na barra "Este pedido já não aceita ofertas." / "Pode ter chegado a 3 ofertas ou fechado entretanto. Nada foi enviado." + só "Ver pedidos públicos".
+  - Já alterou uma vez (servidor): "Esta oferta já foi alterada. Nada foi alterado." + "Voltar ao pedido".
+  - Offline: `OfflineBar` "Sem ligação à internet. Pode continuar a preencher; enviar fica disponível quando a ligação voltar." + "Enviar oferta" desativado "Sem ligação. Pode enviar quando a ligação voltar."
+  - A carregar (listas da seguradora e franquias): skeleton nos campos de escolha; o resto preenchível.
+
+### 15. As minhas ofertas [mediador; 2.ª secção de Pedidos públicos]
+
+- Na cabeça de Pedidos públicos, `TextAction` "As minhas ofertas · 5" (âncora para a secção).
+- Secção "As minhas ofertas" (contagem). Apoio: "As ofertas do escritório, das mais recentes. Não mostram quem foi escolhido nem porquê."
+- Tabela (largo): Pedido (tipo + "Ref. 7KQ-4M2" + distrito) | Oferta ("410 a 520 €" + seguradora) | Estado (carimbo, `colunaEstado`) | Data (`colunaData`: "Enviada a 4 dez 2026" / "Válida até 18 dez 2026").
+- Carimbos: **Enviada** (pendente, `schedule`), **Escolhida** (ativo, `check`; decisão 4), **Não escolhida** (inativo, `remove_circle_outline`), **Expirada** (inativo, `schedule`), **Cancelado pelo cliente** (inativo, `block`). A Escolhida tem `TextAction` "Abrir o pedido" (o pedido normal).
+- Médio: Pedido | Estado; compacto: linhas empilhadas.
+- Vazio: "Ainda não deu ofertas." / "Abra um pedido público e carregue em «Dar oferta». As ofertas que der ficam aqui." Mostrar mais como na lista.
+
+### 16. Pedido nascido da escolha: confirmar o prémio [mediador; ecrã do pedido da 002/003]
+
+- Cabeça da 005a do lado do mediador: "Automóvel" + `TagLabel` "Pedido pelo cliente" + "De Joana Rebelo Antunes" + email + trilho "Etapa 1 de 4".
+- **Secção "Confirmar o prémio"** (primeira secção; área de trabalho `folha`):
+  - Apoio: "O cliente escolheu a sua oferta a 5 dez 2026, 18:20. Confirme o prémio depois de ver os dados completos." + "Tem até 10 dez 2026 (3 dias úteis). Depois disso, o cliente pode escolher outra oferta."
+  - Linha "A sua oferta: 410 a 520 € por ano · Fidelidade".
+  - Campo "Prémio anual confirmado" (€), com o resultado ao vivo por baixo: "Dentro do intervalo da oferta." ou "13% acima do máximo da oferta (520 €). Indique o motivo." (`corpoForte`).
+  - Acima do máximo: grupo de rádios **Motivo** (obrigatório): "Os dados completos diferem do resumo"; "Histórico de sinistros"; "Agravamento da seguradora"; "Outro".
+  - Apoio fixo: "O cliente vê o valor ao lado da oferta. Acima do máximo, vê a percentagem e o motivo. Mais de 10% acima, pode retirar o acesso e voltar às outras ofertas."
+  - `PrimaryButton` "Confirmar prémio" → `ConfirmSheet` "Confirmar o prémio de 590 €?" / "O cliente vê: indicativo 410 a 520 €, confirmado 590 €, 13% acima do máximo, com o motivo «Os dados completos diferem do resumo». Só pode confirmar uma vez." / "Rever" | "Confirmar prémio".
+  - Confirmado: no sítio, `check_circle_outline` "Prémio confirmado: 498 € a 7 dez 2026, 16:05" + "Dentro do intervalo da oferta (410 a 520 €)."
+  - Prazo passado: linha `schedule` "Prazo de confirmação passado a 10 dez 2026." + "Ainda pode confirmar enquanto o cliente não escolher outra oferta." O formulário continua ativo.
+  - Estados: "A confirmar…"; erro no diálogo "Não foi possível confirmar o prémio. Nada foi alterado. Tente de novo."; o cliente escolheu outra entretanto: "O cliente escolheu outra oferta. Este prémio já não pode ser confirmado." (sem dizer qual); offline: botão desativado com a razão.
+- **Secção "Pedido público"** (só leitura): "O resumo que o cliente publicou e a oferta que escolheu." + a folha do resumo + a folha da sua oferta (lado a lado em largo, empilhadas em médio e compacto).
+- **Secções da 003** (o que pediu ao cliente, ficheiros, etapas) sem mudanças.
+- **Recusar o pedido** (bloco no fim): "Se o escritório não puder aceitar este pedido, recuse-o. O cliente pode escolher outra oferta." + `SecondaryButton` perigo "Recusar o pedido" → `ConfirmSheet` "Recusar este pedido?" / "O cliente vê «Este escritório não pode aceitar este pedido» e pode escolher outra oferta. Não se desfaz." / "O acesso aos dados do cliente mantém-se até ele o retirar." / "Cancelar" | "Recusar o pedido" (destrutivo).
+
+### 17. Bloqueados por pedido público [mediador; Clientes, grupo da conta]
+
+- Linha nova no grupo "A sua conta e o escritório": "Bloqueados por pedido público" / "Pessoas que bloqueou a partir de um resumo, sem saber quem são." + "1" em `registo` + `TextAction` "Ver". Só aparece com pelo menos 1.
+- Folha lateral (página em compacto): uma linha por bloqueio, "Automóvel · Ref. 7KQ-4M2" + "Bloqueado a 4 dez 2026" + `TextAction` "Desbloquear" (sem confirmação: não tem consequências para ninguém; fica auditado). Desbloqueado: a linha fica com "Desbloqueado" no sítio até fechar a folha.
+
+### 18. Sino [mediador e cliente]
+
+- Mediador: "A sua oferta foi escolhida: Automóvel, Braga" (5.10, sem mais nada) + "Por ler · {data, hora}". Os escritórios não escolhidos não recebem notificação: veem "Não escolhida" em As minhas ofertas quando o pedido fecha.
+- Cliente: "Nova oferta no seu pedido público: Automóvel"; "Prémio confirmado: Automóvel, Ribeira Seguros"; "Ribeira Seguros não pode aceitar o seu pedido de Automóvel". Email só para a oferta nova ("Tem uma oferta nova no seu pedido público"), sem valores nem nome do escritório.
+
+## Componentes (006b)
+
+- **Novo:** `OfferSheet` (folha da oferta), com `compact` (consentimento e pedido normal: sem coberturas nem nota), `status` (normal, escolhida, expirada, indisponível, confirmada) e `action` (o botão do pé). Para alinhar as linhas em largo, a secção Ofertas mede cada linha (prémio, seguradora, coberturas, franquia, validade, nota) com a altura da maior das folhas: em Flutter, uma `Row` de `IntrinsicHeight` por linha dentro de cada coluna, ou um `Table` com uma célula `folha` por coluna; o flutter-dev escolhe, o critério é o alinhamento nos goldens.
+- **Novas páginas:** `ChooseOfferPage`, `OfferFormPage`, `MyOffersSection`, `BlockedByPublicRequestSheet`; a secção "Confirmar o prémio" no ecrã do pedido do mediador.
+- **Reutilizar sem mexer:** `PublicSummarySheet`, `StatusStamp`, `TagLabel`, `ItemProgress`, `CheckRow` (e em rádio), `ChoiceField`, `LabeledField`, `AppTextBox`, `ButtonPair`, `ConfirmSheet`, `SideSheet`, `InlineNotice`, `OfflineBar`, `ReasonNote`, `StickyPanelLayout`, `SkeletonRows`, `MessageNote` (em `papel` dentro da folha).
+
+## Tokens (006b)
+
+- Nenhum token novo. `larguraLista` (secção Ofertas com 2 ou 3 em largo), `larguraLeitura`, `larguraFormulario` (formulário da oferta e cada coluna da pré-visualização), `campo`, `campoMensagem`, `colunaEstado`, `colunaData`, `alvoPrincipal`, `iconePequeno`, `AppStroke.etapa` (barra da nota), `AppSpace` s4 a s72.
+- **Extensão de uso proposta (decisão 4):** `estadoAtivo` também no carimbo "Escolhida" do mediador.
+
+## Responsividade (006b)
+
+| Ecrã | Compacto (< 640) | Médio (640 a 1100) | Largo (> 1100) |
+| --- | --- | --- | --- |
+| Pedido com ofertas | folhas empilhadas, botão a toda a largura | folhas empilhadas, coluna 640 | 1 oferta: 640; 2 ou 3: colunas iguais em 1040, linhas alinhadas |
+| Escolher a oferta | coluna; botões empilhados, "Cancelar" em cima | coluna 640; botões lado a lado | igual ao médio |
+| Pedido feito | 005a | 005a | 005a, com a margem do progresso |
+| Resumo com oferta | barra fixa "Dar oferta"; "A sua oferta" por baixo da folha | igual ao compacto | folha 640 + coluna fixa "A sua oferta" |
+| Dar oferta | formulário, folha no fim, botões empilhados | igual, botões lado a lado | 400 + coluna fixa com a folha |
+| As minhas ofertas | linhas empilhadas | Pedido + Estado | 4 colunas |
+| Confirmar o prémio | coluna; rádios em linhas | coluna 640 | coluna 640 (secção Pedido público com as duas folhas lado a lado) |
+| Bloqueados | página inteira | folha lateral 440 | folha lateral 440 |
+
+## Matriz de estados (006b)
+
+| Ecrã | Populado | Vazio | A carregar | Erro | Offline | Desativado / limites |
+| --- | --- | --- | --- | --- | --- | --- |
+| Pedido com ofertas | 1 oferta; 3 lado a lado; escolhida; confirmada; acima de 10% | "Ainda sem ofertas." (006a); terminou sem escolha | skeleton da cabeça e de 2 folhas | "Não foi possível abrir este pedido. Tente de novo." (006a) | `OfflineBar` "…Está a ver o pedido carregado às {hora}; pode não estar atualizado. Escolher e cancelar ficam disponíveis quando a ligação voltar." + "Escolher esta oferta" desativado "Sem ligação. Pode escolher quando a ligação voltar." | escolhida e dentro do prazo: as outras sem "Escolher", com a razão; expirada; já não disponível |
+| Escolher a oferta | folha, grupos, passos, texto | n/a | skeleton da folha; botão desativado com a razão | rede: na barra, "Tentar de novo"; oferta já não disponível: só "Voltar às ofertas" | faixa + botão desativado, sem aviso de erro | "A partilhar…" com "Cancelar" desativado |
+| Pedido feito | 005a + aviso + secção Pedido público | n/a | 005a | 005a | 005a | n/a |
+| Resumo com oferta | antes de dar; depois de dar (realce); alterada | n/a | skeleton da folha e do grupo | "Este pedido já não está disponível" (006a), também depois de bloquear | faixa + "Dar oferta" desativado "Sem ligação. Pode dar a oferta quando a ligação voltar." | já alterou: sem "Alterar a oferta" ("Alterada a {data} · já não pode alterar") |
+| Dar oferta | preenchido + folha ao vivo | início com a folha vazia | skeleton nos campos de escolha | validação no sítio; nota com contactos; rede na barra; já não aceita ofertas | faixa; pode preencher; enviar desativado | "A enviar a oferta…"; 1 edição |
+| As minhas ofertas | 5 com os 5 carimbos | "Ainda não deu ofertas." | skeleton na tabela | "Não foi possível carregar as suas ofertas. Tente de novo." | faixa; "Mostrar mais" desativado | n/a |
+| Confirmar o prémio | dentro; acima com motivo | n/a | skeleton da secção | campo; diálogo; o cliente escolheu outra | faixa + "Confirmar prémio" desativado "Sem ligação. Pode confirmar quando a ligação voltar." | prazo passado (ainda pode); confirmado (só leitura) |
+| Bloqueados | 1 linha | a linha da conta não aparece | skeleton | "Não foi possível carregar. Tente de novo." | "Desbloquear" desativado com a razão | n/a |
+
+## Motion (006b)
+
+| Elemento | Gatilho | Duração / curva (token) |
+| --- | --- | --- |
+| Oferta nova no ecrã do cliente (com o ecrã aberto) | o servidor avisa | a folha entra em opacidade `base`, `entrar`; a contagem troca em fade `base`, `mudar`; sem realce nem deslizar (as outras não mudam de sítio: entra no fim) |
+| Secção Ofertas de 640 para 1040 (2.ª oferta, largo) | chega a 2.ª | troca de layout em cross-fade `base`, `mudar` (não anima larguras) |
+| Linha de estado | muda de estado | troca de texto e ícone em fade `base`, `mudar` |
+| "Escolher esta oferta" → página de escolha | toque | mudança de ecrã: cross-fade `base` |
+| "Dar acesso e escolher" | toque | rótulo para "A partilhar…" em fade `rapido`; spinner sem animação extra |
+| Aviso "Acesso dado a… Pedido feito." | chega ao pedido | `base`, `entrar` |
+| Folha da oferta ao vivo (Dar oferta) | campo muda | troca do valor em fade `rapido`, `mudar`; nada salta (a altura da linha anima `base`, `mudar`) |
+| "Oferta enviada" | volta ao resumo | a folha da oferta com fundo `realce` que desvanece em `AppMotion.realce`, `sair`; uma vez |
+| Comparação "Indicativo | Confirmado" | prémio confirmado | entra em opacidade + altura `base`, `entrar` |
+| Motivo (acima do máximo) | o valor passa o máximo | opacidade + altura `base`, `mudar`; sai em `rapido`, `sair` |
+| `ConfirmSheet` (trocar, retirar, bloquear, recusar, confirmar) | toque | como na 006a |
+| Linha desbloqueada | "Desbloquear" | "Desbloqueado" troca em fade `base`, `mudar` |
+
+Com "reduzir movimento", corte direto; o realce fica estático e sai sem transição.
+
+## Copy final (006b)
+
+- **Fixas, repetidas de propósito:** "Indicativo" + "Sujeito a confirmação com os dados completos."; "Por ordem de chegada."; "Os escritórios não veem as ofertas uns dos outros."; "Ao escolher, dá acesso aos seus dados a este escritório, e só a este."; "Os outros escritórios que lhe deram oferta não sabem que escolheu, nem quem."
+- **Números:** "410 a 520 €" (sem "de", porque o rótulo "Prémio anual" já está na linha); "por ano · cerca de 34 a 43 € por mês" (o mês arredonda à unidade); percentagem inteira, arredondada para cima ("13% acima do máximo"), para nunca parecer menor do que é.
+- **Proibido:** "proposta", "orçamento", "melhor", "mais barata", "recomendada", "promoção"; cor no preço.
+- **Desvios à spec:**
+  - 3.4: "de {mín} a {máx} € por ano" passa a "410 a 520 €" + "por ano · cerca de…" (o número em serifa fica sozinho na linha e alinha entre colunas).
+  - 3.4: o selo fixo é a `TagLabel` "Indicativo" + a frase, não um carimbo: o carimbo é para estados, e uma frase de 45 caracteres em maiúsculas ocupava a largura de uma coluna.
+  - 5.9: "Cancelado pelo cliente" mantém-se; "Não escolhida" também quando o pedido termina sem escolha.
+  - 6.4: do lado do mediador, "Bloquear este cliente" no botão e "quem publicou este pedido" no diálogo, para não sugerir que o escritório sabe quem é.
+
+## Acessibilidade (006b)
+
+- Cada folha de oferta é uma região com nome ("Oferta 1 de 3, Ribeira Seguros"); a leitura de ecrã lê as linhas pela mesma ordem visual, e "Sem veículo de substituição" lê-se como texto, não só pelo ícone.
+- Em largo, a ordem de Tab percorre uma folha inteira antes da seguinte (não linha a linha).
+- O botão desativado "Escolher esta oferta" tem a razão como descrição.
+- "Dar acesso e escolher" tem a frase da barra como descrição; o foco inicial da página fica no título.
+- A folha ao vivo do mediador é região viva educada (lê só quando o prémio muda, não a cada tecla).
+- "13% acima do máximo" nunca só pela cor: é texto em `corpoForte`.
+
+## Teste de cara de IA (006b)
+
+- Sem cartões com sombra, sem preço gigante colorido, sem "melhor oferta", sem estrelas nem avaliações, sem ícones de escudo. As ofertas são folhas `folha` sem sombra, com réguas, e só o alinhamento as compara.
+- Uma ação principal por ecrã: no pedido com ofertas não há botão cheio (até à escolha, quando "Responder ao pedido" passa a principal); na escolha, "Dar acesso e escolher"; no mediador, "Dar oferta", "Enviar oferta", "Confirmar prémio".
+
+## Decisões em aberto (gate 2 da 006b)
+
+1. **Comparação em largo.**
+   - **A) folhas lado a lado com as linhas alinhadas** (`ofertas-desktop`). Recomendado: cada oferta continua o mesmo objeto que o escritório vê, e o alinhamento faz a comparação sem marcar nenhuma.
+   - B) uma tabela única com a coluna dos rótulos à esquerda e uma coluna por escritório. Mais compacta; contra: deixa de ser a folha que o mediador vê, e parece um comparador.
+   - C) lista em todos os tamanhos. Contra: com 3 ofertas, compara-se de memória.
+2. **Onde se dá a oferta.**
+   - **A) página própria com a oferta ao vivo ao lado** ("Assim o cliente vê a sua oferta"). Recomendado: o mediador vê o que o cliente vai ver, como o cliente na pré-visualização; numa folha de 440 não cabem o formulário e a folha ao vivo.
+   - B) folha lateral de 440 (o que as notas da 006a previam). Contra: tapa o resumo e não mostra a oferta como o cliente a vê.
+   - C) dois passos, formulário e depois pré-visualização. Contra: mais um ecrã por oferta, num trabalho que se quer em 10 a 20 minutos.
+3. **Escolher outra oferta e o acesso ao primeiro escritório (3.7).**
+   - **A) a pergunta "E o acesso de Ribeira Seguros?" antes da página de escolha, e a retirada feita na mesma operação do servidor que a nova escolha.** Recomendado: o cliente decide uma vez e nada fica a meio. Pede ao supabase-dev um parâmetro na função da escolha (retirar a concessão anterior).
+   - B) a pergunta abre a retirada da 001 à parte e só depois a escolha. Contra: dois passos com consentimentos diferentes; se a rede falhar entre eles, fica a meio.
+4. **Carimbo "Escolhida" do lado do mediador.**
+   - **A) `estadoAtivo` (verde) com `check`.** Recomendado: escolhida quer dizer concessão ativa, que já é verde na app. Regra a acrescentar ao `DESIGN.md` no polimento ("verde para Ativo e para Escolhida").
+   - B) carimbo inativo com `check`, sem cor. Contra: confunde-se com "Não escolhida" de relance.
+5. **"Recusar" e "Bloquear" do lado do cliente.** A spec só os dá ao escritório.
+   - **A) o cliente não recusa nem bloqueia; não escolhe, ou cancela o pedido.** Recomendado: é o que a spec diz, e esconder uma oferta é uma forma de ordenar.
+   - B) "Não me interessa" por oferta, que a esconde só para o cliente. Contra: mais um estado, e a oferta escondida continua a contar para as 3.
+   - C) o cliente bloqueia um escritório. Contra: fora do âmbito (P5), e a 001 já tem "Retirar acesso".
+6. **Oferta alterada pelo escritório.**
+   - **A) o cliente vê "Alterada a {data}" na cabeça da oferta.** Recomendado: se já comparou, tem de saber que mudou.
+   - B) sem marca. Contra: o preço muda sem o cliente saber.
+7. **"As minhas ofertas".**
+   - **A) 2.ª secção da página Pedidos públicos, com o atalho na cabeça.** Recomendado: uma só entrada para tudo o que é público, como as notas da 006a previam.
+   - B) página própria a partir da entrada de Clientes. Contra: mais uma página e mais uma linha por baixo da cabeça.
+
+## Renders (006b)
+
+Em `renders/006b/` (comando e tabela do gate em `renders/README.md`). Storyboard: `renders/006b/fluxo-006b.png`.
