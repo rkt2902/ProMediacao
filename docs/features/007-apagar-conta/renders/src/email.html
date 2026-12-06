@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emails da 007a · referência</title>
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/base.css">
+<link rel="stylesheet" href="apagar.css">
+<style>
+  /* Email transacional como em supabase/templates/ (DESIGN.md, "Fora da app"): papel, folha de 560 centrada (a convenção
+     dos emails; não é um ecrã da app), título em serifa 26, botão cheio a tinta, colofão em texto. Sem imagens nem JS. */
+  body { padding: var(--s24) var(--s16); }
+  .cliente-email { max-width: 560px; margin: 0 auto; }
+  .env { padding-bottom: var(--s12); }
+  .env p { overflow-wrap: anywhere; }
+  .carta { background: var(--folha); border: var(--fino) solid var(--regua); border-radius: var(--r-superficie); padding: var(--s32) var(--s24); }
+  .carta h1 { font-family: var(--serif); font-size: 26px; line-height: 32px; font-weight: 600; }
+  .carta .bt { display: block; margin: var(--s24) 0 var(--s16); background: var(--tinta); color: var(--sobreTinta); border-radius: var(--r-controlo); text-align: center; padding: var(--s16) var(--s24); font-size: 17px; line-height: 24px; font-weight: 600; }
+  .carta h2 { font-size: 14px; line-height: 20px; font-weight: 600; letter-spacing: 0.2px; color: var(--tintaMedia); margin-top: var(--s24); padding-bottom: var(--s8); border-bottom: var(--fino) solid var(--regua); }
+  .carta ul { list-style: none; }
+  .carta li { padding: var(--s8) 0; border-bottom: var(--fino) solid var(--regua); }
+  .carta .url { font-family: var(--mono); font-size: 13px; line-height: 18px; color: var(--tintaMedia); word-break: break-all; text-decoration: underline; }
+  .carta .pe { margin-top: var(--s24); padding-top: var(--s16); border-top: var(--fino) solid var(--regua); }
+  .carta .pe .registo { display: block; margin-top: var(--s4); color: var(--tintaTenue); word-break: break-all; }
+</style>
+</head>
+<!-- Estados (?estado=): pedido (link para cancelar), concluido (último email), cancelado (apagamento cancelado). -->
+<body>
+<div class="cliente-email" id="email"></div>
+<script src="../../../002-novo-pedido/renders/src/catalogo.js"></script>
+<script src="apagar.js"></script>
+<script src="../../../002-novo-pedido/renders/src/estado.js"></script>
+<script>
+(function () {
+  const e = document.body.dataset.estado;
+  const c = AP.maria;
+  const url = 'https://app.prodossier.pt/conta/cancelar-apagamento?t=Q7mX2…';
+  const pe = (quando) => `<div class="pe"><p class="wordmark"><span class="pro">Pro</span><span class="dossier">Dossier</span></p>
+    <p class="corpoPequeno media mt4">O dossiê dos seus seguros, partilhado só com quem autorizar.</p>
+    <span class="registo">Enviado para ${c.email} a ${quando}</span></div>`;
+  const env = (assunto, quando) => `<div class="env"><p class="registo tenue">De: ProDossier · ${quando}</p><p class="corpoForte mt4">${assunto}</p></div>`;
+  const M = {
+    pedido: env(`A sua conta no ProDossier vai ser apagada a ${AP.data}`, '6 dez 2026, 10:15') + `<div class="carta">
+      <h1>A sua conta vai ser apagada a ${AP.data}</h1>
+      <p class="corpo mt16">Recebemos o seu pedido a ${AP.pedido}. Até lá, pode desistir com este botão.</p>
+      <a class="bt">Cancelar o apagamento</a>
+      <p class="corpoPequeno media">O botão funciona uma vez, até ${AP.dataHora}. Se não abrir, copie este endereço:</p>
+      <p class="url mt8">${url}</p>
+      <h2>O que já aconteceu</h2>
+      <ul><li class="corpo">Os escritórios com acesso deixaram de ver os seus dados.</li><li class="corpo">As sessões noutros aparelhos terminaram.</li></ul>
+      <h2>A ${AP.data}</h2>
+      <ul><li class="corpo">Os seus dados e documentos são apagados. Recebe um último email.</li>
+      <li class="corpo">Fica conservado, sem o seu nome, o registo das autorizações e das ações, durante 5&nbsp;anos.</li></ul>
+      <p class="corpoPequeno media mt24">Se não foi você a pedir, carregue em «Cancelar o apagamento» já: a conta volta ao normal e as outras sessões terminam.</p>
+      ${pe('6 dez 2026, 10:15')}</div>`,
+    concluido: env('A sua conta no ProDossier foi apagada', `${AP.data}, 10:21`) + `<div class="carta">
+      <h1>A sua conta foi apagada</h1>
+      <p class="corpo mt16">A ${AP.dataHora} apagámos os seus dados e documentos do ProDossier, como pediu a ${AP.pedido.split(',')[0]}.</p>
+      <h2>O que ficou</h2>
+      <ul><li class="corpo">O registo das autorizações e das ações nos pedidos, sem o seu nome nem email, durante 5&nbsp;anos.</li>
+      <li class="corpo">Os seus dados saem das cópias de segurança até 20 dez 2026.</li></ul>
+      <p class="corpo mt24">Este é o último email que recebe de nós. O seu endereço não fica guardado.</p>
+      <p class="corpoPequeno media mt16">Se quiser voltar, pode criar uma conta nova com este email. Começa vazia.</p>
+      ${pe(`${AP.data}, 10:21`)}</div>`,
+    cancelado: env('Apagamento da sua conta cancelado', '7 dez 2026, 18:02') + `<div class="carta">
+      <h1>Apagamento cancelado</h1>
+      <p class="corpo mt16">A 7 dez 2026, 18:02 cancelou o apagamento da sua conta. Nada foi apagado.</p>
+      <p class="corpo mt16">Os escritórios não voltaram a ter acesso aos seus dados. Se quiser partilhar de novo, aceite o próximo pedido de cada um.</p>
+      <p class="corpoPequeno media mt24">Se não foi você a cancelar, entre na conta e peça o apagamento outra vez.</p>
+      ${pe('7 dez 2026, 18:02')}</div>`,
+  };
+  document.getElementById('email').innerHTML = M[e] || M.pedido;
+})();
+</script>
+</body>
+</html>

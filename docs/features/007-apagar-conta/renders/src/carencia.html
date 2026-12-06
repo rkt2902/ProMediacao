@@ -55,7 +55,7 @@
   const acao = `<div class="acao-carencia">${botao}
     ${off ? '<p class="razao mt8">Precisa de ligação para cancelar o apagamento.</p>' : ''}
     ${e === 'erro' ? '<p class="msg-erro"><span class="ic">' + IC.erro + '</span><span>Não foi possível cancelar. A conta continua marcada para apagar. Tente de novo.</span></p>' : ''}
-    <p class="corpoPequeno depois">A conta volta ao normal. Os escritórios não voltam a ter acesso: dá-lo de novo se eles lho pedirem.</p></div>`;
+    <p class="corpoPequeno depois">A conta volta ao normal. Os escritórios não voltam a ter acesso: se quiser partilhar de novo, aceite o próximo pedido de cada um.</p></div>`;
 
   const sFeito = C.seccao('O que já aconteceu', AP.pedido, `<div class="seccao-corpo" style="margin-top:var(--s16)">${AP.frases([
     [IC.feito, `Os ${AP.n(c.esc, 'escritório', 'escritórios')} com acesso deixaram de ver os seus dados.`],
