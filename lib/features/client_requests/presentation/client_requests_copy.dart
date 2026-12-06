@@ -361,6 +361,7 @@ abstract final class ClientRequestGroupCopy {
   static const respond = 'Responder';
   static const keepGoing = 'Continuar';
   static const view = 'Ver';
+  static const refused = 'Este escritório não pode aceitar este pedido';
   static const withdrawnExplain =
       'Este escritório já não vê o pedido nem os seus dados. Se lhe voltar a '
       'dar acesso, o pedido continua onde estava.';

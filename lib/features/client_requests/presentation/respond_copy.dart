@@ -325,6 +325,10 @@ abstract final class RespondCopy {
   static const notSentDetail =
       'As respostas ficam guardadas no seu dossiê. Se voltar a dar acesso ao '
       'escritório, pode enviar o pedido.';
+  static const refusedTitle = 'Este escritório não pode aceitar este pedido';
+  static const refusedDetail =
+      'Não há nada para responder. O acesso aos seus dados mantém-se até o '
+      'retirar, e pode escolher outra oferta ou pedir a outro escritório.';
   static const seeSharing = 'Ver com quem partilho';
 
   // ---- Estados --------------------------------------------------------------

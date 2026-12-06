@@ -248,7 +248,11 @@ class _RespondViewState extends State<RespondView> {
   FocusNode _focusOf(String id) =>
       _focus.putIfAbsent(id, () => FocusNode(debugLabel: 'item $id'));
 
-  _Mode get _mode => c.accessWithdrawn
+  /// O escritório recusou o pedido (6.3): só leitura, nada para responder.
+  /// Só se sabe nos pedidos nascidos de uma escolha (o contexto público).
+  bool get _refused => widget.publicContext?.context?.refusedAt != null;
+
+  _Mode get _mode => (c.accessWithdrawn || _refused)
       ? _Mode.withdrawn
       : (c.locked ? _Mode.sent : _Mode.respond);
 
@@ -520,7 +524,10 @@ class _RespondViewState extends State<RespondView> {
                   runSpacing: AppSpace.s4,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    const StatusStamp(status: StampStatus.acessoRetirado),
+                    if (_refused && !c.accessWithdrawn)
+                      Text(RespondCopy.refusedTitle, style: AppType.corpoForte)
+                    else
+                      const StatusStamp(status: StampStatus.acessoRetirado),
                     if (d.accessWithdrawnAt != null)
                       Text(
                         RespondCopy.withdrawnOn(d.accessWithdrawnAt!),
@@ -569,7 +576,16 @@ class _RespondViewState extends State<RespondView> {
     final failure = c.submitFailure;
     final failed = c.submitPhase == SubmitPhase.failed && failure != null;
 
-    if (mode == _Mode.withdrawn) {
+    if (mode == _Mode.withdrawn && _refused && !c.accessWithdrawn) {
+      notices.add(
+        InlineNotice(
+          key: _noticeKey,
+          icon: Icons.block,
+          message: RespondCopy.refusedTitle,
+          detail: RespondCopy.refusedDetail,
+        ),
+      );
+    } else if (mode == _Mode.withdrawn) {
       final notSent =
           failure?.kind == ResponseFailureKind.accessWithdrawn && failed;
       notices.add(

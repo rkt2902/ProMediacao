@@ -1,5 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:promediacao/features/auth/application/session_controller.dart';
+import 'package:promediacao/features/mediator/application/reading_session.dart';
+import 'package:promediacao/features/requests/data/file_bytes_loader.dart';
+import 'dart:typed_data';
 import 'package:go_router/go_router.dart';
 import 'package:promediacao/app/app_scope.dart';
 import 'package:promediacao/app/connectivity.dart';
@@ -16,6 +20,7 @@ import 'package:promediacao/features/requests/domain/public_request_models.dart'
 
 import '../auth/auth_test_helpers.dart';
 import '../notifications/fake_notifications_repository.dart';
+import '../requests/fake_extraction_engine.dart';
 import 'application/fake_review_repositories.dart';
 import '../requests/fake_offers_repository.dart';
 import '../requests/fake_public_requests_repository.dart';
@@ -30,6 +35,11 @@ const offersSizes = <String, Size>{
   '768': Size(768, 1000),
   '1280': Size(1280, 1000),
 };
+
+class _NoBytes implements FileBytesLoader {
+  @override
+  Future<Uint8List> load(String fileId) async => Uint8List(0);
+}
 
 class OffersHarness {
   OffersHarness(this.services, this.offers, this.publicRepo, this.router);
@@ -82,17 +92,43 @@ Future<OffersHarness> pumpOffers(
   final fakeOffers = offers ?? FakeOffersRepository();
   final fakePublic = publicRepo ?? publicRepoWith([mediatorRequest('pr1')]);
   final auth = FakeAuthRepository(session: mediatorSession);
+  final connectivity = AppConnectivity(probe: auth.isReachable);
+  // A sessão já iniciada: senão o `AppServices` descarta o `readingHub`.
+  final session = SessionController(auth, prompts: MemoryPasswordPromptStore());
+  await session.start();
+  final fakeRequests = requests ?? FakeRequestsRepository();
+  final fakeResponses = FakeResponsesRepository();
+  final fakeForm = FakeFormRepository();
+  final fakeRules = FakeInsurerRulesRepository();
   final services = AppServices(
     auth: auth,
+    session: session,
     prompts: MemoryPasswordPromptStore(),
-    connectivity: AppConnectivity(probe: auth.isReachable),
-    requests: requests ?? FakeRequestsRepository(),
-    responses: FakeResponsesRepository(),
+    connectivity: connectivity,
+    requests: fakeRequests,
+    responses: fakeResponses,
+    // O pedido nas etapas 2 a 4 abre a revisão da 004a.
+    mediatorFileUrls: FakeSignedFileUrls(DateTime.now),
+    review: FakeReviewRepository([]),
+    form: fakeForm,
+    readingHub: ReadingHub(
+      (id) => ReadingSession(
+        requestId: id,
+        requests: fakeRequests,
+        responses: fakeResponses,
+        form: fakeForm,
+        rules: fakeRules,
+        loader: _NoBytes(),
+        engine: FakeExtractionEngine(),
+        connectivity: connectivity,
+      ),
+      grace: Duration.zero,
+    ),
     notifications: notifications ?? FakeNotificationsRepository(),
     officePublicRequests: fakePublic,
     officeOffers: fakeOffers,
     mediatorProfile: accountFakes ? FakeMediatorProfileRepository() : null,
-    insurerRules: accountFakes ? FakeInsurerRulesRepository() : null,
+    insurerRules: accountFakes ? fakeRules : null,
   );
   await services.session.start();
   final router = GoRouter(

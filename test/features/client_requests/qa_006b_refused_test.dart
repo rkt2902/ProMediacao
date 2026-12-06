@@ -1,6 +1,5 @@
 // QA 006b (tarefa 5): pedido recusado pelo escritório (6.3), visto pelo
-// cliente no envio da 005a. O teste com `skip` documenta o BUG-6 do
-// docs/features/006-pedido-publico/05-qa-006b.md e falha sem o `skip`.
+// cliente no envio da 005a (BUG-6 de docs/features/006-pedido-publico/05-qa-006b.md).
 import 'package:flutter_test/flutter_test.dart';
 import 'package:promediacao/features/requests/domain/client_request_models.dart';
 import 'package:promediacao/features/requests/domain/request_models.dart';
@@ -46,6 +45,5 @@ void main() {
       expect(find.textContaining('não pode aceitar'), findsOneWidget);
       expect(find.text('Por responder · 4 itens'), findsNothing);
     },
-    skip: true, // BUG-6: o estado `declined` não é desenhado
   );
 }

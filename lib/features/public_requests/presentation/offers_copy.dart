@@ -204,8 +204,8 @@ abstract final class OffersCopy {
       'Sem ligação à internet. Escolher fica disponível quando a ligação '
       'voltar.';
   static const errNetwork =
-      'Não foi possível escolher esta oferta. Nada foi partilhado. Tente de '
-      'novo.';
+      'Não foi possível confirmar a escolha. Pode tentar de novo: não fica '
+      'repetida.';
   static const errUnavailable = 'Esta oferta já não pode ser escolhida.';
   static const errUnavailableDetail =
       'Nada foi partilhado. Pode ter expirado ou deixado de estar '
@@ -217,8 +217,8 @@ abstract final class OffersCopy {
       'Confirme o seu email (o link que lhe enviámos) para poder escolher.';
   static const errNotAuthorized = 'Esta conta não pode escolher ofertas.';
   static const errUnknown =
-      'Não foi possível escolher esta oferta. Nada foi partilhado. Tente de '
-      'novo.';
+      'Não foi possível confirmar a escolha. Pode tentar de novo: não fica '
+      'repetida.';
   static const backToOffersButton = 'Voltar às ofertas';
   static const retry = 'Tentar de novo';
   static const loadFailed =
@@ -243,6 +243,7 @@ abstract final class OffersCopy {
   static String statusLine(MyPublicRequest r) {
     final c = r.choice;
     final office = c?.officeName ?? '';
+    if (c?.state == ChoiceState.accessWithdrawn) return accessWithdrawn(office);
     return switch (r.phase) {
       PublicRequestPhase.withOffers => withOffers(r.offersCount),
       PublicRequestPhase.toChoose => chooseUntilTitle(r.chooseUntil),

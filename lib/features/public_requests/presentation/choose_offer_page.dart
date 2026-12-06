@@ -41,6 +41,16 @@ class _ChooseOfferPageState extends State<ChooseOfferPage> {
   ChooseOfferController? _c;
 
   ChooseOfferController get c => _c!;
+  bool _went = false;
+
+  /// A escolha chegou ao servidor depois de um erro de rede (a releitura do
+  /// controlador): segue para o pedido como se tivesse acabado de escolher.
+  void _onChoice() {
+    final r = c.result;
+    if (r == null || _went || !mounted) return;
+    _went = true;
+    context.go(AppRoutes.clientRequest(r.requestId));
+  }
 
   @override
   void didChangeDependencies() {
@@ -57,6 +67,7 @@ class _ChooseOfferPageState extends State<ChooseOfferPage> {
       offerId: widget.offerId,
       previousAccess: widget.previousAccess,
     )..start();
+    _c!.addListener(_onChoice);
   }
 
   @override
@@ -70,7 +81,8 @@ class _ChooseOfferPageState extends State<ChooseOfferPage> {
 
   Future<void> _choose() async {
     final choice = await c.choose();
-    if (choice != null && mounted) {
+    if (choice != null && mounted && !_went) {
+      _went = true;
       context.go(AppRoutes.clientRequest(choice.requestId));
     }
   }
@@ -184,7 +196,7 @@ class _ChooseOfferPageState extends State<ChooseOfferPage> {
             ),
           ),
         ],
-        if (c.needsPreviousAccess && previous != null) ...[
+        if (c.showPreviousAccessQuestion && previous != null) ...[
           const SizedBox(height: AppSpace.s32),
           _PreviousAccessQuestion(
             office: previous.officeName,

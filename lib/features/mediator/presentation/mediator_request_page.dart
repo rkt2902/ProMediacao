@@ -133,6 +133,8 @@ class _MediatorRequestPageState extends State<MediatorRequestPage> {
             requestId: widget.requestId,
             opener: widget.opener,
             now: widget.now,
+            premium: _premium,
+            refuse: _refuse,
           );
         }
         return MediatorFrame(
@@ -211,16 +213,8 @@ class _NotSent extends StatelessWidget {
       children: [
         RequestHead(detail: d),
         const SizedBox(height: AppSpace.s32),
-        if (premium != null) ...[
-          // Recusado (agora ou antes): já não há prémio a confirmar.
-          ListenableBuilder(
-            listenable: refuse ?? premium!,
-            builder: (context, _) => refuse?.refused == true
-                ? const SizedBox.shrink()
-                : PremiumConfirmSection(controller: premium!),
-          ),
-          PublicOriginSection(controller: premium!),
-        ],
+        if (premium != null)
+          ChosenTopSections(premium: premium!, refuse: refuse),
         // Pedido do cliente: a nota vem antes do trabalho (render do gate 2).
         if (d.origin == RequestOrigin.cliente && d.message != null) ...[
           _note(d),
@@ -274,15 +268,7 @@ class _NotSent extends StatelessWidget {
         const SizedBox(height: AppSpace.s24),
         Text(RequestCopy.readOnly, style: muted),
         if (premium != null && refuse != null)
-          ListenableBuilder(
-            listenable: premium!,
-            builder: (context, _) => premium!.load == PremiumLoad.ready
-                ? Padding(
-                    padding: const EdgeInsets.only(top: AppSpace.s48),
-                    child: RefuseBlock(controller: refuse!),
-                  )
-                : const SizedBox.shrink(),
-          ),
+          ChosenRefuseSection(premium: premium!, refuse: refuse!),
         const SizedBox(height: AppSpace.s48),
       ],
     );

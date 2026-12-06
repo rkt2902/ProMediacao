@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart' show OrdinalSortKey;
 import 'package:material_ui/material_ui.dart';
 
 import '../design/tokens.dart';
@@ -574,6 +575,11 @@ class OfferSheetGroup extends StatelessWidget {
                       ),
                       child: Semantics(
                         container: true,
+                        // Leitura de ecrã por coluna: uma folha inteira antes
+                        // da seguinte (as linhas são partilhadas).
+                        sortKey: OrdinalSortKey(
+                          (j * OfferSheet.rowCount + i).toDouble(),
+                        ),
                         label: i == 0 ? sheets[j].semanticsLabel : null,
                         child: cols[j][i],
                       ),

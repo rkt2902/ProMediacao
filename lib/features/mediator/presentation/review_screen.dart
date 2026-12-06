@@ -14,6 +14,8 @@ import '../../client_requests/presentation/file_row.dart';
 import '../../client_requests/presentation/respond_copy.dart';
 import '../../client_requests/presentation/response_item.dart';
 import '../../requests/application/file_open_controller.dart';
+import '../../requests/application/premium_confirm_controller.dart';
+import '../../requests/application/refuse_request_controller.dart';
 import '../../requests/domain/request_models.dart';
 import '../../requests/domain/response_models.dart';
 import '../application/reading_session.dart';
@@ -24,6 +26,7 @@ import '../domain/review_models.dart';
 import 'request_copy.dart';
 import 'request_head.dart';
 import 'request_parts.dart';
+import 'premium_confirm_section.dart';
 import 'review_item.dart';
 import 'sheet_copy.dart';
 import 'sheet_frame.dart';
@@ -40,12 +43,19 @@ class ReviewScreen extends StatefulWidget {
     required this.requestId,
     this.opener,
     this.now,
+    this.premium,
+    this.refuse,
   });
 
   final String clientId;
   final String requestId;
   final FileUrlOpener? opener;
   final DateTime Function()? now;
+
+  /// Pedido nascido de uma escolha (006b): confirmar o prémio, pedido
+  /// público e recusar (os controladores são da página que o abre).
+  final PremiumConfirmController? premium;
+  final RefuseRequestController? refuse;
 
   @override
   State<ReviewScreen> createState() => _ReviewScreenState();
@@ -310,6 +320,10 @@ class _ReviewScreenState extends State<ReviewScreen> {
               : SheetCopy.exportedIn(exported.exportedAt),
         ),
         ..._notices(d),
+        if (widget.premium != null) ...[
+          const SizedBox(height: AppSpace.s32),
+          ChosenTopSections(premium: widget.premium!, refuse: widget.refuse),
+        ],
         if (d.message != null) ...[
           const SizedBox(height: AppSpace.s32),
           MessageNote(
@@ -346,6 +360,8 @@ class _ReviewScreenState extends State<ReviewScreen> {
           const SizedBox(height: AppSpace.s24),
           Text(RequestCopy.responsesFooter, style: muted),
         ],
+        if (widget.premium != null && widget.refuse != null && d.stage.isOpen)
+          ChosenRefuseSection(premium: widget.premium!, refuse: widget.refuse!),
         const SizedBox(height: AppSpace.s48),
       ],
     );

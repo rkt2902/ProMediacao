@@ -1,6 +1,5 @@
-// QA 006b (tarefa 5): lado do mediador. Os testes com `skip` documentam bugs
-// do docs/features/006-pedido-publico/05-qa-006b.md e falham sem o `skip`;
-// tirar o `skip` quando o dono corrigir.
+// QA 006b (tarefa 5): lado do mediador (BUG-1 de
+// docs/features/006-pedido-publico/05-qa-006b.md).
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:promediacao/features/mediator/presentation/offers_copy.dart';
@@ -60,7 +59,6 @@ void main() {
           expect(find.text(MediatorOffersCopy.publicTitle), findsOneWidget);
           expect(find.text(MediatorOffersCopy.refuseAction), findsOneWidget);
         },
-        skip: true, // BUG-1: mediator_request_page.dart troca para ReviewScreen
       );
     }
   });

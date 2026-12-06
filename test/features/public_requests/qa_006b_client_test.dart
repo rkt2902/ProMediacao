@@ -1,6 +1,5 @@
-// QA 006b (tarefa 5): lado do cliente. Os testes com `skip` documentam bugs
-// do docs/features/006-pedido-publico/05-qa-006b.md e falham sem o `skip`;
-// tirar o `skip` quando o dono corrigir.
+// QA 006b (tarefa 5): lado do cliente (BUG-3 a BUG-7 de
+// docs/features/006-pedido-publico/05-qa-006b.md).
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -107,7 +106,6 @@ void main() {
         expect(firstButton, lessThan(secondHead));
         handle.dispose();
       },
-      skip: true, // BUG-3: OfferSheetGroup lê linha a linha em largo
     );
 
     testWidgets('em largo a ordem de Tab segue as folhas (1, 2, 3)', (
@@ -115,7 +113,11 @@ void main() {
     ) async {
       await _open(
         tester,
-        myRequestWith('pr1', phase: PublicRequestPhase.toChoose, offersCount: 3),
+        myRequestWith(
+          'pr1',
+          phase: PublicRequestPhase.toChoose,
+          offersCount: 3,
+        ),
         _three(),
         size: const Size(1280, 3000),
       );
@@ -144,29 +146,25 @@ void main() {
       expect(xs[1], lessThan(xs[2]));
     });
 
-    testWidgets(
-      'BUG-4: resposta perdida na escolha não pode afirmar "Nada foi '
-      'partilhado"',
-      (tester) async {
-        final r = await _open(
-          tester,
-          myRequestWith('pr1', offersCount: 3),
-          _three(),
-          location: '${AppRoutes.clientPublicRequest('pr1')}/escolher/of1',
-        );
-        // O servidor pode ter feito a partilha e a resposta perder-se.
-        r.offers.failNext['choose'] = const OfferFailure(
-          OfferFailureKind.network,
-        );
-        await tester.tap(_t(OffersCopy.giveAccessAndChoose));
-        await tester.pumpAndSettle();
-        r.services.connectivity.reportReachable();
-        await tester.pumpAndSettle();
-        expect(_tc('Não foi possível'), findsOneWidget);
-        expect(_tc('Nada foi partilhado'), findsNothing);
-      },
-      skip: true, // BUG-4: OffersCopy.errNetwork / errUnknown
-    );
+    testWidgets('BUG-4: resposta perdida na escolha não pode afirmar "Nada foi '
+        'partilhado"', (tester) async {
+      final r = await _open(
+        tester,
+        myRequestWith('pr1', offersCount: 3),
+        _three(),
+        location: '${AppRoutes.clientPublicRequest('pr1')}/escolher/of1',
+      );
+      // O servidor pode ter feito a partilha e a resposta perder-se.
+      r.offers.failNext['choose'] = const OfferFailure(
+        OfferFailureKind.network,
+      );
+      await tester.tap(_t(OffersCopy.giveAccessAndChoose));
+      await tester.pumpAndSettle();
+      r.services.connectivity.reportReachable();
+      await tester.pumpAndSettle();
+      expect(_tc('Não foi possível'), findsOneWidget);
+      expect(_tc('Nada foi partilhado'), findsNothing);
+    });
 
     testWidgets(
       'BUG-5: prémio confirmado e acesso retirado (3.9): a linha de estado '
@@ -200,7 +198,6 @@ void main() {
         expect(_t(OffersCopy.accessWithdrawn('Ribeira Seguros')), findsWidgets);
         expect(_tc('Prémio confirmado por'), findsNothing);
       },
-      skip: true, // BUG-5: PublicRequestStatusBlock só olha para a fase
     );
 
     testWidgets(
@@ -229,12 +226,52 @@ void main() {
               '?${AppRoutes.previousAccessParam}=retirar',
           size: const Size(390, 4000),
         );
-        expect(_t('Escolher a oferta de Vale do Sousa Mediação'), findsOneWidget);
+        expect(
+          _t('Escolher a oferta de Vale do Sousa Mediação'),
+          findsOneWidget,
+        );
         expect(_t(OffersCopy.stopsSeeing('Ribeira Seguros')), findsOneWidget);
         expect(tester.takeException(), isNull);
         await tester.tap(_t(OffersCopy.cancel));
         await tester.pumpAndSettle();
         expect(_loc(tester), AppRoutes.clientPublicRequest('pr1'));
+      },
+    );
+
+    testWidgets(
+      'BUG-7: depois de "Manter" a pessoa ainda pode mudar para "Retirar" '
+      'antes de escolher',
+      (tester) async {
+        final r = await _open(
+          tester,
+          myRequestWith(
+            'pr1',
+            phase: PublicRequestPhase.chosen,
+            offersCount: 3,
+            choice: choiceOf('of1', state: ChoiceState.refused),
+          ),
+          [
+            clientOffer(
+              'of1',
+              status: ClientOfferStatus.chosen,
+              canChoose: false,
+              access: OfferAccess.active,
+            ),
+            ..._three().skip(1),
+          ],
+          location: '${AppRoutes.clientPublicRequest('pr1')}/escolher/of2',
+          size: const Size(390, 4000),
+        );
+        await tester.tap(_t(OffersCopy.keepAccess));
+        await tester.pumpAndSettle();
+        expect(_t(OffersCopy.withdrawAccess), findsOneWidget);
+        await tester.tap(_t(OffersCopy.withdrawAccess));
+        await tester.pumpAndSettle();
+        expect(_t(OffersCopy.keepAccess), findsOneWidget);
+        expect(_t(OffersCopy.stopsSeeing('Ribeira Seguros')), findsOneWidget);
+        await tester.tap(_t(OffersCopy.giveAccessAndChoose));
+        await tester.pumpAndSettle();
+        expect(r.offers.chooseCalls, hasLength(1));
       },
     );
 

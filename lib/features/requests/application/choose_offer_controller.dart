@@ -177,12 +177,19 @@ class ChooseOfferController extends ChangeNotifier {
       (_askPrevious ||
           previousAccessDecisionNeeded(_request?.choice, _all, offerId));
 
+  /// A pergunta fica visível depois de respondida, para a pessoa poder mudar
+  /// a resposta antes de escolher (a resposta que veio da rota não a mostra).
+  bool get showPreviousAccessQuestion =>
+      _askPrevious ||
+      previousAccessDecisionNeeded(_request?.choice, _all, offerId);
+
   /// "Manter o acesso" | "Retirar o acesso" (a pergunta da decisão 3). Uma
   /// resposta diferente da anterior leva uma chave nova (são outros
   /// parâmetros).
   void setPreviousAccess(PreviousAccessDecision decision) {
     if (_sharing || _result != null || decision == _previousAccess) return;
     if (_previousAccess != null) _key = _newKey();
+    if (needsPreviousAccess) _askPrevious = true;
     _previousAccess = decision;
     if (_error == ChooseOfferError.previousAccessRequired) _error = null;
     _emit();
@@ -386,9 +393,19 @@ class ChooseOfferController extends ChangeNotifier {
     _wasOnline = online;
     if (back && _load == ChooseOfferLoad.error) {
       unawaited(retry());
+    } else if (back && _error == ChooseOfferError.network && !_sharing) {
+      // A resposta perdeu-se: a escolha pode ter chegado ao servidor.
+      unawaited(_recheckAfterNetworkError());
+      _emit();
     } else {
       _emit();
     }
+  }
+
+  Future<void> _recheckAfterNetworkError() async {
+    final landed = await _landedEarlier();
+    if (_disposed || landed == null || _result != null) return;
+    _done(landed);
   }
 
   void _emit() {

@@ -270,7 +270,9 @@ class _PremiumConfirmSectionState extends State<PremiumConfirmSection> {
         ),
         const SizedBox(height: AppSpace.s16),
         ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: AppSize.larguraFormulario),
+          constraints: const BoxConstraints(
+            maxWidth: AppSize.larguraFormulario,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
@@ -486,7 +488,8 @@ class RefuseBlock extends StatelessWidget {
               onCancel: () => Navigator.of(sheet).pop(),
               onConfirm: () async {
                 final ok = await c.confirmRefuse();
-                if ((ok || c.error == RefuseError.notAllowed) && sheet.mounted) {
+                if ((ok || c.error == RefuseError.notAllowed) &&
+                    sheet.mounted) {
                   Navigator.of(sheet).pop();
                 }
               },
@@ -565,6 +568,65 @@ class RefuseBlock extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+/// "Confirmar o prémio" e "Pedido público" de um pedido nascido de uma
+/// escolha, para qualquer etapa (a 006b confirma o prémio com os dados
+/// completos, depois de o cliente responder). Partilhado pelas duas vistas
+/// do pedido do mediador.
+class ChosenTopSections extends StatelessWidget {
+  const ChosenTopSections({
+    super.key,
+    required this.premium,
+    required this.refuse,
+  });
+
+  final PremiumConfirmController premium;
+  final RefuseRequestController? refuse;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // Recusado (agora ou antes): já não há prémio a confirmar.
+        ListenableBuilder(
+          listenable: refuse ?? premium,
+          builder: (context, _) => refuse?.refused == true
+              ? const SizedBox.shrink()
+              : PremiumConfirmSection(controller: premium),
+        ),
+        PublicOriginSection(controller: premium),
+      ],
+    );
+  }
+}
+
+/// "Recusar" no fim do pedido (etapas 1 a 3), só quando o contexto da
+/// escolha já foi lido.
+class ChosenRefuseSection extends StatelessWidget {
+  const ChosenRefuseSection({
+    super.key,
+    required this.premium,
+    required this.refuse,
+  });
+
+  final PremiumConfirmController premium;
+  final RefuseRequestController refuse;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: premium,
+      builder: (context, _) => premium.load == PremiumLoad.ready
+          ? Padding(
+              padding: const EdgeInsets.only(top: AppSpace.s48),
+              child: RefuseBlock(controller: refuse),
+            )
+          : const SizedBox.shrink(),
     );
   }
 }
