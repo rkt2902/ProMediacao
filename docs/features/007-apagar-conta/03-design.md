@@ -131,7 +131,7 @@ Estilo de `supabase/templates/` (DESIGN.md, "Fora da app"): papel, folha de 560 
    - Título "A sua conta foi apagada"; "A {data, hora} apagámos os seus dados e documentos do ProDossier, como pediu a {data}."
    - "O que ficou": o registo das autorizações e das ações, sem nome nem email, durante 5 anos; "Os seus dados saem das cópias de segurança até {data + 7}."
    - "Este é o último email que recebe de nós. O seu endereço não fica guardado." / "Se quiser voltar, pode criar uma conta nova com este email. Começa vazia."
-3. **Apagamento cancelado** (story 2 da spec; decisão 4) — assunto "Apagamento da sua conta cancelado".
+3. **Apagamento cancelado** (story 2 da spec; decisão 4): assunto "Apagamento da sua conta cancelado".
    - Título "Apagamento cancelado"; "A {data, hora} cancelou o apagamento da sua conta. Nada foi apagado."; a frase dos escritórios; "Se não foi você a cancelar, entre na conta e peça o apagamento outra vez."
 - **Reautenticação:** o link de "Confirmar por email" é o link mágico da 001, com regresso à página Apagar a conta. Recomendo um ramo próprio no template (decisão 3).
 
