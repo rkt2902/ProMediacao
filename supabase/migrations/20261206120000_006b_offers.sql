@@ -42,8 +42,9 @@
 --    franquias de Automóvel e de Multirriscos, motivos do prémio acima do
 --    máximo. Feriados nacionais de 2026 e 2027 (acrescentar 2028 até ao fim
 --    de 2027).
---  * NADA DESTRUTIVO PARA DADOS: 0 linhas apagadas ou alteradas. Tabelas e
---    funções novas; uma regra de valores alargada (o tipo de entrada de um
+--  * NADA DESTRUTIVO PARA DADOS: 0 linhas apagadas ou alteradas. Tabelas
+--    novas (ofertas, escolhas, recusas, bloqueios, feriados e a auditoria
+--    própria da 006b, todas fechadas à app) e funções novas; uma regra de valores alargada (o tipo de entrada de um
 --    envio passa a aceitar 'oferta'); funções existentes recriadas com o
 --    mesmo nome (2 delas com colunas novas no fim, por isso são apagadas e
 --    criadas de novo na mesma transação: get_my_public_request e
@@ -398,6 +399,80 @@
 --   Sem RPC nesta fase; 0 linhas em todas (agregados na 006c).
 --
 -- =============================================================================
+-- VERIFICAÇÃO AO VIVO (QA, depois de o lead aplicar; só leitura)
+-- =============================================================================
+-- V1 Tabelas novas com RLS e SEM políticas (esperado: 6 linhas, t, 0):
+--   select c.relname, c.relrowsecurity,
+--          (select count(*) from pg_policies p
+--            where p.schemaname = 'public' and p.tablename = c.relname) as policies
+--   from pg_class c join pg_namespace n on n.oid = c.relnamespace
+--   where n.nspname = 'public'
+--     and c.relname in ('public_request_offers', 'public_request_choices', 'request_refusals',
+--                       'office_client_blocks', 'public_request_offer_audit', 'public_holidays')
+--   order by 1;
+-- V2 Sem privilégios da app nessas tabelas (esperado: 0 linhas):
+--   select table_name, grantee, privilege_type from information_schema.role_table_grants
+--   where table_schema = 'public' and grantee in ('anon', 'authenticated')
+--     and table_name in ('public_request_offers', 'public_request_choices', 'request_refusals',
+--                        'office_client_blocks', 'public_request_offer_audit', 'public_holidays');
+-- V3 Colunas e restrições (esperado: colunas offers 22, choices 21,
+--   refusals 4, blocks 8, offer_audit 9, holidays 2; restrições offers 19,
+--   choices 17, refusals 3, blocks 5, offer_audit 2, holidays 2):
+--   select table_name, count(*) from information_schema.columns
+--   where table_schema = 'public' and table_name in (<as 6 tabelas de V1>)
+--   group by 1 order by 1;
+--   select conrelid::regclass, count(*) from pg_constraint
+--   where conrelid in ('public.public_request_offers'::regclass, 'public.public_request_choices'::regclass,
+--                      'public.request_refusals'::regclass, 'public.office_client_blocks'::regclass,
+--                      'public.public_request_offer_audit'::regclass, 'public.public_holidays'::regclass)
+--   group by 1 order by 1;
+-- V4 Regra alargada (esperado:
+--   CHECK ((added_via = ANY (ARRAY['pedido'::text, 'oferta'::text])))):
+--   select pg_get_constraintdef(oid) from pg_constraint
+--   where conname = 'client_request_batch_items_added_via_check';
+-- V5 As 17 RPCs da 006b (esperado: 17 linhas; overloads 1, definer t,
+--   path_fixed t, anon_exec f, auth_exec t):
+--   select p.proname, count(*) as overloads, bool_and(p.prosecdef) as definer,
+--          bool_and(coalesce('search_path=""' = any (p.proconfig), false)) as path_fixed,
+--          bool_or(has_function_privilege('anon', p.oid, 'execute')) as anon_exec,
+--          bool_and(has_function_privilege('authenticated', p.oid, 'execute')) as auth_exec
+--   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+--   where n.nspname = 'public'
+--     and p.proname in ('get_offer_catalog', 'create_public_request_offer', 'update_public_request_offer',
+--                       'get_my_office_offer', 'list_my_office_offers', 'my_office_offer_ids',
+--                       'list_my_public_request_offers', 'choose_public_request_offer',
+--                       'get_request_public_context', 'confirm_public_request_premium',
+--                       'refuse_client_request', 'get_request_refusals', 'block_public_request_client',
+--                       'list_public_request_blocks', 'unblock_public_request_client',
+--                       'get_my_public_request', 'list_my_public_requests')
+--   group by 1 order by 1;
+-- V6 Auxiliares fechadas e search_path fixo em tudo (esperado: 0 e 0):
+--   select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+--   where n.nspname = 'private' and (p.proname like 'offer\_%' or p.proname like 'pr\_%')
+--     and (has_function_privilege('authenticated', p.oid, 'execute')
+--          or has_function_privilege('anon', p.oid, 'execute'));
+--   select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+--   where n.nspname in ('public', 'private') and p.prosecdef
+--     and not coalesce('search_path=""' = any (p.proconfig), false);
+-- V7 Triggers de guarda (esperado: 11 linhas, 1 em requests):
+--   select tgrelid::regclass, tgname from pg_trigger
+--   where not tgisinternal and tgname ~ '(offers|choices|refus|blocks|offer_audit)'
+--   order by 1, 2;
+-- V8 Dados de referência (esperado: 2026 13, 2027 13; confirm_reason 4,
+--   offer_coverage_automovel 5, offer_coverage_multirriscos_habitacao 5,
+--   offer_deductible_automovel 7, offer_deductible_multirriscos_habitacao 6,
+--   offer_insurer 17):
+--   select extract(year from day)::int, count(*) from public.public_holidays group by 1 order by 1;
+--   select list_code, count(*) from public.public_request_options
+--   where list_code like 'offer\_%' or list_code = 'confirm_reason' group by 1 order by 1;
+-- V9 Nada foi escrito nas tabelas novas (esperado: 0 0 0 0 0):
+--   select (select count(*) from public.public_request_offers), (select count(*) from public.public_request_choices),
+--          (select count(*) from public.request_refusals), (select count(*) from public.office_client_blocks),
+--          (select count(*) from public.public_request_offer_audit);
+-- V10 Matriz supabase/tests/006b_isolation_matrix.sql (esperado "QA 006b:
+--   43 PASS, 0 FAIL") e as matrizes 001 a 006a2 (sem FAIL novos).
+--
+-- =============================================================================
 -- Notas de desenho
 -- =============================================================================
 --  * Estado lido ao vivo a 06/12 (só leitura, Postgres 17.12): 006a, 1b e
@@ -442,6 +517,12 @@
 --    públicos da mesma pessoa desaparecem da lista desse escritório, o que
 --    lhe diz que eram da mesma pessoa.
 --  * Idempotente e numa só transação.
+--  * Validação local (06/12, Postgres 16 com stub de auth/storage, 001 a
+--    006a2 + esta migração aplicada DUAS vezes): matriz 006b 43 PASS, 0 FAIL;
+--    regressão 001 66/0 (1 RISCO), 001de 15/0, 002 35/0, 002b 13/0, 003 42/2
+--    (AD01 e X01: artefacto conhecido do stub, iguais sem a 006b), 003b
+--    11/0, 003c 15/0, 004a 61/0, 004a2 17/0, 005a 38/0, 005a extra 12/0,
+--    006a 42/0, 006a extra 29/0 (1 RISCO). As queries V1 a V9 dão o esperado.
 -- =============================================================================
 
 begin;
