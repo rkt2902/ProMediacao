@@ -77,3 +77,7 @@ module.exports.push(
   ['mediador-bloqueados', `${M}bloqueados&folha=bloqueados`, ALL],
   ['mediador-notificacoes', `${M}notificacoes&folha=notificacoes`, ALL],
 );
+module.exports.push(
+  // Storyboard (usa os PNG: gera-se no fim)
+  ['fluxo-006b', 'fluxos-006b.html', ['fluxo'], true],
+);
