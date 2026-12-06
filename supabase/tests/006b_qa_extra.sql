@@ -6,7 +6,8 @@
 -- Spec     : docs/features/006-pedido-publico/02-spec.md (stories 3.4-3.9,
 --            5.6-5.10, 6, 7.3 e a matriz da story 9); completa
 --            supabase/tests/006b_isolation_matrix.sql (não repete os casos dela)
--- Requer   : 001 a 006a2 e 20261206120000_006b_offers.
+-- Requer   : 001 a 006a2, 20261206120000_006b_offers e
+--            20261206140000_006b2_qa_fixes (correções do BUG-2, R2, R3, R4/R5).
 --
 -- COMO CORRER (lead; SQL Editor do Supabase ou API de gestão, como postgres)
 --   Colar o ficheiro inteiro e correr. TERMINA SEMPRE EM ERRO, de propósito: o
@@ -31,9 +32,13 @@
 --   RISCO o comportamento é o descrito em "esperado" e fica para decisão (não
 --         é bug pela letra da spec; ver os riscos do 05-qa-006b.md).
 --
+-- Esperado depois da 006b2: "QA 006b extra: 18 PASS, 0 FAIL, 2 RISCO (de
+-- 20 linhas)". RISCO: Q11 (para o gate 4) e Q08d (contornos aceites).
+--
 -- O que acrescenta à matriz
---   Q01  bloquear pelo resumo liga o resumo a um cliente com nome: a oferta
---        "Escolhida" desse cliente desaparece de "As minhas ofertas" (FAIL)
+--   Q01  bloquear pelo resumo quando a pessoa já é conhecida pelo nome: a
+--        oferta "Escolhida" continua em "As minhas ofertas", em "A sua
+--        oferta" e em my_office_offer_ids (BUG-2, corrigido na 006b2)
 --   Q02  bloquear: o 2.º pedido da mesma pessoa responde como um pedido
 --        que não se vê (sem oráculo)
 --   Q03  escolha atómica com falha a meio (decisão 3 "retirar"): nada fica
@@ -41,15 +46,19 @@
 --        a ficha; repetir depois = a mesma linha; mesma chave com "manter"
 --   Q05  Recusar é final e o acesso mantém-se (concessão, ficha, pedido)
 --   Q06  prémio: ceil e limiar de 10% nas fronteiras (572,00; 520,01; 572,01)
---   Q07  dias úteis: Natal, passagem de 2027 para 2028, feriados de 2028 (RISCO)
---   Q08  filtro de contactos: variantes apanhadas (PASS); contornos e falsos
---        positivos (RISCO)
+--   Q07  dias úteis: Natal, passagem de 2027 para 2028, feriados de 2028
+--        (R3, 006b2)
+--   Q08  filtro de contactos: variantes apanhadas; NFKC, "procure-nos" e
+--        telefones internacionais (R4, 006b2); valores que não são telefone
+--        (R5, 006b2); contornos aceites (RISCO)
 --   Q09  admin e outro escritório nas RPCs novas: 0 linhas / recusado
 --   Q10  escritório que desliga a adesão: a oferta continua escolhível (4.3);
 --        suspenso: "indisponível" e não se escolhe
 --   Q11  os outros escritórios percebem que houve escolha (RISCO)
---   Q12  prémio confirmado e acesso retirado (3.9): estado continua
---        'confirmado' e o outro escritório já viu "Não escolhida" (RISCO)
+--   Q12  prémio confirmado e acesso retirado (3.9): o pedido volta a
+--        para_escolher e B volta a "Enviada" (R2, 006b2); escolher B depois
+--   Q15  acesso retirado a uma escolha não confirmada: para_escolher e
+--        cancelar é aceite (consequência do R2)
 --   Q13  bloqueio sem concessão: o "Novo pedido" (005a) responde como sem
 --        acesso (não revela o bloqueio)
 --   Q14  sino da 006b sem nomes, emails nem valores (todas as linhas do script)
@@ -214,12 +223,15 @@ begin
   select v_t || format(' depois=%s/%s ctx=%s', count(*), coalesce(string_agg(x.status, ',' order by x.status), '-'),
                        (select count(*) from public.get_request_public_context(reqAb)))
     into v_t from public.list_my_office_offers(25, 0) x;
-  v_t := v_t || ' oferta_rB=' || pg_temp.qa6bx_val(format('select count(*) from public.get_my_office_offer(%L)', rB));
-  -- Esperado pela 6.4 ("não revela a identidade"): bloquear rA não muda nada no
-  -- que A já sabe de C1 (a oferta escolhida em rB continua em As minhas ofertas).
+  v_t := v_t || ' oferta_rB=' || pg_temp.qa6bx_val(format('select count(*) from public.get_my_office_offer(%L)', rB))
+      || ' ids=' || pg_temp.qa6bx_val(format('select count(*) || '':'' || bool_and(public_request_id = %L) from public.my_office_offer_ids(array[%L, %L]::uuid[])', rB, rA, rB));
+  -- Esperado pela 6.4 ("não revela a identidade") com a decisão do lead
+  -- (BUG-2, opção A): bloquear rA não muda nada no que A já sabe de C1 (a
+  -- oferta escolhida em rB fica em As minhas ofertas, em A sua oferta e em
+  -- my_office_offer_ids). A oferta de rA, o pedido bloqueado, sai.
   v_out := v_out || pg_temp.qa6bx_chk('Q01', 'MA',
-    '6.4: bloquear pelo resumo não pode revelar quem é; com C1 já conhecido (escolheu A em rB), a oferta Escolhida de rB tem de continuar visível',
-    'antes=2/enviada,escolhida vê_rA=1 ficha=true depois=2/enviada,escolhida ctx=1 oferta_rB=1', v_t);
+    '6.4: bloquear pelo resumo não pode revelar quem é; com C1 já conhecido (escolheu A em rB), a oferta Escolhida de rB continua visível em todas as leituras; só sai a de rA',
+    'antes=2/enviada,escolhida vê_rA=1 ficha=true depois=1/escolhida ctx=1 oferta_rB=1 ids=1:true', v_t);
 
   v_t := pg_temp.qa6bx_err(format('select * from public.block_public_request_client(%L)', rB))
       || ' ' || pg_temp.qa6bx_err(format('select * from public.block_public_request_client(%L)', gen_random_uuid()));
@@ -376,15 +388,29 @@ begin
   select format('B_antes=%s', x.status) into v_t from public.get_my_office_offer(r3c) x;
   perform pg_temp.qa6bx_act(v_c5);
   perform pg_temp.qa6bx_err(format($s$update public.consent_grants set status = 'retirada' where client_id = %L and office_id = %L and status = 'ativa'$s$, v_c5, v_g));
-  select v_t || format(' C5:%s/%s/%s', x.status, x.choice_state, x.can_choose) into v_t
+  select v_t || format(' C5:%s/%s/%s/%s', x.status, x.choice_state, x.can_choose, x.closed_at is null) into v_t
   from public.get_my_public_request(r3c) x;
   select v_t || ' ' || string_agg(format('%s:%s:%s', right(x.office_name, 1), x.status, x.can_choose), ',' order by right(x.office_name, 1))
     into v_t from public.list_my_public_request_offers(r3c) x;
   perform pg_temp.qa6bx_act(v_mb);
   select v_t || format(' B_depois=%s', x.status) into v_t from public.get_my_office_offer(r3c) x;
-  v_out := v_out || pg_temp.qa6bx_risk('Q12', 'C5, MB',
-    '3.9 retirar depois de confirmado: a cliente pode escolher B, mas o estado continua "confirmado" e B já tinha (e continua a ter) "Não escolhida"',
-    'B_antes=nao_escolhida C5:confirmado/acesso_retirado/t B:disponivel:t,G:escolhida:f B_depois=nao_escolhida', v_t);
+  v_out := v_out || pg_temp.qa6bx_chk('Q12', 'C5, MB',
+    '3.9 retirar depois de confirmado (R2, 006b2): o pedido volta a para_escolher (sem fecho), B continua escolhível e volta a "Enviada"',
+    'B_antes=nao_escolhida C5:para_escolher/acesso_retirado/t/t B:disponivel:t,G:escolhida:f B_depois=enviada', v_t);
+
+  -- Q12b. Escolher B a seguir: sem a decisão 3 (o acesso a G já não está ativo)
+  perform pg_temp.qa6bx_act(v_c5);
+  select format('%s/%s/%s', right(x.office_name, 1), coalesce(x.previous_access, '-'), x.previous_office_id = v_g)
+    into v_t from public.choose_public_request_offer(gen_random_uuid(), oB3c, v_ver, null) x;
+  select v_t || format(' C5:%s/%s/%s', x.status, x.choice_state, right(x.chosen_office_name, 1)) into v_t
+  from public.get_my_public_request(r3c) x;
+  perform pg_temp.qa6bx_act(v_mb);
+  select v_t || format(' MB:%s', x.status) into v_t from public.get_my_office_offer(r3c) x;
+  perform pg_temp.qa6bx_act(v_mg);
+  select v_t || format(' MG:%s', x.status) into v_t from public.get_my_office_offer(r3c) x;
+  v_out := v_out || pg_temp.qa6bx_chk('Q12b', 'C5, MB, MG',
+    'depois de retirar o acesso ao confirmado, escolher outra oferta sem a decisão 3; B passa a escolhida e G a não escolhida',
+    'B/-/t C5:escolhido/a_confirmar/B MB:escolhida MG:nao_escolhida', v_t);
 
   -- ---------------------------------------------------------------------------
   -- Q07. Dias úteis (prazo de 3 dias úteis contado no servidor)
@@ -396,9 +422,10 @@ begin
     'Natal 2026 (25, fim de semana) e passagem de 2027 para 2028; Corpo de Deus 2026; Imaculada Conceição 2027',
     '2026-12-30 2028-01-04 2026-06-05 2027-12-09', v_t);
   v_t := private.pr_add_working_days('2028-04-12', 3)::text;
-  v_out := v_out || pg_temp.qa6bx_risk('Q07b', 'servidor',
-    'feriados só até 2027: em 2028 a Sexta-feira Santa (14/4) conta como dia útil (devia dar 2028-04-18)',
-    '2028-04-17', v_t);
+  v_t := v_t || ' ' || private.pr_add_working_days('2028-06-14', 1);
+  v_out := v_out || pg_temp.qa6bx_chk('Q07b', 'servidor',
+    'feriados de 2028 (R3, 006b2): Sexta-feira Santa (14/4) e Corpo de Deus (15/6) não contam como dias úteis',
+    '2028-04-18 2028-06-16', v_t);
 
   -- ---------------------------------------------------------------------------
   -- Q08. Filtro de contactos da nota (5.7)
@@ -411,17 +438,29 @@ begin
     'nota: variantes de contacto apanhadas (verbos, redes, telefone com separadores, arroba, domínio)',
     'true,true,true,true,true,true,true,true,true', v_t);
   v_t := (select string_agg(private.offer_text_has_contact(s)::text, ',' order by n)
-          from unnest(array['nove um dois três quatro cinco seis sete oito', 'joao silva no gmail',
-                            '９１２３４５６７８', 'procure-nos no Google: Ribeira Seguros Braga']) with ordinality as t(s, n));
-  v_out := v_out || pg_temp.qa6bx_risk('Q08b', 'servidor',
-    'nota: contornos que passam (número por extenso, email sem @ nem domínio, algarismos de largura total, "procure-nos")',
-    'false,false,false,false', v_t);
+          from unnest(array['９１２３４５６７８', 'procure-nos no Google: Ribeira Seguros Braga',
+                            'siga-nos no LinkedIn', 'pesquise' || chr(8209) || 'nos',
+                            'ＥＭＡＩＬ ａｎａ＠ｅｘｅｍｐｌｏ．ｐｔ', '+351 912 345 678', '(+351) 912345678',
+                            '00351 912 345 678', 'Ligue 253-123-456', 'chame-nos', '9 1 2 3 4 5 6 7 8',
+                            'número 800 200 300']) with ordinality as t(s, n));
+  v_out := v_out || pg_temp.qa6bx_chk('Q08b', 'servidor',
+    'nota (R4, 006b2): largura total (NFKC), "procure-nos" e afins com hífen tipográfico, +351/00351, fixo com hífen, algarismos espaçados, 800',
+    'true,true,true,true,true,true,true,true,true,true,true,true', v_t);
   v_t := (select string_agg(private.offer_text_has_contact(s)::text, ',' order by n)
           from unnest(array['Franquia de 150 / 300 / 500 € conforme o capital.', 'Capital de RC 100.000.000 €.',
-                            'Sem sinistros nos últimos 3 anos, desconto de 15%.']) with ordinality as t(s, n));
-  v_out := v_out || pg_temp.qa6bx_risk('Q08c', 'servidor',
-    'nota: falsos positivos (valores com 9+ algarismos separados por espaço, / ou ponto são lidos como telefone)',
-    'true,true,false', v_t);
+                            'Sem sinistros nos últimos 3 anos, desconto de 15%.', 'Capital de 250 000 000 €',
+                            'Capital 250 000 000 euros', 'Capital de RC de 250.000.000', 'Capital 1 250 000 000 €',
+                            'Franquias 250 / 300 / 500 / 750 / 900', 'Falta-me confirmar o capital',
+                            'Anos 2019 2020 2021']) with ordinality as t(s, n));
+  v_out := v_out || pg_temp.qa6bx_chk('Q08c', 'servidor',
+    'nota (R5, 006b2): valores com espaço, / ou ponto, ou seguidos de €/euros, não são telefone; "Falta-me" não é contacto',
+    'false,false,false,false,false,false,false,false,false,false', v_t);
+  v_t := (select string_agg(private.offer_text_has_contact(s)::text, ',' order by n)
+          from unnest(array['nove um dois três quatro cinco seis sete oito', 'joao silva no gmail',
+                            '912.345.678', 'Capital de 250 000 000']) with ordinality as t(s, n));
+  v_out := v_out || pg_temp.qa6bx_risk('Q08d', 'servidor',
+    'nota: contornos aceites pelo lead (número por extenso, email sem @, telefone com pontos) e o falso positivo que sobra (9 algarismos com espaços, sem €)',
+    'false,false,false,true', v_t);
 
   -- ---------------------------------------------------------------------------
   -- Q09. Admin e outro escritório nas RPCs novas
@@ -470,6 +509,21 @@ begin
   v_out := v_out || pg_temp.qa6bx_chk('Q10', 'C2',
     '4.3: desligar a adesão não tira a oferta já dada; suspenso pelo admin: "indisponível" sem valores e não se escolhe',
     'desligado=disponivel:t suspenso=indisponivel:f:t offer_not_available/55000', v_t);
+
+  -- ---------------------------------------------------------------------------
+  -- Q15. Acesso retirado a uma escolha não confirmada (R2): para_escolher e
+  --      cancelar é aceite (C2 escolheu B em r2 em Q04)
+  -- ---------------------------------------------------------------------------
+  perform pg_temp.qa6bx_act(v_c2);
+  perform pg_temp.qa6bx_err(format($s$update public.consent_grants set status = 'retirada' where client_id = %L and office_id = %L and status = 'ativa'$s$, v_c2, v_b));
+  select format('%s/%s/%s', x.status, x.choice_state, x.can_choose) into v_t from public.get_my_public_request(r2) x;
+  select v_t || format(' cancel=%s/%s', x.status, x.replayed) into v_t from public.cancel_public_request(r2) x;
+  select v_t || format(' %s/%s', x.status, x.can_choose) into v_t from public.get_my_public_request(r2) x;
+  perform pg_temp.qa6bx_act(v_mb);
+  select v_t || format(' MB:%s', x.status) into v_t from public.get_my_office_offer(r2) x;
+  v_out := v_out || pg_temp.qa6bx_chk('Q15', 'C2, MB',
+    'acesso retirado ao escolhido (não confirmado): para_escolher; cancelar é aceite e fecha; B vê cancelado',
+    'para_escolher/acesso_retirado/t cancel=cancelado/f cancelado/f MB:cancelado', v_t);
 
   -- ---------------------------------------------------------------------------
   -- Q14. Sino da 006b: sem nomes, emails nem valores

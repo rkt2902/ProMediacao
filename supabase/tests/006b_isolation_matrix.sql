@@ -5,7 +5,8 @@
 -- Data     : 2026-12-06
 -- Spec     : docs/features/006-pedido-publico/02-spec.md (story 9, linhas que se
 --            aplicam à 006b; stories 3.4 a 3.9, 5.6 a 5.10, 6, 7.3)
--- Requer   : 001 a 006a2 e 20261206120000_006b_offers.
+-- Requer   : 001 a 006a2, 20261206120000_006b_offers e
+--            20261206140000_006b2_qa_fixes (H01, B02 e D03 seguem a 006b2).
 --
 -- COMO CORRER (SQL Editor do Supabase, ou API de gestão, como postgres)
 --   Colar o ficheiro inteiro e correr. TERMINA SEMPRE EM ERRO, de propósito: o
@@ -192,9 +193,10 @@ begin
       || ' ' || private.pr_add_working_days('2026-12-05', 3)
       || ' ' || private.pr_add_working_days('2026-12-31', 3)
       || ' ' || private.pr_add_working_days('2027-03-25', 1)
-      || ' ' || private.pr_add_working_days('2026-04-02', 1);
-  v_out := v_out || pg_temp.qa006b_chk('H01', 'servidor', '13 feriados por ano; 3 dias úteis do sábado 5/12 (8/12 feriado); passagem de ano; Sexta-feira Santa 2027 e 2026',
-    '13/13 2026-12-10 2027-01-06 2027-03-29 2026-04-06', v_t);
+      || ' ' || private.pr_add_working_days('2026-04-02', 1)
+      || ' ' || private.pr_add_working_days('2028-04-12', 3);
+  v_out := v_out || pg_temp.qa006b_chk('H01', 'servidor', '13 feriados por ano (2026 a 2028, 006b2); 3 dias úteis do sábado 5/12 (8/12 feriado); passagem de ano; Sexta-feira Santa 2027, 2026 e 2028',
+    '13/13/13 2026-12-10 2027-01-06 2027-03-29 2026-04-06 2028-04-18', v_t);
 
   -- ---------------------------------------------------------------------------
   -- 3. Dar oferta (5.6, 5.7, 5.10): criar, repetir, validar, máx. 3
@@ -615,13 +617,14 @@ begin
   -- Retirar o acesso pela 001 depois de escolher
   perform pg_temp.qa006b_act(v_c2);
   v_t := pg_temp.qa006b_try(format($s$update public.consent_grants set status = 'retirada' where client_id = %L and office_id = %L and status = 'ativa'$s$, v_c2, v_b));
-  select v_t || ' ' || format('%s/%s', x.choice_state, x.can_choose) into v_t from public.get_my_public_request(r3) x;
+  select v_t || ' ' || format('%s/%s/%s/%s', x.status, x.choice_state, x.can_choose, x.closed_at is null) into v_t
+  from public.get_my_public_request(r3) x;
   perform pg_temp.qa006b_act(v_mb);
   v_t := v_t || ' MB:' || pg_temp.qa006b_val(format('select status || ''/'' || coalesce(request_id::text, ''-'') from public.get_my_office_offer(%L)', r3))
       || ' ' || pg_temp.qa006b_val(format('select count(*) from public.get_request_public_context(%L)', reqB3))
       || ' ' || pg_temp.qa006b_err(format('select * from public.confirm_public_request_premium(%L, 350, null)', reqB3));
-  v_out := v_out || pg_temp.qa006b_chk('D03', 'C2, MB', 'a cliente retira o acesso (001): estado acesso_retirado, pode escolher; B deixa de ver o pedido e não confirma',
-    'ok acesso_retirado/t MB:escolhida/- 0 request_not_found/P0002', v_t);
+  v_out := v_out || pg_temp.qa006b_chk('D03', 'C2, MB', 'a cliente retira o acesso (001): o pedido volta a para_escolher (006b2, R2), acesso_retirado, pode escolher; B deixa de ver o pedido e não confirma',
+    'ok para_escolher/acesso_retirado/t/t MB:escolhida/- 0 request_not_found/P0002', v_t);
 
   -- ---------------------------------------------------------------------------
   -- 9. Pedido expirado e cancelado
@@ -720,8 +723,8 @@ begin
   v_t := pg_temp.qa006b_val(format('select count(*) from public.list_public_requests(''automovel'') where public_request_id in (%L, %L)', r2, r4))
       || ' ' || pg_temp.qa006b_val(format('select count(*) from public.get_public_request_summary(%L) where outcome = ''ok''', r2))
       || ' ' || pg_temp.qa006b_val(format('select count(*) from public.get_my_office_offer(%L)', r2))
-      || ' ' || pg_temp.qa006b_val(format('select string_agg(public_request_id::text, '','') = %L from public.my_office_offer_ids(array[%L, %L, %L]::uuid[])', r3::text, r1, r2, r3))
-      || ' ' || pg_temp.qa006b_val(format('select count(*) filter (where public_request_id in (%L, %L)) from public.list_my_office_offers(200)', r1, r2))
+      || ' ' || pg_temp.qa006b_val(format('select count(*) || '':'' || bool_or(public_request_id = %L) || '':'' || bool_or(public_request_id = %L) from public.my_office_offer_ids(array[%L, %L, %L]::uuid[])', r1, r2, r1, r2, r3))
+      || ' ' || pg_temp.qa006b_val(format('select count(*) || '':'' || coalesce(string_agg((public_request_id = %L) || ''/'' || status, '',''), ''-'') from public.list_my_office_offers(200) where public_request_id in (%L, %L)', r1, r1, r2))
       || ' ' || pg_temp.qa006b_err(format(v_tplu, gen_random_uuid(), oA2, 'axa', null, 440, 500, '{rc}', 'fixa_150', 10, null))
       || ' ' || pg_temp.qa006b_err(format(v_tpl, gen_random_uuid(), r4, 'axa', null, 300, 400, '{rc}', 'fixa_150', 10, null))
       || ' ' || pg_temp.qa006b_val('select count(*) || '':'' || string_agg(type_name, '','') from public.list_public_request_blocks()');
@@ -729,8 +732,10 @@ begin
   v_t := v_t || ' MG:' || pg_temp.qa006b_val(format('select count(*) from public.list_public_requests(''automovel'') where public_request_id in (%L, %L)', r2, r4))
       || ' ' || pg_temp.qa006b_val(format('select status from public.get_my_office_offer(%L)', r2))
       || ' ' || pg_temp.qa006b_val('select count(*) from public.list_public_request_blocks()');
-  v_out := v_out || pg_temp.qa006b_chk('B02', 'MA, MG', 'A deixa de ver todos os pedidos públicos dessa pessoa (incluindo novos) e as suas ofertas a ela; G não é afetado',
-    '0 0 0 true 0 offer_not_found/P0002 offers_closed/55000 1:Automóvel MG:2 enviada 0', v_t);
+  -- 006b2 (BUG-2): a oferta de A em r1 foi escolhida (relação nominal) e fica;
+  -- a de r2 (não escolhida) fica escondida.
+  v_out := v_out || pg_temp.qa006b_chk('B02', 'MA, MG', 'A deixa de ver todos os pedidos públicos dessa pessoa (incluindo novos) e as ofertas não escolhidas a ela; a escolhida (r1) fica; G não é afetado',
+    '0 0 0 2:true:false 1:true/nao_escolhida offer_not_found/P0002 offers_closed/55000 1:Automóvel MG:2 enviada 0', v_t);
 
   -- Depois a cliente volta a dar acesso a A (convite aceite; inserido como
   -- postgres): A continua sem ver os seus pedidos públicos (bloqueio).
