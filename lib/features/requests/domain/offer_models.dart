@@ -61,6 +61,7 @@ class EuroAmount implements Comparable<EuroAmount> {
       // Português: pontos são milhares e a vírgula as casas decimais.
       if (s.indexOf(',') != s.lastIndexOf(',')) return null;
       final whole = s.substring(0, s.indexOf(','));
+      if (s.substring(s.indexOf(',')).contains('.')) return null;
       if (whole.contains('.') && !_groupedThousands(whole, '.')) return null;
       s = s.replaceAll('.', '');
       return _parseDecimal(s, ',');
