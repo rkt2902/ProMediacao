@@ -43,12 +43,11 @@
 --    máximo. Feriados nacionais de 2026 e 2027 (acrescentar 2028 até ao fim
 --    de 2027).
 --  * NADA DESTRUTIVO PARA DADOS: 0 linhas apagadas ou alteradas. Tabelas e
---    funções novas; duas regras de valores alargadas (tipo de entrada do
---    envio passa a aceitar 'oferta'; a auditoria aceita as ações novas);
---    funções existentes recriadas com o mesmo nome (4 delas com colunas
---    novas no fim, por isso são apagadas e criadas de novo na mesma
---    transação: get_my_public_request, list_my_public_requests,
---    list_public_requests, get_public_request_summary).
+--    funções novas; uma regra de valores alargada (o tipo de entrada de um
+--    envio passa a aceitar 'oferta'); funções existentes recriadas com o
+--    mesmo nome (2 delas com colunas novas no fim, por isso são apagadas e
+--    criadas de novo na mesma transação: get_my_public_request e
+--    list_my_public_requests).
 --
 -- =============================================================================
 -- CONTRATO (para o flutter-dev)
@@ -188,9 +187,14 @@
 --   "As minhas ofertas", das mais recentes (created_at desc).
 --   -> setof (OFFICE_OFFER_ROW, total_count bigint)
 --
--- list_public_requests(...) e get_public_request_summary(...) (006a): as
---   mesmas colunas + no fim `my_offer_id uuid|null` ("inclui a sua" na lista;
---   no resumo, abrir get_my_office_offer). offers_count passa a ser real.
+-- my_office_offer_ids(p_public_request_ids uuid[])   (máx. 200 ids)
+--   "1 de 3 · inclui a sua" na lista: passar os ids da página de
+--   list_public_requests. -> setof (public_request_id uuid, offer_id uuid)
+--   (só os pedidos onde o escritório deu oferta). Erros: invalid_input 22023
+--   (> 200 ids).
+-- list_public_requests / get_public_request_summary (006a): sem mudanças de
+--   colunas; offers_count passa a ser real. No resumo, "A sua oferta" vem de
+--   get_my_office_offer.
 --
 -- ---- Mediador: pedido nascido da escolha ------------------------------------
 -- get_request_public_context(p_request_id uuid)
@@ -643,13 +647,27 @@ alter table public.client_request_batch_items drop constraint if exists client_r
 alter table public.client_request_batch_items add constraint client_request_batch_items_added_via_check
   check (added_via in ('pedido', 'oferta'));
 
-alter table public.public_request_audit add column if not exists offer_id uuid;
-alter table public.public_request_audit add column if not exists request_id uuid;
-alter table public.public_request_audit drop constraint if exists public_request_audit_action_check;
-alter table public.public_request_audit add constraint public_request_audit_action_check
-  check (action in ('published', 'cancelled', 'office_enabled', 'office_updated', 'office_disabled',
-                    'offer_created', 'offer_edited', 'offer_chosen', 'premium_confirmed',
-                    'request_refused', 'client_blocked', 'client_unblocked'));
+-- 2.6 Auditoria da 006b (só INSERT; ids e ação, sem conteúdo da oferta nem
+--     motivo). Tabela própria: a da 006a fica como está.
+create table if not exists public.public_request_offer_audit (
+  id                 bigint generated always as identity primary key,
+  action             text not null check (action in ('offer_created', 'offer_edited', 'offer_chosen',
+                                                     'premium_confirmed', 'request_refused',
+                                                     'client_blocked', 'client_unblocked')),
+  public_request_id  uuid,
+  offer_id           uuid,
+  request_id         uuid,
+  client_id          uuid,
+  office_id          uuid,
+  actor_id           uuid,
+  created_at         timestamptz not null default now()
+);
+create index if not exists public_request_offer_audit_request_idx
+  on public.public_request_offer_audit (public_request_id);
+create index if not exists public_request_offer_audit_office_idx
+  on public.public_request_offer_audit (office_id);
+comment on table public.public_request_offer_audit is
+  '006b: auditoria de ofertas, escolhas, confirmações, recusas e bloqueios. Só INSERT; só o servidor escreve; sem leitura pela app.';
 
 -- -----------------------------------------------------------------------------
 -- 3. Triggers de guarda
@@ -764,6 +782,15 @@ create trigger office_client_blocks_no_truncate
   before truncate on public.office_client_blocks
   for each statement execute function public.trg_consent_audit_immutable();
 
+drop trigger if exists public_request_offer_audit_no_update_delete on public.public_request_offer_audit;
+create trigger public_request_offer_audit_no_update_delete
+  before update or delete on public.public_request_offer_audit
+  for each row execute function public.trg_consent_audit_immutable();
+drop trigger if exists public_request_offer_audit_no_truncate on public.public_request_offer_audit;
+create trigger public_request_offer_audit_no_truncate
+  before truncate on public.public_request_offer_audit
+  for each statement execute function public.trg_consent_audit_immutable();
+
 -- 3.6 Pedido recusado: a etapa já não muda (enviar, rever, enviar às
 --     seguradoras), seja qual for o caminho
 create or replace function public.trg_requests_refused_guard()
@@ -791,10 +818,21 @@ alter table public.public_request_offers   enable row level security;
 alter table public.public_request_choices  enable row level security;
 alter table public.request_refusals        enable row level security;
 alter table public.office_client_blocks    enable row level security;
+alter table public.public_request_offer_audit enable row level security;
 
 revoke all on public.public_holidays, public.public_request_offers, public.public_request_choices,
-              public.request_refusals, public.office_client_blocks
+              public.request_refusals, public.office_client_blocks, public.public_request_offer_audit
   from public, anon, authenticated;
+
+do $$
+declare
+  v_seq text := pg_get_serial_sequence('public.public_request_offer_audit', 'id');
+begin
+  if v_seq is not null then
+    execute format('revoke all on sequence %s from public, anon, authenticated', v_seq);
+  end if;
+end;
+$$;
 -- Sem políticas: 0 linhas / recusado para anon e authenticated. Só as RPCs
 -- SECURITY DEFINER (dono) leem e escrevem.
 
@@ -1300,8 +1338,6 @@ revoke execute on function
 -- -----------------------------------------------------------------------------
 drop function if exists public.list_my_public_requests(integer, integer);
 drop function if exists public.get_my_public_request(uuid);
-drop function if exists public.list_public_requests(text, text, integer, integer);
-drop function if exists public.get_public_request_summary(uuid);
 
 -- 7.1 Cliente: os seus pedidos públicos (+ CLIENT_STATE_COLS)
 create function public.list_my_public_requests(p_limit integer default 25, p_offset integer default 0)
@@ -1368,112 +1404,6 @@ as $$
   cross join lateral private.pr_client_state(r) s
   join public.insurance_types t on t.code = r.type_code
   where r.id = p_public_request_id and r.client_id = auth.uid() and private.my_role() = 'cliente';
-$$;
-
--- 7.3 Mediador: lista (+ my_offer_id)
-create function public.list_public_requests(
-  p_type_code text default null,
-  p_district text default null,
-  p_limit integer default 25,
-  p_offset integer default 0
-)
-returns table (outcome text, public_request_id uuid, ref text, type_code text, type_name text,
-               district text, district_label text, summary jsonb, published_days_ago integer,
-               offers_count integer, offers_max integer, offers_until date, total_count bigint,
-               retry_at timestamptz, my_offer_id uuid)
-language plpgsql volatile security definer set search_path = ''
-as $$
-#variable_conflict use_column
-declare
-  v_office  uuid;
-  v_ids     uuid[];
-  v_total   bigint;
-  v_retry   timestamptz;
-  v_page    integer;
-begin
-  if auth.uid() is null or private.my_role() is distinct from 'mediador' then
-    return;
-  end if;
-  v_office := private.my_office_id();
-  if v_office is null then
-    return;
-  end if;
-  select l.page_max into v_page from private.public_request_limits() l;
-
-  select array_agg(x.id order by x.published_at desc, x.id), max(x.total)
-    into v_ids, v_total
-  from (
-    select r.id, r.published_at, count(*) over () as total
-    from public.public_requests r
-    where r.cancelled_at is null
-      and (p_type_code is null or r.type_code = p_type_code)
-      and (p_district is null or r.district = p_district)
-      and private.pr_office_sees(v_office, r)
-    order by r.published_at desc, r.id
-    limit least(greatest(coalesce(p_limit, 25), 1), v_page)
-    offset greatest(coalesce(p_offset, 0), 0)
-  ) x;
-  if v_ids is null then
-    return;
-  end if;
-
-  v_retry := private.pr_take_reads(v_office, v_ids);
-  if v_retry is not null then
-    outcome := 'read_limit';
-    retry_at := v_retry;
-    return next;
-    return;
-  end if;
-
-  return query
-    select 'ok'::text, m.public_request_id, m.ref, m.type_code, m.type_name, m.district, m.district_label,
-           m.summary, m.published_days_ago, m.offers_count, m.offers_max, m.offers_until, v_total,
-           null::timestamptz,
-           (select o.id from public.public_request_offers o
-            where o.public_request_id = m.public_request_id and o.office_id = v_office)
-    from private.pr_mediator_rows(v_ids) m
-    order by m.sort_key desc, m.public_request_id;
-end;
-$$;
-
--- 7.4 Mediador: resumo (+ my_offer_id)
-create function public.get_public_request_summary(p_public_request_id uuid)
-returns table (outcome text, public_request_id uuid, ref text, type_code text, type_name text,
-               district text, district_label text, summary jsonb, published_days_ago integer,
-               offers_count integer, offers_max integer, offers_until date, retry_at timestamptz,
-               my_offer_id uuid)
-language plpgsql volatile security definer set search_path = ''
-as $$
-#variable_conflict use_column
-declare
-  v_office  uuid;
-  v_retry   timestamptz;
-begin
-  if auth.uid() is null or private.my_role() is distinct from 'mediador' then
-    return;
-  end if;
-  v_office := private.my_office_id();
-  if v_office is null
-     or not exists (select 1 from public.public_requests r
-                    where r.id = p_public_request_id and private.pr_office_sees(v_office, r)) then
-    return;
-  end if;
-
-  v_retry := private.pr_take_reads(v_office, array[p_public_request_id]);
-  if v_retry is not null then
-    outcome := 'read_limit';
-    retry_at := v_retry;
-    return next;
-    return;
-  end if;
-
-  return query
-    select 'ok'::text, m.public_request_id, m.ref, m.type_code, m.type_name, m.district, m.district_label,
-           m.summary, m.published_days_ago, m.offers_count, m.offers_max, m.offers_until, null::timestamptz,
-           (select o.id from public.public_request_offers o
-            where o.public_request_id = m.public_request_id and o.office_id = v_office)
-    from private.pr_mediator_rows(array[p_public_request_id]) m;
-end;
 $$;
 
 -- -----------------------------------------------------------------------------
@@ -1890,3 +1820,890 @@ as $$
   order by x.sort_order, x.office_name, x.office_id;
 $$;
 
+-- -----------------------------------------------------------------------------
+-- 9. RPCs novas (identidade sempre por auth.uid())
+-- -----------------------------------------------------------------------------
+
+-- 9.1 Catálogo das ofertas
+create or replace function public.get_offer_catalog()
+returns table (type_code text, type_name text, insurers jsonb, coverages jsonb, deductibles jsonb,
+               confirm_reasons jsonb, ratio_max numeric, valid_days_min integer, valid_days_max integer,
+               note_max integer, premium_cap numeric)
+language sql stable security definer set search_path = ''
+as $$
+  select t.code, t.name,
+         (select coalesce(jsonb_agg(jsonb_build_object('value', o.value, 'label', o.label)
+                                    order by o.position, o.value), '[]')
+          from public.public_request_options o where o.list_code = 'offer_insurer' and o.active),
+         (select coalesce(jsonb_agg(jsonb_build_object('value', o.value, 'label', o.label)
+                                    order by o.position, o.value), '[]')
+          from public.public_request_options o where o.list_code = 'offer_coverage_' || t.code and o.active),
+         (select coalesce(jsonb_agg(jsonb_build_object('value', o.value, 'label', o.label)
+                                    order by o.position, o.value), '[]')
+          from public.public_request_options o where o.list_code = 'offer_deductible_' || t.code and o.active),
+         (select coalesce(jsonb_agg(jsonb_build_object('value', o.value, 'label', o.label)
+                                    order by o.position, o.value), '[]')
+          from public.public_request_options o where o.list_code = 'confirm_reason' and o.active),
+         l.ratio_max, l.valid_days_min, l.valid_days_max, l.note_max, l.premium_cap
+  from public.insurance_types t
+  cross join private.offer_limits() l
+  where auth.uid() is not null and t.active and t.public_request
+  order by t.sort_order;
+$$;
+
+-- 9.2 Mediador: dar oferta (atómica e idempotente)
+create or replace function public.create_public_request_offer(
+  p_idempotency_key uuid,
+  p_public_request_id uuid,
+  p_insurer text,
+  p_insurer_other text,
+  p_premium_min numeric,
+  p_premium_max numeric,
+  p_coverages text[],
+  p_deductible text,
+  p_valid_days integer,
+  p_note text default null
+)
+returns table (offer_id uuid, public_request_id uuid, ref text, type_code text, type_name text, district text,
+               district_label text, office_name text, office_district text, office_district_label text,
+               asf_number text, insurer text, insurer_label text, insurer_other text, premium_min numeric,
+               premium_max numeric, monthly_min integer, monthly_max integer, coverages jsonb, deductible text,
+               deductible_label text, valid_days integer, valid_until date, note text, created_at timestamptz,
+               edited_at timestamptz, can_edit boolean, status text, status_at timestamptz, request_id uuid,
+               replayed boolean)
+language plpgsql volatile security definer set search_path = ''
+as $$
+#variable_conflict use_column
+declare
+  v_uid     uuid := auth.uid();
+  v_office  uuid;
+  v_pr      public.public_requests;
+  v_off     public.public_request_offers;
+  v_set     public.public_request_office_settings;
+  v_v       record;
+  v_lim     record;
+  v_type    text;
+begin
+  if v_uid is null or private.my_role() is distinct from 'mediador' then
+    raise exception 'not_authorized' using errcode = '42501';
+  end if;
+  v_office := private.my_office_id();
+  if v_office is null then
+    raise exception 'not_authorized' using errcode = '42501';
+  end if;
+  if p_idempotency_key is null then
+    raise exception 'invalid_input' using errcode = '22023', detail = 'idempotency_key';
+  end if;
+
+  -- Ofertas do mesmo pedido em fila (máx. 3, escolha em simultâneo)
+  select * into v_pr from public.public_requests r where r.id = p_public_request_id for update;
+  if not found then
+    raise exception 'offers_closed' using errcode = '55000';
+  end if;
+
+  -- Repetição: a mesma chave devolve a oferta já enviada
+  select * into v_off from public.public_request_offers o
+  where o.public_request_id = v_pr.id and o.office_id = v_office;
+  if found then
+    if v_off.idempotency_key is distinct from p_idempotency_key then
+      raise exception 'offers_closed' using errcode = '55000';
+    end if;
+    select * into v_v from private.offer_check(v_pr.type_code, p_insurer, p_insurer_other, p_premium_min,
+                                               p_premium_max, p_coverages, p_deductible, p_valid_days, p_note);
+    if v_v.fingerprint <> v_off.fingerprint then
+      raise exception 'idempotency_key_reused' using errcode = '22023';
+    end if;
+    return query select x.*, true from private.pr_office_offer_rows(v_office, array[v_off.id]) x;
+    return;
+  end if;
+
+  -- Elegível agora (aberto, adesão, tipo e distrito, P3, sem bloqueio)
+  select l.max_offers into v_lim from private.public_request_limits() l;
+  if not private.pr_office_sees(v_office, v_pr)
+     or private.pr_offers_count(v_pr.id) >= v_lim.max_offers then
+    raise exception 'offers_closed' using errcode = '55000';
+  end if;
+
+  select * into v_v from private.offer_check(v_pr.type_code, p_insurer, p_insurer_other, p_premium_min,
+                                             p_premium_max, p_coverages, p_deductible, p_valid_days, p_note);
+  select * into v_set from public.public_request_office_settings s where s.office_id = v_office;
+
+  insert into public.public_request_offers
+    (public_request_id, office_id, created_by, idempotency_key, fingerprint, office_district, asf_number,
+     insurer, insurer_other, premium_min, premium_max, coverages, deductible, valid_days, valid_until, note)
+  values
+    (v_pr.id, v_office, v_uid, p_idempotency_key, v_v.fingerprint, v_set.office_district, v_set.asf_number,
+     v_v.insurer, v_v.insurer_other, v_v.premium_min, v_v.premium_max, v_v.coverages, v_v.deductible,
+     v_v.valid_days, private.pr_today() + v_v.valid_days, v_v.note)
+  returning * into v_off;
+
+  insert into public.public_request_offer_audit (action, public_request_id, client_id, office_id, actor_id, offer_id)
+  values ('offer_created', v_pr.id, v_pr.client_id, v_office, v_uid, v_off.id);
+
+  -- Sino da cliente: só o tipo (sem valores nem escritório)
+  select t.name into v_type from public.insurance_types t where t.code = v_pr.type_code;
+  perform private.notify(v_pr.client_id, 'oferta_nova', 'Nova oferta no seu pedido público: ' || v_type,
+                         null, 'public_request', v_pr.id);
+
+  return query select x.*, false from private.pr_office_offer_rows(v_office, array[v_off.id]) x;
+end;
+$$;
+
+-- 9.3 Mediador: alterar a oferta (uma vez)
+create or replace function public.update_public_request_offer(
+  p_idempotency_key uuid,
+  p_offer_id uuid,
+  p_insurer text,
+  p_insurer_other text,
+  p_premium_min numeric,
+  p_premium_max numeric,
+  p_coverages text[],
+  p_deductible text,
+  p_valid_days integer,
+  p_note text default null
+)
+returns table (offer_id uuid, public_request_id uuid, ref text, type_code text, type_name text, district text,
+               district_label text, office_name text, office_district text, office_district_label text,
+               asf_number text, insurer text, insurer_label text, insurer_other text, premium_min numeric,
+               premium_max numeric, monthly_min integer, monthly_max integer, coverages jsonb, deductible text,
+               deductible_label text, valid_days integer, valid_until date, note text, created_at timestamptz,
+               edited_at timestamptz, can_edit boolean, status text, status_at timestamptz, request_id uuid,
+               replayed boolean)
+language plpgsql volatile security definer set search_path = ''
+as $$
+#variable_conflict use_column
+declare
+  v_uid     uuid := auth.uid();
+  v_office  uuid;
+  v_pr      public.public_requests;
+  v_off     public.public_request_offers;
+  v_set     public.public_request_office_settings;
+  v_v       record;
+begin
+  if v_uid is null or private.my_role() is distinct from 'mediador' then
+    raise exception 'not_authorized' using errcode = '42501';
+  end if;
+  v_office := private.my_office_id();
+  if v_office is null then
+    raise exception 'not_authorized' using errcode = '42501';
+  end if;
+  if p_idempotency_key is null then
+    raise exception 'invalid_input' using errcode = '22023', detail = 'idempotency_key';
+  end if;
+
+  select * into v_off from public.public_request_offers o where o.id = p_offer_id and o.office_id = v_office;
+  if not found then
+    raise exception 'offer_not_found' using errcode = 'P0002';
+  end if;
+  select * into v_pr from public.public_requests r where r.id = v_off.public_request_id for update;
+  select * into v_off from public.public_request_offers o where o.id = p_offer_id for update;
+  if private.pr_client_blocked(v_office, v_pr.client_id) then
+    raise exception 'offer_not_found' using errcode = 'P0002';
+  end if;
+
+  if v_off.edited_at is not null and v_off.edit_idempotency_key is distinct from p_idempotency_key then
+    raise exception 'offer_already_edited' using errcode = '55000';
+  end if;
+
+  select * into v_v from private.offer_check(v_pr.type_code, p_insurer, p_insurer_other, p_premium_min,
+                                             p_premium_max, p_coverages, p_deductible, p_valid_days, p_note);
+
+  if v_off.edited_at is not null then
+    if v_v.fingerprint <> v_off.edit_fingerprint then
+      raise exception 'idempotency_key_reused' using errcode = '22023';
+    end if;
+    return query select x.*, true from private.pr_office_offer_rows(v_office, array[v_off.id]) x;
+    return;
+  end if;
+
+  if not private.pr_office_sees(v_office, v_pr) then
+    raise exception 'offers_closed' using errcode = '55000';
+  end if;
+
+  select * into v_set from public.public_request_office_settings s where s.office_id = v_office;
+  update public.public_request_offers o
+     set insurer = v_v.insurer, insurer_other = v_v.insurer_other, premium_min = v_v.premium_min,
+         premium_max = v_v.premium_max, coverages = v_v.coverages, deductible = v_v.deductible,
+         valid_days = v_v.valid_days, valid_until = private.pr_today() + v_v.valid_days, note = v_v.note,
+         office_district = v_set.office_district, asf_number = v_set.asf_number,
+         edited_at = now(), edited_by = v_uid, edit_idempotency_key = p_idempotency_key,
+         edit_fingerprint = v_v.fingerprint
+   where o.id = v_off.id;
+
+  insert into public.public_request_offer_audit (action, public_request_id, client_id, office_id, actor_id, offer_id)
+  values ('offer_edited', v_pr.id, v_pr.client_id, v_office, v_uid, v_off.id);
+
+  return query select x.*, false from private.pr_office_offer_rows(v_office, array[v_off.id]) x;
+end;
+$$;
+
+-- 9.4 Mediador: a sua oferta num pedido
+create or replace function public.get_my_office_offer(p_public_request_id uuid)
+returns table (offer_id uuid, public_request_id uuid, ref text, type_code text, type_name text, district text,
+               district_label text, office_name text, office_district text, office_district_label text,
+               asf_number text, insurer text, insurer_label text, insurer_other text, premium_min numeric,
+               premium_max numeric, monthly_min integer, monthly_max integer, coverages jsonb, deductible text,
+               deductible_label text, valid_days integer, valid_until date, note text, created_at timestamptz,
+               edited_at timestamptz, can_edit boolean, status text, status_at timestamptz, request_id uuid)
+language sql stable security definer set search_path = ''
+as $$
+  select x.* from private.pr_office_offer_rows(
+           private.my_office_id(),
+           (select array_agg(o.id) from public.public_request_offers o
+            where o.public_request_id = p_public_request_id and o.office_id = private.my_office_id())) x
+  where private.my_role() = 'mediador';
+$$;
+
+-- 9.5 Mediador: as minhas ofertas
+create or replace function public.list_my_office_offers(p_limit integer default 25, p_offset integer default 0)
+returns table (offer_id uuid, public_request_id uuid, ref text, type_code text, type_name text, district text,
+               district_label text, office_name text, office_district text, office_district_label text,
+               asf_number text, insurer text, insurer_label text, insurer_other text, premium_min numeric,
+               premium_max numeric, monthly_min integer, monthly_max integer, coverages jsonb, deductible text,
+               deductible_label text, valid_days integer, valid_until date, note text, created_at timestamptz,
+               edited_at timestamptz, can_edit boolean, status text, status_at timestamptz, request_id uuid,
+               total_count bigint)
+language sql stable security definer set search_path = ''
+as $$
+  select x.*, count(*) over ()
+  from private.pr_office_offer_rows(
+         private.my_office_id(),
+         (select array_agg(o.id) from public.public_request_offers o
+          where o.office_id = private.my_office_id())) x
+  where private.my_role() = 'mediador'
+  order by x.created_at desc, x.offer_id
+  limit least(greatest(coalesce(p_limit, 25), 1), 200)
+  offset greatest(coalesce(p_offset, 0), 0);
+$$;
+
+-- 9.5b Mediador: em que pedidos da lista deu oferta ("inclui a sua")
+create or replace function public.my_office_offer_ids(p_public_request_ids uuid[])
+returns table (public_request_id uuid, offer_id uuid)
+language plpgsql stable security definer set search_path = ''
+as $$
+#variable_conflict use_column
+begin
+  if cardinality(p_public_request_ids) > 200 then
+    raise exception 'invalid_input' using errcode = '22023', detail = 'ids';
+  end if;
+  return query
+    select o.public_request_id, o.id
+    from public.public_request_offers o
+    join public.public_requests r on r.id = o.public_request_id
+    where private.my_role() = 'mediador'
+      and o.office_id = private.my_office_id()
+      and o.public_request_id = any (coalesce(p_public_request_ids, '{}'))
+      and not private.pr_client_blocked(o.office_id, r.client_id)
+    order by o.public_request_id;
+end;
+$$;
+
+-- 9.6 Cliente: as ofertas do seu pedido (por ordem de chegada)
+create or replace function public.list_my_public_request_offers(p_public_request_id uuid)
+returns table (offer_id uuid, "position" integer, received_at timestamptz, edited_at timestamptz,
+               office_id uuid, office_name text, office_district_label text, asf_number text,
+               insurer text, insurer_label text, premium_min numeric, premium_max numeric,
+               monthly_min integer, monthly_max integer, coverages jsonb, deductible text,
+               deductible_label text, valid_until date, note text, status text, can_choose boolean,
+               chosen_at timestamptz, access text, access_withdrawn_at timestamptz)
+language sql stable security definer set search_path = ''
+as $$
+  with pr as (
+    select r.* from public.public_requests r
+    where r.id = p_public_request_id and r.client_id = auth.uid() and private.my_role() = 'cliente'
+  ),
+  st as (
+    select s.can_choose from pr cross join lateral private.pr_state(pr) s
+  ),
+  x as (
+    select o.*, pr.type_code as tcode, pr.client_id as cid,
+           row_number() over (order by o.created_at, o.id)::integer as pos,
+           c.chosen_at as c_chosen_at,
+           case
+             when c.id is not null and c.superseded_at is null then 'escolhida'
+             when c.id is not null then 'substituida'
+             when private.pr_offer_unavailable(o.office_id, pr.client_id) then 'indisponivel'
+             when private.pr_today() > o.valid_until then 'expirada'
+             else 'disponivel'
+           end as st
+    from pr
+    join public.public_request_offers o on o.public_request_id = pr.id
+    left join public.public_request_choices c on c.offer_id = o.id
+  )
+  select x.id, x.pos, x.created_at, x.edited_at, x.office_id, f.name,
+         private.pr_option_label('district', x.office_district), x.asf_number,
+         case when x.st <> 'indisponivel' then x.insurer end,
+         case when x.st <> 'indisponivel' then
+           coalesce(x.insurer_other, private.pr_option_label('offer_insurer', x.insurer)) end,
+         case when x.st <> 'indisponivel' then x.premium_min end,
+         case when x.st <> 'indisponivel' then x.premium_max end,
+         case when x.st <> 'indisponivel' then round(x.premium_min / 12)::integer end,
+         case when x.st <> 'indisponivel' then round(x.premium_max / 12)::integer end,
+         case when x.st <> 'indisponivel' then private.offer_coverages_json(x.tcode, x.coverages) end,
+         case when x.st <> 'indisponivel' then x.deductible end,
+         case when x.st <> 'indisponivel' then
+           private.pr_option_label('offer_deductible_' || x.tcode, x.deductible) end,
+         case when x.st <> 'indisponivel' then x.valid_until end,
+         case when x.st <> 'indisponivel' then x.note end,
+         x.st,
+         x.st = 'disponivel' and coalesce((select st.can_choose from st), false),
+         x.c_chosen_at,
+         g.status::text,
+         case when g.status = 'retirada' then g.withdrawn_at end
+  from x
+  join public.offices f on f.id = x.office_id
+  left join lateral (
+    select cg.status, cg.withdrawn_at from public.consent_grants cg
+    where cg.client_id = x.cid and cg.office_id = x.office_id
+    order by (cg.status in ('pendente', 'ativa')) desc, cg.created_at desc, cg.id
+    limit 1
+  ) g on true
+  order by x.pos;
+$$;
+
+-- 9.7 Cliente: escolher uma oferta (atómica e idempotente; decisão 3)
+create or replace function public.choose_public_request_offer(
+  p_idempotency_key uuid,
+  p_offer_id uuid,
+  p_consent_version text,
+  p_previous_access text default null
+)
+returns table (public_request_id uuid, offer_id uuid, office_id uuid, office_name text, request_id uuid,
+               batch_id uuid, grant_id uuid, chosen_at timestamptz, confirm_until date, reaccess boolean,
+               previous_office_id uuid, previous_access text, replayed boolean)
+language plpgsql volatile security definer set search_path = ''
+as $$
+#variable_conflict use_column
+declare
+  v_uid         uuid := auth.uid();
+  v_fp          text;
+  v_ch          public.public_request_choices;
+  v_offer       public.public_request_offers;
+  v_pr          public.public_requests;
+  v_st          record;
+  v_prev        public.public_request_choices;
+  v_has_prev    boolean;
+  v_prev_access text;
+  v_grant       uuid;
+  v_reaccess    boolean;
+  v_batch       uuid;
+  v_req         uuid;
+  v_days        integer;
+  v_title       text;
+  v_m           uuid;
+begin
+  if v_uid is null or private.my_role() is distinct from 'cliente' then
+    raise exception 'not_authorized' using errcode = '42501';
+  end if;
+  if not exists (select 1 from auth.users u where u.id = v_uid and u.email_confirmed_at is not null) then
+    raise exception 'email_not_confirmed' using errcode = '42501';
+  end if;
+  if p_idempotency_key is null then
+    raise exception 'invalid_input' using errcode = '22023', detail = 'idempotency_key';
+  end if;
+  if p_previous_access is not null and p_previous_access not in ('retirar', 'manter') then
+    raise exception 'invalid_input' using errcode = '22023', detail = 'previous_access';
+  end if;
+
+  -- Ações do mesmo cliente em fila (publicar, escolher)
+  perform pg_advisory_xact_lock(hashtextextended('public_requests:' || v_uid::text, 0));
+
+  -- Repetição com a mesma chave
+  v_fp := md5(coalesce(p_offer_id::text, '') || '|' || coalesce(p_consent_version, '') || '|'
+              || coalesce(p_previous_access, ''));
+  select * into v_ch from public.public_request_choices c
+  where c.client_id = v_uid and c.idempotency_key = p_idempotency_key;
+  if found then
+    if v_ch.fingerprint <> v_fp then
+      raise exception 'idempotency_key_reused' using errcode = '22023';
+    end if;
+    return query
+      select v_ch.public_request_id, v_ch.offer_id, v_ch.office_id, f.name, v_ch.request_id, v_ch.batch_id,
+             v_ch.grant_id, v_ch.chosen_at, v_ch.confirm_until, v_ch.reaccess,
+             (select pc.office_id from public.public_request_choices pc where pc.id = v_ch.previous_choice_id),
+             v_ch.previous_access, true
+      from public.offices f where f.id = v_ch.office_id;
+    return;
+  end if;
+
+  -- A oferta, o pedido (bloqueado para escrita) e o estado agora
+  select * into v_offer from public.public_request_offers o where o.id = p_offer_id;
+  if not found then
+    raise exception 'offer_not_available' using errcode = '55000';
+  end if;
+  select * into v_pr from public.public_requests r
+  where r.id = v_offer.public_request_id and r.client_id = v_uid
+  for update;
+  if not found then
+    raise exception 'offer_not_available' using errcode = '55000';
+  end if;
+  select * into v_st from private.pr_state(v_pr);
+  if not v_st.can_choose then
+    if v_st.choose_block = 'choice_pending' then
+      raise exception 'choice_pending' using errcode = '55000';
+    elsif v_st.choose_block = 'choice_confirmed' then
+      raise exception 'choice_confirmed' using errcode = '55000';
+    end if;
+    raise exception 'offer_not_available' using errcode = '55000';
+  end if;
+  if exists (select 1 from public.public_request_choices c where c.offer_id = v_offer.id)
+     or private.pr_offer_unavailable(v_offer.office_id, v_uid)
+     or private.pr_today() > v_offer.valid_until then
+    raise exception 'offer_not_available' using errcode = '55000';
+  end if;
+
+  -- Texto de consentimento da 001 em vigor
+  if p_consent_version is null or p_consent_version is distinct from public.current_consent_version() then
+    raise exception 'consent_outdated' using errcode = '23514';
+  end if;
+
+  -- Escolha anterior (decisão 3: retirar ou manter, na mesma transação)
+  select * into v_prev from public.public_request_choices c
+  where c.public_request_id = v_pr.id and c.superseded_at is null
+  for update;
+  v_has_prev := found;
+  if v_has_prev then
+    perform 1 from public.consent_grants g
+    where g.client_id = v_uid and g.office_id = v_prev.office_id and g.status = 'ativa'
+    for update;
+    if found then
+      if p_previous_access is null then
+        raise exception 'previous_access_required' using errcode = '22023';
+      end if;
+      if p_previous_access = 'retirar' then
+        update public.consent_grants g set status = 'retirada'
+         where g.client_id = v_uid and g.office_id = v_prev.office_id and g.status = 'ativa';
+        v_prev_access := 'retirado';
+      else
+        v_prev_access := 'mantido';
+      end if;
+    end if;
+    update public.public_request_choices c set superseded_at = now() where c.id = v_prev.id;
+  end if;
+
+  -- Concessão ativa ao escritório da oferta (usa a ativa, ativa a pendente,
+  -- ou cria uma nova; o trigger da 001 audita)
+  v_reaccess := exists (select 1 from public.consent_grants g
+                        where g.client_id = v_uid and g.office_id = v_offer.office_id and g.status = 'retirada')
+                and not exists (select 1 from public.consent_grants g
+                                where g.client_id = v_uid and g.office_id = v_offer.office_id
+                                  and g.status in ('ativa', 'pendente'));
+  select g.id into v_grant from public.consent_grants g
+  where g.client_id = v_uid and g.office_id = v_offer.office_id and g.status = 'ativa'
+  for update;
+  if not found then
+    select g.id into v_grant from public.consent_grants g
+    where g.client_id = v_uid and g.office_id = v_offer.office_id and g.status = 'pendente'
+    for update;
+    if found then
+      update public.consent_grants g set status = 'ativa', consent_version = p_consent_version
+       where g.id = v_grant;
+    else
+      insert into public.consent_grants (client_id, office_id, status, consent_version, created_by)
+      values (v_uid, v_offer.office_id, 'ativa', p_consent_version, v_uid)
+      returning id into v_grant;
+    end if;
+  end if;
+
+  -- 1 envio da 005a com 1 pedido a esse escritório (o resumo e a oferta
+  -- chegam-lhe por get_request_public_context)
+  insert into public.client_request_batches (client_id, idempotency_key, fingerprint, note)
+  values (v_uid, gen_random_uuid(), md5('oferta|' || v_offer.id::text), null)
+  returning id into v_batch;
+  v_req := private.add_client_request(v_batch, gen_random_uuid(), v_uid, v_offer.office_id, v_pr.type_code,
+                                      null, 'oferta');
+
+  select l.confirm_working_days into v_days from private.offer_limits() l;
+  insert into public.public_request_choices
+    (public_request_id, offer_id, office_id, client_id, request_id, batch_id, grant_id, consent_version,
+     idempotency_key, fingerprint, reaccess, previous_choice_id, previous_access, chosen_at, confirm_until)
+  values
+    (v_pr.id, v_offer.id, v_offer.office_id, v_uid, v_req, v_batch, v_grant, p_consent_version,
+     p_idempotency_key, v_fp, v_reaccess, case when v_has_prev then v_prev.id end, v_prev_access, now(),
+     private.pr_add_working_days(private.pr_today(), v_days))
+  returning * into v_ch;
+
+  insert into public.public_request_offer_audit (action, public_request_id, client_id, office_id, actor_id,
+                                           offer_id, request_id)
+  values ('offer_chosen', v_pr.id, v_uid, v_offer.office_id, v_uid, v_offer.id, v_req);
+
+  -- Sino dos mediadores do escritório escolhido: só tipo e distrito
+  select 'A sua oferta foi escolhida: ' || t.name || ', ' || coalesce(private.pr_option_label('district', v_pr.district), '')
+    into v_title
+  from public.insurance_types t where t.code = v_pr.type_code;
+  for v_m in
+    select m.user_id from public.office_members m
+    join public.profiles p on p.id = m.user_id and p.role = 'mediador'
+    where m.office_id = v_offer.office_id
+    order by m.user_id
+  loop
+    perform private.notify(v_m, 'oferta_escolhida', v_title, null, 'request', v_req);
+  end loop;
+
+  return query
+    select v_ch.public_request_id, v_ch.offer_id, v_ch.office_id, f.name, v_ch.request_id, v_ch.batch_id,
+           v_ch.grant_id, v_ch.chosen_at, v_ch.confirm_until, v_ch.reaccess,
+           case when v_has_prev then v_prev.office_id end, v_ch.previous_access, false
+    from public.offices f where f.id = v_ch.office_id;
+end;
+$$;
+
+-- 9.8 Contexto do pedido nascido de uma escolha (mediador escolhido ou cliente)
+create or replace function public.get_request_public_context(p_request_id uuid)
+returns table (request_id uuid, public_request_id uuid, ref text, type_code text, type_name text, district text,
+               district_label text, summary jsonb, offer jsonb, chosen_at timestamptz, confirm_until date,
+               confirm_deadline_passed boolean, is_current boolean, can_confirm boolean,
+               confirmed_premium numeric, confirmed_at timestamptz, confirm_reason text,
+               confirm_reason_label text, above_max_pct integer, over_threshold boolean, refused_at timestamptz)
+language sql stable security definer set search_path = ''
+as $$
+  select x.* from private.pr_request_context(p_request_id) x
+  where (private.my_role() = 'mediador' and private.mediator_sees_request(p_request_id))
+     or (private.my_role() = 'cliente' and private.client_owns_request(p_request_id));
+$$;
+
+-- 9.9 Mediador: confirmar o prémio firme (uma vez)
+create or replace function public.confirm_public_request_premium(
+  p_request_id uuid,
+  p_premium numeric,
+  p_reason text default null
+)
+returns table (request_id uuid, public_request_id uuid, ref text, type_code text, type_name text, district text,
+               district_label text, summary jsonb, offer jsonb, chosen_at timestamptz, confirm_until date,
+               confirm_deadline_passed boolean, is_current boolean, can_confirm boolean,
+               confirmed_premium numeric, confirmed_at timestamptz, confirm_reason text,
+               confirm_reason_label text, above_max_pct integer, over_threshold boolean, refused_at timestamptz,
+               replayed boolean)
+language plpgsql volatile security definer set search_path = ''
+as $$
+#variable_conflict use_column
+declare
+  v_uid     uuid := auth.uid();
+  v_office  uuid;
+  v_c       public.public_request_choices;
+  v_o       public.public_request_offers;
+  v_reason  text;
+  v_cap     numeric;
+  v_title   text;
+begin
+  if v_uid is null or private.my_role() is distinct from 'mediador' then
+    raise exception 'not_authorized' using errcode = '42501';
+  end if;
+  v_office := private.my_office_id();
+  if v_office is null then
+    raise exception 'not_authorized' using errcode = '42501';
+  end if;
+
+  select * into v_c from public.public_request_choices c
+  where c.request_id = p_request_id and c.office_id = v_office;
+  if not found or not private.mediator_sees_request(p_request_id) then
+    raise exception 'request_not_found' using errcode = 'P0002';
+  end if;
+  perform 1 from public.public_requests r where r.id = v_c.public_request_id for update;
+  select * into v_c from public.public_request_choices c where c.id = v_c.id for update;
+  select * into v_o from public.public_request_offers o where o.id = v_c.offer_id;
+
+  select l.premium_cap into v_cap from private.offer_limits() l;
+  if p_premium is null or p_premium <= 0 or p_premium > v_cap or p_premium <> round(p_premium, 2) then
+    raise exception 'invalid_premium' using errcode = '22023', detail = 'premium';
+  end if;
+  if p_premium > v_o.premium_max then
+    if p_reason is null then
+      raise exception 'reason_required' using errcode = '22023';
+    end if;
+    if not exists (select 1 from public.public_request_options o
+                   where o.list_code = 'confirm_reason' and o.value = p_reason and o.active) then
+      raise exception 'invalid_input' using errcode = '22023', detail = 'reason';
+    end if;
+    v_reason := p_reason;
+  end if;
+
+  if v_c.confirmed_at is not null then
+    if v_c.confirmed_premium = round(p_premium, 2) and v_c.confirm_reason is not distinct from v_reason then
+      return query select x.*, true from private.pr_request_context(p_request_id) x;
+      return;
+    end if;
+    raise exception 'already_confirmed' using errcode = '55000';
+  end if;
+  if v_c.superseded_at is not null then
+    raise exception 'choice_superseded' using errcode = '55000';
+  end if;
+  if exists (select 1 from public.request_refusals f where f.request_id = p_request_id) then
+    raise exception 'request_refused' using errcode = '55000';
+  end if;
+
+  update public.public_request_choices c
+     set confirmed_premium = round(p_premium, 2), confirm_reason = v_reason, confirmed_at = now(),
+         confirmed_by = v_uid
+   where c.id = v_c.id;
+
+  insert into public.public_request_offer_audit (action, public_request_id, client_id, office_id, actor_id,
+                                           offer_id, request_id)
+  values ('premium_confirmed', v_c.public_request_id, v_c.client_id, v_office, v_uid, v_c.offer_id, p_request_id);
+
+  select 'Prémio confirmado: ' || t.name || ', ' || f.name into v_title
+  from public.public_requests r
+  join public.insurance_types t on t.code = r.type_code
+  join public.offices f on f.id = v_office
+  where r.id = v_c.public_request_id;
+  perform private.notify(v_c.client_id, 'premio_confirmado', v_title, null, 'public_request', v_c.public_request_id);
+
+  return query select x.*, false from private.pr_request_context(p_request_id) x;
+end;
+$$;
+
+-- 9.10 Mediador: recusar um pedido de origem cliente (final)
+create or replace function public.refuse_client_request(p_request_id uuid)
+returns table (request_id uuid, refused_at timestamptz, replayed boolean)
+language plpgsql volatile security definer set search_path = ''
+as $$
+#variable_conflict use_column
+declare
+  v_uid     uuid := auth.uid();
+  v_office  uuid;
+  v_q       public.requests;
+  v_f       public.request_refusals;
+  v_c       public.public_request_choices;
+  v_has_c   boolean;
+  v_title   text;
+begin
+  if v_uid is null or private.my_role() is distinct from 'mediador' then
+    raise exception 'not_authorized' using errcode = '42501';
+  end if;
+  v_office := private.my_office_id();
+  if v_office is null then
+    raise exception 'not_authorized' using errcode = '42501';
+  end if;
+  if not private.mediator_sees_request(p_request_id) then
+    raise exception 'request_not_found' using errcode = 'P0002';
+  end if;
+
+  select * into v_c from public.public_request_choices c where c.request_id = p_request_id;
+  v_has_c := found;
+  if v_has_c then
+    perform 1 from public.public_requests r where r.id = v_c.public_request_id for update;
+    select * into v_c from public.public_request_choices c where c.id = v_c.id;
+  end if;
+  select * into v_q from public.requests q where q.id = p_request_id for update;
+
+  select * into v_f from public.request_refusals f where f.request_id = p_request_id;
+  if found then
+    return query select v_f.request_id, v_f.refused_at, true;
+    return;
+  end if;
+  if v_q.origin <> 'cliente' then
+    raise exception 'invalid_input' using errcode = '22023', detail = 'origin';
+  end if;
+  if v_q.stage >= 4 then
+    raise exception 'request_closed' using errcode = '55000';
+  end if;
+  if v_has_c and v_c.confirmed_at is not null then
+    raise exception 'premium_confirmed' using errcode = '55000';
+  end if;
+
+  insert into public.request_refusals (request_id, office_id, refused_by)
+  values (p_request_id, v_office, v_uid)
+  returning * into v_f;
+
+  insert into public.public_request_offer_audit (action, public_request_id, client_id, office_id, actor_id,
+                                           offer_id, request_id)
+  values ('request_refused', case when v_has_c then v_c.public_request_id end, v_q.client_id, v_office, v_uid,
+          case when v_has_c then v_c.offer_id end, p_request_id);
+
+  select f.name || ' não pode aceitar o seu pedido de ' || v_q.type_name into v_title
+  from public.offices f where f.id = v_office;
+  perform private.notify(v_q.client_id, 'pedido_recusado', v_title, null,
+                         case when v_has_c then 'public_request' else 'request' end,
+                         case when v_has_c then v_c.public_request_id else p_request_id end);
+
+  return query select v_f.request_id, v_f.refused_at, false;
+end;
+$$;
+
+-- 9.11 Recusas visíveis a quem vê o pedido
+create or replace function public.get_request_refusals(p_request_ids uuid[])
+returns table (request_id uuid, refused_at timestamptz)
+language plpgsql stable security definer set search_path = ''
+as $$
+#variable_conflict use_column
+begin
+  if cardinality(p_request_ids) > 200 then
+    raise exception 'invalid_input' using errcode = '22023', detail = 'ids';
+  end if;
+  return query
+    select f.request_id, f.refused_at
+    from public.request_refusals f
+    where f.request_id = any (coalesce(p_request_ids, '{}'))
+      and ((private.my_role() = 'mediador' and private.mediator_sees_request(f.request_id))
+           or (private.my_role() = 'cliente' and private.client_owns_request(f.request_id)))
+    order by f.refused_at, f.request_id;
+end;
+$$;
+
+-- 9.12 Mediador: bloquear quem publicou (sem saber quem é)
+create or replace function public.block_public_request_client(p_public_request_id uuid)
+returns table (block_id uuid, ref text, type_code text, type_name text, blocked_at timestamptz,
+               replayed boolean)
+language plpgsql volatile security definer set search_path = ''
+as $$
+#variable_conflict use_column
+declare
+  v_uid     uuid := auth.uid();
+  v_office  uuid;
+  v_pr      public.public_requests;
+  v_b       public.office_client_blocks;
+begin
+  if v_uid is null or private.my_role() is distinct from 'mediador' then
+    raise exception 'not_authorized' using errcode = '42501';
+  end if;
+  v_office := private.my_office_id();
+  if v_office is null then
+    raise exception 'not_authorized' using errcode = '42501';
+  end if;
+  select * into v_pr from public.public_requests r where r.id = p_public_request_id;
+  if not found then
+    raise exception 'request_not_found' using errcode = 'P0002';
+  end if;
+
+  perform pg_advisory_xact_lock(hashtextextended('office_block:' || v_office::text || ':' || v_pr.client_id::text, 0));
+
+  -- Repetição: só pelo mesmo pedido onde foi feito (não confirma outros
+  -- pedidos da mesma pessoa)
+  select * into v_b from public.office_client_blocks b
+  where b.office_id = v_office and b.client_id = v_pr.client_id and b.unblocked_at is null;
+  if found then
+    if v_b.via_public_request_id is distinct from v_pr.id then
+      raise exception 'request_not_found' using errcode = 'P0002';
+    end if;
+    return query select v_b.id, v_pr.ref, v_pr.type_code, t.name, v_b.blocked_at, true
+                 from public.insurance_types t where t.code = v_pr.type_code;
+    return;
+  end if;
+
+  if not (private.pr_office_sees(v_office, v_pr)
+          or exists (select 1 from public.public_request_offers o
+                     where o.public_request_id = v_pr.id and o.office_id = v_office
+                       and v_pr.cancelled_at is null
+                       and not exists (select 1 from public.public_request_choices c
+                                       where c.offer_id = o.id and c.superseded_at is null))) then
+    raise exception 'request_not_found' using errcode = 'P0002';
+  end if;
+
+  insert into public.office_client_blocks (office_id, client_id, via_public_request_id, blocked_by)
+  values (v_office, v_pr.client_id, v_pr.id, v_uid)
+  returning * into v_b;
+
+  insert into public.public_request_offer_audit (action, public_request_id, client_id, office_id, actor_id)
+  values ('client_blocked', v_pr.id, v_pr.client_id, v_office, v_uid);
+
+  return query select v_b.id, v_pr.ref, v_pr.type_code, t.name, v_b.blocked_at, false
+               from public.insurance_types t where t.code = v_pr.type_code;
+end;
+$$;
+
+-- 9.13 Mediador: bloqueados por pedido público
+create or replace function public.list_public_request_blocks()
+returns table (block_id uuid, ref text, type_code text, type_name text, blocked_at timestamptz)
+language sql stable security definer set search_path = ''
+as $$
+  select b.id, r.ref, r.type_code, t.name, b.blocked_at
+  from public.office_client_blocks b
+  join public.public_requests r on r.id = b.via_public_request_id
+  join public.insurance_types t on t.code = r.type_code
+  where private.my_role() = 'mediador'
+    and b.office_id = private.my_office_id()
+    and b.unblocked_at is null
+  order by b.blocked_at desc, b.id;
+$$;
+
+-- 9.14 Mediador: desbloquear
+create or replace function public.unblock_public_request_client(p_block_id uuid)
+returns table (block_id uuid, unblocked_at timestamptz, replayed boolean)
+language plpgsql volatile security definer set search_path = ''
+as $$
+#variable_conflict use_column
+declare
+  v_uid     uuid := auth.uid();
+  v_office  uuid;
+  v_b       public.office_client_blocks;
+begin
+  if v_uid is null or private.my_role() is distinct from 'mediador' then
+    raise exception 'not_authorized' using errcode = '42501';
+  end if;
+  v_office := private.my_office_id();
+  if v_office is null then
+    raise exception 'not_authorized' using errcode = '42501';
+  end if;
+  select * into v_b from public.office_client_blocks b
+  where b.id = p_block_id and b.office_id = v_office and b.via_public_request_id is not null
+  for update;
+  if not found then
+    raise exception 'block_not_found' using errcode = 'P0002';
+  end if;
+  if v_b.unblocked_at is not null then
+    return query select v_b.id, v_b.unblocked_at, true;
+    return;
+  end if;
+  update public.office_client_blocks b set unblocked_at = now(), unblocked_by = v_uid
+   where b.id = v_b.id
+  returning * into v_b;
+  insert into public.public_request_offer_audit (action, public_request_id, client_id, office_id, actor_id)
+  values ('client_unblocked', v_b.via_public_request_id, v_b.client_id, v_office, v_uid);
+  return query select v_b.id, v_b.unblocked_at, false;
+end;
+$$;
+
+-- -----------------------------------------------------------------------------
+-- 10. Execução: nada para public/anon; authenticated nas RPCs
+-- -----------------------------------------------------------------------------
+revoke execute on function
+  public.list_my_public_requests(integer, integer),
+  public.get_my_public_request(uuid),
+  public.client_request_offices(),
+  public.create_client_requests(uuid, uuid[], text[], text),
+  public.get_client_request_batch(uuid, text),
+  public.get_offer_catalog(),
+  public.create_public_request_offer(uuid, uuid, text, text, numeric, numeric, text[], text, integer, text),
+  public.update_public_request_offer(uuid, uuid, text, text, numeric, numeric, text[], text, integer, text),
+  public.get_my_office_offer(uuid),
+  public.list_my_office_offers(integer, integer),
+  public.my_office_offer_ids(uuid[]),
+  public.list_my_public_request_offers(uuid),
+  public.choose_public_request_offer(uuid, uuid, text, text),
+  public.get_request_public_context(uuid),
+  public.confirm_public_request_premium(uuid, numeric, text),
+  public.refuse_client_request(uuid),
+  public.get_request_refusals(uuid[]),
+  public.block_public_request_client(uuid),
+  public.list_public_request_blocks(),
+  public.unblock_public_request_client(uuid)
+  from public, anon;
+grant execute on function
+  public.list_my_public_requests(integer, integer),
+  public.get_my_public_request(uuid),
+  public.client_request_offices(),
+  public.create_client_requests(uuid, uuid[], text[], text),
+  public.get_client_request_batch(uuid, text),
+  public.get_offer_catalog(),
+  public.create_public_request_offer(uuid, uuid, text, text, numeric, numeric, text[], text, integer, text),
+  public.update_public_request_offer(uuid, uuid, text, text, numeric, numeric, text[], text, integer, text),
+  public.get_my_office_offer(uuid),
+  public.list_my_office_offers(integer, integer),
+  public.my_office_offer_ids(uuid[]),
+  public.list_my_public_request_offers(uuid),
+  public.choose_public_request_offer(uuid, uuid, text, text),
+  public.get_request_public_context(uuid),
+  public.confirm_public_request_premium(uuid, numeric, text),
+  public.refuse_client_request(uuid),
+  public.get_request_refusals(uuid[]),
+  public.block_public_request_client(uuid),
+  public.list_public_request_blocks(),
+  public.unblock_public_request_client(uuid)
+  to authenticated;
+
+revoke execute on function
+  public.trg_public_request_offers_guard(), public.trg_public_request_choices_guard(),
+  public.trg_office_client_blocks_guard(), public.trg_requests_refused_guard()
+  from public, anon, authenticated;
+
+commit;
