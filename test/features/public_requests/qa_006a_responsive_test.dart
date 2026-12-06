@@ -21,6 +21,7 @@ import '../auth/auth_test_helpers.dart';
 import '../client_requests/client_requests_test_helpers.dart';
 import '../mediator/request_test_helpers.dart';
 import '../notifications/fake_notifications_repository.dart';
+import '../requests/fake_offers_repository.dart';
 import '../requests/fake_public_requests_repository.dart';
 import '../requests/fake_requests_repository.dart' hide myRequest;
 
@@ -87,6 +88,7 @@ Future<void> _pumpMediator(
     requests: FakeRequestsRepository(),
     notifications: FakeNotificationsRepository(),
     officePublicRequests: repo,
+    officeOffers: FakeOffersRepository(),
   );
   await services.session.start();
   final router = GoRouter(
