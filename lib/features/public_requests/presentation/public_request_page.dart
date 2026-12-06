@@ -374,6 +374,9 @@ class _PublicRequestPageState extends State<PublicRequestPage> {
           ? OffersCopy.sheetFooter(r, DateTime.now())
           : PublicRequestsCopy.sheetFooter(r, DateTime.now()),
       showSimplifications: true,
+      // Por baixo da página de escolha (rota filha) este ecrã fica fora do
+      // layout; uma área de seleção aí rebenta ao ordenar os seus textos.
+      selectable: ModalRoute.of(context)?.isCurrent ?? true,
     );
 
     final seeText = switch (r.phase) {

@@ -226,7 +226,7 @@ class _ChooseOfferPageState extends State<ChooseOfferPage> {
             const SizedBox(height: AppSpace.s48),
             const SectionHeader(title: OffersCopy.fullTextTitle),
             const SizedBox(height: AppSpace.s16),
-            SelectableText(text.content, style: AppType.corpo),
+            Text(text.content, style: AppType.corpo),
             const SizedBox(height: AppSpace.s12),
             Text(
               OffersCopy.textVersion(text.version),

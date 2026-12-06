@@ -11,6 +11,8 @@ import 'package:promediacao/features/consent/application/consent_scope.dart';
 import 'package:promediacao/features/consent/presentation/client_home_page.dart';
 import 'package:promediacao/features/consent/presentation/consent_page.dart';
 import 'package:promediacao/features/notifications/presentation/notifications_page.dart';
+import 'package:promediacao/features/public_requests/presentation/choose_offer_page.dart';
+import 'package:promediacao/features/public_requests/presentation/public_request_page.dart';
 import 'package:promediacao/features/requests/application/file_preparation.dart';
 import 'package:promediacao/features/requests/application/upload_verification.dart';
 import 'package:promediacao/features/requests/data/public_request_draft_store.dart';
@@ -134,6 +136,15 @@ Future<AppServices> pumpClient(
         clientReaccept: (c, id) => scoped(ConsentPage.reaccept(officeId: id)),
         clientRequest: (c, id) => ClientRequestPage(requestId: id),
         notifications: (c) => const NotificationsPage(),
+        clientPublicRequest: (c, id) =>
+            scoped(PublicRequestPage(publicRequestId: id)),
+        clientChooseOffer: (c, a) => scoped(
+          ChooseOfferPage(
+            publicRequestId: a.publicRequestId,
+            offerId: a.offerId,
+            previousAccess: a.previousAccess,
+          ),
+        ),
       ),
     ),
   );
