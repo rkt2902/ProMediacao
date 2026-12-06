@@ -546,7 +546,7 @@ Goldens de `test/design_review/` só no modo 2 (polimento), depois da implementa
   3. **Minho Seguros Mediação** (Braga, ASF 389 115 240), recebida a 5 dez 2026, 09:20. Tranquilidade. De 380 a 495 € (cerca de 32 a 41 € por mês). RC, danos próprios, assistência em viagem. Franquia: fixa de 300 €. Válida até 13 dez 2026. Sem nota.
 - Com a 3.ª oferta (5 dez, 09:20) o pedido passa a **"Escolha até 19 dez 2026"** (14 dias).
 - **Escolha:** Ribeira Seguros, a 5 dez 2026, 18:20. Prazo de confirmação: **10 dez 2026** (3 dias úteis: 7, 9 e 10; o dia 8 é feriado).
-- **Prémio firme:** 498 € (dentro do intervalo); variante 590 € (13% acima do máximo, motivo "Os dados completos diferem do resumo").
+- **Prémio firme:** 498 € (dentro do intervalo); variante 590 € (14% acima do máximo, motivo "Os dados completos diferem do resumo").
 - **Mediadora:** Ana Martins (Ribeira Seguros), como na 006a. Listas de seguradoras (004a) e de franquias são de exemplo até o conteúdo estar feito (risco já registado na spec).
 
 ## Fluxos
@@ -609,10 +609,10 @@ Goldens de `test/design_review/` só no modo 2 (polimento), depois da implementa
   - **Expirada:** carimbo inativo "Expirada" (`schedule`) na cabeça; os valores ficam em `tintaMedia`; sem botão, com "Válida até 12 dez 2026. Já não pode ser escolhida."
   - **Já não disponível** (bloqueio, ou escritório que deixou de poder receber): carimbo inativo "Já não disponível" (`block`), só a cabeça e "Esta oferta já não pode ser escolhida." Sem valores, sem motivo.
   - **Escolhida:** na cabeça, `check_circle_outline` + "Escolheu esta oferta a 5 dez 2026, 18:20" em `corpoForte`. As outras perdem o botão ativo: `SecondaryButton` desativado com a razão "Já escolheu uma oferta. Pode escolher outra se Ribeira Seguros não confirmar até 10 dez 2026."
-  - **Confirmada:** a comparação fica na cabeça, logo por baixo da linha de estado (e não dentro da folha, que em largo fica abaixo da dobra): duas colunas "Indicativo" | "Confirmado" em `larguraFormulario` (rótulo `rotulo` `tintaMedia`, valor em `subtitulo`): "410 a 520 €" | "498 €" + "Dentro do intervalo da oferta." Acima do máximo: "590 €" + "13% acima do máximo" (`corpoForte`) + "Motivo do escritório: Os dados completos diferem do resumo." Nunca a cor `erro` no número: o aviso é que diz. A folha escolhida mantém só "Escolheu esta oferta a {data}".
+  - **Confirmada:** a comparação fica na cabeça, logo por baixo da linha de estado (e não dentro da folha, que em largo fica abaixo da dobra): duas colunas "Indicativo" | "Confirmado" em `larguraFormulario` (rótulo `rotulo` `tintaMedia`, valor em `subtitulo`): "410 a 520 €" | "498 €" + "Dentro do intervalo da oferta." Acima do máximo: "590 €" + "14% acima do máximo" (`corpoForte`) + "Motivo do escritório: Os dados completos diferem do resumo." Nunca a cor `erro` no número: o aviso é que diz. A folha escolhida mantém só "Escolheu esta oferta a {data}".
   - **Confirmada, sem escolher outra:** as outras folhas ficam sem botão, e o apoio da secção ganha "As outras ofertas ficam aqui até ao fim da validade. Para escolher outra, retire primeiro o acesso a Ribeira Seguros."
   - **Terminou sem escolha:** em vez do apoio, "O pedido terminou sem escolha." / "As ofertas já não podem ser escolhidas e nenhum escritório recebeu os seus dados. Pode publicar um pedido novo." + `SecondaryButton` "Fazer novo pedido público"; as folhas ficam em modo compacto, sem botão.
-- **Acima de 10% (3.9):** `InlineNotice` de aviso (`warning_amber`), a seguir à linha de estado: "O prémio confirmado está 13% acima do máximo da oferta." / "Pode continuar com Ribeira Seguros ou retirar-lhe o acesso e voltar às outras ofertas válidas. As outras ofertas continuam aqui até ao fim da validade." + `SecondaryButton` perigo "Retirar acesso e voltar às ofertas" → `ConfirmSheet` "Retirar o acesso a Ribeira Seguros?" / "O escritório deixa de ver os seus dados e o pedido de Automóvel que lhe fez. Volta às ofertas que ainda são válidas." / "Manter o acesso" | "Retirar o acesso" (destrutivo).
+- **Acima de 10% (3.9):** `InlineNotice` de aviso (`warning_amber`), a seguir à linha de estado: "O prémio confirmado está 14% acima do máximo da oferta." / "Pode continuar com Ribeira Seguros ou retirar-lhe o acesso e voltar às outras ofertas válidas. As outras ofertas continuam aqui até ao fim da validade." + `SecondaryButton` perigo "Retirar acesso e voltar às ofertas" → `ConfirmSheet` "Retirar o acesso a Ribeira Seguros?" / "O escritório deixa de ver os seus dados e o pedido de Automóvel que lhe fez. Volta às ofertas que ainda são válidas." / "Manter o acesso" | "Retirar o acesso" (destrutivo).
 - **Escolher outra (3.7)**, depois do prazo ou da recusa: "Escolher esta oferta" abre primeiro um `ConfirmSheet` "E o acesso de Ribeira Seguros?" / "Ribeira Seguros tem acesso aos seus dados desde 5 dez 2026. Ao escolher outra oferta, pode retirar-lhe o acesso ou mantê-lo." / dois botões iguais "Manter o acesso" | "Retirar o acesso", ambos contorno (decisão do cliente sobre dados: nenhum é o principal). A resposta segue para a página de escolha (linha "Retira o acesso a Ribeira Seguros ao mesmo tempo." no grupo "Quem passa a ver") e é feita na mesma operação do servidor (decisão 3).
 - **O que os escritórios veem:** a folha da 006a com o pé "Ofertas: 3 de 3 · Já não aceita ofertas". Com escolha: "Já não é visto pelos escritórios aderentes: escolheu uma oferta." (regra "têm de ser verdade no estado atual").
 - **Cancelar:** só até à escolha (spec 2.6); depois o bloco desaparece. A confirmação passa a dizer "…e as ofertas que recebeu deixam de poder ser escolhidas."
@@ -712,10 +712,10 @@ Goldens de `test/design_review/` só no modo 2 (polimento), depois da implementa
 - **Secção "Confirmar o prémio"** (primeira secção; área de trabalho `folha`):
   - Apoio: "O cliente escolheu a sua oferta a 5 dez 2026, 18:20. Confirme o prémio depois de ver os dados completos." + "Tem até 10 dez 2026 (3 dias úteis). Depois disso, o cliente pode escolher outra oferta."
   - Linha "A sua oferta: 410 a 520 € por ano · Fidelidade".
-  - Campo "Prémio anual confirmado" (€), com o resultado ao vivo por baixo: "Dentro do intervalo da oferta." ou "13% acima do máximo da oferta (520 €). Indique o motivo." (`corpoForte`).
+  - Campo "Prémio anual confirmado" (€), com o resultado ao vivo por baixo: "Dentro do intervalo da oferta." ou "14% acima do máximo da oferta (520 €). Indique o motivo." (`corpoForte`).
   - Acima do máximo: grupo de rádios **Motivo** (obrigatório): "Os dados completos diferem do resumo"; "Histórico de sinistros"; "Agravamento da seguradora"; "Outro".
   - Apoio fixo: "O cliente vê o valor ao lado da oferta. Acima do máximo, vê a percentagem e o motivo. Mais de 10% acima, pode retirar o acesso e voltar às outras ofertas."
-  - `PrimaryButton` "Confirmar prémio" → `ConfirmSheet` "Confirmar o prémio de 590 €?" / "O cliente vê: indicativo 410 a 520 €, confirmado 590 €, 13% acima do máximo, com o motivo «Os dados completos diferem do resumo». Só pode confirmar uma vez." / "Rever" | "Confirmar prémio".
+  - `PrimaryButton` "Confirmar prémio" → `ConfirmSheet` "Confirmar o prémio de 590 €?" / "O cliente vê: indicativo 410 a 520 €, confirmado 590 €, 14% acima do máximo, com o motivo «Os dados completos diferem do resumo». Só pode confirmar uma vez." / "Rever" | "Confirmar prémio".
   - Confirmado: no sítio, `check_circle_outline` "Prémio confirmado: 498 € a 7 dez 2026, 16:05" + "Dentro do intervalo da oferta (410 a 520 €)."
   - Prazo passado: linha `schedule` "Prazo de confirmação passado a 10 dez 2026." + "Ainda pode confirmar enquanto o cliente não escolher outra oferta." O formulário continua ativo.
   - Estados: "A confirmar…"; erro no diálogo "Não foi possível confirmar o prémio. Nada foi alterado. Tente de novo."; o cliente escolheu outra entretanto: "O cliente escolheu outra oferta. Este prémio já não pode ser confirmado." (sem dizer qual); offline: botão desativado com a razão.
@@ -792,7 +792,7 @@ Com "reduzir movimento", corte direto; o realce fica estático e sai sem transi�
 ## Copy final (006b)
 
 - **Fixas, repetidas de propósito:** "Indicativo" + "Sujeito a confirmação com os dados completos."; "Por ordem de chegada."; "Os escritórios não veem as ofertas uns dos outros."; "Ao escolher, dá acesso aos seus dados a este escritório, e só a este."; "Os outros escritórios que lhe deram oferta não sabem que escolheu, nem quem."
-- **Números:** "410 a 520 €" (sem "de", porque o rótulo "Prémio anual" já está na linha); "por ano · cerca de 34 a 43 € por mês" (o mês arredonda à unidade); percentagem inteira, arredondada para cima ("13% acima do máximo"), para nunca parecer menor do que é.
+- **Números:** "410 a 520 €" (sem "de", porque o rótulo "Prémio anual" já está na linha); "por ano · cerca de 34 a 43 € por mês" (o mês arredonda à unidade); percentagem inteira, arredondada para cima ("14% acima do máximo"), para nunca parecer menor do que é.
 - **Proibido:** "proposta", "orçamento", "melhor", "mais barata", "recomendada", "promoção"; cor no preço.
 - **Desvios à spec:**
   - 3.4: "de {mín} a {máx} € por ano" passa a "410 a 520 €" + "por ano · cerca de…" (o número em serifa fica sozinho na linha e alinha entre colunas).
@@ -808,7 +808,7 @@ Com "reduzir movimento", corte direto; o realce fica estático e sai sem transi�
 - O botão desativado "Escolher esta oferta" tem a razão como descrição.
 - "Dar acesso e escolher" tem a frase da barra como descrição; o foco inicial da página fica no título.
 - A folha ao vivo do mediador é região viva educada (lê só quando o prémio muda, não a cada tecla).
-- "13% acima do máximo" nunca só pela cor: é texto em `corpoForte`.
+- "14% acima do máximo" nunca só pela cor: é texto em `corpoForte`.
 
 ## Teste de cara de IA (006b)
 

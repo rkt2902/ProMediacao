@@ -142,7 +142,7 @@ Referências da fase 006b em `006b/`, feitas **antes** da implementação, com o
 - **Gerar de novo:** `node docs/features/006-pedido-publico/renders/src/shoot.js 006b [nomes, aceita prefixo*]`. A lista está em `src/shots-006b.js`; `fluxo-006b` usa os PNG, por isso gera-se no fim. Sem o argumento `006b`, o comando gera a 006a como antes.
 - **Abrir no navegador:** `http://localhost:8000/docs/features/006-pedido-publico/renders/src/ofertas.html?estado=normal` (estados no comentário de cada página).
 - **Ícones:** nenhum novo (`check`, `remove_circle_outline`, `schedule`, `block`, `undo`, `visibility`, `visibility_off`, `warning_amber`, do subconjunto da 005a).
-- **Dados fictícios** (fixtures do `03-design.md`, "Fixtures (006b)"): o Automóvel da Joana em Braga (`7KQ-4M2`); 3 ofertas por ordem de chegada (Ribeira Seguros 410 a 520 €, Gabinete … Vale do Sousa & Filhos, Lda. 465 a 590 € com a nota de 194 caracteres, Minho Seguros Mediação 380 a 495 € sem nota); escolha a 5 dez 2026, prazo de confirmação a 10 dez (o dia 8 é feriado); prémio firme 498 € ou 590 € (13% acima).
+- **Dados fictícios** (fixtures do `03-design.md`, "Fixtures (006b)"): o Automóvel da Joana em Braga (`7KQ-4M2`); 3 ofertas por ordem de chegada (Ribeira Seguros 410 a 520 €, Gabinete … Vale do Sousa & Filhos, Lda. 465 a 590 € com a nota de 194 caracteres, Minho Seguros Mediação 380 a 495 € sem nota); escolha a 5 dez 2026, prazo de confirmação a 10 dez (o dia 8 é feriado); prémio firme 498 € ou 590 € (14% acima).
 
 ## Para o gate 2 da 006b (um por assunto)
 
@@ -154,7 +154,7 @@ Referências da fase 006b em `006b/`, feitas **antes** da implementação, com o
 | 4 | `escolher-completo-desktop.png`, `escolher-telemovel.png`, `escolher-outra-telemovel.png` | A escolha é o consentimento: o nome do escritório, "Quem passa a ver / Fica consigo", o que acontece a seguir, o texto da 001; "Cancelar" e "Dar acesso e escolher" iguais |
 | 5 | `pedido-feito-desktop.png`, `meus-pedidos-ofertas-telemovel.png` | Depois de escolher: o ecrã de resposta da 005a com "Acesso dado a Ribeira Seguros. Pedido feito." e a secção "Pedido público"; Os meus pedidos com os estados novos |
 | 6 | `ofertas-escolhida-telemovel.png`, `ofertas-prazo-desktop.png`, `ofertas-trocar-telemovel.png`, `ofertas-recusado-desktop.png` | À espera da confirmação (as outras sem "Escolher", com a razão); prazo passado; **decisão 3**: "E o acesso de Ribeira Seguros?" com dois botões iguais; o escritório recusou |
-| 7 | `ofertas-confirmado-desktop.png`, `ofertas-acima-completo-telemovel.png`, `ofertas-retirar-telemovel.png` | Indicativo e confirmado lado a lado na cabeça; 13% acima com o motivo, o aviso e "Retirar acesso e voltar às ofertas" |
+| 7 | `ofertas-confirmado-desktop.png`, `ofertas-acima-completo-telemovel.png`, `ofertas-retirar-telemovel.png` | Indicativo e confirmado lado a lado na cabeça; 14% acima com o motivo, o aviso e "Retirar acesso e voltar às ofertas" |
 | 8 | `mediador-resumo-desktop.png`, `mediador-resumo-enviada-desktop.png`, `mediador-resumo-telemovel.png` | O resumo com a coluna "A sua oferta" e "Dar oferta"; depois de enviar, "Oferta enviada" no sítio, por cima da folha como o cliente a vê |
 | 9 | `mediador-oferta-completo-desktop.png`, `mediador-oferta-completo-telemovel.png`, `mediador-oferta-erro-desktop.png`, `mediador-oferta-nota-telemovel.png` | **Decisão 2**: "Dar oferta" numa página com "Assim o cliente vê a sua oferta" ao vivo; validação do intervalo (1,35 ×) e nota com contactos |
 | 10 | `mediador-ofertas-desktop.png`, `mediador-ofertas-telemovel.png` | **Decisão 4 e 7**: "As minhas ofertas" como 2.ª secção de Pedidos públicos, com os 5 carimbos (Escolhida a verde) |
@@ -174,7 +174,7 @@ As **decisões 5 e 6** (o cliente não recusa nem bloqueia; "Alterada a" visíve
 | `ofertas-escolhida-*` | À espera da confirmação, "Responder ao pedido"; as outras desativadas com a razão |
 | `ofertas-prazo-*`, `ofertas-trocar-*` | O escritório não confirmou no prazo; a pergunta antes de escolher outra |
 | `ofertas-recusado-*` | O escritório recusou; pode escolher outra |
-| `ofertas-confirmado-*`, `ofertas-acima-*`, `ofertas-acima-completo-telemovel`, `ofertas-retirar-*` | Prémio dentro; 13% acima com o aviso; confirmação de retirar o acesso |
+| `ofertas-confirmado-*`, `ofertas-acima-*`, `ofertas-acima-completo-telemovel`, `ofertas-retirar-*` | Prémio dentro; 14% acima com o aviso; confirmação de retirar o acesso |
 | `ofertas-terminou-*` | 14 dias sem escolha |
 | `ofertas-a-carregar-*`, `ofertas-offline-*` | Skeleton; sem ligação ("Escolher" e "Cancelar" desativados com a razão) |
 
