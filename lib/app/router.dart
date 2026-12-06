@@ -62,6 +62,7 @@ const _publicPaths = {
   AppRoutes.entry,
   AppRoutes.recover,
   AppRoutes.expiredLink,
+  AppRoutes.register,
 };
 
 /// `true` se o URL de retorno do Supabase traz um erro de link (expirado,
@@ -325,6 +326,130 @@ GoRouter buildRouter(
           ),
         ),
       ),
+      // 005a: Novo pedido do cliente, com "Dar acesso de novo" como rota
+      // filha (o Novo pedido fica por baixo, com a escolha intacta), e o ecrã
+      // por pedido.
+      GoRoute(
+        path: AppRoutes.clientNewRequest,
+        pageBuilder: (c, s) => fadePage(
+          c,
+          s,
+          Builder(
+            builder: (c) => builders.clientNewRequest(
+              c,
+              ClientNewRequestArgs(
+                officeId: _param(s.uri.queryParameters['escritorio']),
+                fromChoice: _fromChoice(s),
+              ),
+            ),
+          ),
+        ),
+        routes: [
+          GoRoute(
+            path: 'dar-acesso/:officeId',
+            pageBuilder: (c, s) => fadePage(
+              c,
+              s,
+              Builder(
+                builder: (c) => builders.clientReaccept(
+                  c,
+                  s.pathParameters['officeId'] ?? '',
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+      // 006a: escolha do caminho, formulário do pedido público com a
+      // pré-visualização como rota filha (o formulário fica por baixo com as
+      // respostas), e o pedido público do cliente.
+      GoRoute(
+        path: AppRoutes.clientRequestChoice,
+        pageBuilder: (c, s) =>
+            fadePage(c, s, Builder(builder: builders.clientRequestChoice)),
+      ),
+      GoRoute(
+        path: AppRoutes.clientPublicRequestForm,
+        pageBuilder: (c, s) => fadePage(
+          c,
+          s,
+          Builder(
+            builder: (c) => builders.clientPublicRequestForm(
+              c,
+              PublicRequestFormArgs(
+                typeCode: _param(s.uri.queryParameters['tipo']),
+                fromChoice: _fromChoice(s),
+              ),
+            ),
+          ),
+        ),
+        routes: [
+          GoRoute(
+            path: 'resumo',
+            pageBuilder: (c, s) => fadePage(
+              c,
+              s,
+              Builder(
+                builder: (c) =>
+                    builders.clientPublicRequestPreview(c, _fromChoice(s)),
+              ),
+            ),
+          ),
+        ],
+      ),
+      GoRoute(
+        path: AppRoutes.clientPublicRequestPattern,
+        pageBuilder: (c, s) => fadePage(
+          c,
+          s,
+          Builder(
+            builder: (c) => builders.clientPublicRequest(
+              c,
+              s.pathParameters['publicRequestId'] ?? '',
+            ),
+          ),
+        ),
+      ),
+      // 006a: lista e resumo do mediador, rotas de topo separadas (abrir o
+      // resumo, p.ex. pelo sino, não lê a lista por baixo: cada resumo lido
+      // conta para o limite por hora).
+      GoRoute(
+        path: AppRoutes.mediatorPublicRequests,
+        pageBuilder: (c, s) =>
+            fadePage(c, s, Builder(builder: builders.mediatorPublicRequests)),
+      ),
+      GoRoute(
+        path: AppRoutes.mediatorPublicRequestPattern,
+        pageBuilder: (c, s) => fadePage(
+          c,
+          s,
+          Builder(
+            builder: (c) => builders.mediatorPublicRequest(
+              c,
+              s.pathParameters['publicRequestId'] ?? '',
+            ),
+          ),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.register,
+        pageBuilder: (c, s) =>
+            fadePage(c, s, Builder(builder: builders.register)),
+      ),
+      GoRoute(
+        path: AppRoutes.clientRequestGroupPattern,
+        pageBuilder: (c, s) => fadePage(
+          c,
+          s,
+          Builder(
+            builder: (c) => builders.clientRequestGroup(
+              c,
+              s.pathParameters['batchId'] ?? '',
+              s.pathParameters['typeCode'] ?? '',
+            ),
+          ),
+        ),
+      ),
       GoRoute(
         path: AppRoutes.clientSharing,
         pageBuilder: (c, s) =>
@@ -370,6 +495,16 @@ GoRouter buildRouter(
             pageBuilder: (c, s) =>
                 fadePage(c, s, (s.extra! as CreateClientArgs).page()),
           ),
+          // 006a: "Receber pedidos públicos" em página inteira (compacto),
+          // com Clientes por baixo.
+          GoRoute(
+            path: 'receber-pedidos-publicos',
+            pageBuilder: (c, s) => fadePage(
+              c,
+              s,
+              Builder(builder: builders.mediatorPublicAdhesion),
+            ),
+          ),
         ],
       ),
       // Rotas de topo (não filhas de /cliente): sem o ecrã inicial por baixo,
@@ -413,3 +548,6 @@ GoRouter buildRouter(
 }
 
 String? _param(String? v) => v == null || v.trim().isEmpty ? null : v;
+
+bool _fromChoice(GoRouterState s) =>
+    s.uri.queryParameters[AppRoutes.viaParam] == AppRoutes.viaChoice;

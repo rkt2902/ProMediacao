@@ -59,7 +59,12 @@ void main() {
         expect(find.text('Sou cliente'), findsNothing);
         // Sem sessão: sem conta na linha do separador.
         expect(find.text('Sair'), findsNothing);
-        await tester.ensureVisible(find.text(signedOutLine));
+        expect(find.text('Ainda não tem conta?'), findsOneWidget);
+        await tester.scrollUntilVisible(
+          find.text(signedOutLine),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
         expect(find.text('ProDossier'), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
@@ -366,7 +371,7 @@ void main() {
         tester,
         FakeAuthRepository(),
         width: 1280,
-        height: 1000,
+        height: 1300,
       );
       // Moldura de 1040 centrada: começa em 120.
       final tab = tester.getTopLeft(find.byType(FolderTab));
@@ -383,7 +388,7 @@ void main() {
       );
       expect(rule.width, AppSize.larguraLista);
       // Conteúdo curto: o colofão encosta ao fundo da janela.
-      expect(tester.getBottomLeft(find.byType(Colophon)).dy, 1000);
+      expect(tester.getBottomLeft(find.byType(Colophon)).dy, 1300);
     });
 
     testWidgets('telemóvel: coluna à largura toda menos 16', (tester) async {

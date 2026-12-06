@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pedido feito ao escritório escolhido (cliente) · referência 006b</title>
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/base.css">
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/pedidos.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/respostas.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/hierarquia.css">
+<link rel="stylesheet" href="../../../005-pedidos-cliente/renders/src/cliente.css">
+<link rel="stylesheet" href="publico.css">
+<link rel="stylesheet" href="ofertas.css">
+<style>.trabalho .it:last-child { padding-bottom: 0; }</style>
+</head>
+<!-- Depois de "Dar acesso e escolher": o ecrã de resposta da 005a com 1 escritório, o aviso de sucesso e, onde estava
+     "Propostas", a secção "Pedido público" com a oferta escolhida. -->
+<body data-colofao="cliente">
+<main class="frame"><div class="in" id="pagina"></div></main>
+<div id="barra"></div>
+<script src="../../../002-novo-pedido/renders/src/catalogo.js"></script>
+<script src="../../../003-responde-pedido/renders/src/respostas.js"></script>
+<script src="../../../005-pedidos-cliente/renders/src/cliente.js"></script>
+<script src="publico.js"></script>
+<script src="ofertas.js"></script>
+<script src="../../../002-novo-pedido/renders/src/estado.js"></script>
+<script>
+(function () {
+  const P = document.getElementById('pagina');
+  const cabeca = `<header class="cabeca-pag"><div class="nome-tag mt32"><h1 class="titulo">Automóvel</h1></div>
+    <p class="corpo ident mt4">Pedido ao escritório Ribeira Seguros</p>
+    <div class="meta quem">${C.tag('Pedido por si')}<span class="registo tenue">5 dez 2026, 18:20</span></div>
+    <div class="mt16">${F.trilho(1, 'Etapa 1 de 4: Pedido criado')}</div></header>`;
+  const aviso = R.aviso(IC.ok, '<p class="corpoForte">Acesso dado a Ribeira Seguros. Pedido feito.</p><p class="corpoPequeno mt4">Responda à lista do que o escritório precisa. Depois de ver os seus dados, confirma o prémio até 10 dez 2026.</p>', '', 'mt32');
+  const docs = [{ k: 'D', x: 'Dados do tomador (Cartão de Cidadão)' }, { k: 'D', x: 'Carta de condução' }, { k: 'D', x: 'Documento Único Automóvel (DUA / livrete)' }];
+  const dados = ['Morada', 'Coberturas pretendidas', 'Franquias (danos próprios)'];
+  const lista = `<section class="seccao" id="lista"><div class="seccao-cab"><h2 class="subtitulo">O que lhe pedem</h2><span class="registo tenue">3 documentos · 3 dados</span></div>
+    <p class="corpoForte mt12">Faltam os 6 itens.</p>
+    <div class="apoio mt16"><p class="corpoPequeno media">As respostas guardam-se sozinhas: pode sair e continuar mais tarde.</p>
+      ${C.nota(IC.ver, 'Só o escritório Ribeira Seguros vê o que enviar, e só depois de carregar em «Enviar ao escritório».')}</div>
+    <div class="trabalho mt24">
+      <div class="grupo"><div class="grupo-cab"><h3 class="rotulo media">Documentos</h3><span class="registo tenue">3</span></div>
+        ${docs.map((d) => R.it(d, 'por', 'Por responder', R.up())).join('')}</div>
+      <div class="grupo"><div class="grupo-cab"><h3 class="rotulo media">Dados a preencher</h3><span class="registo tenue">3</span></div>
+        ${dados.map((x) => R.it({ k: 'I', x }, 'por', 'Por responder', R.campo('', ''))).join('')}</div>
+    </div></section>`;
+  const publico = `<section class="seccao"><div class="seccao-cab"><h2 class="subtitulo">Pedido público</h2></div>
+    <p class="corpoPequeno media mt12">A oferta que escolheu. É indicativa: o prémio só fica firme quando o escritório o confirmar.</p>
+    <div class="mt16">${OF.folha(OFS[0], { compacto: true, estado: 'escolhida' })}</div>
+    <div class="mt8">${ta(IC.seta, 'Ver o pedido público')}</div></section>`;
+  const lateral = `<aside class="lateral so-largo" aria-label="O seu progresso">
+      <p class="rotulo media">O seu progresso</p>
+      <p class="mt8"><span class="conta-n">0 de 6</span></p><p class="corpo media">itens respondidos</p>
+      <div class="mt12">${R.prog(0, 6)}</div>
+      <div class="mt24"><div class="btn desativado principal largo">Enviar ao escritório</div></div>
+      <p class="razao mt4">Faltam 6 itens.</p>
+      <p class="corpoPequeno media mt16">O escritório confirma o prémio depois de ver os seus dados, até 10 dez 2026.</p></aside>`;
+  P.innerHTML = C.voltar('Os meus pedidos') + C.pasta(0) + `<div class="resp"><article>${cabeca}${aviso}${lista}${publico}</article>${lateral}</div>`;
+  document.getElementById('barra').outerHTML = `<div class="barra-fixa nao-largo" role="region" aria-label="Progresso e envio"><div class="frame"><div class="in" style="max-width:var(--larguraLeitura);margin:0">
+      <div class="resumo"><p class="corpoForte">0 de 6 respondidos</p>${R.prog(0, 6, 'curto')}</div>
+      <div class="lado"><div class="btn desativado principal">Enviar ao escritório</div><p class="razao">Faltam 6 itens.</p></div></div></div></div>`;
+})();
+</script>
+<script src="../../../002-novo-pedido/renders/src/colofao.js"></script>
+<script>P6.colofaoJoana();</script>
+</body>
+</html>

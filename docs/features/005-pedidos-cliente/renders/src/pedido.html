@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ecrã por pedido (cliente) · referência 005a</title>
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/base.css">
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/pedidos.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/respostas.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/hierarquia.css">
+<link rel="stylesheet" href="cliente.css">
+</head>
+<!-- Estados (?estado=): normal (Acidentes Pessoais a 2 escritórios), um (opção A da decisão 1: só 1 escritório),
+     retirado (Pets: um enviado, outro com o acesso retirado), a-carregar, erro, offline, nao-encontrado -->
+<body data-colofao="cliente">
+<div id="offline"></div>
+<main class="frame"><div class="in" id="pagina"></div></main>
+<script src="../../../002-novo-pedido/renders/src/catalogo.js"></script>
+<script src="../../../003-responde-pedido/renders/src/respostas.js"></script>
+<script src="cliente.js"></script>
+<script src="../../../002-novo-pedido/renders/src/estado.js"></script>
+<script>
+(function () {
+  const e = document.body.dataset.estado;
+  const P = document.getElementById('pagina');
+  const off = e === 'offline';
+  if (off) document.getElementById('offline').innerHTML = F.offline('Sem ligação à internet. Está a ver o estado de cada escritório carregado às 10:32; pode não estar atualizado.');
+  const topo = C.voltar('Os meus pedidos') + C.pasta(1);
+
+  if (e === 'nao-encontrado') {
+    P.innerHTML = topo + `<section class="col-leitura"><h1 class="titulo mt32">Pedido não encontrado</h1>
+      <p class="corpo mt8">Este pedido não existe ou não é seu. Veja os seus pedidos na página inicial.</p>
+      <div class="btn contorno principal mt24">Ver os meus pedidos</div></section>`;
+    return;
+  }
+  if (e === 'a-carregar') {
+    P.innerHTML = topo + `<div class="col-leitura" aria-busy="true" aria-label="A carregar o pedido"><div class="esq l-titulo w50 mt32"></div><div class="esq l-corpo w60 mt8"></div><div class="esq l-peq w40 mt8"></div>
+      <div class="esq mt32" style="height:96px;width:100%"></div>
+      <div class="seccao"><div class="esq l-corpo w30"></div><div class="lista-esc mt16">${[60, 85].map((w) => `<div class="esc-l"><div class="texto"><div class="esq l-corpo" style="width:${w}%"></div><div class="esq l-peq w40 mt8"></div><div class="esq mt8" style="height:4px;width:var(--colunaEtapa)"></div></div><div class="acoes nao-compacto"><div class="esq" style="height:48px;width:136px"></div></div></div>`).join('')}</div></div></div>`;
+    return;
+  }
+
+  const pets = e === 'retirado';
+  const um = e === 'um';
+  const tipoN = pets ? 'Pets' : 'Acidentes Pessoais';
+  const total = pets ? 3 : 4;
+  const n = um ? 1 : 2;
+  const cab = `<header class="cabeca-pag"><h1 class="titulo mt32">${tipoN}</h1>
+    <p class="corpo ident mt4">${um ? 'Pedido por si ao escritório Ribeira Seguros' : `Pedido por si a ${n} escritórios`}</p>
+    <p class="registo tenue mt4">${ENVIO}</p></header>`;
+
+  if (e === 'erro') {
+    P.innerHTML = topo + `<div class="col-leitura"><h1 class="titulo mt32">${tipoN}</h1>${R.aviso(IC.erro, '<p class="corpo">Não foi possível abrir este pedido. Tente de novo.</p>', btn('Tentar de novo'), 'erro mt24')}</div>`;
+    return;
+  }
+
+  const nota = `<section class="mensagem mt32"><div class="de"><h2 class="rotulo media">A sua nota</h2><span class="registo tenue">${ENVIO}</span></div><p class="corpo txt-msg">${NOTA}</p></section>`;
+
+  // Uma linha por escritório: nome, estado da resposta (ou etapa), ação
+  const porResp = (esc, feitos) => `<div class="esc-l"><div class="texto"><p class="corpoForte">${esc}</p>
+      <div class="meta mt4"><span class="corpoPequeno">${feitos === 0 ? `Por responder · ${total} itens` : `${feitos} de ${total} itens respondidos`}</span></div>
+      <div class="mt8">${R.prog(feitos, total, 'curto')}</div></div>
+    <div class="acoes">${btn(feitos === 0 ? 'Responder' : 'Continuar')}</div></div>`;
+  const env = (esc, etapa, palavra, data) => `<div class="esc-l"><div class="texto"><p class="corpoForte">${esc}</p>
+      <div class="meta mt4">${F.trilho(etapa, `Etapa ${etapa} de 4: ${palavra}`)}</div><p class="registo tenue mt4">Enviado a ${data}</p></div>
+    <div class="acoes">${btn('Ver')}</div></div>`;
+  const semAcesso = (esc) => `<div class="esc-l"><div class="texto"><p class="corpoForte">${esc}</p>
+      <div class="estado mt8">${F.carimbo('inativo', 'Acesso retirado', IC.retirado)}<span class="registo tenue">Retirado a 5 dez 2026, 09:12</span></div>
+      <p class="corpoPequeno media mt8">Este escritório já não vê o pedido nem os seus dados. Se lhe voltar a dar acesso, o pedido continua onde estava.</p></div>
+    <div class="acoes">${btn('Ver')}</div></div>`;
+
+  let linhas;
+  if (pets) linhas = env(ESC.R, 2, 'Documentos enviados', '4 dez 2026, 18:40') + semAcesso(ESC.V);
+  else if (um) linhas = porResp(ESC.R, 0);
+  else linhas = porResp(ESC.R, 2) + porResp(ESC.V, 0);
+
+  const apoio = pets
+    ? `<p class="corpoPequeno media">Cada escritório recebeu o seu pedido e não sabe dos outros.</p>`
+    : `<div class="apoio"><p class="corpoPequeno media">${um ? 'O escritório foi avisado.' : 'Cada escritório recebeu o seu pedido e não sabe dos outros.'} Responda à lista ${um ? 'do escritório' : 'de cada um, em separado'}: as respostas só seguem quando carregar em «Enviar ao escritório».</p>
+      ${um ? '' : C.nota(IC.arquivo, 'O que enviar a um escritório fica no seu dossiê e é sugerido na lista do outro.')}</div>`;
+  const escritorios = C.seccao(um ? 'Escritório' : 'Escritórios', um ? '' : '2', `<div class="mt12">${apoio}</div><div class="lista-esc mt16">${linhas}</div>`);
+  const propostas = C.seccao('Propostas', '', `<div class="seccao-corpo"><p class="corpoForte">Ainda sem propostas.</p><p class="corpo media mt4">Depois de analisar o pedido, ${um ? 'o escritório contacta-o' : 'cada escritório contacta-o'} com as propostas.</p></div>`);
+
+  P.innerHTML = topo + `<article class="col-leitura">${cab}${escritorios}${nota.replace('mensagem mt32', 'mensagem mt48')}${propostas}</article>`;
+})();
+</script>
+<script src="../../../002-novo-pedido/renders/src/colofao.js"></script>
+</body>
+</html>

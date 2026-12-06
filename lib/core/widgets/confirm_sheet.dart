@@ -12,7 +12,8 @@ import 'inline_notice.dart';
 ///
 /// Se [confirmLabel] for nulo, é uma folha só de leitura (um botão de
 /// fechar); nesse caso passar `readOnly: true` a [showConfirmSheet] (diálogo
-/// de 640, folha alta em compacto). O foco inicial fica em "Cancelar"/"Fechar".
+/// de 640, folha alta em compacto). O foco inicial fica no título; ao fechar,
+/// o foco volta ao botão que abriu a folha ([showConfirmSheet]).
 class ConfirmSheet extends StatelessWidget {
   const ConfirmSheet({
     super.key,
@@ -53,7 +54,6 @@ class ConfirmSheet extends StatelessWidget {
     final cancelButton = SecondaryButton(
       label: cancelLabel,
       onPressed: loading ? null : cancel,
-      autofocus: true,
       expand: compact,
       principal: compact,
     );
@@ -101,7 +101,10 @@ class ConfirmSheet extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(title, style: AppType.subtitulo),
+                    Focus(
+                      autofocus: true,
+                      child: Text(title, style: AppType.subtitulo),
+                    ),
                     if (message != null) ...[
                       const SizedBox(height: AppSpace.s12),
                       Text(message!, style: AppType.corpo),
@@ -123,14 +126,15 @@ class ConfirmSheet extends StatelessWidget {
             ),
             const SizedBox(height: AppSpace.s24),
             if (compact)
-              // Destrutivo em cima, empilhados.
+              // Opção segura em cima, ação por baixo (perto do polegar): a
+              // mesma ordem de leitura e de Tab que em médio e largo.
               Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  ?confirmButton,
+                  cancelButton,
                   if (confirmButton != null)
                     const SizedBox(height: AppSpace.s12),
-                  cancelButton,
+                  ?confirmButton,
                 ],
               )
             else

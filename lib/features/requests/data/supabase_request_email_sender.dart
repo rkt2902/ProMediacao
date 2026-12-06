@@ -54,6 +54,10 @@ class SupabaseRequestEmailSender implements RequestEmailSender {
           retryAfterSeconds: retry,
         );
       }
+      // 005a: lote de um pedido feito pelo cliente; não é "sem acesso".
+      if (code == 'not_mediator_batch') {
+        return const RequestFailure(RequestFailureKind.emailNotSent);
+      }
       if (code == 'client_not_available' || e.status == 409) {
         return const RequestFailure(RequestFailureKind.clientNotAvailable);
       }

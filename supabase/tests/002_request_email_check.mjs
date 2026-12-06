@@ -5,6 +5,7 @@
 // Casos: escape de HTML em todos os campos vindos da base de dados, assunto numa só
 // linha, mensagem com quebras de linha, mensagem nula/só espaços, 1 / 3 / 4 / 13 tipos,
 // email sem lista de documentos nem notas, link escapado, emojis.
+import { hasNonMediatorOrigin } from "../functions/send-request-email/origin.ts";
 import { renderRequestEmail, escapeHtml } from "../functions/_shared/request_email.ts";
 
 const results = [];
@@ -96,6 +97,14 @@ const base = {
   const e = renderRequestEmail({ ...base, mediatorName: "", message: "x" });
   check("M08", "sem autor: 'O escritório ...' e 'Mensagem do escritório'",
     e.text.includes("O escritório Seguros Lda criou") && e.text.includes("Mensagem do escritório:"), "");
+}
+
+// M09 (005 1c) lote com origem não-mediador é recusado (not_mediator_batch)
+{
+  check("M09a", "lote só do mediador passa", !hasNonMediatorOrigin([{ origin: "mediador" }, { origin: "mediador" }]), "");
+  check("M09b", "lote do cliente é recusado", hasNonMediatorOrigin([{ origin: "cliente" }]), "");
+  check("M09c", "lote misto é recusado", hasNonMediatorOrigin([{ origin: "mediador" }, { origin: "cliente" }]), "");
+  check("M09d", "origem nula ou desconhecida é recusada", hasNonMediatorOrigin([{ origin: null }]) && hasNonMediatorOrigin([{ origin: "x" }]), "");
 }
 
 const fails = results.filter((r) => r.startsWith("FAIL")).length;

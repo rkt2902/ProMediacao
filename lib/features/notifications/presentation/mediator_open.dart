@@ -1,9 +1,15 @@
+import 'dart:async';
+
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_scope.dart';
 import '../../../app/routes.dart';
 import '../domain/notification_models.dart';
+
+/// Notificação `pedido_publico` (006a) sobre um `public_request`.
+const _kindPublicRequest = 'pedido_publico';
+const _objectPublicRequest = 'public_request';
 
 /// Abre uma notificação do mediador (`pedido_enviado`): marca-a como lida sem
 /// esperar e leva ao pedido. O cliente do pedido vem de `get_request` (a
@@ -17,6 +23,18 @@ Future<void> openMediatorNotification(
 }) async {
   final services = AppScope.of(context);
   final router = GoRouter.of(context);
+  if (n.kind == _kindPublicRequest) {
+    // 006a: "Novo pedido público" abre o resumo, sem ler a lista por baixo.
+    final id = n.objectType == _objectPublicRequest ? n.objectId : null;
+    if (!n.isRead) unawaited(services.notifications.markRead(n.id));
+    if (closePanel) Navigator.of(context).pop();
+    router.go(
+      id == null
+          ? AppRoutes.mediatorPublicRequests
+          : AppRoutes.mediatorPublicRequest(id),
+    );
+    return;
+  }
   final id = services.notifications.open(n);
   if (id == null) return;
   if (closePanel) Navigator.of(context).pop();

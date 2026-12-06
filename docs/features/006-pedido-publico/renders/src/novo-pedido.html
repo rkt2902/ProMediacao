@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Novo pedido: escolher o caminho · referência 006a</title>
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/base.css">
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/pedidos.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/respostas.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/hierarquia.css">
+<link rel="stylesheet" href="../../../005-pedidos-cliente/renders/src/cliente.css">
+<link rel="stylesheet" href="publico.css">
+</head>
+<!-- Estados (?estado=): normal (Maria do Carmo, 2 escritórios com acesso), a-carregar. Sem escritórios com acesso, esta
+     página não aparece: "Novo pedido" abre logo o formulário do pedido público (formulario.html?estado=sem-escritorios). -->
+<body data-colofao="cliente">
+<main class="frame"><div class="in" id="pagina"></div></main>
+<script src="../../../002-novo-pedido/renders/src/catalogo.js"></script>
+<script src="../../../003-responde-pedido/renders/src/respostas.js"></script>
+<script src="../../../005-pedidos-cliente/renders/src/cliente.js"></script>
+<script src="publico.js"></script>
+<script src="../../../002-novo-pedido/renders/src/estado.js"></script>
+<script>
+(function () {
+  const e = document.body.dataset.estado;
+  const P = document.getElementById('pagina');
+  const topo = C.voltar('Os meus pedidos') + C.pasta(1);
+  const cab = `<header class="cabeca-pag col-leitura"><h1 class="titulo mt32">Novo pedido</h1>
+    <p class="corpo ident mt8">Escolha a quem pede. Pode usar os dois caminhos para o mesmo seguro.</p></header>`;
+  const qv = (linhas) => `<div class="qv">${linhas.map(([r, t]) => `<div><span class="rotulo media">${r}</span><p class="corpo">${t}</p></div>`).join('')}</div>`;
+
+  if (e === 'a-carregar') {
+    P.innerHTML = topo + cab + `<div class="caminhos mt48" aria-busy="true">${[1, 2].map(() => `<div class="caminho"><div class="esq l-titulo w70"></div>
+      <div class="qv">${[80, 60, 70].map((w) => `<div><div class="esq l-peq" style="width:70%"></div><div class="esq l-corpo" style="width:${w}%"></div></div>`).join('')}</div>
+      <div class="esq mt24" style="height:var(--alvoPrincipal);width:60%"></div></div>`).join('')}</div>`;
+    return;
+  }
+
+  const a = `<section class="caminho"><h2 class="subtitulo">A escritórios com acesso aos seus dados</h2>
+    ${qv([
+      ['Quem vê', `<span class="nomes">${ESC.R} e ${ESC.V}</span>`],
+      ['O que vê', 'Os seus dados e documentos, como já hoje.'],
+      ['Depois', 'Responde à lista do que cada escritório precisa.'],
+    ])}
+    <div class="btn contorno principal"><span class="ic">${IC.seta}</span>Pedir a estes escritórios</div></section>`;
+  const b = `<section class="caminho"><h2 class="subtitulo">Pedido público, sem se identificar</h2>
+    ${qv([
+      ['Quem vê', 'Escritórios aderentes do distrito que indicar, que ainda não têm acesso aos seus dados.'],
+      ['O que vê', 'Um resumo do que precisa, sem nome, contactos nem documentos.'],
+      ['Depois', 'Recebe até 3 ofertas e só partilha os seus dados com o escritório que escolher.'],
+    ])}
+    <div class="btn contorno principal"><span class="ic">${IC.seta}</span>Fazer pedido público</div></section>`;
+  P.innerHTML = topo + cab + `<div class="caminhos mt48">${a}${b}</div>
+    <p class="corpoPequeno media mt32 col-leitura">Pedido público só para Automóvel e Multirriscos Habitação. Os outros seguros pede-os a um escritório com acesso.</p>`;
+})();
+</script>
+<script src="../../../002-novo-pedido/renders/src/colofao.js"></script>
+</body>
+</html>

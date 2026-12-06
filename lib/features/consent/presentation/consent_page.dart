@@ -9,6 +9,7 @@ import '../../../core/design/typography.dart';
 import '../../../core/format/dates.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../auth/presentation/session_colophon.dart';
+import '../../requests/domain/client_request_models.dart';
 import '../application/consent_scope.dart';
 import '../domain/consent_models.dart';
 import 'consent_copy.dart';
@@ -23,9 +24,18 @@ enum _Answer { accept, decline }
 /// depois de o servidor confirmar a mudança de estado; se a resposta falhar
 /// ou o pedido já tiver mudado, volta a ler o estado real.
 class ConsentPage extends StatefulWidget {
-  const ConsentPage({super.key, required this.grantId});
+  const ConsentPage({super.key, required this.grantId})
+    : reacceptOfficeId = null;
+
+  /// Variante "voltar a dar acesso" (005a): aberta a partir do Novo pedido
+  /// do cliente, para o escritório [officeId] a quem retirou o acesso. No
+  /// fim regista (`reaccept_grant`), avisa o Novo pedido e volta a ele.
+  const ConsentPage.reaccept({super.key, required String officeId})
+    : grantId = '',
+      reacceptOfficeId = officeId;
 
   final String grantId;
+  final String? reacceptOfficeId;
 
   @override
   State<ConsentPage> createState() => _ConsentPageState();
@@ -36,6 +46,11 @@ class _ConsentPageState extends State<ConsentPage> {
   bool _loadFailed = false;
   ConsentGrant? _grant;
   ConsentText? _text;
+
+  /// Variante "voltar a dar acesso": o escritório, como o servidor o diz.
+  RequestableOffice? _office;
+
+  bool get _reaccept => widget.reacceptOfficeId != null;
 
   /// Concessão já respondida, tal como o servidor a devolveu.
   ConsentGrant? _result;
@@ -59,6 +74,7 @@ class _ConsentPageState extends State<ConsentPage> {
   }
 
   Future<void> _load() async {
+    if (_reaccept) return _loadReaccept();
     final repo = ConsentScope.of(context);
     final connectivity = AppScope.of(context).connectivity;
     setState(() {
@@ -97,6 +113,85 @@ class _ConsentPageState extends State<ConsentPage> {
           _loading = false;
           _loadFailed = true;
         });
+      }
+    }
+  }
+
+  Future<void> _loadReaccept() async {
+    final repo = ConsentScope.of(context);
+    final services = AppScope.of(context);
+    final connectivity = services.connectivity;
+    final officeId = widget.reacceptOfficeId!;
+    setState(() {
+      _loading = true;
+      _loadFailed = false;
+    });
+    try {
+      final offices = await services.clientRequests.offices();
+      final office = offices.where((o) => o.officeId == officeId).firstOrNull;
+      if (!mounted) return;
+      if (office == null || office.access != OfficeAccess.withdrawn) {
+        // Já não há nada a dar de novo (outro aparelho, acesso já dado).
+        context.go(AppRoutes.clientNewRequest);
+        return;
+      }
+      final version = await repo.currentVersion();
+      final text = await repo.text(version);
+      connectivity.reportReachable();
+      if (!mounted) return;
+      setState(() {
+        _office = office;
+        _text = text;
+        _loading = false;
+      });
+    } on Object catch (f) {
+      if ((f is ConsentFailure && f.kind == ConsentFailureKind.network) ||
+          (f is ClientRequestFailure &&
+              f.kind == ClientRequestFailureKind.network)) {
+        connectivity.reportNetworkFailure();
+      } else if (f is! ConsentFailure && f is! ClientRequestFailure) {
+        rethrow;
+      }
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _loadFailed = true;
+        });
+      }
+    }
+  }
+
+  void _backToNewRequest() => context.go(AppRoutes.clientNewRequest);
+
+  /// "Dar acesso": só depois da resposta do servidor avisa o Novo pedido e
+  /// volta a ele.
+  Future<void> _reacceptNow() async {
+    final office = _office;
+    final text = _text;
+    if (_sending != null || office == null || text == null) return;
+    final services = AppScope.of(context);
+    final repo = ConsentScope.of(context);
+    setState(() {
+      _sending = _Answer.accept;
+      _error = null;
+    });
+    try {
+      await repo.reaccept(officeId: office.officeId, version: text.version);
+      services.connectivity.reportReachable();
+      if (!mounted) return;
+      services.clientRequestsHandoff.putReaccepted(office.officeId);
+      context.go(AppRoutes.clientNewRequest);
+    } on ConsentFailure catch (f) {
+      if (f.kind == ConsentFailureKind.network) {
+        services.connectivity.reportNetworkFailure();
+      }
+      if (!mounted) return;
+      if (f.kind == ConsentFailureKind.stateChanged) {
+        // O estado mudou: lê o que o servidor diz agora.
+        setState(() => _sending = null);
+        await _loadReaccept();
+      } else {
+        _fail(ConsentCopy.respondFailed);
       }
     }
   }
@@ -214,13 +309,17 @@ class _ConsentPageState extends State<ConsentPage> {
         final online = connectivity.online;
         final showBar = _result == null && !_loadFailed;
         return PageFrame(
-          tabLabel: ConsentCopy.tabRequest,
+          tabLabel: _reaccept
+              ? ConsentCopy.tabReaccept
+              : ConsentCopy.tabRequest,
           maxWidth: AppSize.larguraLeitura,
           onSignOut: services.session.signOut,
           topAction: TextAction(
-            label: ConsentCopy.backToHome,
+            label: _reaccept
+                ? ConsentCopy.backToNewRequest
+                : ConsentCopy.backToHome,
             icon: Icons.arrow_back,
-            onPressed: _goHome,
+            onPressed: _reaccept ? _backToNewRequest : _goHome,
           ),
           banner: OfflineBar(visible: !online),
           colophon: const SessionColophon(),
@@ -257,7 +356,80 @@ class _ConsentPageState extends State<ConsentPage> {
     );
   }
 
+  Widget _reacceptContent(BuildContext context) {
+    final bp = AppBreakpoints.fromContext(context);
+    final office = _office!;
+    final text = _text!;
+    final lowHeight = AppBreakpoints.lowHeight(context);
+    final mutedSmall = AppType.corpoPequeno.copyWith(
+      color: AppColors.tintaMedia,
+    );
+    final withdrawnAt = office.withdrawnAt;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Focus(
+          autofocus: bp != Breakpoint.compacto,
+          child: Semantics(
+            header: true,
+            label: '${office.officeName} ${ConsentCopy.reacceptsAccess}',
+            excludeSemantics: true,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(office.officeName, style: AppType.tituloPara(bp)),
+                const SizedBox(height: AppSpace.s8),
+                Text(
+                  ConsentCopy.reacceptsAccess,
+                  style: AppType.corpo.copyWith(color: AppColors.tintaMedia),
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (withdrawnAt != null) ...[
+          const SizedBox(height: AppSpace.s4),
+          Text(ConsentCopy.withdrewOn(withdrawnAt), style: AppType.registo),
+        ],
+        const SizedBox(height: AppSpace.s32),
+        RuledList(
+          children: [
+            const _SummaryRow(
+              icon: Icons.visibility,
+              text: ConsentCopy.summarySees,
+            ),
+            if (office.previousTypeNames.isNotEmpty)
+              _SummaryRow(
+                icon: Icons.history,
+                text: ConsentCopy.summaryPrevious(office.previousTypeNames),
+              ),
+            const _SummaryRow(
+              icon: Icons.visibility_off,
+              text: ConsentCopy.summaryOthers,
+            ),
+            const _SummaryRow(
+              icon: Icons.undo,
+              text: ConsentCopy.summaryWithdraw,
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpace.s48),
+        const SectionHeader(title: ConsentCopy.fullText),
+        const SizedBox(height: AppSpace.s24),
+        ConsentTextView(
+          text: text,
+          officeName: office.officeName,
+          beforeVersion: lowHeight
+              ? Text(ConsentCopy.recorded, style: mutedSmall)
+              : null,
+        ),
+      ],
+    );
+  }
+
   Widget _content(BuildContext context) {
+    if (_reaccept) return _reacceptContent(context);
     final bp = AppBreakpoints.fromContext(context);
     final grant = _grant!;
     final text = _text!;
@@ -338,7 +510,8 @@ class _ConsentPageState extends State<ConsentPage> {
   }
 
   Widget _actionBar(BuildContext context, bool online) {
-    final ready = !_loading && _grant != null && online;
+    final ready =
+        !_loading && (_reaccept ? _office != null : _grant != null) && online;
     final lowHeight = AppBreakpoints.lowHeight(context);
     final helper = online ? ConsentCopy.recorded : ConsentCopy.offlineRespond;
     final helperStyle = AppType.corpoPequeno.copyWith(
@@ -365,26 +538,34 @@ class _ConsentPageState extends State<ConsentPage> {
           children: [
             Expanded(
               child: SecondaryButton(
-                label: ConsentCopy.decline,
+                label: _reaccept ? ConsentCopy.cancel : ConsentCopy.decline,
                 loadingLabel: ConsentCopy.registering,
-                loading: _sending == _Answer.decline,
+                loading: !_reaccept && _sending == _Answer.decline,
                 principal: true,
                 expand: true,
-                onPressed: ready && _sending == null
-                    ? () => _respond(_Answer.decline)
-                    : null,
+                onPressed: _reaccept
+                    ? (_sending == null ? _backToNewRequest : null)
+                    : (ready && _sending == null
+                          ? () => _respond(_Answer.decline)
+                          : null),
               ),
             ),
             const SizedBox(width: AppSpace.s12),
             Expanded(
               child: PrimaryButton(
-                label: ConsentCopy.accept,
+                label: _reaccept
+                    ? (_error != null
+                          ? ConsentCopy.retry
+                          : ConsentCopy.giveAccess)
+                    : ConsentCopy.accept,
                 loadingLabel: ConsentCopy.registering,
                 loading: _sending == _Answer.accept,
                 principal: true,
                 expand: true,
                 onPressed: ready && _sending == null
-                    ? () => _respond(_Answer.accept)
+                    ? (_reaccept
+                          ? _reacceptNow
+                          : () => _respond(_Answer.accept))
                     : null,
               ),
             ),

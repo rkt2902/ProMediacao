@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Escolher a oferta (cliente) · referência 006b</title>
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/base.css">
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/pedidos.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/respostas.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/hierarquia.css">
+<link rel="stylesheet" href="../../../005-pedidos-cliente/renders/src/cliente.css">
+<link rel="stylesheet" href="publico.css">
+<link rel="stylesheet" href="ofertas.css">
+</head>
+<!-- A escolha é o consentimento da 001 com o nome do escritório (spec 3.6). Estados (?estado=): normal (Ribeira Seguros),
+     outra (Minho Seguros Mediação, depois do prazo, com "Retirar o acesso" a Ribeira Seguros), a-partilhar, erro (rede),
+     indisponivel (o servidor recusou: a oferta já não pode ser escolhida), offline, a-carregar. -->
+<body data-colofao="cliente">
+<div id="offline"></div>
+<main class="frame"><div class="in" id="pagina"></div></main>
+<div class="barra-fixa" id="barra"></div>
+<script src="../../../002-novo-pedido/renders/src/catalogo.js"></script>
+<script src="../../../003-responde-pedido/renders/src/respostas.js"></script>
+<script src="../../../005-pedidos-cliente/renders/src/cliente.js"></script>
+<script src="publico.js"></script>
+<script src="ofertas.js"></script>
+<script src="../../../002-novo-pedido/renders/src/estado.js"></script>
+<script>
+(function () {
+  const e = document.body.dataset.estado;
+  const P = document.getElementById('pagina');
+  const off = e === 'offline';
+  if (off) document.getElementById('offline').innerHTML = F.offline('Sem ligação à internet. Escolher fica disponível quando a ligação voltar.');
+  const outra = e === 'outra';
+  const o = outra ? OFS[2] : OFS[0];
+  const nome = o.esc;
+  const topo = C.voltar('Ofertas') + C.pasta(0, 'Dar acesso', false);
+
+  if (e === 'a-carregar') {
+    P.innerHTML = topo + `<div class="col-leitura" aria-busy="true"><div class="esq l-titulo w70 mt32"></div><div class="esq l-corpo w80 mt8"></div><div class="mt32">${OF.skel()}</div>
+      <div class="esq l-peq w40 mt48"></div>${[80, 60, 70].map((w) => `<div class="esq l-corpo mt16" style="width:${w}%"></div>`).join('')}</div>`;
+    document.getElementById('barra').innerHTML = `<div class="frame"><div class="in bloco-b"><div class="linha-barra"><div class="autoriza"><p class="corpoPequeno media">A sua resposta fica registada com data e hora.</p></div>
+      <div class="lado"><div class="par-seg">${btn('Cancelar', 'contorno')}${btn('Dar acesso e escolher', 'desativado')}</div><p class="razao">Pode escolher quando a oferta estiver carregada.</p></div></div></div></div>`;
+    return;
+  }
+
+  const passa = (outra ? [`<span class="lin-ic"><span class="ic">${IC.retirado}</span>Ribeira Seguros deixa de ver os seus dados ao mesmo tempo.</span>`] : [])
+    .concat([`${nome}: o seu nome, email e telefone.`, 'Os dados e documentos que guardar aqui, e os que o escritório lhe pedir. Podem incluir dados de saúde.', 'Todas as pessoas que trabalham neste escritório e usam o ProDossier.']);
+  const fica = ['Os outros escritórios que lhe deram oferta não sabem que escolheu, nem quem.', 'A administração da plataforma não vê os seus dados.', 'Pode retirar o acesso quando quiser, em Com quem partilho.'];
+
+  const prazo = outra ? '16 dez 2026' : '10 dez 2026';
+  P.innerHTML = topo + `<article class="col-leitura">
+    <header class="cabeca-pag"><h1 class="titulo mt32">Escolher a oferta de ${nome}</h1>
+      <p class="corpo ident mt8">Ao escolher, dá acesso aos seus dados a este escritório, e só a este.</p></header>
+    <div class="mt32">${OF.folha(o, { compacto: true })}</div>
+    <div class="dois mt48">${P6.grupoIc(IC.ver, 'Quem passa a ver', passa)}${P6.grupoIc(IC.naoVer, 'Fica consigo', fica)}</div>
+    <section class="seccao"><div class="seccao-cab"><h2 class="subtitulo">O que acontece a seguir</h2></div>
+      <ol class="passos-n seccao-corpo">
+        <li><span class="num-s">1</span><p class="corpo">${nome} recebe um pedido de Automóvel com o seu resumo e esta oferta.</p></li>
+        <li><span class="num-s">2</span><p class="corpo">Responde à lista do que o escritório precisa, como num pedido normal.</p></li>
+        <li><span class="num-s">3</span><p class="corpo">O escritório confirma o prémio até ${prazo} (3 dias úteis). Se não confirmar, pode escolher outra oferta.</p></li>
+      </ol></section>
+    <section class="seccao"><div class="seccao-cab"><h2 class="subtitulo">Texto completo</h2></div>
+    <div class="texto-c corpo seccao-corpo">
+      <p class="corpoForte">Autorização de acesso aos seus dados</p>
+      <p>Ao carregar em Dar acesso e escolher, autoriza o escritório <strong>${nome}</strong> a aceder aos dados e documentos que guardar no ProDossier, nos termos seguintes.</p>
+      <ol>
+        <li>1. <strong>Quem tem acesso.</strong> Todas as pessoas que trabalham neste escritório e usam o ProDossier. Mais ninguém: outros escritórios não veem os seus dados e a administração da plataforma também não.</li>
+        <li>2. <strong>Que dados.</strong> Os dados do seu perfil e os documentos que carregar ou que o escritório lhe pedir. Podem incluir dados de saúde.</li>
+        <li>[…] (o resto do texto da versão em vigor, igual ao da 001)</li>
+      </ol>
+    </div>
+    <p class="registo tenue mt24">Versão do texto: v0-rascunho</p></section>
+  </article>`;
+
+  // ---------- Barra fixa: a frase e os dois botões iguais, a opção segura primeiro ----------
+  let aviso = '', acao = 'Dar acesso e escolher', aCls = 'cheio', canc = 'contorno', razao = '', botoes;
+  if (e === 'a-partilhar') { acao = '<span class="spin"></span>A partilhar…'; canc = 'desativado'; }
+  if (e === 'erro') { aviso = R.aviso(IC.erro, '<p class="corpo">Não foi possível escolher esta oferta. Nada foi partilhado. Tente de novo.</p>', '', 'erro'); acao = `<span class="ic">${IC.tentar}</span>Tentar de novo`; }
+  if (off) { aCls = 'desativado'; razao = 'Sem ligação. Pode escolher quando a ligação voltar.'; }
+  botoes = `<div class="par-seg">${btn('Cancelar', canc)}${btn(acao, aCls)}</div>`;
+  if (e === 'indisponivel') {
+    aviso = R.aviso(IC.erro, '<p class="corpoForte">Esta oferta já não pode ser escolhida.</p><p class="corpoPequeno mt4">Nada foi partilhado. Pode ter expirado ou deixado de estar disponível.</p>', '', 'erro');
+    botoes = `<div class="par-seg">${btn('Voltar às ofertas', 'contorno')}</div>`;
+  }
+  document.getElementById('barra').innerHTML = `<div class="frame"><div class="in bloco-b">${aviso}
+    <div class="linha-barra">${e === 'indisponivel' ? '<div></div>' : `<div class="autoriza"><p class="corpoForte nao-compacto">Ao escolher, ${nome} passa a ver os seus dados.</p><p class="corpoPequeno media">A sua resposta fica registada com data e hora.</p></div>`}
+    <div class="lado">${botoes}${razao ? `<p class="razao">${razao}</p>` : ''}</div></div></div></div>`;
+})();
+</script>
+<script src="../../../002-novo-pedido/renders/src/colofao.js"></script>
+<script>P6.colofaoJoana();</script>
+</body>
+</html>

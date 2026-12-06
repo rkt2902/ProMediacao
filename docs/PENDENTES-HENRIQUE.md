@@ -23,6 +23,8 @@ Atualizado: 2026-12-02
 
 ## 2. Quando a app estiver online
 
+- [ ] **Teste de porta falsa da 006** (30 dias, auto e casa): seguir `docs/features/006-pedido-publico/porta-falsa.md` (texto, formulário Tally, montagem no Cloudflare Pages). Antes de publicar: preencher os `[ ]` do texto (nome do escritório, n.º ASF, tipo de mediador, seguradoras, remuneração), ler o DPA da Tally e ter a política de privacidade do jurista (ver a lista de verificação no fim do ficheiro). Depois responder à mão aos pedidos e dar ao lead os números ao fim de 30 dias.
+
 - [ ] **Checklist manual da 001** (8 passos): `docs/features/001-fundacao/05-qa.md`, secção da checklist.
 - [ ] **Checklist manual da 002** (8 passos): `docs/features/002-novo-pedido/05-qa.md`, secção "Checklist manual".
 - [ ] Com o fornecedor de email ligado: criar um pedido e confirmar que o email chega (e que "Reenviar email" funciona e bloqueia 60 s).
@@ -31,7 +33,15 @@ Atualizado: 2026-12-02
 
 ## 2b. Decidir agora (sem pressa)
 
-- [ ] **Juntar a 004a ao `main`:** dizer ao lead "abre o PR da 004a" (branch `ccr-bb0cf544-23uqpe`); depois fazer o merge no GitHub. É o gate 4 da 004a.
+- [ ] **Rever o aviso de privacidade do registo** (rascunho escrito por um agente; tabela `public_request_texts`, `aviso_privacidade` 2026-12-03) e levá-lo ao jurista. Uma versão nova é uma linha nova.
+
+- [ ] **Fazer o merge do PR #10 (005a + 006a, gates 4 aprovados)** (https://github.com/rkt2902/ProMediacao/pull/10). Antes, dizer ao lead "vou fazer merge" para ele confirmar os testes no último commit. Squash sugerido: `feat: pedidos do cliente e pedido público (005a e 006a)`.
+- [ ] **Checklist manual da 005a** (8 passos): `docs/features/005-pedidos-cliente/05-qa.md`, quando a app estiver online.
+
+- [ ] **Rever as listas do pedido público (006a):** os 36 modelos de automóvel "comuns" (os outros aparecem só pelo segmento, para não identificar a pessoa) e os distritos de baixa densidade (Beja, Bragança, Castelo Branco, Évora, Guarda, Portalegre). Estão na migração `supabase/migrations/20261204120000_006a_public_requests.sql` (tabela `public_request_options`); diz ao lead o que mudar.
+- [ ] **Confirmar o formato do n.º ASF** do escritório (assumido: 9 dígitos).
+
+- [ ] **Chave do Cloudflare Turnstile** (para o registo aberto da 006a; desde 05/12 o registo está **fechado** (sem `TURNSTILE_MODE`; R5 do QA), porque o modo `teste` deixava passar todos; com a chave, o lead põe `TURNSTILE_MODE=ativo` e `TURNSTILE_SECRET_KEY`): no Cloudflare → Turnstile → Add site (domínio da app; `localhost` para testes) → dar ao lead a *site key* e a *secret key* pelo formulário seguro, nunca no chat. Junta-se à conta do Cloudflare do ponto acima.
 
 ## 3. Antes de clientes reais
 
@@ -53,6 +63,10 @@ Atualizado: 2026-12-02
 
 ## Feito
 
+- [x] Autorizar a publicação da `send-request-email` corrigida (03/12).
+- [x] Gate 2 da 006a e gate 3 da 005a (03/12).
+- [x] Gate 1 da 005: âmbito completo em três fases, um pedido por escritório, bloquear cliente e Turnstile (03/12).
+- [x] Juntar a 004a ao `main` (PR #9, 02/12).
 - [x] Aplicar as migrações 001, 001b e 001c (26/11).
 - [x] Criar o utilizador admin e correr `supabase/seed/001_first_admin.sql` (26/11).
 - [x] Decidir o alojamento: Cloudflare Pages (26/11).
