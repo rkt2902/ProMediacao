@@ -55,10 +55,9 @@ class DeleteAccountController extends ChangeNotifier {
     this._session,
     this._handoff, {
     String Function()? newKey,
-    Duration tick = const Duration(seconds: 1),
+    this._tick = const Duration(seconds: 1),
     DateTime Function()? now,
   }) : _newKey = newKey ?? newIdempotencyKey,
-       _tick = tick,
        _now = now ?? DateTime.now {
     _key = _newKey();
     _connectivity.addListener(_emit);

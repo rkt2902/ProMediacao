@@ -4,9 +4,12 @@ import '../../../core/design/tokens.dart';
 import '../../../core/design/typography.dart';
 import '../../../core/format/dates.dart';
 
-/// Data em `registo` dentro de uma frase, sem partir ("13 dez 2026").
+/// "13 dez 2026" com espaços não separáveis (a data não parte).
+String nbDate(DateTime d) => AppDates.date(d).replaceAll(' ', '\u00A0');
+
+/// Data em `registo` dentro de uma frase, sem partir.
 TextSpan registoDate(DateTime d) =>
-    TextSpan(text: AppDates.date(d).replaceAll(' ', ' '), style: AppType.registo);
+    TextSpan(text: nbDate(d), style: AppType.registo);
 
 /// A data por extenso para a leitura de ecrã ("13 de dezembro de 2026").
 String spokenDate(DateTime d) {
