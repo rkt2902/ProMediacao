@@ -40,7 +40,9 @@
 --   * Logo: os escritórios deixam de ver os dados (concessões ativas e
 --     pendentes passam a retiradas), recebem "Um cliente retirou o acesso"
 --     (sem nome), o pedido público aberto é cancelado, as sessões noutros
---     aparelhos terminam e a conta fica parada 7 dias (pode cancelar).
+--     aparelhos terminam e a conta fica parada 7 dias (pode cancelar). Os
+--     pedidos por enviar e as escolhas da 006b à espera do prémio ficam sem
+--     acesso (a concessão foi retirada). Cancelar não devolve os acessos.
 --   * Ao fim de 7 dias, APAGADO DEFINITIVAMENTE (sem recuperação):
 --       - todos os ficheiros no Storage e as linhas dos ficheiros;
 --       - todos os pedidos (também os já enviados ao escritório, D3 A) com
@@ -68,6 +70,10 @@
 --        select vault.create_secret('<o mesmo valor de ACCOUNT_DELETION_CRON_SECRET>', 'account_deletion_cron_secret');
 --      Sem eles a tarefa agendada não chama a função (aviso no registo) e os
 --      apagamentos ficam em atraso (contagem "overdue" no admin).
+--   3. Authentication > URL Configuration: acrescentar
+--      {origem da app}/cliente/conta/apagar às Redirect URLs; e o ramo
+--      "apagar" no template do Magic Link (decisão 3 do design). Passo a passo
+--      em supabase/functions/README.md, secção account-deletion.
 --
 -- =============================================================================
 -- CONTRATO PARA O FLUTTER-DEV (app)
@@ -139,7 +145,10 @@
 --     e RPCs) de uma conta em apagamento falha com HTTP 403 e
 --     code/message 'account_deletion_pending'. A app trata-o como "ir para o
 --     ecrã da carência" (chamar get_my_account_deletion). Ficam permitidas só as
---     RPCs 1 a 4. O Storage também recusa ler e carregar objetos.
+--     RPCs 2 a 4 (a 1 também é recusada: com already_pending a app já está na
+--     carência). O Storage também recusa ler e carregar objetos. As funções de
+--     servidor (sign-file-url, etc.) não leem nada de uma conta em apagamento
+--     porque os escritórios já não têm concessão ativa.
 --
 --  6. Função de servidor account-deletion (contrato completo no cabeçalho de
 --     supabase/functions/account-deletion/index.ts e no README das funções):
@@ -150,7 +159,10 @@
 --         aberta pelo link do email: /cancelar-apagamento#t=<token>.
 --         200 { ok: true, outcome: 'cancelled', email } ("Apagamento cancelado")
 --         200 { ok: true, outcome: 'invalid' }          ("Este link já não é válido")
---         O cancelamento pelo link termina TODAS as sessões da conta.
+--         O cancelamento pelo link termina TODAS as sessões da conta (os
+--         tokens de acesso já emitidos valem até expirarem, como em qualquer
+--         "terminar sessão" do Supabase).
+--       { action: 'run' } é só da tarefa agendada (cabeçalho x-cron-secret).
 --
 --  7. Admin: public.admin_account_deletion_counts() returns table (pending,
 --     cancelled, completed, failed_30d, overdue) só contagens, nunca ids.
@@ -186,7 +198,7 @@
 --    tabela que o escritório lê (consent_audit é visível ao escritório): D6 A.
 --  * Bloqueio durante a carência: pgrst.db_pre_request (guard.pre_request)
 --    recusa todos os pedidos à API de dados de uma conta em apagamento, exceto
---    as 3 RPCs do contrato; política RESTRICTIVE em storage.objects para o
+--    as RPCs 2 a 4 do contrato; política RESTRICTIVE em storage.objects para o
 --    Storage (que não passa pelo db_pre_request). Os escritórios já perdem o
 --    acesso pela retirada das concessões (as regras da 001 a 006b).
 --  * Sessão recente: claim amr do JWT (hora da autenticação desta sessão, por
@@ -205,8 +217,11 @@
 --  * Não cobre (fora do SQL): register_attempts guarda HMAC do email com chave
 --    da função (não recalculável aqui) e expira em 1 dia; cópias de segurança
 --    do fornecedor (rotação normal, texto das consequências).
---  * Validada num Postgres 16 local descartável (stub de auth, storage, Vault,
---    pg_cron real e pg_net falso): ver o fim deste cabeçalho.
+--  * Validada a 06/12 num Postgres 16 local descartável (stubs de auth,
+--    storage e Vault; pg_cron real; pg_net falso que regista as chamadas):
+--    aplicada duas vezes seguidas (idempotente); matriz 007a 35 PASS, 0 FAIL;
+--    regressão 001 a 006b (15 matrizes) sem nenhuma diferença face à base sem a
+--    007a; teste da função (007a_deletion_check.mjs) 29 PASS, 0 FAIL.
 -- =============================================================================
 
 begin;
@@ -1293,13 +1308,13 @@ as $$
     from public.account_deletions d
     where d.status = 'pendente' and d.request_email_status in ('a_enviar', 'a_tentar')
       and d.request_email_attempts < 3
-      and (d.email_last_attempt_at is null or d.email_last_attempt_at < now() - interval '4 minutes')
+      and (d.request_email_attempts = 0 or d.email_last_attempt_at < now() - interval '4 minutes')
     union all
     select d.id, 'email_cancelado', d.cancelled_at
     from public.account_deletions d
     where d.status = 'cancelado' and d.cancel_email_status in ('a_enviar', 'a_tentar')
       and d.cancel_email_attempts < 3
-      and (d.email_last_attempt_at is null or d.email_last_attempt_at < now() - interval '4 minutes')
+      and (d.cancel_email_attempts = 0 or d.email_last_attempt_at < now() - interval '4 minutes')
   ) w
   order by w.at
   limit least(greatest(coalesce(p_limit, 20), 1), 100);
@@ -1333,8 +1348,10 @@ begin
        and v_d.cancel_email_status in ('a_enviar', 'a_tentar') and v_d.cancel_email_attempts < 3) then
     return;
   end if;
-  if v_d.email_last_attempt_at is not null and v_d.email_last_attempt_at > now() - interval '30 seconds' then
-    return;  -- outra corrida acabou de o tentar
+  -- outra corrida acabou de tentar este mesmo email (a 1.ª tentativa de cada um sai logo)
+  if v_d.email_last_attempt_at > now() - interval '30 seconds'
+     and (case p_kind when 'pedido' then v_d.request_email_attempts else v_d.cancel_email_attempts end) > 0 then
+    return;
   end if;
   select lower(u.email) into v_email from auth.users u where u.id = v_d.client_id;
   if v_email is null then
@@ -1844,5 +1861,8 @@ commit;
 --   select private.account_deletion_ping();   -- true; e em net._http_response um 200 da função
 -- 7. Matriz: supabase/tests/007a_isolation_matrix.sql (termina em erro "QA 007a: N PASS, 0 FAIL")
 --
--- VALIDAÇÃO LOCAL (agente, Postgres 16 descartável): ver o handoff da tarefa 1.
+-- 8. Depois de o primeiro cliente pedir (só contagens, sem dados):
+--   select status, request_email_status, last_failure_code, count(*)
+--   from public.account_deletions group by 1, 2, 3;
+--   select action, code, count(*) from public.account_deletion_audit group by 1, 2 order by 1;
 -- =============================================================================

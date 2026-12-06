@@ -484,8 +484,8 @@ begin
     from public.account_deletion_claim_email(d1, 'cancelado') x;
   v_t := v_t || ' ' || public.account_deletion_record_email(d1, 'cancelado', 'sent')
       || ' ' || public.account_deletion_record_email(d1, 'cancelado', 'failed');
-  v_out := v_out || pg_temp.qa007a_chk('M02', 'service_role', 'trabalho pendente: email de desistência de d1 (o de d2 espera 4 min pela tentativa anterior); enviado; um falhado posterior fica a_tentar',
-    'email_cancelado t/t enviado a_tentar', v_t);
+  v_out := v_out || pg_temp.qa007a_chk('M02', 'service_role', 'trabalho pendente: os 2 emails de desistência (a 1.ª tentativa sai logo); enviar o de d1; um falhado posterior fica a_tentar',
+    'email_cancelado,email_cancelado t/t enviado a_tentar', v_t);
 
   -- ---------------------------------------------------------------------------
   -- 8. Apagamento final (story 6)
