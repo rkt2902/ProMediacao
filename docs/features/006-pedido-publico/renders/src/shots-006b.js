@@ -21,3 +21,20 @@ module.exports = [
   ['ofertas-a-carregar', 'ofertas.html?estado=a-carregar', ALL],
   ['ofertas-offline', 'ofertas.html?estado=offline', ALL],
 ];
+module.exports.push(
+  // 10. Escolher a oferta (consentimento com o nome do escritório)
+  ['escolher', 'escolher.html', ALL],
+  ['escolher-completo', 'escolher.html', TD, true],
+  ['escolher-outra', 'escolher.html?estado=outra', ALL],
+  ['escolher-a-partilhar', 'escolher.html?estado=a-partilhar', ALL],
+  ['escolher-erro', 'escolher.html?estado=erro', ALL],
+  ['escolher-indisponivel', 'escolher.html?estado=indisponivel', ALL],
+  ['escolher-offline', 'escolher.html?estado=offline', ALL],
+  ['escolher-a-carregar', 'escolher.html?estado=a-carregar', ALL],
+);
+module.exports.push(
+  // 11. Pedido feito ao escritório escolhido; 12. Os meus pedidos
+  ['pedido-feito', 'pedido-feito.html', ALL],
+  ['pedido-feito-completo', 'pedido-feito.html', TEL, true],
+  ['meus-pedidos-ofertas', 'meus-pedidos-ofertas.html', ALL],
+);

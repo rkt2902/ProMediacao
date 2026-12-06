@@ -103,3 +103,5 @@
 .of-meta { display: flex; flex-wrap: wrap; column-gap: var(--s12); }
 .of-meta span { white-space: nowrap; }
 .comp.comp-cab { max-width: var(--larguraFormulario); margin-top: var(--s12); }
+.lin-ic { display: flex; gap: var(--s8); align-items: flex-start; }
+.lin-ic .ic { margin-top: var(--s4); }

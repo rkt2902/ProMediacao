@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Os meus pedidos com ofertas (cliente) · referência 006b</title>
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/base.css">
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/pedidos.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/respostas.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/hierarquia.css">
+<link rel="stylesheet" href="../../../005-pedidos-cliente/renders/src/cliente.css">
+<link rel="stylesheet" href="publico.css">
+<link rel="stylesheet" href="ofertas.css">
+</head>
+<!-- Joana, a 6 dez 2026: o pedido nascido da escolha em "Por responder" e os estados novos em "Pedidos públicos". -->
+<body data-colofao="cliente">
+<main class="frame"><div class="in" id="pagina"></div></main>
+<script src="../../../002-novo-pedido/renders/src/catalogo.js"></script>
+<script src="../../../003-responde-pedido/renders/src/respostas.js"></script>
+<script src="../../../005-pedidos-cliente/renders/src/cliente.js"></script>
+<script src="publico.js"></script>
+<script src="ofertas.js"></script>
+<script src="../../../002-novo-pedido/renders/src/estado.js"></script>
+<script>
+(function () {
+  const P = document.getElementById('pagina');
+  const sec = (t, n, corpo, cls = '') => `<section class="seccao"><div class="seccao-cab"><h2 class="subtitulo">${t}</h2>${n ? `<span class="registo tenue">${n}</span>` : ''}</div><div class="seccao-corpo ${cls}">${corpo}</div></section>`;
+  const nomeTag = (t, tag) => `<div class="nome-tag"><p class="corpoForte">${t}</p>${tag ? C.tag(tag) : ''}</div>`;
+  const pub = (t, dist, est, data, ic, acao) => `<div class="ped"><div class="texto">
+      ${nomeTag(t, 'Pedido público')}<p class="corpoPequeno media mt4">Em ${dist}, sem o seu nome</p>
+      <div class="meta mt8"><span class="corpoPequeno estado-pp"><span class="ic">${ic}</span>${est}</span><span class="registo tenue">Publicado a ${data}</span></div></div>
+    <div class="acoes">${btn(acao)}</div></div>`;
+  const ped = `<div class="ped"><div class="texto">${nomeTag('Automóvel', 'Pedido por si')}<p class="corpoPequeno media mt4 destino">Pedido ao escritório Ribeira Seguros</p>
+      <div class="meta mt8"><span class="corpoPequeno">Ainda não respondeu · 6 itens</span><span class="registo tenue">Pedido a 5 dez 2026</span></div>
+      <div class="mt8">${R.prog(0, 6, 'curto')}</div></div><div class="acoes">${btn('Responder')}</div></div>`;
+  const cab = `<header class="cabeca-pag cab-acao"><div><h1 class="titulo mt32">Os meus pedidos</h1>
+    <p class="corpo ident mt4">Os seguros que pediu e os pedidos dos escritórios com quem partilha os seus dados.</p></div><div class="btn cheio">Novo pedido</div></header>`;
+  P.innerHTML = C.pasta(1) + `<div class="col-leitura">${cab}
+    ${sec('Por responder', '1', `<div class="lista" style="border-top:0">${ped}</div>`, 'trabalho lista-ped')}
+    ${sec('Pedidos públicos', '2', `<p class="corpoPequeno media">Veem-nos só os escritórios aderentes da zona, sem o seu nome. Não os veem os escritórios que já têm acesso aos seus dados.</p>
+      <div class="lista mt8">${pub('Multirriscos Habitação', 'Bragança', '2 ofertas. Pode escolher já.', '5 dez 2026', IC.pendente, 'Ver as ofertas')}
+      ${pub('Automóvel', 'Braga', 'À espera da confirmação de Ribeira Seguros, até 10 dez 2026', '3 dez 2026', IC.pendente, 'Ver o pedido')}</div>`)}
+    ${sec('Com quem partilho', '', `<p class="corpo">Partilha os seus dados com 1 escritório.</p><div class="btn contorno mt16">Ver com quem partilho</div>`)}</div>`;
+})();
+</script>
+<script src="../../../002-novo-pedido/renders/src/colofao.js"></script>
+<script>P6.colofaoJoana();</script>
+</body>
+</html>
