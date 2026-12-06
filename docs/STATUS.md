@@ -1,6 +1,6 @@
 # Estado do projeto
 
-Atualizado: 2026-12-06 (**005a e 006a no `main`**, PR #10 integrado; design da 006b em curso para o gate 2)
+Atualizado: 2026-12-06 (005a e 006a no `main`; **006b: gate 2 aprovado, tarefa 1 (esquema, supabase-dev opus) em curso**)
 
 ## Agora
 
@@ -13,10 +13,9 @@ Atualizado: 2026-12-06 (**005a e 006a no `main`**, PR #10 integrado; design da 0
 
 ## Ponto de retoma (06/12)
 
-1. *(feito: gate 4 da 006a aprovado a 06/12; PR #10 passa a cobrir 005a + 006a)*
-2. **006b, design para o gate 2** (designer opus, em curso): secção "Gate 2 da 006b" em `docs/features/006-pedido-publico/03-design.md` e renders em `renders/006b/`. Depois: gate 2 com o Henrique, `04-plan.md` da 006b pelo lead.
-3. *(feito: PR #10 integrado no `main` a 06/12, squash `5be6b2d`).* **Quando o designer da 006b acabar:** recomeçar o branch `ccr-bd31650b-6ydnwu` a partir do `main` e aplicar por cima só os commits depois de `d4fd028` (cherry-pick), push com `--force-with-lease`.
-4. Antes de clientes reais: chave Turnstile (registo fechado desde 05/12), parecer jurídico, feature "Apagar a conta"; verificar o trigger do 1.º início de sessão com o 1.º registo real.
+1. **006b em curso**, plano em `docs/features/006-pedido-publico/04-plan-006b.md` (gate 2 aprovado a 06/12). Tarefa 1 (esquema e matriz, supabase-dev opus) em curso → migração `supabase/migrations/20261206120000_006b_offers.sql`. A seguir: tarefa 2 (flutter-dev opus) logo que o contrato esteja escrito; **gate 3** com o Henrique (resumo do cabeçalho, aplicar, matrizes ao vivo); tarefas 3 a 6.
+2. O branch `ccr-bd31650b-6ydnwu` recomeçou do `main` depois do merge do PR #10 (06/12).
+3. Antes de clientes reais: chave Turnstile (registo fechado desde 05/12), parecer jurídico, feature "Apagar a conta"; verificar o trigger do 1.º início de sessão com o 1.º registo real.
 
 ## Como retomar (chat novo)
 
