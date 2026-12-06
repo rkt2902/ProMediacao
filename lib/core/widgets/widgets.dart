@@ -19,6 +19,7 @@ export 'item_progress.dart';
 export 'labeled_field.dart';
 export 'message_note.dart';
 export 'notification_bell.dart';
+export 'offer_sheet.dart';
 export 'offline_bar.dart';
 export 'page_frame.dart';
 export 'public_summary_sheet.dart';
