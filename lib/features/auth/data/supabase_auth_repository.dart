@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../domain/auth_models.dart';
 import '../domain/auth_repository.dart';
+import 'account_deletion_http_client.dart';
 
 /// Implementação sobre o Supabase. Traduz todas as exceções para
 /// [AuthFailure]; nada técnico sobe para a UI.
@@ -53,11 +54,28 @@ class SupabaseAuthRepository implements AuthRepository {
 
   Future<AppSession?> _loadSession(Session session) async {
     final user = session.user;
-    final row = await _client
-        .from('profiles')
-        .select('role, full_name, created_at')
-        .eq('id', user.id)
-        .maybeSingle();
+    final Map<String, dynamic>? row;
+    try {
+      row = await _client
+          .from('profiles')
+          .select('role, full_name, created_at')
+          .eq('id', user.id)
+          .maybeSingle();
+    } on PostgrestException catch (e) {
+      if (!isAccountDeletionPending(e)) rethrow;
+      // 007a: conta em apagamento. Só clientes podem pedir; o perfil fica
+      // por ler até cancelar (o router só mostra a carência).
+      final (method, signedInAt) = _amr(session.accessToken);
+      return AppSession(
+        userId: user.id,
+        role: AppRole.cliente,
+        email: user.email ?? '',
+        method: method,
+        signedInAt: signedInAt,
+        passwordSetAt: _date(user.userMetadata?[passwordSetAtKey]),
+        deletionPending: true,
+      );
+    }
     final role = AppRole.parse(row?['role']);
     if (role == null) {
       // Sem perfil não há papel: não deixar uma sessão sem rota.

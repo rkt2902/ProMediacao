@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../data/deletion_marker_store.dart';
 import '../data/password_prompt_store.dart';
 import '../domain/auth_models.dart';
 import '../domain/auth_repository.dart';
@@ -18,12 +19,18 @@ class SessionController extends ChangeNotifier {
     this._repo, {
     PasswordPromptStore? prompts,
     PendingRequestLookup? pendingRequest,
+    DeletionMarkerStore? deletionMarker,
+    DateTime Function()? now,
   }) : _prompts = prompts ?? MemoryPasswordPromptStore(),
-       _pendingLookup = pendingRequest;
+       _pendingLookup = pendingRequest,
+       _marker = deletionMarker ?? SharedPrefsDeletionMarkerStore(),
+       _now = now ?? DateTime.now;
 
   final AuthRepository _repo;
   final PasswordPromptStore _prompts;
   final PendingRequestLookup? _pendingLookup;
+  final DeletionMarkerStore _marker;
+  final DateTime Function() _now;
   String? _pendingRequestId;
   String? _pendingCheckedFor;
   StreamSubscription<AuthSignal>? _sub;
@@ -37,6 +44,8 @@ class SessionController extends ChangeNotifier {
   bool _promptDismissed = false;
   String _lastEmail = '';
   String? _notice;
+  bool? _deletionOverride;
+  DateTime? _deletedOn;
 
   SessionStatus get status => _status;
   AppSession? get session => _session;
@@ -87,6 +96,72 @@ class SessionController extends ChangeNotifier {
 
   /// O router abriu o pedido: a paragem seguinte já é o convite.
   void consumePendingRequest() => _pendingRequestId = null;
+
+  // ---- 007a: conta em apagamento ------------------------------------------
+
+  /// Cliente com a conta em apagamento: o router só deixa ver o ecrã da
+  /// carência. Vem do perfil recusado com 403 `account_deletion_pending`, do
+  /// mesmo 403 em qualquer pedido ([markDeletionPending]) ou do pedido
+  /// aceite; acaba ao cancelar ([clearDeletionPending]).
+  bool get deletionPending {
+    final s = _session;
+    if (_status != SessionStatus.signedIn || s == null) return false;
+    if (s.role != AppRole.cliente) return false;
+    return _deletionOverride ?? s.deletionPending;
+  }
+
+  /// O servidor disse que a conta está em apagamento (pedido aceite, ou um
+  /// 403 `account_deletion_pending`): ir para a carência.
+  void markDeletionPending() {
+    final s = _session;
+    if (_status != SessionStatus.signedIn || s?.role != AppRole.cliente) {
+      return;
+    }
+    if (deletionPending) return;
+    _deletionOverride = true;
+    notifyListeners();
+  }
+
+  /// O apagamento foi cancelado (ou já não existe): a conta volta ao
+  /// normal e o perfil é lido outra vez (o nome e a data voltam ao colofão).
+  Future<void> clearDeletionPending() async {
+    _deletionOverride = false;
+    unawaited(_marker.clear());
+    notifyListeners();
+    await _restore();
+  }
+
+  /// Guarda neste navegador só a data prevista (lida do servidor) para a
+  /// página "Conta apagada".
+  Future<void> rememberDeletion(DateTime scheduledFor) =>
+      _marker.write(scheduledFor);
+
+  /// A sessão que estava em carência caiu depois da data prevista: o router
+  /// mostra "Conta apagada" com esta data (nunca calculada pela app).
+  DateTime? get accountDeletedOn =>
+      _status == SessionStatus.signedOut ? _deletedOn : null;
+
+  /// "Criar conta" em "Conta apagada": a página não volta a aparecer.
+  void dismissAccountDeleted() {
+    if (_deletedOn == null) return;
+    _deletedOn = null;
+    notifyListeners();
+  }
+
+  /// Sessão terminada: decide se é o fim de uma conta apagada. A data
+  /// guardada só conta se já passou; noutro caso (cancelado pelo link,
+  /// "Sair") deixa de interessar.
+  Future<void> _checkDeletedAccount({required bool explicit}) async {
+    if (explicit) {
+      _deletedOn = null;
+      await _marker.clear();
+      return;
+    }
+    final scheduled = await _marker.read();
+    if (scheduled == null) return;
+    await _marker.clear();
+    if (!_now().isBefore(scheduled)) _deletedOn = scheduled;
+  }
 
   /// Email para preencher Entrar (depois de sair, de a sessão terminar, ou
   /// de "Já tem palavra-passe? Entrar com ela"). Fica só em memória.
@@ -177,7 +252,18 @@ class SessionController extends ChangeNotifier {
     } else {
       _promptDismissed = false;
     }
-    await _lookUpPendingRequest(s);
+    if (s != null && s.deletionPending) {
+      _pendingRequestId = null;
+    } else {
+      await _lookUpPendingRequest(s);
+    }
+    _deletionOverride = null;
+    if (s == null) {
+      await _checkDeletedAccount(explicit: _explicitSignOut);
+    } else {
+      _deletedOn = null;
+      if (!s.deletionPending) unawaited(_marker.clear());
+    }
     _session = s;
     if (s == null) {
       if (previous != null) _lastEmail = previous.email;
