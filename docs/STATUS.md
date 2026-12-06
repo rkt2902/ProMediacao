@@ -1,6 +1,6 @@
 # Estado do projeto
 
-Atualizado: 2026-12-06 (005a e 006a no `main`; 006b: tarefas 1 e 2 feitas, **tarefa 3 em curso**, gate 3 à espera do Henrique; 007 à espera do gate 1)
+Atualizado: 2026-12-06 (006b: tarefas 1 a 4 feitas, gate 3 aplicado, **QA em curso**; 007: gates 1 e 2 aprovados, **esquema em curso**)
 
 ## Agora
 
@@ -13,8 +13,8 @@ Atualizado: 2026-12-06 (005a e 006a no `main`; 006b: tarefas 1 e 2 feitas, **tar
 
 ## Ponto de retoma (06/12)
 
-1. **006b em curso**, plano em `docs/features/006-pedido-publico/04-plan-006b.md`. Tarefas 1 (esquema, 43/0 local, **por aplicar: gate 3 à espera do Henrique**, resumo no cabeçalho de `supabase/migrations/20261206120000_006b_offers.sql`, nada destrutivo) e 2 (dados e rotas, 1624 verdes) feitas. Tarefa 3 (ecrãs do cliente, flutter-dev sonnet) em curso; depois a 4 (mediador), gate 3, QA e polimento.
-2. **007 Apagar a conta**: `01-business.md` e `02-spec.md` feitos (pm sonnet, 06/12); **gate 1 à espera do Henrique** (D1 a D8 no fim da spec; D2, D3 e partes de D6/D7 dependem do parecer). Juntar ao próximo gate (gate 3 da 006b).
+1. **006b**, plano `docs/features/006-pedido-publico/04-plan-006b.md`: tarefas 1 a 4 feitas, migração aplicada e verificada (06/12), 1766 testes verdes. **Tarefa 5 (QA, opus) em curso**; depois polimento (designer, renders ainda com 13% → 14%) e gate 4.
+2. **007 Apagar a conta**, plano `docs/features/007-apagar-conta/04-plan.md`: gates 1 e 2 aprovados (06/12). **Tarefa 1 (esquema + tarefa agendada, supabase-dev opus) em curso**; depois 1b (emails), 2 (app, flutter-dev opus), gate 3 (ativar `pg_cron`), QA e polimento.
 3. O branch `ccr-bd31650b-6ydnwu` recomeçou do `main` depois do merge do PR #10 (06/12).
 4. Antes de clientes reais: chave Turnstile (registo fechado desde 05/12), parecer jurídico, feature "Apagar a conta"; verificar o trigger do 1.º início de sessão com o 1.º registo real.
 
