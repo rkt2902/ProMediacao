@@ -19,6 +19,7 @@ List<SemanticsNode> _buttons(WidgetTester tester) {
     });
   }
 
+  // ignore: deprecated_member_use
   walk(tester.binding.pipelineOwner.semanticsOwner!.rootSemanticsNode!);
   return out;
 }
@@ -80,7 +81,7 @@ void main() {
     final buttons = _buttons(tester);
     expect(buttons, hasLength(1));
     final data = buttons.single.getSemanticsData();
-    debugDumpSemanticsTree(); expect(data.label, contains('Enviar'));
+    expect(data.label, contains('Enviar'));
     expect(data.flagsCollection.isEnabled, ui.Tristate.isFalse);
     expect(data.hasAction(SemanticsAction.tap), isFalse);
     handle.dispose();

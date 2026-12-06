@@ -234,7 +234,7 @@ abstract final class RespondCopy {
   static const yourProgress = 'O seu progresso';
   static const itemsAnswered = 'itens respondidos';
   static const missingHeader = 'Falta responder';
-  static String andMore(int n) => 'e mais${_nb}$n';
+  static String andMore(int n) => 'e mais$_nb$n';
   static const beforeSending =
       'Antes de enviar, confirma numa janela o que vai seguir. Depois de '
       'enviar, já não pode alterar as respostas.';
