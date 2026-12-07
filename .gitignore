@@ -46,3 +46,4 @@ spike/**/assets_tmp/
 *.traineddata
 spike/**/web/vendor/
 __pycache__/
+.claude/worktrees/
