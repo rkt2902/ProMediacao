@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../design/motion.dart';
@@ -82,87 +83,139 @@ class _ColophonState extends State<Colophon> {
     final recordStyle = AppType.registo.copyWith(color: AppColors.tintaTenue);
     final identity = widget.identity;
     final record = widget.record;
+    // Largura da moldura (a mesma do `PageFrame`). A largura fixa também vale
+    // nos intrínsecos: sem ela, o `SliverFillRemaining` do `PageFrame` mede o
+    // colofão à largura da janela e subestima a altura quando a linha de
+    // identidade quebra (escala de texto, nome longo).
+    final window = MediaQuery.sizeOf(context).width;
+    final available = (window - 2 * AppBreakpoints.margin(bp)).clamp(
+      0.0,
+      AppSize.larguraLista,
+    );
 
     return Semantics(
       container: true,
-      child: Padding(
-        padding: EdgeInsets.only(
-          top: compact ? AppSpace.s48 : AppSpace.s72,
-          bottom: compact ? AppSpace.s24 : AppSpace.s32,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const AppRule(),
-            const SizedBox(height: AppSpace.s16),
-            Builder(
-              builder: (context) {
-                // Sem LayoutBuilder: o `PageFrame` mede o colofão por
-                // intrínsecos (SliverFillRemaining). A largura é a da moldura.
-                final window = MediaQuery.sizeOf(context).width;
-                final available = (window - 2 * AppBreakpoints.margin(bp))
-                    .clamp(0.0, AppSize.larguraLista);
-                final scaler = MediaQuery.textScalerOf(context);
-                var oneLine = !compact;
-                if (oneLine) {
-                  var total =
-                      _width('Pro', AppType.marcaPro, scaler) +
-                      _width('Dossier', AppType.marca, scaler);
-                  if (identity != null) {
-                    total +=
-                        AppSpace.s16 + _width(identity, identityStyle, scaler);
+      child: _IntrinsicWidthLimit(
+        maxWidth: available,
+        child: Padding(
+          padding: EdgeInsets.only(
+            top: compact ? AppSpace.s48 : AppSpace.s72,
+            bottom: compact ? AppSpace.s24 : AppSpace.s32,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const AppRule(),
+              const SizedBox(height: AppSpace.s16),
+              Builder(
+                builder: (context) {
+                  // Sem LayoutBuilder: o `PageFrame` mede o colofão por
+                  // intrínsecos (SliverFillRemaining). A largura é a da moldura.
+                  final scaler = MediaQuery.textScalerOf(context);
+                  var oneLine = !compact;
+                  if (oneLine) {
+                    var total =
+                        _width('Pro', AppType.marcaPro, scaler) +
+                        _width('Dossier', AppType.marca, scaler);
+                    if (identity != null) {
+                      total +=
+                          AppSpace.s16 +
+                          _width(identity, identityStyle, scaler);
+                    }
+                    if (record != null) {
+                      total +=
+                          AppSpace.s16 + _width(record, recordStyle, scaler);
+                    }
+                    oneLine = total <= available;
                   }
-                  if (record != null) {
-                    total += AppSpace.s16 + _width(record, recordStyle, scaler);
+
+                  final identityText = identity == null
+                      ? null
+                      : _fade(Text(identity, style: identityStyle));
+                  final recordText = record == null
+                      ? null
+                      : _fade(Text(record, style: recordStyle));
+
+                  if (oneLine) {
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        const Wordmark(),
+                        if (identityText != null) ...[
+                          const SizedBox(width: AppSpace.s16),
+                          identityText,
+                        ],
+                        if (recordText != null) ...[
+                          const SizedBox(width: AppSpace.s16),
+                          recordText,
+                        ],
+                      ],
+                    );
                   }
-                  oneLine = total <= available;
-                }
-
-                final identityText = identity == null
-                    ? null
-                    : _fade(Text(identity, style: identityStyle));
-                final recordText = record == null
-                    ? null
-                    : _fade(Text(record, style: recordStyle));
-
-                if (oneLine) {
-                  return Row(
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       const Wordmark(),
                       if (identityText != null) ...[
-                        const SizedBox(width: AppSpace.s16),
+                        const SizedBox(height: AppSpace.s4),
                         identityText,
                       ],
                       if (recordText != null) ...[
-                        const SizedBox(width: AppSpace.s16),
+                        const SizedBox(height: AppSpace.s4),
                         recordText,
                       ],
                     ],
                   );
-                }
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Wordmark(),
-                    if (identityText != null) ...[
-                      const SizedBox(height: AppSpace.s4),
-                      identityText,
-                    ],
-                    if (recordText != null) ...[
-                      const SizedBox(height: AppSpace.s4),
-                      recordText,
-                    ],
-                  ],
-                );
-              },
-            ),
-          ],
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
+}
+
+/// Não altera o layout: só limita a largura com que os intrínsecos de altura
+/// medem o filho. O `PageFrame` mede o colofão (`SliverFillRemaining`) à
+/// largura da janela; sem este limite, uma linha que cabe aí mas quebra na
+/// moldura (1040) ficaria com menos altura do que ocupa e transbordava.
+class _IntrinsicWidthLimit extends SingleChildRenderObjectWidget {
+  const _IntrinsicWidthLimit({required this.maxWidth, required super.child});
+
+  final double maxWidth;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderIntrinsicWidthLimit(maxWidth);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderIntrinsicWidthLimit renderObject,
+  ) {
+    renderObject.maxWidth = maxWidth;
+  }
+}
+
+class _RenderIntrinsicWidthLimit extends RenderProxyBox {
+  _RenderIntrinsicWidthLimit(this._maxWidth);
+
+  double _maxWidth;
+  set maxWidth(double value) {
+    if (value == _maxWidth) return;
+    _maxWidth = value;
+    markNeedsLayout();
+  }
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      super.computeMinIntrinsicHeight(width.clamp(0.0, _maxWidth));
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      super.computeMaxIntrinsicHeight(width.clamp(0.0, _maxWidth));
 }

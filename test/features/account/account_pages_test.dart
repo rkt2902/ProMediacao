@@ -52,14 +52,6 @@ Future<void> _tap(WidgetTester tester, Finder f) async {
   await tester.tap(f);
 }
 
-/// Bug conhecido do núcleo (fora desta tarefa, ver handoff): o colofão sem
-/// sessão (linha com alinhamento por baseline) mede menos do que ocupa nos
-/// intrínsecos e transborda 29 px quando a página termina mesmo antes do
-/// fundo, a 1280 × 800 com texto a 1.3. Nas páginas sem sessão o desktop a
-/// 1.3 usa 1000 de altura até ser corrigido em `lib/core/widgets/colophon.dart`.
-Size _signedOutSize(Size size, double scale) =>
-    size.width == 1280 && scale > 1 ? const Size(1280, 1000) : size;
-
 Finder _text(String s) => find.text(s, findRichText: true);
 
 /// O botão final (o título da página também diz "Apagar a conta").
@@ -462,7 +454,7 @@ void main() {
       await pumpDeletionApp(
         tester,
         repo,
-        size: _signedOutSize(size, scale),
+        size: size,
         textScale: scale,
         signedIn: false,
         location: '${AppRoutes.deletionCancelLink}?t=abc',
@@ -511,7 +503,7 @@ void main() {
       await pumpDeletionApp(
         tester,
         repo,
-        size: _signedOutSize(size, scale),
+        size: size,
         textScale: scale,
         signedIn: false,
         location: '/cliente',
