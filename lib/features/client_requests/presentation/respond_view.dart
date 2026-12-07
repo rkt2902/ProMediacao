@@ -249,8 +249,10 @@ class _RespondViewState extends State<RespondView> {
       _focus.putIfAbsent(id, () => FocusNode(debugLabel: 'item $id'));
 
   /// O escritório recusou o pedido (6.3): só leitura, nada para responder.
-  /// Só se sabe nos pedidos nascidos de uma escolha (o contexto público).
-  bool get _refused => widget.publicContext?.context?.refusedAt != null;
+  /// Vem do `get_request` e, nos pedidos nascidos de uma escolha, também do
+  /// contexto público.
+  bool get _refused =>
+      c.refused || widget.publicContext?.context?.refusedAt != null;
 
   _Mode get _mode => (c.accessWithdrawn || _refused)
       ? _Mode.withdrawn
