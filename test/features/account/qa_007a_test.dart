@@ -3,8 +3,11 @@
 // docs/features/007-apagar-conta/05-qa.md (o id está no motivo do skip):
 // passam a correr quando o bug for corrigido.
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:promediacao/app/connectivity.dart';
 import 'package:promediacao/app/router.dart';
@@ -16,8 +19,10 @@ import 'package:promediacao/features/account/application/grace_controller.dart';
 import 'package:promediacao/features/account/domain/account_deletion_models.dart';
 import 'package:promediacao/features/account/presentation/account_copy.dart';
 import 'package:promediacao/features/auth/application/session_controller.dart';
+import 'package:promediacao/features/auth/data/account_deletion_http_client.dart';
 import 'package:promediacao/features/auth/data/deletion_marker_store.dart';
 import 'package:promediacao/features/auth/domain/auth_models.dart';
+import 'package:promediacao/features/auth/presentation/auth_copy.dart';
 
 import '../auth/auth_test_helpers.dart';
 import 'account_test_helpers.dart';
@@ -36,6 +41,44 @@ Future<SessionController> _session({
   await c.start();
   addTearDown(c.dispose);
   return c;
+}
+
+final _scheduled = DateTime.utc(2026, 12, 13, 10, 14);
+
+/// Cliente em carência (o perfil não foi lido).
+const _graceClient = AppSession(
+  userId: 'u-cliente',
+  role: AppRole.cliente,
+  email: 'maria.figueiredo@exemplo.pt',
+  method: SignInMethod.link,
+  deletionPending: true,
+);
+
+/// Simula o cliente HTTP do Supabase: o 403 chega ao [target] durante o
+/// pedido, antes de o repositório responder (como no
+/// `SupabaseAuthRepository`, que termina a sessão local e devolve `null`).
+class _GuardedAuth extends FakeAuthRepository {
+  _GuardedAuth({super.session});
+
+  SessionController? target;
+  AccountGuard? guardOnRestore;
+  AccountGuard? guardOnSignOut;
+
+  @override
+  Future<AppSession?> restoreSession() async {
+    final g = guardOnRestore;
+    if (g == null || session == null) return super.restoreSession();
+    target?.onAccountGuard(g);
+    session = null;
+    return null;
+  }
+
+  @override
+  Future<void> signOut() async {
+    await super.signOut();
+    final g = guardOnSignOut;
+    if (g != null) target?.onAccountGuard(g);
+  }
 }
 
 final _delBtn = find.descendant(
@@ -247,42 +290,220 @@ void main() {
   });
 
   group('QA 007a: fim da carência', () {
-    test(
-      'BUG-2: sessão ainda válida depois da data não apaga a data guardada; '
-      'quando a sessão cai, "Conta apagada"',
-      () async {
-        // O servidor já apagou a conta (data passada) mas o token de acesso
-        // ainda vale: o perfil anonimizado volta como cliente normal.
-        final auth = FakeAuthRepository(
-          session: const AppSession(
-            userId: 'u-cliente',
-            role: AppRole.cliente,
-            email: 'maria.figueiredo@exemplo.pt',
-            fullName: 'Conta apagada',
-            method: SignInMethod.link,
-          ),
-        );
-        final marker = MemoryDeletionMarkerStore(
-          DateTime.utc(2026, 12, 13, 10, 14),
-        );
-        final s = await _session(
-          repo: auth,
-          marker: marker,
-          now: () => DateTime.utc(2026, 12, 13, 10, 30),
-        );
-        // Desejado: a app não trata a conta apagada como uma conta normal.
-        expect(s.status == SessionStatus.signedIn, isFalse);
-        // E a data guardada não se perde antes de a sessão cair.
-        expect(marker.value, isNotNull);
-        auth.session = null;
-        await s.refresh();
-        expect(s.accountDeletedOn, DateTime.utc(2026, 12, 13, 10, 14));
-      },
-      skip:
-          'BUG-2 (05-qa.md): depende do BUG-1 (servidor deixa passar o token '
-          'de uma conta apagada); hoje a app mostra a conta "Conta apagada" '
-          'como cliente normal e apaga a data guardada',
-    );
+    test('BUG-2: reabrir com o token de uma conta apagada leva a "Conta '
+        'apagada" e não apaga a data guardada', () async {
+      // O servidor já apagou a conta e o token ainda vale: o perfil é
+      // recusado com 403 `account_deleted` (o cliente HTTP avisa a sessão)
+      // e o repositório termina a sessão local.
+      final auth = _GuardedAuth(session: _graceClient);
+      final marker = MemoryDeletionMarkerStore(_scheduled);
+      final s = SessionController(
+        auth,
+        deletionMarker: marker,
+        now: () => DateTime.utc(2026, 12, 13, 10, 30),
+      );
+      addTearDown(s.dispose);
+      auth
+        ..target = s
+        ..guardOnRestore = AccountGuard.accountDeleted;
+      await s.start();
+      await pumpEventQueue();
+      expect(s.status, SessionStatus.signedOut);
+      expect(s.accountDeletedOn, _scheduled);
+      expect(marker.value, _scheduled);
+      expect(
+        redirectFor(s, Uri.parse(AppRoutes.clientSharing)),
+        AppRoutes.accountDeleted,
+      );
+      // Voltar a ler (ex.: reabrir) continua em "Conta apagada".
+      auth.guardOnRestore = null;
+      await s.refresh();
+      expect(s.accountDeletedOn, _scheduled);
+      expect(marker.value, _scheduled);
+    });
+  });
+
+  group('QA 007a2: 403 account_deleted e session_not_found', () {
+    test('o cliente HTTP avisa o código certo e só da API de dados', () async {
+      final signal = AccountDeletionSignal();
+      final hits = <AccountGuard>[];
+      final sub = signal.events.listen(hits.add);
+      addTearDown(sub.cancel);
+      String body(String code) =>
+          jsonEncode({'code': code, 'message': code, 'details': null});
+      final client = AccountDeletionHttpClient(
+        signal: signal,
+        inner: MockClient((req) async {
+          final code = req.url.queryParameters['c']!;
+          return http.Response(body(code), 403);
+        }),
+      );
+      addTearDown(client.close);
+      Future<http.Response> get(String path, String code) =>
+          client.get(Uri.parse('https://h$path?c=$code'));
+
+      final r = await get('/rest/v1/profiles', 'account_deleted');
+      expect(r.body, body('account_deleted'));
+      await get('/rest/v1/rpc/cancel_account_deletion', 'session_not_found');
+      await get('/rest/v1/rpc/x', 'account_deletion_pending');
+      expect(hits, [
+        AccountGuard.accountDeleted,
+        AccountGuard.sessionNotFound,
+        AccountGuard.deletionPending,
+      ]);
+      // O logout do signOut (Auth) e o Storage nunca avisam: sem ciclos.
+      await get('/auth/v1/logout', 'session_not_found');
+      await get('/storage/v1/object/request-files/a', 'account_deleted');
+      await get('/rest/v1/x', '42501');
+      expect(hits, hasLength(3));
+    });
+
+    test('account_deleted a meio da sessão: termina a sessão local e mostra '
+        '"Conta apagada" sem limpar a data guardada', () async {
+      final auth = FakeAuthRepository(session: _graceClient);
+      final marker = MemoryDeletionMarkerStore(_scheduled);
+      final s = await _session(
+        repo: auth,
+        marker: marker,
+        // O relógio deste aparelho ainda não chegou à data: conta na mesma
+        // (quem decide é o servidor).
+        now: () => DateTime.utc(2026, 12, 13, 9),
+      );
+      expect(s.deletionPending, isTrue);
+      s.onAccountGuard(AccountGuard.accountDeleted);
+      await pumpEventQueue();
+      expect(auth.signOuts, 1);
+      expect(s.status, SessionStatus.signedOut);
+      expect(s.accountDeletedOn, _scheduled);
+      expect(marker.value, _scheduled);
+      // "Conta apagada" já diz que a sessão terminou: sem o aviso de Entrar.
+      expect(s.sessionEnded, isFalse);
+      expect(
+        redirectFor(s, Uri.parse(AppRoutes.clientDeletionGrace)),
+        AppRoutes.accountDeleted,
+      );
+      // "Criar conta": a página não volta.
+      s.dismissAccountDeleted();
+      await pumpEventQueue();
+      expect(s.accountDeletedOn, isNull);
+      expect(marker.value, isNull);
+    });
+
+    test('um 403 durante o signOut não volta a disparar', () async {
+      final auth = _GuardedAuth(session: _graceClient)
+        ..guardOnSignOut = AccountGuard.accountDeleted;
+      final s = await _session(
+        repo: auth,
+        marker: MemoryDeletionMarkerStore(_scheduled),
+      );
+      auth.target = s;
+      s.onAccountGuard(AccountGuard.accountDeleted);
+      // Outros avisos que cheguem enquanto termina também não contam.
+      s.onAccountGuard(AccountGuard.sessionNotFound);
+      s.onAccountGuard(AccountGuard.deletionPending);
+      await pumpEventQueue();
+      expect(auth.signOuts, 1);
+      expect(s.status, SessionStatus.signedOut);
+      expect(s.accountDeletedOn, _scheduled);
+      // Já sem sessão: nada acontece.
+      s.onAccountGuard(AccountGuard.accountDeleted);
+      s.onAccountGuard(AccountGuard.sessionNotFound);
+      await pumpEventQueue();
+      expect(auth.signOuts, 1);
+    });
+
+    test('account_deleted sem data guardada (outro navegador): Entrar '
+        'normal', () async {
+      final auth = FakeAuthRepository(session: linkClient());
+      final s = await _session(repo: auth);
+      s.onAccountGuard(AccountGuard.accountDeleted);
+      await pumpEventQueue();
+      expect(s.status, SessionStatus.signedOut);
+      expect(s.accountDeletedOn, isNull);
+      expect(
+        redirectFor(s, Uri.parse(AppRoutes.clientSharing)),
+        AppRoutes.entry,
+      );
+    });
+
+    test('session_not_found: termina a sessão local e vai para Entrar, sem '
+        'erro', () async {
+      final auth = FakeAuthRepository(session: _graceClient);
+      final marker = MemoryDeletionMarkerStore(_scheduled);
+      final s = await _session(
+        repo: auth,
+        marker: marker,
+        now: () => DateTime.utc(2026, 12, 8, 9),
+      );
+      s.onAccountGuard(AccountGuard.sessionNotFound);
+      await pumpEventQueue();
+      expect(auth.signOuts, 1);
+      expect(s.status, SessionStatus.signedOut);
+      expect(s.accountDeletedOn, isNull);
+      expect(s.takeNotice(), isNull);
+      expect(s.lastEmail, _graceClient.email);
+      expect(
+        redirectFor(s, Uri.parse(AppRoutes.clientDeletionGrace)),
+        AppRoutes.entry,
+      );
+    });
+
+    test('session_not_found ao reabrir: Entrar, não "Não foi possível '
+        'ligar"', () async {
+      final auth = _GuardedAuth(session: _graceClient);
+      final s = SessionController(
+        auth,
+        deletionMarker: MemoryDeletionMarkerStore(_scheduled),
+        now: () => DateTime.utc(2026, 12, 8, 9),
+      );
+      addTearDown(s.dispose);
+      auth
+        ..target = s
+        ..guardOnRestore = AccountGuard.sessionNotFound;
+      await s.start();
+      await pumpEventQueue();
+      expect(s.status, SessionStatus.signedOut);
+      expect(s.accountDeletedOn, isNull);
+      expect(s.sessionEnded, isFalse);
+    });
+
+    testWidgets('na app: account_deleted mostra o ecrã 5', (tester) async {
+      final signal = AccountDeletionSignal();
+      final marker = MemoryDeletionMarkerStore(_scheduled);
+      await pumpDeletionApp(
+        tester,
+        FakeAccountDeletionRepository(deletion: mariaDeletion()),
+        session: _graceClient,
+        location: AppRoutes.clientDeletionGrace,
+        marker: marker,
+        signal: signal,
+      );
+      signal.notify(AccountGuard.accountDeleted);
+      await tester.pumpAndSettle();
+      expect(find.text(AccountCopy.deletedTitle), findsOneWidget);
+      expect(marker.value, _scheduled);
+    });
+
+    testWidgets('na app: session_not_found leva a Entrar sem mensagem de '
+        'erro', (tester) async {
+      final signal = AccountDeletionSignal();
+      final services = await pumpDeletionApp(
+        tester,
+        FakeAccountDeletionRepository(deletion: mariaDeletion()),
+        session: _graceClient,
+        location: AppRoutes.clientDeletionGrace,
+        signal: signal,
+      );
+      signal.notify(AccountGuard.sessionNotFound);
+      await tester.pumpAndSettle();
+      expect(services.session.status, SessionStatus.signedOut);
+      expect(find.text(AuthCopy.title), findsWidgets);
+      final errors = tester
+          .widgetList<InlineNotice>(find.byType(InlineNotice))
+          .where((n) => n.kind == NoticeKind.erro);
+      expect(errors, isEmpty);
+      expect(find.text(AccountCopy.deletedTitle), findsNothing);
+    });
   });
 
   group('QA 007a: link de cancelar com sessão de outra pessoa', () {

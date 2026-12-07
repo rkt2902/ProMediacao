@@ -62,7 +62,19 @@ class SupabaseAuthRepository implements AuthRepository {
           .eq('id', user.id)
           .maybeSingle();
     } on PostgrestException catch (e) {
-      if (!isAccountDeletionPending(e)) rethrow;
+      final guard = accountGuardOf(e);
+      if (guard == null) rethrow;
+      if (guard != AccountGuard.deletionPending) {
+        // 007a2: conta apagada ou sessão terminada noutro sítio. A sessão
+        // local termina; o cliente HTTP já avisou a sessão da app do motivo
+        // ("Conta apagada" ou Entrar).
+        try {
+          await _auth.signOut();
+        } on Object {
+          // A sessão local termina na mesma.
+        }
+        return null;
+      }
       // 007a: conta em apagamento. Só clientes podem pedir; o perfil fica
       // por ler até cancelar (o router só mostra a carência).
       final (method, signedInAt) = _amr(session.accessToken);

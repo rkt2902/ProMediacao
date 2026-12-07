@@ -9,14 +9,45 @@ import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 /// `20261207120000_007a_account_deletion.sql`, item 5).
 const accountDeletionPendingCode = 'account_deletion_pending';
 
+/// A conta já foi apagada e o token ainda não expirou: recusa tudo
+/// (contrato da migração `20261207160000_007a2_deleted_account_guard.sql`).
+const accountDeletedCode = 'account_deleted';
+
+/// A sessão deste token foi terminada noutro sítio (conta em carência ou
+/// cancelamento posterior ao token): recusa tudo (mesma migração).
+const sessionNotFoundCode = 'session_not_found';
+
+/// Recusas da API de dados que mudam o estado da sessão, pela prioridade do
+/// servidor: [accountDeleted] > [sessionNotFound] > [deletionPending].
+enum AccountGuard {
+  /// `account_deletion_pending`: conta em carência, sessão viva.
+  deletionPending,
+
+  /// `session_not_found`: terminar a sessão local e ir para Entrar.
+  sessionNotFound,
+
+  /// `account_deleted`: terminar a sessão local e mostrar "Conta apagada".
+  accountDeleted;
+
+  static AccountGuard? parse(Object? code) => switch (code) {
+    accountDeletionPendingCode => deletionPending,
+    sessionNotFoundCode => sessionNotFound,
+    accountDeletedCode => accountDeleted,
+    _ => null,
+  };
+}
+
+/// A recusa de [e] (ou `null` se não for uma destas três).
+AccountGuard? accountGuardOf(Object e) => e is PostgrestException
+    ? AccountGuard.parse(e.code) ?? AccountGuard.parse(e.message)
+    : null;
+
 /// `true` se [e] é a recusa de uma conta em apagamento.
 bool isAccountDeletionPending(Object e) =>
-    e is PostgrestException &&
-    (e.code == accountDeletionPendingCode ||
-        e.message == accountDeletionPendingCode);
+    accountGuardOf(e) == AccountGuard.deletionPending;
 
-/// Aviso "esta conta está em apagamento", vindo de qualquer pedido da app.
-/// A sessão escuta-o e o router leva ao ecrã da carência.
+/// Aviso "o servidor recusou esta conta" ([AccountGuard]), vindo de qualquer
+/// pedido da app. A sessão escuta-o: carência, "Conta apagada" ou Entrar.
 class AccountDeletionSignal {
   AccountDeletionSignal();
 
@@ -24,17 +55,19 @@ class AccountDeletionSignal {
   /// os serviços da app.
   static final AccountDeletionSignal shared = AccountDeletionSignal();
 
-  final _events = StreamController<void>.broadcast(sync: true);
+  final _events = StreamController<AccountGuard>.broadcast(sync: true);
 
-  Stream<void> get events => _events.stream;
+  Stream<AccountGuard> get events => _events.stream;
 
-  void notify() => _events.add(null);
+  void notify(AccountGuard guard) => _events.add(guard);
 }
 
 /// Cliente HTTP para o `Supabase.initialize(httpClient: ...)`: deixa passar
-/// tudo e, numa resposta 403 com `account_deletion_pending` (de qualquer
-/// tabela ou RPC), avisa [AccountDeletionSignal]. Só lê o corpo das
-/// respostas 403 (devolve-o intacto a quem pediu).
+/// tudo e, numa resposta 403 da API de dados (`/rest/v1/`, tabelas e RPC)
+/// com um dos códigos de [AccountGuard], avisa [AccountDeletionSignal]. Só
+/// lê o corpo dessas respostas 403 (devolve-o intacto a quem pediu). O Auth
+/// (`/auth/v1/`, ex.: o `logout` do signOut) e o Storage nunca avisam, por
+/// isso terminar a sessão não volta a disparar o aviso.
 class AccountDeletionHttpClient extends http.BaseClient {
   AccountDeletionHttpClient({http.Client? inner, AccountDeletionSignal? signal})
     : _inner = inner ?? http.Client(),
@@ -46,9 +79,12 @@ class AccountDeletionHttpClient extends http.BaseClient {
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
     final res = await _inner.send(request);
-    if (res.statusCode != 403) return res;
+    if (res.statusCode != 403 || !request.url.path.contains('/rest/v1/')) {
+      return res;
+    }
     final bytes = await res.stream.toBytes();
-    if (bodyIsDeletionPending(bytes)) _signal.notify();
+    final guard = guardFromBody(bytes);
+    if (guard != null) _signal.notify(guard);
     return http.StreamedResponse(
       Stream.value(bytes),
       res.statusCode,
@@ -61,15 +97,15 @@ class AccountDeletionHttpClient extends http.BaseClient {
     );
   }
 
-  /// O corpo traz o código (`{"code":"account_deletion_pending",...}`).
-  static bool bodyIsDeletionPending(List<int> bytes) {
+  /// O corpo traz o código (`{"code":"account_deleted",...}`).
+  static AccountGuard? guardFromBody(List<int> bytes) {
     try {
       final body = jsonDecode(utf8.decode(bytes, allowMalformed: true));
-      return body is Map &&
-          (body['code'] == accountDeletionPendingCode ||
-              body['message'] == accountDeletionPendingCode);
+      if (body is! Map) return null;
+      return AccountGuard.parse(body['code']) ??
+          AccountGuard.parse(body['message']);
     } on FormatException {
-      return false;
+      return null;
     }
   }
 

@@ -96,10 +96,11 @@ class AppServices {
              deletionMarker: deletionMarker,
            ),
        _notificationsRepo = notifications {
-    // 007a: um 403 `account_deletion_pending` em qualquer pedido leva à
-    // carência (o cliente HTTP do Supabase avisa o sinal).
+    // 007a: um 403 `account_deletion_pending`, `session_not_found` ou
+    // `account_deleted` em qualquer pedido muda a sessão (o cliente HTTP do
+    // Supabase avisa o sinal).
     _deletionSub = (deletionSignal ?? AccountDeletionSignal.shared).events
-        .listen((_) => this.session.markDeletionPending());
+        .listen(this.session.onAccountGuard);
     this.clientLink =
         clientLink ?? ClientLinkController(auth, this.connectivity);
     this.passwordReset =
