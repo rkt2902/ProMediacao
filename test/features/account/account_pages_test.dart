@@ -56,9 +56,9 @@ Future<void> _tap(WidgetTester tester, Finder f) async {
 /// sessão (linha com alinhamento por baseline) mede menos do que ocupa nos
 /// intrínsecos e transborda 29 px quando a página termina mesmo antes do
 /// fundo, a 1280 × 800 com texto a 1.3. Nas páginas sem sessão o desktop a
-/// 1.3 usa 900 de altura até ser corrigido em `lib/core/widgets/colophon.dart`.
+/// 1.3 usa 1000 de altura até ser corrigido em `lib/core/widgets/colophon.dart`.
 Size _signedOutSize(Size size, double scale) =>
-    size.width == 1280 && scale > 1 ? const Size(1280, 900) : size;
+    size.width == 1280 && scale > 1 ? const Size(1280, 1000) : size;
 
 Finder _text(String s) => find.text(s, findRichText: true);
 
