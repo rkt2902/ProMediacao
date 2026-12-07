@@ -140,7 +140,7 @@ Código: `send-request-email/index.ts`, `_shared/request_email.ts` (copy e HTML,
 
 Erros: `{ "error": { "code": "..." } }` com códigos fixos (`forbidden`, `invalid_input`, `already_client`, `declined`, `not_pending`, `too_soon` com `retry_after_seconds`, `send_failed`, `cannot_invite`, `not_found`, `server_error`). Nunca há texto técnico.
 
-## `account-deletion` (feature 007a, tarefa 1b; POR PUBLICAR): apagar a conta
+## `account-deletion` (feature 007a, tarefa 1b; publicada a 07/12, ACTIVE com JWT; segredo, Vault e Redirect URL feitos; template do Magic Link por fazer, depende do Brevo): apagar a conta
 
 Emails do apagamento, cancelar pelo link do email, reautenticação por link mágico e o apagamento final. Lógica em `account-deletion/logic.ts` e copy dos emails em `account-deletion/emails.ts` (puros; teste: `node --experimental-strip-types supabase/tests/007a_deletion_check.mjs`). O lado da base de dados (RPCs, bloqueio, transação do apagamento) está na migração `20261207120000_007a_account_deletion.sql`, com o contrato completo no cabeçalho.
 

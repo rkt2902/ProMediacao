@@ -8,7 +8,8 @@
 --            auth.users apagado, conservação só do que o D2 diz, auditoria,
 --            tarefa agendada (pg_cron) e teste de cobertura.
 -- Data     : 2026-12-07
--- Estado   : NÃO APLICADA (o lead atualiza esta linha depois de aplicar).
+-- Estado   : APLICADA a 2026-12-07 pelo lead (API de gestão) e verificada ao
+--            vivo (queries 1 a 7; matriz 007a 35/0).
 -- Spec     : docs/features/007-apagar-conta/02-spec.md (stories 1 a 6),
 --            03-design.md ("Notas para o plano", matriz de estados),
 --            decisions.md (gates 1 e 2 da 007, 06/12).
