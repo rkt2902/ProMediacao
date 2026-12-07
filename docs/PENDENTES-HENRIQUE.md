@@ -2,7 +2,7 @@
 
 Lista única e sempre atualizada das tarefas que só o Henrique pode fazer (contas, pagamentos, decisões externas, testes com email e telemóvel reais). O lead atualiza este ficheiro no fim de cada feature e sempre que aparece ou fica feita uma tarefa. As concluídas passam para o fim, em "Feito".
 
-Atualizado: 2026-12-02
+Atualizado: 2026-12-07
 
 ## 1. Agora (desbloqueia o próximo trabalho)
 
@@ -38,7 +38,7 @@ Atualizado: 2026-12-02
 - [ ] **Checklist manual da 005a** (8 passos): `docs/features/005-pedidos-cliente/05-qa.md`, quando a app estiver online.
 
 - [ ] **Rever as listas do pedido público (006a):** os 36 modelos de automóvel "comuns" (os outros aparecem só pelo segmento, para não identificar a pessoa) e os distritos de baixa densidade (Beja, Bragança, Castelo Branco, Évora, Guarda, Portalegre). Estão na migração `supabase/migrations/20261204120000_006a_public_requests.sql` (tabela `public_request_options`); diz ao lead o que mudar.
-- [ ] **Rever as listas da 006b** (na migração `20261206120000_006b_offers.sql`, são dados e mudam-se sem nova versão da app): seguradoras, franquias de Automóvel e Multirriscos, motivos do prémio acima do máximo. Feriados de 2028 entram até ao fim de 2027.
+- [ ] **Rever as listas da 006b** (na migração `20261206120000_006b_offers.sql`, são dados e mudam-se sem nova versão da app): seguradoras, franquias de Automóvel e Multirriscos, motivos do prémio acima do máximo. Feriados: já há 2026 a 2028; os de 2029 em diante entram até ao fim de 2027 (o lead trata, só precisa de lembrete).
 
 - [ ] **Confirmar o formato do n.º ASF** do escritório (assumido: 9 dígitos).
 
