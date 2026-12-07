@@ -243,8 +243,6 @@ void main() {
       () {
         expect(AccountCopy.donePublic, isNot(contains('foram apagadas')));
       },
-      skip:
-          'BUG-4 (05-qa.md): copy afirma um apagamento que só acontece no fim',
     );
   });
 
@@ -311,9 +309,6 @@ void main() {
         expect(find.text(AccountCopy.linkCancelledTitle), findsOneWidget);
         expect(services.session.status, SessionStatus.signedIn);
       },
-      // BUG-5 (05-qa.md): a página termina a sessão de quem estiver neste
-      // navegador, mesmo que seja outra conta.
-      skip: true,
     );
   });
 }

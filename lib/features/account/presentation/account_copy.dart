@@ -184,7 +184,8 @@ abstract final class AccountCopy {
       ? 'O escritório com acesso deixou de ver os seus dados.'
       : 'Os $n escritórios com acesso deixaram de ver os seus dados.';
   static const donePublic =
-      'O seu pedido público foi cancelado e as ofertas foram apagadas.';
+      'O seu pedido público foi cancelado. '
+      'As ofertas recebidas são apagadas com a conta.';
   static const doneSessions = 'As sessões noutros aparelhos terminaram.';
   static const nextTitle = 'O que acontece a seguir';
   static String nextErased(int files, int requests) {

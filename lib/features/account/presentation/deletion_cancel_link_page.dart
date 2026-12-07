@@ -56,8 +56,14 @@ class _DeletionCancelLinkPageState extends State<DeletionCancelLinkPage> {
           _state = _LinkState.cancelled;
           _email = r.email;
         });
-        // O servidor terminou todas as sessões: esta também acaba aqui.
-        if (services.session.status == SessionStatus.signedIn) {
+        // O servidor terminou as sessões da conta cancelada: só esta acaba
+        // aqui se for dessa conta (pode haver outra pessoa neste navegador).
+        final current = services.session.session?.email;
+        final cancelled = r.email;
+        if (services.session.status == SessionStatus.signedIn &&
+            current != null &&
+            cancelled != null &&
+            current.trim().toLowerCase() == cancelled.trim().toLowerCase()) {
           await services.session.signOut();
         }
       } else {
