@@ -33,6 +33,9 @@
 --        aparecem em nenhuma coluna de texto/json de public, private, auth,
 --        storage nem na fila do pg_net
 --   X07  o pedido à função (pg_net) não leva dados pessoais
+--
+-- Resultado ao vivo a 2026-12-07: "QA 007a extra: 4 PASS, 1 FAIL, 2 RISCO
+-- (de 7 linhas)". FAIL: X01 (BUG-1 do 05-qa.md). RISCO: X02 (BUG-3) e X04.
 -- =============================================================================
 
 do $qa$
@@ -198,8 +201,8 @@ begin
       || ' notas=' || pg_temp.qx_val(format('select count(*) from public.client_office_notes where client_id = %L', v_c))
       || ' url=' || pg_temp.qx_val(format('select count(*) from public.file_for_signed_url(%L)', f_c));
   v_t := replace(v_t, 'ok', 'criado');
-  v_out := v_out || pg_temp.qx_chk('X03', 'MA', 'carência: o escritório não cria pedidos para o cliente, não lê as notas nem assina URLs dos ficheiros',
-    'erro notas=0 url=erro', v_t);
+  v_out := v_out || pg_temp.qx_chk('X03', 'MA', 'carência: o escritório não cria pedidos para o cliente, não lê as notas nem assina URLs dos ficheiros (0 linhas = sign-file-url responde 404)',
+    'erro notas=0 url=0', v_t);
 
   -- ---------------------------------------------------------------------------
   -- X04. Sessão terminada noutro aparelho (s_c2 apagada no pedido) com o
