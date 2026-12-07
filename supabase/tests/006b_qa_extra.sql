@@ -6,8 +6,10 @@
 -- Spec     : docs/features/006-pedido-publico/02-spec.md (stories 3.4-3.9,
 --            5.6-5.10, 6, 7.3 e a matriz da story 9); completa
 --            supabase/tests/006b_isolation_matrix.sql (não repete os casos dela)
--- Requer   : 001 a 006a2, 20261206120000_006b_offers e
---            20261206140000_006b2_qa_fixes (correções do BUG-2, R2, R3, R4/R5).
+-- Requer   : 001 a 006a2, 20261206120000_006b_offers,
+--            20261206140000_006b2_qa_fixes (correções do BUG-2, R2, R3, R4/R5)
+--            e 20261207140000_006b4_contact_filter (R4 em parte e R5, 07/12:
+--            casos Q08e, Q08f e a Q08d nova).
 --
 -- COMO CORRER (lead; SQL Editor do Supabase ou API de gestão, como postgres)
 --   Colar o ficheiro inteiro e correr. TERMINA SEMPRE EM ERRO, de propósito: o
@@ -32,8 +34,10 @@
 --   RISCO o comportamento é o descrito em "esperado" e fica para decisão (não
 --         é bug pela letra da spec; ver os riscos do 05-qa-006b.md).
 --
--- Esperado depois da 006b2: "QA 006b extra: 18 PASS, 0 FAIL, 2 RISCO (de
--- 20 linhas)". RISCO: Q11 (para o gate 4) e Q08d (contornos aceites).
+-- Esperado depois da 006b4: "QA 006b extra: 20 PASS, 0 FAIL, 2 RISCO (de
+-- 22 linhas)". RISCO: Q11 (R1, aceite pelo lead) e Q08d (contornos aceites).
+-- Com a 006b2 mas sem a 006b4: 18 PASS, 3 FAIL (Q08e, Q08f e Q08d), 1 RISCO
+-- (é esse o sinal de que falta aplicar a 006b4).
 --
 -- O que acrescenta à matriz
 --   Q01  bloquear pelo resumo quando a pessoa já é conhecida pelo nome: a
@@ -50,7 +54,9 @@
 --        (R3, 006b2)
 --   Q08  filtro de contactos: variantes apanhadas; NFKC, "procure-nos" e
 --        telefones internacionais (R4, 006b2); valores que não são telefone
---        (R5, 006b2); contornos aceites (RISCO)
+--        (R5, 006b2); telefone com pontos, 351 sem "+", carateres invisíveis
+--        (Q08e, 006b4); valores redondos sem € e outros números que não são
+--        telefone (Q08f, 006b4); contornos aceites (Q08d, RISCO)
 --   Q09  admin e outro escritório nas RPCs novas: 0 linhas / recusado
 --   Q10  escritório que desliga a adesão: a oferta continua escolhível (4.3);
 --        suspenso: "indisponível" e não se escolhe
@@ -455,11 +461,31 @@ begin
   v_out := v_out || pg_temp.qa6bx_chk('Q08c', 'servidor',
     'nota (R5, 006b2): valores com espaço, / ou ponto, ou seguidos de €/euros, não são telefone; "Falta-me" não é contacto',
     'false,false,false,false,false,false,false,false,false,false', v_t);
+  -- Q08e/Q08f (006b4, decisão do lead de 07/12: R4 em parte, R5)
+  v_t := (select string_agg(private.offer_text_has_contact(s)::text, ',' order by n)
+          from unnest(array['912.345.678', '22.345.67.89', '9 1 2.3 4 5-6 7 8', '+351.912.345.678',
+                            '00351.912.345.678', '351 912 345 678', '351912345678', '(351) 912 345 678',
+                            '９１２.３４５.６７８', '9' || chr(8203) || '1' || chr(8203) || '2345678',
+                            '912' || chr(173) || '345' || chr(65279) || '678', 'Procurem-nos em Braga',
+                            'PROCURE' || chr(8212) || 'NOS', 'procura-me', 'Linha 213 450 000',
+                            'fixo 253 000 001']) with ordinality as t(s, n));
+  v_out := v_out || pg_temp.qa6bx_chk('Q08e', 'servidor',
+    'nota (R4/R5, 006b4): telefone com pontos, 351 com ou sem +/00, largura total com pontos, carateres invisíveis, "procurem-nos" com travessão, acabado em 000',
+    'true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true', v_t);
+  v_t := (select string_agg(private.offer_text_has_contact(s)::text, ',' order by n)
+          from unnest(array['Capital de 250 000 000', 'Capital 900.000.000', 'Capital 1.250.000.000 €',
+                            'Capital ３００.０００.０００', 'Capital 100 000 000', 'Apólice 9123456789',
+                            'Apólice 1234567890', 'Válida de 2026-12-07 a 2027-01-06',
+                            'Código postal 4700-123 Braga', 'Prémio entre 312,50 € e 380,00 €',
+                            'Franquia 2.500 €', 'NIF 501 234 567']) with ordinality as t(s, n));
+  v_out := v_out || pg_temp.qa6bx_chk('Q08f', 'servidor',
+    'nota (R5, 006b4): 9 algarismos acabados em seis zeros (com espaço ou ponto, sem €), 10 algarismos, datas, código postal, valores e NIF não são telefone',
+    'false,false,false,false,false,false,false,false,false,false,false,false', v_t);
   v_t := (select string_agg(private.offer_text_has_contact(s)::text, ',' order by n)
           from unnest(array['nove um dois três quatro cinco seis sete oito', 'joao silva no gmail',
-                            '912.345.678', 'Capital de 250 000 000']) with ordinality as t(s, n));
+                            'linha 213 000 000', 'Capital de 250 500 000']) with ordinality as t(s, n));
   v_out := v_out || pg_temp.qa6bx_risk('Q08d', 'servidor',
-    'nota: contornos aceites pelo lead (número por extenso, email sem @, telefone com pontos) e o falso positivo que sobra (9 algarismos com espaços, sem €)',
+    'nota: contornos aceites pelo lead (número por extenso, email sem @, telefone acabado em seis zeros) e o falso positivo que sobra (9 algarismos começados por 2/3/8/9, sem €, não redondos)',
     'false,false,false,true', v_t);
 
   -- ---------------------------------------------------------------------------
