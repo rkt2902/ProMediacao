@@ -27,6 +27,9 @@ class LabeledField extends StatelessWidget {
     this.trailing,
     this.autofocus = false,
     this.optional = false,
+    this.textCapitalization = TextCapitalization.none,
+    this.autocorrect = true,
+    this.enableSuggestions = true,
   });
 
   final String label;
@@ -55,6 +58,10 @@ class LabeledField extends StatelessWidget {
   /// Acrescenta " (opcional)" ao rótulo, a 400 `tintaMedia`.
   final bool optional;
 
+  final TextCapitalization textCapitalization;
+  final bool autocorrect;
+  final bool enableSuggestions;
+
   @override
   Widget build(BuildContext context) {
     final hasError = errorText != null;
@@ -80,6 +87,9 @@ class LabeledField extends StatelessWidget {
               enabled: enabled,
               keyboardType: keyboardType,
               textInputAction: textInputAction,
+              textCapitalization: textCapitalization,
+              autocorrect: autocorrect,
+              enableSuggestions: enableSuggestions,
               autofillHints: autofillHints,
               inputFormatters: inputFormatters,
               onChanged: onChanged,

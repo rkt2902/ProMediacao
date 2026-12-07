@@ -648,6 +648,9 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
               focusNode: _wordFocus,
               readOnly: requesting,
               textInputAction: TextInputAction.done,
+              textCapitalization: TextCapitalization.characters,
+              autocorrect: false,
+              enableSuggestions: false,
               errorText: c.fieldError ? AccountCopy.fieldError : null,
               onChanged: (_) => c.clearFieldError(),
               // Enter não submete: sem botão por defeito.
