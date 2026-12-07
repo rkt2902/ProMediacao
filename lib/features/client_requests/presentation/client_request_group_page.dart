@@ -230,9 +230,29 @@ class _OfficeRow extends StatelessWidget {
     final String action;
     if (r.status == ClientRequestStatus.declined && !r.accessWithdrawn) {
       action = ClientRequestGroupCopy.view;
-      status = Text(
-        ClientRequestGroupCopy.refused,
-        style: AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia),
+      // Estado com ícone + palavra (polimento da 006b), como a linha
+      // "não pode aceitar" do pedido público (`block`).
+      status = Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Padding(
+            padding: EdgeInsets.only(top: AppSpace.s4 / 2),
+            child: ExcludeSemantics(
+              child: Icon(
+                Icons.block,
+                size: AppSize.iconePequeno,
+                color: AppColors.tintaMedia,
+              ),
+            ),
+          ),
+          const SizedBox(width: AppSpace.s8),
+          Expanded(
+            child: Text(
+              ClientRequestGroupCopy.refused,
+              style: AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia),
+            ),
+          ),
+        ],
       );
     } else if (!r.showsStatus) {
       action = ClientRequestGroupCopy.view;

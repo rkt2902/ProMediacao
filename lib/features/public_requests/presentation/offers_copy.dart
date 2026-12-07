@@ -8,7 +8,7 @@ import 'public_requests_copy.dart';
 abstract final class OffersCopy {
   // ---- Linha de estado (ecrã 9) ---------------------------------------------
   static String withOffers(int n) =>
-      '$n ${n == 1 ? 'oferta' : 'ofertas'}. Pode escolher já.';
+      '$n\u00a0${n == 1 ? 'oferta' : 'ofertas'}. Pode escolher já.';
   static String withOffersDetail(DateTime? until) =>
       '${until == null ? 'Aceita ofertas' : 'Aceita ofertas até ${pubDate(until)}'}'
       '; fecha mais cedo se chegar a 3.';
@@ -44,7 +44,8 @@ abstract final class OffersCopy {
   static String endedNoChoice(DateTime? d) =>
       'Terminou sem escolha${d == null ? '' : ' a ${pubDate(d)}'}';
 
-  static String subtitleOffers(int n) => '$n ${n == 1 ? 'oferta' : 'ofertas'}';
+  static String subtitleOffers(int n) =>
+      '$n\u00a0${n == 1 ? 'oferta' : 'ofertas'}';
 
   // ---- Comparação Indicativo | Confirmado -----------------------------------
   static const indicative = 'Indicativo';
@@ -66,7 +67,9 @@ abstract final class OffersCopy {
       'validade.';
   static String overThresholdBody(String office) =>
       overThresholdDetail.replaceFirst('{office}', office);
-  static const withdrawAndBack = 'Retirar acesso e voltar às ofertas';
+  // Polimento da 006b: "Retirar acesso e voltar às ofertas" ficava cortado a
+  // 390; a frase do aviso já diz que volta às outras ofertas.
+  static const withdrawAndBack = 'Retirar o acesso';
   static String withdrawTitle(String office) => 'Retirar o acesso a $office?';
   static String withdrawMessage(String typeName) =>
       'O escritório deixa de ver os seus dados e o pedido de $typeName que '
@@ -123,7 +126,7 @@ abstract final class OffersCopy {
   static const notSeenChose =
       'Já não é visto pelos escritórios aderentes: escolheu uma oferta.';
   static String notSeenThree(int n) =>
-      'Já não é visto pelos escritórios aderentes: chegou a $n ofertas.';
+      'Já não é visto pelos escritórios aderentes: chegou a $n\u00a0ofertas.';
   static List<String> sheetFooter(MyPublicRequest r, DateTime now) {
     final base = PublicRequestsCopy.sheetFooter(r, now);
     final tail = switch (r.phase) {

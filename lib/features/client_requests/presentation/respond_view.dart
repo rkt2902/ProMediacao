@@ -526,9 +526,9 @@ class _RespondViewState extends State<RespondView> {
                   runSpacing: AppSpace.s4,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    if (_refused && !c.accessWithdrawn)
-                      Text(RespondCopy.refusedTitle, style: AppType.corpoForte)
-                    else
+                    // Recusado: o estado vive só no aviso, logo a seguir
+                    // (polimento da 006b: a frase aparecia duas vezes).
+                    if (!_refused || c.accessWithdrawn)
                       const StatusStamp(status: StampStatus.acessoRetirado),
                     if (d.accessWithdrawnAt != null)
                       Text(

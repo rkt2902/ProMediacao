@@ -260,86 +260,104 @@ class _PremiumConfirmSectionState extends State<PremiumConfirmSection> {
             ],
           ),
         ],
-        const SizedBox(height: AppSpace.s16),
-        Text(
-          MediatorOffersCopy.yourOffer(
-            offerPremiumText(offer) ?? '—',
-            offer.insurerLabel,
-          ),
-          style: AppType.corpoForte,
-        ),
-        const SizedBox(height: AppSpace.s16),
-        ConstrainedBox(
-          constraints: const BoxConstraints(
-            maxWidth: AppSize.larguraFormulario,
-          ),
+        const SizedBox(height: AppSpace.s24),
+        // A área de trabalho vive numa folha (polimento da 006b, regra
+        // "Hierarquia e separação"): a página mistura leitura e trabalho.
+        WorkSheet(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
-              LabeledField(
-                label: MediatorOffersCopy.premiumLabel,
-                controller: _text,
-                enabled: !busy,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
+              Text(
+                MediatorOffersCopy.yourOffer(
+                  offerPremiumText(offer) ?? '—',
+                  offer.insurerLabel,
                 ),
-                errorText: premiumError,
-                trailing: const Text(MediatorOffersCopy.euro),
-                onChanged: c.setPremium,
+                style: AppType.corpoForte,
               ),
-              if (deviationText != null) ...[
-                const SizedBox(height: AppSpace.s8),
-                Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    deviationText,
-                    style: deviation == PremiumDeviation.aboveMax
-                        ? AppType.corpoForte
-                        : muted,
+              const SizedBox(height: AppSpace.s16),
+              // Align: numa coluna `stretch` a largura apertada anulava os 400.
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: AppSize.larguraFormulario,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      LabeledField(
+                        label: MediatorOffersCopy.premiumLabel,
+                        controller: _text,
+                        enabled: !busy,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        errorText: premiumError,
+                        // Centrado na altura do campo (o sufixo tem 48 de altura mínima).
+                        trailing: const Center(
+                          widthFactor: 1,
+                          child: Text(MediatorOffersCopy.euro),
+                        ),
+                        onChanged: c.setPremium,
+                      ),
+                      if (deviationText != null) ...[
+                        const SizedBox(height: AppSpace.s8),
+                        Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            deviationText,
+                            style: deviation == PremiumDeviation.aboveMax
+                                ? AppType.corpoForte
+                                : muted,
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
+              ),
+              AnimatedSize(
+                duration: AppMotion.resolve(context, AppMotion.base),
+                curve: AppMotion.mudar,
+                alignment: Alignment.topCenter,
+                child: c.reasonRequired
+                    ? Padding(
+                        padding: const EdgeInsets.only(top: AppSpace.s24),
+                        child: _reasons(reasonError),
+                      )
+                    : const SizedBox(width: double.infinity),
+              ),
+              const SizedBox(height: AppSpace.s24),
+              Text(MediatorOffersCopy.premiumSupport, style: muted),
+              if (superseded || c.error == PremiumError.notFound) ...[
+                const SizedBox(height: AppSpace.s16),
+                InlineNotice(
+                  kind: NoticeKind.aviso,
+                  message: superseded
+                      ? MediatorOffersCopy.superseded
+                      : MediatorOffersCopy.requestGone,
+                ),
+              ] else if (c.error == PremiumError.refused) ...[
+                const SizedBox(height: AppSpace.s16),
+                InlineNotice(
+                  kind: NoticeKind.aviso,
+                  message: MediatorOffersCopy.refusedMeanwhile,
+                ),
               ],
+              const SizedBox(height: AppSpace.s24),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: PrimaryButton(
+                  label: MediatorOffersCopy.confirmAction,
+                  loading: c.phase == PremiumPhase.sending,
+                  loadingLabel: MediatorOffersCopy.confirming,
+                  onPressed: c.canConfirm ? _confirm : null,
+                  disabledReason: disabledReason,
+                ),
+              ),
             ],
-          ),
-        ),
-        AnimatedSize(
-          duration: AppMotion.resolve(context, AppMotion.base),
-          curve: AppMotion.mudar,
-          alignment: Alignment.topCenter,
-          child: c.reasonRequired
-              ? Padding(
-                  padding: const EdgeInsets.only(top: AppSpace.s24),
-                  child: _reasons(reasonError),
-                )
-              : const SizedBox(width: double.infinity),
-        ),
-        const SizedBox(height: AppSpace.s24),
-        Text(MediatorOffersCopy.premiumSupport, style: muted),
-        if (superseded || c.error == PremiumError.notFound) ...[
-          const SizedBox(height: AppSpace.s16),
-          InlineNotice(
-            kind: NoticeKind.aviso,
-            message: superseded
-                ? MediatorOffersCopy.superseded
-                : MediatorOffersCopy.requestGone,
-          ),
-        ] else if (c.error == PremiumError.refused) ...[
-          const SizedBox(height: AppSpace.s16),
-          InlineNotice(
-            kind: NoticeKind.aviso,
-            message: MediatorOffersCopy.refusedMeanwhile,
-          ),
-        ],
-        const SizedBox(height: AppSpace.s24),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: PrimaryButton(
-            label: MediatorOffersCopy.confirmAction,
-            loading: c.phase == PremiumPhase.sending,
-            loadingLabel: MediatorOffersCopy.confirming,
-            onPressed: c.canConfirm ? _confirm : null,
-            disabledReason: disabledReason,
           ),
         ),
       ],
