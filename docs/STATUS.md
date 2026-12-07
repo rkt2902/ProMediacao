@@ -1,6 +1,6 @@
 # Estado do projeto
 
-Atualizado: 2026-12-06 (troca de chat a pedido do Henrique; tudo no `main`, menos a app da 007a em curso, guardada em `docs/wip/007a-app-wip.patch`)
+Atualizado: 2026-12-07 (chat novo; branch `ccr-c95f89eb-7an7f3` a partir do `main`)
 
 ## Agora
 
@@ -11,14 +11,14 @@ Atualizado: 2026-12-06 (troca de chat a pedido do Henrique; tudo no `main`, meno
 - Testes: `flutter test --exclude-tags design-review` 1190 verdes; `flutter analyze` só com os 6 erros antigos de `spike/004_extraction/pdfrx_probe`. Goldens da 001 a 004a regenerados (`test/design_review/`).
 - Uso: último registo (36.º, 02/12) janela nova; ver `docs/usage-log.md`.
 
-## Ponto de retoma (06/12, noite, chat novo)
+## Ponto de retoma (07/12)
 
-Branch: partir do `main` (tudo integrado a 06/12). O branch da sessão anterior era `ccr-bd31650b-6ydnwu`.
+Branch: `ccr-c95f89eb-7an7f3` (a partir do `main`, PR #11).
 
 1. **007a Apagar a conta** (`docs/features/007-apagar-conta/04-plan.md`):
-   - **Gate 3 APROVADO pelo Henrique a 06/12 ("Aplica e configura"), ainda NÃO aplicado.** Fazer pela ordem: aplicar `supabase/migrations/20261207120000_007a_account_deletion.sql` (API de gestão); publicar a função `account-deletion` e a `create-client` (resposta neutra a `client_unavailable`, já no repositório, por publicar); definir o segredo `ACCOUNT_DELETION_CRON_SECRET` (valor aleatório, nunca no chat) e os 3 `vault.create_secret` do cabeçalho da migração; acrescentar `{origem da app}/cliente/conta/apagar` às Redirect URLs do Auth (passo a passo em `supabase/functions/README.md`, secção account-deletion; o template do Magic Link fica para quando houver Brevo e domínio). Verificar ao vivo com as queries 1 a 8 do fim da migração e `supabase/tests/007a_isolation_matrix.sql` (esperado 35/0); registar em `docs/decisions.md`.
-   - **App (tarefa 2) a meio:** o trabalho está em `docs/wip/007a-app-wip.patch` (27 ficheiros; aplica-se limpo com `git apply docs/wip/007a-app-wip.patch` sobre o `main`). Com o patch aplicado, 54 testes falhavam (sobretudo `test/features/auth/auth_screens_test.dart` e `qa_fixes_test.dart`, mais 1 em `router_002`, `router_006a` e `client_request_page_test`): retomar com um flutter-dev (opus), acabar os ecrãs, pôr os testes verdes, apagar o patch. Depois QA (opus) e polimento.
-2. **006b** (`docs/features/006-pedido-publico/04-plan-006b.md`, QA em `05-qa-006b.md`): `006b2` e `006b3` aplicadas e verificadas ao vivo a 06/12 (006b3 10/0, 006b 43/0). Falta: flutter-dev usa `status`/`refused_at` do `get_request` no BUG-6 da app (`client_request_group_page.dart`, `respond_view.dart`) e a barra fixa "Enviar" escondida num pedido recusado (`client_request_page.dart`), e tira o `skip` de `test/features/client_requests/qa_006b_refused_test.dart`; reteste do QA; polimento (designer opus; renders ainda com 13% → 14%); gate 4 com o risco Q11 (o escritório percebe que houve uma escolha).
+   - **Gate 3 FEITO a 07/12** (ver `docs/decisions.md`): migração aplicada e verificada ao vivo (matriz 007a 35/0, regressão toda verde), `account-deletion` v1 e `create-client` v6 publicadas, segredo do cron e Vault definidos (ping 200), Redirect URL `localhost:8080/cliente/conta/apagar`. Falta só o template do Magic Link (ramo "apagar"), quando houver Brevo e domínio.
+   - **App (tarefa 2) EM CURSO** (flutter-dev opus, lançado a 07/12, no diretório principal): aplicar `docs/wip/007a-app-wip.patch`, pôr os testes verdes, acabar os ecrãs. Se a sessão parar a meio: ver `git status` (o patch pode já estar aplicado; se `docs/wip/` ainda existir e o código não, recomeçar com `git apply`). Depois: QA (opus), polimento (designer opus), gate 4.
+2. **006b** (`docs/features/006-pedido-publico/04-plan-006b.md`, QA em `05-qa-006b.md`): `006b2` e `006b3` aplicadas e verificadas ao vivo a 06/12 (006b3 10/0, 006b 43/0). **BUG-6 da app EM CURSO a 07/12** (flutter-dev sonnet, numa worktree; o lead junta o branch dela). Falta: flutter-dev usa `status`/`refused_at` do `get_request` no BUG-6 da app (`client_request_group_page.dart`, `respond_view.dart`) e a barra fixa "Enviar" escondida num pedido recusado (`client_request_page.dart`), e tira o `skip` de `test/features/client_requests/qa_006b_refused_test.dart`; reteste do QA; polimento (designer opus; renders ainda com 13% → 14%); gate 4 com o risco Q11 (o escritório percebe que houve uma escolha).
 3. Antes de clientes reais: chave Turnstile (registo fechado desde 05/12), Brevo + domínio (emails da 007a), parecer jurídico, rever as listas da 006b (`PENDENTES-HENRIQUE.md`).
 
 ## Como retomar (chat novo)
