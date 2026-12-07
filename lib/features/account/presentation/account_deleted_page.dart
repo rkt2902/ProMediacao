@@ -43,7 +43,7 @@ class AccountDeletedPage extends StatelessWidget {
           AccountCopy.deletedComeBack,
           style: AppType.corpo.copyWith(color: AppColors.tintaMedia),
         ),
-        const SizedBox(height: AppSpace.s24),
+        const SizedBox(height: AppSpace.s32),
         SecondaryButton(
           label: AccountCopy.createAccount,
           principal: true,

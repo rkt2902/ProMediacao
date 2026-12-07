@@ -427,9 +427,14 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
         ],
       );
     }
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: AppSize.larguraFormulario),
-      child: ButtonPair(fill: true, first: keep, second: action),
+    // Lado a lado em `larguraFormulario`, alinhados ao início da folha, com
+    // larguras iguais (o par escolhe por espaço; a 1.3 pode empilhar).
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: AppSize.larguraFormulario),
+        child: ButtonPair(fill: true, first: keep, second: action),
+      ),
     );
   }
 
@@ -439,7 +444,7 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
   Widget _keepButton({bool enabled = true}) => SecondaryButton(
     label: AccountCopy.keepAccount,
     principal: true,
-    expand: _compact,
+    expand: true,
     onPressed: enabled ? _keep : null,
   );
 
@@ -481,7 +486,7 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
             loadingLabel: AccountCopy.sendingLink,
             loading: c.sendingLink,
             principal: true,
-            expand: _compact,
+            expand: true,
             onPressed: online ? c.sendLink : null,
             disabledReason: online ? null : AccountCopy.offlineReason,
           ),
@@ -508,11 +513,11 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
                 padding: EdgeInsets.only(top: AppSpace.s4 / 2),
                 child: Icon(
                   Icons.mail_outline,
-                  size: AppSize.icone,
+                  size: AppSize.iconePequeno,
                   color: AppColors.tinta,
                 ),
               ),
-              const SizedBox(width: AppSpace.s12),
+              const SizedBox(width: AppSpace.s8),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -631,20 +636,23 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
           ),
         ],
         const SizedBox(height: AppSpace.s24),
-        ConstrainedBox(
-          constraints: const BoxConstraints(
-            maxWidth: AppSize.larguraFormulario,
-          ),
-          child: LabeledField(
-            label: AccountCopy.fieldLabel,
-            controller: _word,
-            focusNode: _wordFocus,
-            readOnly: requesting,
-            textInputAction: TextInputAction.done,
-            errorText: c.fieldError ? AccountCopy.fieldError : null,
-            onChanged: (_) => c.clearFieldError(),
-            // Enter não submete: sem botão por defeito.
-            onSubmitted: (_) {},
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: AppSize.larguraFormulario,
+            ),
+            child: LabeledField(
+              label: AccountCopy.fieldLabel,
+              controller: _word,
+              focusNode: _wordFocus,
+              readOnly: requesting,
+              textInputAction: TextInputAction.done,
+              errorText: c.fieldError ? AccountCopy.fieldError : null,
+              onChanged: (_) => c.clearFieldError(),
+              // Enter não submete: sem botão por defeito.
+              onSubmitted: (_) {},
+            ),
           ),
         ),
         const SizedBox(height: AppSpace.s24),
@@ -660,7 +668,7 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
               loadingLabel: AccountCopy.requesting,
               loading: requesting,
               principal: true,
-              expand: _compact,
+              expand: true,
               onPressed: online ? _delete : null,
               disabledReason: online ? null : AccountCopy.offlineReason,
             ),

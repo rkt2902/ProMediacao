@@ -23,7 +23,7 @@ class SessionController extends ChangeNotifier {
     DateTime Function()? now,
   }) : _prompts = prompts ?? MemoryPasswordPromptStore(),
        _pendingLookup = pendingRequest,
-       _marker = deletionMarker ?? SharedPrefsDeletionMarkerStore(),
+       _marker = deletionMarker ?? MemoryDeletionMarkerStore(),
        _now = now ?? DateTime.now;
 
   final AuthRepository _repo;

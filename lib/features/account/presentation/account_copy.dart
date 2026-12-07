@@ -217,6 +217,9 @@ abstract final class AccountCopy {
   // ---- Sem sessão ------------------------------------------------------------
   static const linkCancelledTitle = 'Apagamento cancelado';
   static const linkCancelledBody = 'A sua conta continua. Nada foi apagado.';
+  static const linkCancelledDetail =
+      'Os escritórios não voltaram a ter acesso aos seus dados. Se quiser '
+      'partilhar de novo, aceite o próximo pedido de cada um.';
   static const linkInvalidTitle = 'Este link já não é válido';
   static const linkInvalidBody =
       'Entre na sua conta para ver o estado do apagamento. Se ainda estiver '

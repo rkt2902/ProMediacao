@@ -165,21 +165,30 @@ class _GracePageState extends State<GracePage> {
           alignment: AlignmentDirectional.centerStart,
           child: SizedBox(
             width: compact ? double.infinity : AppSize.larguraFormulario,
-            child: PrimaryButton(
-              label: AccountCopy.cancelDeletion,
-              loadingLabel: AccountCopy.cancelling,
-              loading: c.cancelling,
-              principal: true,
-              expand: true,
-              onPressed: online ? c.cancel : null,
-              disabledReason: online ? null : AccountCopy.cancelOffline,
+            // A consequência fica colada ao botão, à largura dele.
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                PrimaryButton(
+                  label: AccountCopy.cancelDeletion,
+                  loadingLabel: AccountCopy.cancelling,
+                  loading: c.cancelling,
+                  principal: true,
+                  expand: true,
+                  onPressed: online ? c.cancel : null,
+                  disabledReason: online ? null : AccountCopy.cancelOffline,
+                ),
+                const SizedBox(height: AppSpace.s8),
+                Text(
+                  AccountCopy.cancelHint,
+                  style: AppType.corpoPequeno.copyWith(
+                    color: AppColors.tintaMedia,
+                  ),
+                ),
+              ],
             ),
           ),
-        ),
-        const SizedBox(height: AppSpace.s8),
-        Text(
-          AccountCopy.cancelHint,
-          style: AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia),
         ),
         if (c.cancelError) ...[
           const SizedBox(height: AppSpace.s16),

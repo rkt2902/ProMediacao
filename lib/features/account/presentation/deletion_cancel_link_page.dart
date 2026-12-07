@@ -108,11 +108,11 @@ class _DeletionCancelLinkPageState extends State<DeletionCancelLinkPage> {
                 padding: EdgeInsets.only(top: AppSpace.s4 / 2),
                 child: Icon(
                   Icons.check_circle_outline,
-                  size: AppSize.icone,
+                  size: AppSize.iconePequeno,
                   color: AppColors.tinta,
                 ),
               ),
-              const SizedBox(width: AppSpace.s12),
+              const SizedBox(width: AppSpace.s8),
               Expanded(
                 child: Text(
                   AccountCopy.linkCancelledBody,
@@ -121,9 +121,9 @@ class _DeletionCancelLinkPageState extends State<DeletionCancelLinkPage> {
               ),
             ],
           ),
-          const SizedBox(height: AppSpace.s16),
-          Text(AccountCopy.cancelledDetail, style: AppType.corpo),
           const SizedBox(height: AppSpace.s24),
+          Text(AccountCopy.linkCancelledDetail, style: AppType.corpo),
+          const SizedBox(height: AppSpace.s32),
           _signIn(),
         ],
         _LinkState.invalid => [
