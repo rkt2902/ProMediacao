@@ -306,12 +306,30 @@ class _PremiumConfirmSectionState extends State<PremiumConfirmSection> {
                         const SizedBox(height: AppSpace.s8),
                         Semantics(
                           liveRegion: true,
-                          child: Text(
-                            deviationText,
-                            style: deviation == PremiumDeviation.aboveMax
-                                ? AppType.corpoForte
-                                : muted,
-                          ),
+                          child: deviation == PremiumDeviation.aboveMax
+                              ? Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Padding(
+                                      padding: EdgeInsets.only(
+                                        top: AppSpace.s4 / 2,
+                                      ),
+                                      child: Icon(
+                                        Icons.warning_amber,
+                                        size: AppSize.iconePequeno,
+                                        color: AppColors.estadoPendente,
+                                      ),
+                                    ),
+                                    const SizedBox(width: AppSpace.s8),
+                                    Expanded(
+                                      child: Text(
+                                        deviationText,
+                                        style: AppType.corpoForte,
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              : Text(deviationText, style: muted),
                         ),
                       ],
                     ],

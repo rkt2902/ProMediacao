@@ -25,10 +25,7 @@ Future<void> openPublicBlocks(BuildContext context) async {
     await router.push<void>(AppRoutes.mediatorPublicBlocks);
     return;
   }
-  await showSideSheet<void>(
-    context,
-    builder: (_) => const PublicBlocksView(),
-  );
+  await showSideSheet<void>(context, builder: (_) => const PublicBlocksView());
 }
 
 /// "Bloqueados por pedido público" (006b, ecrã 17): uma linha por bloqueio,
@@ -198,6 +195,8 @@ class _PublicBlocksViewState extends State<PublicBlocksView> {
         break;
     }
     return RuledList(
+      // Na folha lateral, a régua do cabeçalho já fecha por cima.
+      topRule: widget.asPage,
       children: [
         for (final b in c.items)
           _BlockRow(key: ValueKey(b.blockId), block: b, controller: c),

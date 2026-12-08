@@ -375,6 +375,7 @@ class _OfferFormPageState extends State<OfferFormPage> {
             ],
             value: c.insurer,
             enabled: !loading && !locked,
+            hideLabel: true,
             helperText: MediatorOffersCopy.insurerHelp,
             errorText: _err(OfferField.insurer),
             onChanged: c.setInsurer,

@@ -27,7 +27,8 @@ abstract final class MediatorOffersCopy {
   static const give = 'Dar oferta';
   static const giveOffline =
       'Sem ligação. Pode dar a oferta quando a ligação voltar.';
-  static String sentOn(DateTime d) => 'Oferta enviada a ${AppDates.dateTime(d)}';
+  static String sentOn(DateTime d) =>
+      'Oferta enviada a ${AppDates.dateTime(d)}';
   static const canEditNote =
       'Pode alterá-la uma vez enquanto o pedido estiver aberto.';
   static const edit = 'Alterar a oferta';
@@ -101,7 +102,8 @@ abstract final class MediatorOffersCopy {
   static const previewSide =
       'O cliente vê as ofertas por ordem de chegada, sem nenhuma em '
       'destaque. O escritório nunca vê as outras.';
-  static const barLine = 'O cliente vê a oferta com o nome do escritório e o '
+  static const barLine =
+      'O cliente vê a oferta com o nome do escritório e o '
       'n.º ASF.';
   static const barSub =
       'Pode alterá-la uma vez enquanto o pedido estiver aberto.';
@@ -168,8 +170,7 @@ abstract final class MediatorOffersCopy {
     OfferFieldError.maxMissing => 'Escreva o prémio máximo.',
     OfferFieldError.maxInvalid =>
       'Escreva o prémio máximo em euros, por exemplo 520 ou 520,50.',
-    OfferFieldError.maxBelowMin =>
-      'O máximo tem de ser maior do que o mínimo.',
+    OfferFieldError.maxBelowMin => 'O máximo tem de ser maior do que o mínimo.',
     OfferFieldError.maxAboveRatio =>
       maxAllowed == null
           ? 'O máximo não pode passar de 1,35 vezes o mínimo.'
@@ -213,6 +214,11 @@ abstract final class MediatorOffersCopy {
   static const stampExpired = 'Expirada';
   static const stampCancelled = 'Cancelado';
   static String byClient(DateTime d) => 'Pelo cliente, a ${AppDates.date(d)}';
+  static String sentOnDay(DateTime d) => 'Enviada a ${AppDates.date(d)}';
+  static String validUntilOn(DateTime d) => 'Válida até ${AppDates.date(d)}';
+  static String chosenOn(DateTime d) => 'Escolhida a ${AppDates.date(d)}';
+  static String requestClosedOn(DateTime d) =>
+      'Pedido fechado a ${AppDates.date(d)}';
   static String myOffersShown(int shown, int total) =>
       'A mostrar $shown de $total';
   static String offerPremium(OfficeOffer o) {
@@ -316,9 +322,8 @@ abstract final class MediatorOffersCopy {
   static const refuseFailed =
       'Não foi possível recusar o pedido. Nada foi alterado. Tente de novo.';
   static const refuseNotAllowed = 'Este pedido já não pode ser recusado.';
-  static String refusedLine(DateTime? d) => d == null
-      ? 'Pedido recusado.'
-      : 'Pedido recusado a ${AppDates.date(d)}.';
+  static String refusedLine(DateTime? d) =>
+      d == null ? 'Pedido recusado.' : 'Pedido recusado a ${AppDates.date(d)}.';
   static const refusedNote =
       'O cliente vê que o escritório não pode aceitar o pedido. O acesso '
       'aos dados dele mantém-se até ele o retirar.';

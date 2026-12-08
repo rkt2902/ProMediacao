@@ -4,14 +4,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design/tokens.dart';
 import '../../../core/design/typography.dart';
-import '../../../core/format/dates.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../requests/application/my_offers_controller.dart';
 import '../../requests/domain/offer_models.dart';
 import 'offer_stamp.dart';
 import 'offers_copy.dart';
 import 'public_requests_copy.dart';
-import 'request_parts.dart';
 
 /// "As minhas ofertas" (006b, ecrã 15): 2.ª secção de Pedidos públicos. Só
 /// as ofertas deste escritório, das mais recentes, com o carimbo do estado.
@@ -152,9 +150,7 @@ class MyOffersSection extends StatelessWidget {
   _Layout _layout(double width, Breakpoint bp, double scale) {
     const gap = AppSpace.s16;
     final three =
-        width -
-        (AppSize.colunaEtapa + AppSize.colunaData) * scale -
-        2 * gap;
+        width - (AppSize.colunaEtapa + AppSize.colunaData) * scale - 2 * gap;
     final two = width - AppSize.colunaData * scale - gap;
     var level = switch (bp) {
       Breakpoint.largo => 3,
@@ -183,8 +179,10 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     final style = AppType.rotulo.copyWith(color: AppColors.tintaMedia);
     const gap = SizedBox(width: AppSpace.s16);
-    Widget col(String text, double width) =>
-        SizedBox(width: width, child: Text(text, style: style));
+    Widget col(String text, double width) => SizedBox(
+      width: width,
+      child: Text(text, style: style),
+    );
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpace.s12),
       child: Row(
@@ -218,31 +216,81 @@ class _OfferRow extends StatelessWidget {
   final VoidCallback onOpenPublic;
   final VoidCallback onOpenRequest;
 
-  DateTime? get _when =>
-      offer.status == OfficeOfferStatus.sent
-      ? (offer.content.createdAt ?? offer.statusAt)
-      : (offer.statusAt ?? offer.content.createdAt);
+  /// A linha de data por baixo do carimbo, com o verbo de cada estado.
+  /// `statusAt` é o envio, a escolha, o fecho, o fim da validade ou o
+  /// cancelamento, conforme o estado.
+  String? get _whenLine {
+    final c = offer.content;
+    final at = offer.statusAt ?? c.createdAt;
+    switch (offer.status) {
+      case OfficeOfferStatus.sent:
+        final until = c.validUntil;
+        if (until != null) return MediatorOffersCopy.validUntilOn(until);
+        final sent = c.createdAt ?? at;
+        return sent == null ? null : MediatorOffersCopy.sentOnDay(sent);
+      case OfficeOfferStatus.chosen:
+        return at == null ? null : MediatorOffersCopy.chosenOn(at);
+      case OfficeOfferStatus.notChosen:
+        return at == null ? null : MediatorOffersCopy.requestClosedOn(at);
+      case OfficeOfferStatus.expired:
+        final until = at ?? c.validUntil;
+        return until == null ? null : MediatorOffersCopy.validUntilOn(until);
+      case OfficeOfferStatus.cancelled:
+        return at == null ? null : MediatorOffersCopy.byClient(at);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final o = offer;
     final muted = AppType.registo.copyWith(color: AppColors.tintaMedia);
+    final mutedSmall = AppType.corpoPequeno.copyWith(
+      color: AppColors.tintaMedia,
+    );
     final wide = layout == _Layout.table3;
     final stacked = layout == _Layout.stacked;
-    final when = _when;
+    final when = _whenLine;
 
-    final request = Wrap(
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: AppSpace.s12,
-      children: [
-        NameLink(
-          label: o.typeName,
-          onPressed: onOpenPublic,
-          semanticsLabel:
-              '${o.typeName}, referência ${o.ref}, ${o.districtLabel}',
-        ),
-        Text('Ref. ${o.ref}', style: muted),
-      ],
+    final request = AppPressable(
+      onPressed: onOpenPublic,
+      semanticsLabel: '${o.typeName}, referência ${o.ref}, ${o.districtLabel}',
+      builder: (context, s) {
+        final strong = s.hovered || s.focused || s.pressed;
+        return ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: AppSize.alvoMinimo),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            widthFactor: 1,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: AppSpace.s12,
+                  children: [
+                    Text(
+                      o.typeName,
+                      style: AppType.corpoForte.copyWith(
+                        decoration: TextDecoration.underline,
+                        decorationColor: strong
+                            ? AppColors.tinta
+                            : AppColors.reguaForte,
+                        decorationThickness: strong
+                            ? AppStroke.foco
+                            : AppStroke.fino,
+                      ),
+                    ),
+                    Text('Ref. ${o.ref}', style: muted),
+                  ],
+                ),
+                const SizedBox(height: AppSpace.s4),
+                Text(o.districtLabel, style: AppType.corpo),
+              ],
+            ),
+          ),
+        );
+      },
     );
 
     final premium = Column(
@@ -256,7 +304,7 @@ class _OfferRow extends StatelessWidget {
           ),
         ),
         if (o.content.insurerLabel != null)
-          Text(o.content.insurerLabel!, style: muted),
+          Text(o.content.insurerLabel!, style: mutedSmall),
       ],
     );
 
@@ -267,12 +315,7 @@ class _OfferRow extends StatelessWidget {
         OfferStamp(status: o.status),
         if (when != null) ...[
           const SizedBox(height: AppSpace.s4),
-          Text(
-            o.status == OfficeOfferStatus.cancelled
-                ? MediatorOffersCopy.byClient(when)
-                : AppDates.date(when),
-            style: muted,
-          ),
+          Text(when, style: muted),
         ],
         if (o.status == OfficeOfferStatus.chosen && o.requestId != null)
           TextAction(
@@ -290,12 +333,7 @@ class _OfferRow extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         request,
-        const SizedBox(height: AppSpace.s4),
-        Text(o.districtLabel, style: AppType.corpo),
-        if (!wide) ...[
-          const SizedBox(height: AppSpace.s8),
-          premium,
-        ],
+        if (!wide) ...[const SizedBox(height: AppSpace.s8), premium],
         if (stacked) ...[const SizedBox(height: AppSpace.s12), state],
       ],
     );

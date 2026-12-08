@@ -445,6 +445,7 @@ class _RespondViewState extends State<RespondView> {
               done: done,
               total: total,
               unit: c.reopenMode ? VerifyCopy.resentUnit : null,
+              note: _marginNote(),
               missing: _missingItems(),
               onGoTo: _goTo,
               onSend: c.canSubmit
@@ -456,6 +457,16 @@ class _RespondViewState extends State<RespondView> {
         ),
       ],
     );
+  }
+
+  /// Pedido nascido de uma escolha: a nota da margem diz até quando o
+  /// escritório confirma o prémio.
+  String? _marginNote() {
+    final p = widget.publicContext?.context;
+    if (p == null || p.confirmed || p.refused || p.confirmUntil == null) {
+      return null;
+    }
+    return RespondCopy.confirmAfterData(p.confirmUntil!);
   }
 
   /// Pela ordem da página: Documentos e depois Dados.
