@@ -180,7 +180,8 @@ final _delBtn = find.descendant(
 /// Leva a folha de confirmação ao topo da janela (como a âncora
 /// `#confirmar` dos renders).
 Future<void> _toSheet(WidgetTester tester, {bool settle = true}) async {
-  await scrollToTop(tester);
+  // Com um spinner a rodar não se espera pelo fim das animações.
+  if (settle) await scrollToTop(tester);
   await tester.ensureVisible(find.byType(WorkSheet));
   if (settle) {
     await tester.pumpAndSettle();
