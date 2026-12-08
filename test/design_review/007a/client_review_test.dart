@@ -63,7 +63,8 @@ const _v320 = <String, (Size, double)>{'320': (Size(320, 700), 1.0)};
 
 // --- Fixtures (03-design.md) -------------------------------------------------
 
-const _gabinete = 'Gabinete de Mediação de Seguros Vale do Sousa & Filhos, Lda.';
+const _gabinete =
+    'Gabinete de Mediação de Seguros Vale do Sousa & Filhos, Lda.';
 
 ConsentGrant _grant(
   String id,
@@ -273,6 +274,8 @@ void main() {
     testWidgets('apagar-a-carregar-${v.key}', (tester) async {
       final repo = FakeAccountDeletionRepository()..previewGate = Completer();
       await _pump(tester, v.value, repo, settle: false);
+      // Deixa acabar o cross-fade da rota (o skeleton continua a pulsar).
+      await tester.pump(const Duration(milliseconds: 400));
       await _growNoSettle(tester);
       await shoot(tester, 'apagar-a-carregar-${v.key}');
       repo.previewGate!.complete();

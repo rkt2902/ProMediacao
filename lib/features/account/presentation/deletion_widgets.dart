@@ -98,7 +98,7 @@ class DeletionDefinitionRow extends StatelessWidget {
       label: [label, semanticsValue, ?why].join('. '),
       excludeSemantics: true,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpace.s16),
+        padding: const EdgeInsets.symmetric(vertical: AppSpace.s12),
         child: bp == Breakpoint.compacto
             ? Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -150,7 +150,7 @@ class DeletionIconRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpace.s16),
+      padding: const EdgeInsets.symmetric(vertical: AppSpace.s12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

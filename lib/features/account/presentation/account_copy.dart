@@ -183,9 +183,10 @@ abstract final class AccountCopy {
   static String doneOffices(int n) => n == 1
       ? 'O escritório com acesso deixou de ver os seus dados.'
       : 'Os $n escritórios com acesso deixaram de ver os seus dados.';
-  static const donePublic =
-      'O seu pedido público foi cancelado. '
-      'As ofertas recebidas são apagadas com a conta.';
+
+  /// Só o que já aconteceu (BUG-4 da QA): as ofertas saem no fim, em
+  /// [nextOffers].
+  static const donePublic = 'O seu pedido público foi cancelado.';
   static const doneSessions = 'As sessões noutros aparelhos terminaram.';
   static const nextTitle = 'O que acontece a seguir';
   static String nextErased(int files, int requests) {
@@ -199,6 +200,8 @@ abstract final class AccountCopy {
     return '$lead e a conta são apagados.';
   }
 
+  static const nextOffers =
+      'As ofertas que recebeu no pedido público são apagadas com a conta.';
   static const nextEmail =
       'Recebe um último email a confirmar. Depois, o seu email não fica '
       'guardado.';
@@ -222,9 +225,12 @@ abstract final class AccountCopy {
       'Os escritórios não voltaram a ter acesso aos seus dados. Se quiser '
       'partilhar de novo, aceite o próximo pedido de cada um.';
   static const linkInvalidTitle = 'Este link já não é válido';
+
+  /// Serve aos dois casos sem dizer qual (link usado ou caducado, e conta
+  /// já apagada).
   static const linkInvalidBody =
-      'Entre na sua conta para ver o estado do apagamento. Se ainda estiver '
-      'marcado, pode cancelá-lo lá.';
+      'Se a conta ainda existir, entre para ver o estado do apagamento. '
+      'Enquanto estiver marcado, pode cancelá-lo lá.';
   static const cancelLinkNetworkError =
       'Não foi possível ligar. Verifique a ligação e tente de novo.';
   static const linkOfflineBar =

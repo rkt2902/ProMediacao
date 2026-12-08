@@ -137,7 +137,7 @@ class _GracePageState extends State<GracePage> {
             AppDates.dateTimeUnbroken(d.requestedAt),
             AppDates.dateTimeUnbroken(d.scheduledFor),
           ),
-          style: AppType.registo.copyWith(color: AppColors.tintaMedia),
+          style: AppType.registo.copyWith(color: AppColors.tintaTenue),
         ),
         if (c.arrival != null) ...[
           const SizedBox(height: AppSpace.s32),
@@ -209,20 +209,17 @@ class _GracePageState extends State<GracePage> {
               DeletionIconRow(
                 icon: Icons.check_circle,
                 iconColor: AppColors.tinta,
-                iconSize: AppSize.icone,
                 text: AccountCopy.doneOffices(d.officesWithdrawn),
               ),
             if (d.publicRequestsCancelled > 0)
               const DeletionIconRow(
                 icon: Icons.check_circle,
                 iconColor: AppColors.tinta,
-                iconSize: AppSize.icone,
                 text: AccountCopy.donePublic,
               ),
             const DeletionIconRow(
               icon: Icons.check_circle,
               iconColor: AppColors.tinta,
-              iconSize: AppSize.icone,
               text: AccountCopy.doneSessions,
             ),
           ],
@@ -234,17 +231,19 @@ class _GracePageState extends State<GracePage> {
           children: [
             DeletionIconRow(
               icon: Icons.schedule,
-              iconSize: AppSize.icone,
               text: AccountCopy.nextErased(d.files, d.requests),
             ),
+            if (d.publicRequestsCancelled > 0)
+              const DeletionIconRow(
+                icon: Icons.schedule,
+                text: AccountCopy.nextOffers,
+              ),
             const DeletionIconRow(
               icon: Icons.schedule,
-              iconSize: AppSize.icone,
               text: AccountCopy.nextEmail,
             ),
             const DeletionIconRow(
               icon: Icons.schedule,
-              iconSize: AppSize.icone,
               text: AccountCopy.nextKept,
             ),
           ],

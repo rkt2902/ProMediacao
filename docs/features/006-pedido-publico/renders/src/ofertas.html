@@ -14,8 +14,8 @@
 </head>
 <!-- Estados (?estado=): uma (1 oferta, ainda aberto, 4 dez), normal (3 ofertas, "Escolha até 19 dez"), indisponivel (uma
      expirada, uma já não disponível, 14 dez), escolhida (à espera da confirmação), prazo (prazo de confirmação passado),
-     recusado, trocar (pergunta "E o acesso de Ribeira Seguros?"), confirmado (498 €), acima (590 €, 13%),
-     retirar (confirmação de "Retirar acesso e voltar às ofertas"), terminou (14 dias sem escolha), a-carregar, offline. -->
+     recusado, trocar (pergunta "E o acesso de Ribeira Seguros?"), confirmado (498 €), acima (590 €, 14%),
+     retirar (confirmação de "Retirar o acesso"), terminou (14 dias sem escolha), a-carregar, offline. -->
 <body data-colofao="cliente">
 <div id="offline"></div>
 <main class="frame"><div class="in" id="pagina"></div></main>
@@ -49,7 +49,7 @@
     prazo: OF.estado(IC.pendente, 'Ribeira Seguros não confirmou até 10 dez 2026', 'Pode continuar à espera ou escolher outra oferta até 19 dez 2026.', true),
     recusado: OF.estado(IC.recusado, 'Ribeira Seguros não pode aceitar este pedido', 'Pode escolher outra oferta até 19 dez 2026. Ribeira Seguros continua com acesso aos seus dados até o retirar.', true),
     confirmado: OF.estado(IC.ok, 'Prémio confirmado por Ribeira Seguros a 7 dez 2026', '', false, OF.comp('498', 'Dentro do intervalo da oferta.')),
-    acima: OF.estado(IC.ok, 'Prémio confirmado por Ribeira Seguros a 7 dez 2026', '', false, OF.comp('590', '13% acima do máximo', 'Os dados completos diferem do resumo.')),
+    acima: OF.estado(IC.ok, 'Prémio confirmado por Ribeira Seguros a 7 dez 2026', '', false, OF.comp('590', '14% acima do máximo', 'Os dados completos diferem do resumo.')),
     terminou: OF.estado(IC.pendente, 'Terminou sem escolha a 19 dez 2026', '', true),
   };
   Object.assign(ESTADO, { indisponivel: ESTADO.normal, trocar: ESTADO.prazo, retirar: ESTADO.acima, offline: ESTADO.normal });
@@ -59,7 +59,7 @@
     <p class="registo tenue mt4">${publicado}</p>${ESTADO[e]}</header>`;
 
   const acima = e === 'acima' || e === 'retirar';
-  const avisoAcima = acima ? `<div class="col-leitura">${R.aviso(IC.aviso, '<p class="corpoForte">O prémio confirmado está 13% acima do máximo da oferta.</p><p class="corpoPequeno mt4">Pode continuar com Ribeira Seguros ou retirar-lhe o acesso e voltar às outras ofertas válidas, que continuam aqui até ao fim da validade.</p>', btn('Retirar acesso e voltar às ofertas', 'contorno perigo'), 'mt32')}</div>` : '';
+  const avisoAcima = acima ? `<div class="col-leitura">${R.aviso(IC.aviso, '<p class="corpoForte">O prémio confirmado está 14% acima do máximo da oferta.</p><p class="corpoPequeno mt4">Pode continuar com Ribeira Seguros ou retirar-lhe o acesso e voltar às outras ofertas válidas, que continuam aqui até ao fim da validade.</p>', btn('Retirar o acesso', 'contorno perigo'), 'mt32')}</div>` : '';
 
   // ---------- Ofertas ----------
   const esperaRazao = 'Já escolheu uma oferta. Pode escolher outra se Ribeira Seguros não confirmar até 10 dez 2026.';

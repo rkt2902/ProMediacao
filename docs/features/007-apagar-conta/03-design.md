@@ -100,8 +100,8 @@
 - **Cabeça:** `titulo` "A sua conta vai ser apagada a {data}"; identificação `corpo` `tintaMedia`: email; `registo`: "Pedido a {data, hora} · apagamento a {data, hora}". A data é fixa: **sem contagem decrescente** (nada a mexer, nada de "faltam 3 dias").
 - **Aviso (só à chegada, `InlineNotice` a `s32`):** `check_circle_outline`, "Apagamento pedido." / "Os escritórios já não veem os seus dados. Vai receber um email com um link para cancelar." Sai na próxima ação do utilizador, nunca por tempo.
 - **Ação (a `s32`):** `PrimaryButton` "Cancelar o apagamento" (56, `larguraFormulario`; a toda a largura em compacto). Colada por baixo, `corpoPequeno` `tintaMedia`: "A conta volta ao normal. Os escritórios não voltam a ter acesso: se quiser partilhar de novo, aceite o próximo pedido de cada um." Não há diálogo de confirmação: cancelar não apaga nada e a consequência está escrita ao lado do botão.
-- **Secção "O que já aconteceu"**, registo com a data e hora do pedido: linhas com `check_circle` a `tinta`: "Os {n} escritórios com acesso deixaram de ver os seus dados.", "O seu pedido público foi cancelado e as ofertas foram apagadas." (se houve), "As sessões noutros aparelhos terminaram."
-- **Secção "O que acontece a seguir"**, registo "a {data}": linhas com `schedule`: "Os seus {n} ficheiros, os {n} pedidos e a conta são apagados.", "Recebe um último email a confirmar. Depois, o seu email não fica guardado.", "Fica conservado, sem o seu nome, o registo das autorizações e das ações, durante 5 anos."
+- **Secção "O que já aconteceu"**, registo com a data e hora do pedido: linhas com `check_circle` a `tinta`: "Os {n} escritórios com acesso deixaram de ver os seus dados.", "O seu pedido público foi cancelado." (se houve), "As sessões noutros aparelhos terminaram."
+- **Secção "O que acontece a seguir"**, registo "a {data}": linhas com `schedule`: "Os seus {n} ficheiros, os {n} pedidos e a conta são apagados.", "As ofertas que recebeu no pedido público são apagadas com a conta." (se houve; polimento 08/12, BUG-4), "Recebe um último email a confirmar. Depois, o seu email não fica guardado.", "Fica conservado, sem o seu nome, o registo das autorizações e das ações, durante 5 anos."
 - **Nota final** (`corpoPequeno` `tintaMedia`): "Enquanto espera, a conta está parada: os pedidos e os documentos já não abrem."
 - **"Sair"** termina a sessão neste aparelho (Entrar normal). Voltar a entrar leva de novo aqui.
 
@@ -109,7 +109,7 @@
 
 - **Na app:** a carência dá lugar a **Com quem partilho** (decisão 2), com `InlineNotice` na cabeça: "Apagamento cancelado. A sua conta continua." / "Os escritórios não voltaram a ter acesso. Se quiser partilhar de novo, aceite o próximo pedido de cada um." Os escritórios aparecem em "Sem acesso" com o carimbo Retirado e a data do pedido, por isso o aviso explica o que se vê logo por baixo.
 - **Pelo link do email** (sem sessão, separador "Acesso", coluna 400): `titulo` "Apagamento cancelado"; email em `corpo` `tintaMedia`; `check_circle_outline` + `corpoForte` "A sua conta continua. Nada foi apagado."; `corpo` com a mesma frase dos escritórios; `PrimaryButton` "Entrar" à largura da coluna. O link é de uso único e não abre sessão.
-- **Link inválido** (caducado, usado ou de outra conta): `titulo` "Este link já não é válido"; `corpo` "Entre na sua conta para ver o estado do apagamento. Se ainda estiver marcado, pode cancelá-lo lá."; "Entrar". Nunca diz porquê.
+- **Link inválido** (caducado, usado ou de outra conta): `titulo` "Este link já não é válido"; `corpo` "Se a conta ainda existir, entre para ver o estado do apagamento. Enquanto estiver marcado, pode cancelá-lo lá." (polimento 08/12); "Entrar". Nunca diz porquê.
 
 ### 5. Conta apagada (o fim) [sem sessão; novo]
 

@@ -134,9 +134,9 @@ class _DeletionCancelLinkPageState extends State<DeletionCancelLinkPage> {
         ],
         _LinkState.invalid => [
           const AuthTitle(AccountCopy.linkInvalidTitle, focus: true),
-          const SizedBox(height: AppSpace.s8),
+          const SizedBox(height: AppSpace.s16),
           Text(AccountCopy.linkInvalidBody, style: AppType.corpo),
-          const SizedBox(height: AppSpace.s24),
+          const SizedBox(height: AppSpace.s32),
           _signIn(),
         ],
         _LinkState.error => [

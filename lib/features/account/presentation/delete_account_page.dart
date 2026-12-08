@@ -413,9 +413,36 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
     child: Semantics(header: true, child: Text(text, style: AppType.subtitulo)),
   );
 
+  /// Regra "Par igual de uma decisão" (DESIGN.md): o par fica em
+  /// `larguraFormulario` só se cada rótulo, com o padding `s24` dos botões,
+  /// couber em metade (194); senão vai à largura da folha. Nunca com
+  /// larguras diferentes.
+  bool _fitsHalf(BuildContext context, List<String> labels) {
+    const half = (AppSize.larguraFormulario - AppSpace.s12) / 2;
+    final scaler = MediaQuery.textScalerOf(context);
+    for (final label in labels) {
+      final painter = TextPainter(
+        text: TextSpan(text: label, style: AppType.botao),
+        textDirection: Directionality.of(context),
+        textScaler: scaler,
+        maxLines: 1,
+      )..layout();
+      final width = painter.width + 2 * AppSpace.s24;
+      painter.dispose();
+      if (width > half) return false;
+    }
+    return true;
+  }
+
   /// Par "Manter a conta" + ação, do mesmo tamanho, a segura primeiro; em
-  /// compacto empilhados ("Manter a conta" em cima).
-  Widget _pair(BuildContext context, Widget keep, Widget action) {
+  /// compacto empilhados ("Manter a conta" em cima). [labels] são os rótulos
+  /// que os dois botões podem mostrar.
+  Widget _pair(
+    BuildContext context,
+    Widget keep,
+    Widget action, {
+    required List<String> labels,
+  }) {
     if (AppBreakpoints.fromContext(context) == Breakpoint.compacto) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -427,13 +454,15 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
         ],
       );
     }
+    final pair = ButtonPair(fill: true, first: keep, second: action);
+    if (!_fitsHalf(context, labels)) return pair;
     // Lado a lado em `larguraFormulario`, alinhados ao início da folha, com
-    // larguras iguais (o par escolhe por espaço; a 1.3 pode empilhar).
+    // larguras iguais.
     return Align(
       alignment: AlignmentDirectional.centerStart,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: AppSize.larguraFormulario),
-        child: ButtonPair(fill: true, first: keep, second: action),
+        child: pair,
       ),
     );
   }
@@ -490,6 +519,7 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
             onPressed: online ? c.sendLink : null,
             disabledReason: online ? null : AccountCopy.offlineReason,
           ),
+          labels: const [AccountCopy.keepAccount, AccountCopy.confirmByEmail],
         ),
       ],
     );
@@ -676,6 +706,11 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
               disabledReason: online ? null : AccountCopy.offlineReason,
             ),
           ),
+          labels: const [
+            AccountCopy.keepAccount,
+            AccountCopy.deleteAccount,
+            AccountCopy.tryAgain,
+          ],
         ),
         if (date != null) ...[
           const SizedBox(height: AppSpace.s16),
