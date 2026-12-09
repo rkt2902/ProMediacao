@@ -38,8 +38,31 @@ enum AccountGuard {
 }
 
 /// A recusa de [e] (ou `null` se não for uma destas três).
+///
+/// O código vem em `code`, mas o postgrest 2.9.1 perde-o num erro de
+/// `.maybeSingle()`: refaz a exceção com `code` = estado HTTP e o corpo cru
+/// (`{"code":"account_deleted",...}`) em `message` (BUG-6 da 007a). Por isso
+/// também se lê o corpo JSON que venha em `message` ou `details`.
 AccountGuard? accountGuardOf(Object e) => e is PostgrestException
-    ? AccountGuard.parse(e.code) ?? AccountGuard.parse(e.message)
+    ? AccountGuard.parse(e.code) ??
+          AccountGuard.parse(e.message) ??
+          _guardFromJsonText(e.message) ??
+          _guardFromJsonText(e.details)
+    : null;
+
+/// O código de um corpo JSON em texto (ou `null` se não for um objeto JSON).
+AccountGuard? _guardFromJsonText(Object? text) {
+  if (text is! String || !text.trimLeft().startsWith('{')) return null;
+  try {
+    return _guardFromJson(jsonDecode(text));
+  } on FormatException {
+    return null;
+  }
+}
+
+/// O código de um corpo do PostgREST já descodificado (só um objeto conta).
+AccountGuard? _guardFromJson(Object? body) => body is Map
+    ? AccountGuard.parse(body['code']) ?? AccountGuard.parse(body['message'])
     : null;
 
 /// `true` se [e] é a recusa de uma conta em apagamento.
@@ -100,10 +123,9 @@ class AccountDeletionHttpClient extends http.BaseClient {
   /// O corpo traz o código (`{"code":"account_deleted",...}`).
   static AccountGuard? guardFromBody(List<int> bytes) {
     try {
-      final body = jsonDecode(utf8.decode(bytes, allowMalformed: true));
-      if (body is! Map) return null;
-      return AccountGuard.parse(body['code']) ??
-          AccountGuard.parse(body['message']);
+      return _guardFromJson(
+        jsonDecode(utf8.decode(bytes, allowMalformed: true)),
+      );
     } on FormatException {
       return null;
     }

@@ -664,7 +664,39 @@ void main() {
         expect(e, isA<PostgrestException>());
         expect(accountGuardOf(e!), guard, reason: code);
       }
-    }, skip: 'BUG-6 (05-qa.md): o código perde-se num maybeSingle()');
+    });
+
+    for (final (code, guard) in guards) {
+      test('BUG-6: accountGuardOf lê $code dentro do message (corpo cru)', () {
+        // Como o postgrest 2.9.1 refaz o erro de um maybeSingle().
+        expect(
+          accountGuardOf(PostgrestException(message: body(code), code: '403')),
+          guard,
+        );
+        // E também no details, para outras versões do cliente.
+        expect(
+          accountGuardOf(
+            PostgrestException(message: 'x', code: '403', details: body(code)),
+          ),
+          guard,
+        );
+      });
+    }
+
+    test('BUG-6: um message JSON sem um destes códigos não é uma recusa', () {
+      for (final message in [
+        body('42501'),
+        '["account_deleted"]',
+        '{account_deleted',
+        'Forbidden',
+      ]) {
+        expect(
+          accountGuardOf(PostgrestException(message: message, code: '403')),
+          isNull,
+          reason: message,
+        );
+      }
+    });
 
     /// JWT sem assinatura (o cliente só lê o payload).
     String jwt(Map<String, Object?> claims) {
@@ -726,7 +758,7 @@ void main() {
       await pumpEventQueue();
       expect(s.status, SessionStatus.signedIn);
       expect(s.deletionPending, isTrue);
-    }, skip: 'BUG-6 (05-qa.md): fica em SessionStatus.failed');
+    });
 
     test(
       'reabrir com o token de uma conta apagada (perfil com 403 '
