@@ -8,7 +8,7 @@
 --            cliente retirou o acesso", sem nome), para que o escritório não
 --            distinga um apagamento de uma retirada.
 -- Data     : 2026-12-09
--- Estado   : NÃO APLICADA (o lead aplica pela API de gestão depois de mostrar
+-- Estado   : APLICADA a 2026-12-09 pelo lead (API de gestão) e verificada ao vivo.
 --            o resumo ao Henrique; atualizar esta linha depois).
 --            Aplicar DEPOIS da 20261207120000_007a_account_deletion e da
 --            20261207160000_007a2_deleted_account_guard (ambas aplicadas).
