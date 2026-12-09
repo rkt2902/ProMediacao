@@ -78,3 +78,4 @@ Regra no `CLAUDE.md` (secção "Limite de uso"): o lead pergunta a % ao Henrique
 | 2026-12-09 (64.º) | não indicado (janela nova) | sim | Henrique: "Mudou a janela". Em curso: 007a3 (supabase-dev opus). A seguir: resumo da 007a3 ao Henrique, reteste do QA da 007a (opus), gate 4 da 006b e da 007a |
 | 2026-12-09 (65.º) | não indicado | — | Desde o 64.º: 007a3 (supabase-dev opus, ~153k), reteste QA 007a (opus, ~185k, BUG-6 novo). Em curso: BUG-6 (flutter-dev opus). À espera do OK da 007a3 |
 | 2026-12-09 (66.º) | não indicado (janela nova) | sim | Henrique: "Já mudamos de janela". Desde o 65.º: BUG-6 (flutter-dev opus, ~82k). À espera do OK da 007a3; depois fecho do QA (opus, retomado) e gate 4 |
+| 2026-12-09 (67.º, fecho do marco) | não indicado | não | Desde o 66.º: aplicação e verificação da 007a3 pelo lead (18 matrizes), fecho do QA 007a (opus, retomado, ~197k no total). Gate 4 da 006b e da 007a em PR |
