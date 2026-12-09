@@ -23,6 +23,9 @@ import 'package:promediacao/features/auth/data/account_deletion_http_client.dart
 import 'package:promediacao/features/auth/data/deletion_marker_store.dart';
 import 'package:promediacao/features/auth/domain/auth_models.dart';
 import 'package:promediacao/features/auth/presentation/auth_copy.dart';
+import 'package:promediacao/features/auth/data/supabase_auth_repository.dart';
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show AuthClientOptions, PostgrestException, SupabaseClient;
 
 import '../auth/auth_test_helpers.dart';
 import 'account_test_helpers.dart';
@@ -529,6 +532,222 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text(AccountCopy.linkCancelledTitle), findsOneWidget);
         expect(services.session.status, SessionStatus.signedIn);
+      },
+    );
+  });
+
+  group('QA 007a2 (reteste 09/12): o 403 pelo cliente real do Supabase', () {
+    // Corpo exato que guard.pre_request() devolve (cabeçalho da 007a2).
+    String body(String code) => jsonEncode({
+      'code': code,
+      'message': code,
+      'details': null,
+      'hint': null,
+    });
+
+    /// Cliente do Supabase com o [AccountDeletionHttpClient] da app; a API
+    /// de dados responde [status] com [raw] (ou o corpo do pré-pedido).
+    SupabaseClient client(
+      AccountDeletionSignal signal,
+      String code, {
+      int status = 403,
+      String? raw,
+    }) {
+      final sb = SupabaseClient(
+        'https://qa.supabase.co',
+        'anon',
+        httpClient: AccountDeletionHttpClient(
+          signal: signal,
+          inner: MockClient(
+            (req) async => http.Response(
+              raw ?? body(code),
+              status,
+              request: req,
+              headers: {'content-type': 'application/json; charset=utf-8'},
+            ),
+          ),
+        ),
+        authOptions: const AuthClientOptions(autoRefreshToken: false),
+      );
+      addTearDown(sb.dispose);
+      return sb;
+    }
+
+    AccountDeletionSignal listen(List<AccountGuard> hits) {
+      final signal = AccountDeletionSignal();
+      final sub = signal.events.listen(hits.add);
+      addTearDown(sub.cancel);
+      return signal;
+    }
+
+    Future<Object?> caught(Future<Object?> Function() f) async {
+      try {
+        await f();
+      } on Object catch (e) {
+        return e;
+      }
+      return null;
+    }
+
+    const guards = [
+      ('account_deleted', AccountGuard.accountDeleted),
+      ('session_not_found', AccountGuard.sessionNotFound),
+      ('account_deletion_pending', AccountGuard.deletionPending),
+    ];
+
+    for (final (code, guard) in guards) {
+      test(
+        '$code: RPC e select dão o motivo na exceção e avisam uma vez',
+        () async {
+          for (final rpc in [true, false]) {
+            final hits = <AccountGuard>[];
+            final sb = client(listen(hits), code);
+            final e = await caught(
+              () async => rpc
+                  ? await sb.rpc('get_my_account_deletion')
+                  : await sb.from('requests').select('id'),
+            );
+            expect(e, isA<PostgrestException>());
+            expect(accountGuardOf(e!), guard);
+            expect(hits, [guard]);
+          }
+        },
+      );
+
+      test(
+        '$code: o aviso do cliente HTTP chega também num maybeSingle()',
+        () async {
+          final hits = <AccountGuard>[];
+          final sb = client(listen(hits), code);
+          await caught(
+            () async => await sb.from('profiles').select('role').maybeSingle(),
+          );
+          expect(hits, [guard]);
+        },
+      );
+    }
+
+    test('outros 403, corpo que não é JSON e o mesmo código fora de um 403 '
+        'não avisam', () async {
+      final hits = <AccountGuard>[];
+      final signal = listen(hits);
+      var e = await caught(() async => await client(signal, '42501').rpc('x'));
+      expect(accountGuardOf(e!), isNull);
+      e = await caught(
+        () async =>
+            await client(signal, 'x', raw: '<html>Forbidden</html>').rpc('x'),
+      );
+      expect(e, isNotNull);
+      await caught(
+        () async =>
+            await client(signal, 'x', raw: '["account_deleted"]').rpc('x'),
+      );
+      await caught(
+        () async =>
+            await client(signal, 'account_deleted', status: 401).rpc('x'),
+      );
+      expect(hits, isEmpty);
+      expect(accountGuardOf(StateError('account_deleted')), isNull);
+    });
+
+    // BUG-6: o postgrest 2.9.1 perde o código num erro de .maybeSingle()
+    // (o `throw` de _handleMaybeSingleError é apanhado pelo próprio
+    // try/catch e o erro é refeito com code '403' e o corpo cru como
+    // message). O _loadSession lê o perfil com .maybeSingle().
+    test('BUG-6: accountGuardOf reconhece o 403 de um maybeSingle() (como o '
+        'perfil em _loadSession)', () async {
+      for (final (code, guard) in guards) {
+        final sb = client(AccountDeletionSignal(), code);
+        final e = await caught(
+          () async => await sb.from('profiles').select('role').maybeSingle(),
+        );
+        expect(e, isA<PostgrestException>());
+        expect(accountGuardOf(e!), guard, reason: code);
+      }
+    }, skip: 'BUG-6 (05-qa.md): o código perde-se num maybeSingle()');
+
+    /// JWT sem assinatura (o cliente só lê o payload).
+    String jwt(Map<String, Object?> claims) {
+      String part(Object o) =>
+          base64Url.encode(utf8.encode(jsonEncode(o))).replaceAll('=', '');
+      return '${part({'alg': 'HS256', 'typ': 'JWT'})}.${part(claims)}.sig';
+    }
+
+    Future<SupabaseClient> signedIn(
+      AccountDeletionSignal signal,
+      String code,
+    ) async {
+      final sb = client(signal, code);
+      final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+      final token = jwt({
+        'sub': 'u-cliente',
+        'role': 'authenticated',
+        'session_id': '00000000-0000-4000-8000-000000000001',
+        'iat': now - 60,
+        'exp': now + 3000,
+        'amr': [
+          {'method': 'otp', 'timestamp': now - 60},
+        ],
+      });
+      await sb.auth.recoverSession(
+        jsonEncode({
+          'access_token': token,
+          'token_type': 'bearer',
+          'expires_in': 3000,
+          'expires_at': now + 3000,
+          'refresh_token': 'r',
+          'user': {
+            'id': 'u-cliente',
+            'aud': 'authenticated',
+            'created_at': '2026-11-01T10:00:00Z',
+            'email': 'maria.figueiredo@exemplo.pt',
+            'app_metadata': <String, Object?>{},
+            'user_metadata': <String, Object?>{},
+          },
+        }),
+      );
+      expect(sb.auth.currentSession, isNotNull);
+      return sb;
+    }
+
+    test('BUG-6: reabrir a app em carência (perfil com 403 '
+        'account_deletion_pending) leva ao ecrã da carência, não a "Não foi '
+        'possível ligar"', () async {
+      final signal = AccountDeletionSignal();
+      final sb = await signedIn(signal, 'account_deletion_pending');
+      final s = SessionController(
+        SupabaseAuthRepository(sb),
+        deletionMarker: MemoryDeletionMarkerStore(_scheduled),
+      );
+      addTearDown(s.dispose);
+      final sub = signal.events.listen(s.onAccountGuard);
+      addTearDown(sub.cancel);
+      await s.start();
+      await pumpEventQueue();
+      expect(s.status, SessionStatus.signedIn);
+      expect(s.deletionPending, isTrue);
+    }, skip: 'BUG-6 (05-qa.md): fica em SessionStatus.failed');
+
+    test(
+      'reabrir com o token de uma conta apagada (perfil com 403 '
+      'account_deleted) acaba em "Conta apagada" com a data guardada',
+      () async {
+        final signal = AccountDeletionSignal();
+        final sb = await signedIn(signal, 'account_deleted');
+        final marker = MemoryDeletionMarkerStore(_scheduled);
+        final s = SessionController(
+          SupabaseAuthRepository(sb),
+          deletionMarker: marker,
+        );
+        addTearDown(s.dispose);
+        final sub = signal.events.listen(s.onAccountGuard);
+        addTearDown(sub.cancel);
+        await s.start();
+        await pumpEventQueue();
+        expect(s.status, SessionStatus.signedOut);
+        expect(s.accountDeletedOn, _scheduled);
+        expect(marker.value, _scheduled);
+        expect(sb.auth.currentSession, isNull);
       },
     );
   });
