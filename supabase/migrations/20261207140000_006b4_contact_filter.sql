@@ -5,7 +5,7 @@
 --            QA da 006b (docs/features/006-pedido-publico/05-qa-006b.md),
 --            decisões do lead a 07/12 (fim de docs/decisions.md).
 -- Data     : 2026-12-07
--- Estado   : NÃO APLICADA (o lead aplica pela API de gestão depois de mostrar
+-- Estado   : APLICADA a 2026-12-09 pelo lead (API de gestão) e verificada ao vivo.
 --            o resumo ao Henrique; atualizar esta linha depois).
 --            Aplicar DEPOIS da 20261206140000_006b2_qa_fixes (recria a mesma
 --            função). Não depende da 006b3 nem da 007a, nem elas desta.

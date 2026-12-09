@@ -10,7 +10,7 @@
 --               o pré-pedido e o Storage exigem que a sessão do token ainda
 --               exista em auth.sessions (código session_not_found).
 -- Data     : 2026-12-07
--- Estado   : NÃO APLICADA (o lead aplica pela API de gestão depois de mostrar
+-- Estado   : APLICADA a 2026-12-09 pelo lead (API de gestão) e verificada ao vivo.
 --            o resumo ao Henrique; atualizar esta linha depois).
 --            Aplicar DEPOIS da 20261207120000_007a_account_deletion. Não
 --            depende da 006b4, nem ela desta.
