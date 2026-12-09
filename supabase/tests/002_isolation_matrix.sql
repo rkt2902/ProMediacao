@@ -5,6 +5,10 @@
 -- Data     : 2026-11-27
 -- Spec     : docs/features/002-novo-pedido/02-spec.md (US 1, 2, 3, 4, 5, 6, 7)
 -- Requer   : migrações 001 a 001e e 20261127120000_002_requests aplicadas.
+--            Desde 09/12 o M06 conta também o aviso neutro "Um cliente retirou
+--            o acesso" que a 20261209120000_007a3_withdrawal_notice dá a MA
+--            na retirada de C4 (aviso=1); sem a 007a3 só o M06 dá FAIL
+--            (aviso=0).
 --
 -- COMO CORRER (SQL Editor do Supabase, ou API de gestão, como postgres)
 --   1. Colar o ficheiro inteiro e correr. Não é preciso selecionar nada.
@@ -54,6 +58,7 @@ declare
   v_det  text;
   v_n    bigint;
   v_n2   bigint;
+  v_aviso bigint;
   v_pass int; v_fail int;
 begin
   -- ---------------------------------------------------------------------------
@@ -385,23 +390,29 @@ begin
   v_out := v_out || format('%s | M05 | MA | detalhe de um pedido seu (C1, A) | esperado: get=1 itens=6 retirado=false escritorio=true | obtido: %s',
                            case when v_ok then 'PASS' else 'FAIL' end, v_t);
 
-  -- Notificações de clientes: 0 / recusado
-  select count(*) into v_n from public.list_my_notifications(200, 0);
+  -- Notificações de clientes: 0 / recusado. Desde a 007a3 (BUG-3 da 007a), a
+  -- retirada de C4 dá a MA o aviso neutro "Um cliente retirou o acesso" (dele,
+  -- sem dados do cliente nem objeto): conta à parte, em aviso=.
+  select count(*) filter (where l.kind <> 'acesso_retirado'),
+         count(*) filter (where l.kind = 'acesso_retirado' and l.title = 'Um cliente retirou o acesso'
+                            and l.body is null and l.object_type is null and l.object_id is null)
+    into v_n, v_aviso
+  from public.list_my_notifications(200, 0) l;
   reset role;
   select n.id into n_c1 from public.notifications n where n.recipient_id = v_c1 order by n.created_at, n.id limit 1;
   select n.id into n_c4 from public.notifications n where n.recipient_id = v_c4 limit 1;
   perform set_config('request.jwt.claims', json_build_object('sub', v_ma, 'role', 'authenticated')::text, true);
   perform set_config('request.jwt.claim.sub', v_ma::text, true);
   set local role authenticated;
-  select count(*) into v_n2 from public.notifications;
+  select count(*) into v_n2 from public.notifications where recipient_id <> v_ma;
   begin
     perform public.set_notification_read(n_c1, true);
     v_t := 'marcada';
   exception when others then v_t := sqlerrm;
   end;
-  v_ok := v_n = 0 and v_n2 = 0 and v_t = 'not_found';
-  v_out := v_out || format('%s | M06 | MA | ler notificações / marcar a de C1 como lida | esperado: 0 / 0 / not_found | obtido: %s / %s / %s',
-                           case when v_ok then 'PASS' else 'FAIL' end, v_n, v_n2, v_t);
+  v_ok := v_n = 0 and v_n2 = 0 and v_t = 'not_found' and v_aviso = 1;
+  v_out := v_out || format('%s | M06 | MA | ler notificações de outros / marcar a de C1 como lida / aviso neutro da retirada de C4 (007a3) | esperado: 0 / 0 / not_found / aviso=1 | obtido: %s / %s / %s / aviso=%s',
+                           case when v_ok then 'PASS' else 'FAIL' end, v_n, v_n2, v_t, v_aviso);
 
   select count(*) into v_n from public.admin_counts();
   v_ok := v_n = 0;

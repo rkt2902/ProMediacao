@@ -4,7 +4,8 @@
 -- Data     : 2026-12-07
 -- Spec     : docs/features/007-apagar-conta/02-spec.md (stories 2 a 6)
 -- Requer   : 001 a 006b3, 20261207120000_007a_account_deletion e
---            20261207160000_007a2_deleted_account_guard (BUG-1 e R1).
+--            20261207160000_007a2_deleted_account_guard (BUG-1 e R1) e
+--            20261209120000_007a3_withdrawal_notice (BUG-3).
 --
 -- COMO CORRER (SQL Editor do Supabase, ou API de gestão, como postgres)
 --   Colar o ficheiro inteiro e correr. TERMINA SEMPRE EM ERRO, de propósito: o
@@ -21,8 +22,9 @@
 --        estava em carência é recusado no pré-pedido com account_deleted
 --        (também nas RPCs da carência), o perfil apagado não tem papel nem se
 --        lê, e o Storage recusa o carregamento (BUG-1, corrigido na 007a2)
---   X02  o aviso "Um cliente retirou o acesso" só existe no apagamento (a
---        retirada normal da 001 não avisa): o escritório distingue (RISCO, D6)
+--   X02  a retirada normal da 001 e o apagamento geram o mesmo aviso neutro
+--        "Um cliente retirou o acesso" (um cada, mesma forma, sem dados do
+--        cliente): o escritório não distingue (BUG-3 = A, 007a3; era RISCO)
 --   X03  durante a carência o escritório não cria pedidos novos, não lê as
 --        notas, não assina URLs de ficheiros do cliente
 --   X04  token de acesso de uma sessão terminada noutro aparelho, em
@@ -51,8 +53,10 @@
 -- 1 FAIL, 2 RISCO (de 7 linhas)". FAIL: X01 (BUG-1). RISCO: X02 (BUG-3) e X04.
 -- Com a 007a2 (provado a 07/12 numa transação desfeita com o corpo da
 -- migração): "QA 007a extra: 10 PASS, 0 FAIL, 1 RISCO (de 11 linhas)".
--- RISCO: X02 (BUG-3). Depois do BUG-3 (opção A), X02 passa a "normal=1
--- apagamento=1": atualizar o esperado.
+-- RISCO: X02 (BUG-3). Com a 007a3 (BUG-3 = A; provado a 09/12 numa transação
+-- desfeita com o corpo da migração): "QA 007a extra: 11 PASS, 0 FAIL,
+-- 0 RISCO (de 11 linhas)". X02 passa a PASS com "normal=1 apagamento=1
+-- forma=1 sem_dados=true".
 -- =============================================================================
 
 do $qa$
@@ -229,8 +233,9 @@ begin
   perform public.submit_request(r_c);
 
   -- ---------------------------------------------------------------------------
-  -- X02. Retirada normal (001) de D: o escritório não recebe aviso nenhum.
-  --      Apagamento de C: o escritório recebe "Um cliente retirou o acesso".
+  -- X02. Retirada normal (001) de D e apagamento de C: o escritório recebe o
+  --      mesmo aviso "Um cliente retirou o acesso", um em cada caso (o
+  --      apagamento não o repete), com a mesma forma e sem dados do cliente.
   -- ---------------------------------------------------------------------------
   perform pg_temp.qx_act(v_d, s_d, 3600);
   update public.consent_grants set status = 'retirada' where client_id = v_d and office_id = v_a;
@@ -243,8 +248,14 @@ begin
   reset role;
   select count(*) into v_tot from public.notifications where recipient_id = v_ma and kind = 'acesso_retirado';
   v_t := v_t || ' apagamento=' || (v_tot - v_n);
-  v_out := v_out || pg_temp.qx_risk('X02', 'MA', 'o aviso neutro só existe no apagamento: a retirada normal da 001 não avisa, por isso o escritório sabe que foi um apagamento (D6 A diz "igual à retirada")',
-    'normal=0 apagamento=1', v_t);
+  select v_t || ' forma=' || count(distinct (n.kind, n.title, coalesce(n.body, '-'), coalesce(n.object_type, '-'),
+                                             coalesce(n.object_id::text, '-')))
+             || ' sem_dados=' || coalesce(bool_and(n.title = 'Um cliente retirou o acesso' and n.body is null
+                                                   and n.object_type is null and n.object_id is null), false)
+    into v_t
+  from public.notifications n where n.recipient_id = v_ma and n.kind = 'acesso_retirado';
+  v_out := v_out || pg_temp.qx_chk('X02', 'MA', 'a retirada normal da 001 e o apagamento geram o mesmo aviso neutro "Um cliente retirou o acesso" (um cada, sem repetir, mesma forma, sem nome nem objeto): o escritório não distingue (BUG-3 = A)',
+    'normal=1 apagamento=1 forma=1 sem_dados=true', v_t);
 
   -- ---------------------------------------------------------------------------
   -- X03. Durante a carência o escritório não cria pedidos novos, não lê as
