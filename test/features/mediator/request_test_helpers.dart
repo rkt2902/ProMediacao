@@ -141,6 +141,7 @@ RequestDetail sampleDetail({
   RequestOrigin origin = RequestOrigin.mediador,
   RequestStage stage = RequestStage.created,
   DateTime? documentsSentAt,
+  String? clientEmail,
   String? message =
       'Bom dia, D. Maria. Preciso destes elementos até ao fim do mês.',
 }) => RequestDetail(
@@ -158,6 +159,7 @@ RequestDetail sampleDetail({
   allowPolicyConditions: policy,
   message: message,
   authorName: 'Ana Martins',
+  clientEmail: clientEmail,
   createdAt: DateTime.utc(2026, 11, 27, 10, 14),
   accessWithdrawn: false,
   items: const [

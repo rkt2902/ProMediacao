@@ -1,3 +1,4 @@
+import 'package:flutter/painting.dart' show Size;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:promediacao/core/widgets/widgets.dart';
 import 'package:promediacao/features/mediator/presentation/client_file_page.dart';
@@ -96,5 +97,36 @@ void main() {
       expect(find.textContaining('Nota de'), findsNothing);
       expect(find.text('De Maria do Carmo Figueiredo'), findsOneWidget);
     });
+
+    for (final e in const {
+      '320': Size(320, 640),
+      '1280': Size(1280, 800),
+    }.entries) {
+      for (final withEmail in [true, false]) {
+        testWidgets(
+          'email do cliente ${withEmail ? "por baixo do nome" : "ausente"}, '
+          '${e.key} texto 1.3',
+          (tester) async {
+            final repo = FakeRequestsRepository();
+            repo.details['r1'] = sampleDetail(
+              origin: RequestOrigin.cliente,
+              clientEmail: withEmail ? 'maria.figueiredo@exemplo.pt' : null,
+            );
+            await pumpPage(
+              tester,
+              page,
+              repo: repo,
+              size: e.value,
+              textScale: 1.3,
+            );
+            expect(tester.takeException(), isNull);
+            expect(
+              find.text('maria.figueiredo@exemplo.pt'),
+              withEmail ? findsOneWidget : findsNothing,
+            );
+          },
+        );
+      }
+    }
   });
 }

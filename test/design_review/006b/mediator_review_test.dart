@@ -146,6 +146,7 @@ Future<OffersHarness> _openRequest(
     allowPolicyConditions: false,
     message: null,
     authorName: 'Joana Rebelo Antunes',
+    clientEmail: 'joana.antunes@exemplo.pt',
     createdAt: chosenAt,
     accessWithdrawn: false,
     items: d.items,

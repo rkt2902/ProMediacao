@@ -45,6 +45,10 @@ class RequestHead extends StatelessWidget {
               : RequestCopy.forClient(d.clientName),
           style: AppType.corpo.copyWith(color: AppColors.tintaMedia),
         ),
+        if (d.clientEmail != null) ...[
+          const SizedBox(height: AppSpace.s4),
+          Text(d.clientEmail!, style: muted),
+        ],
         const SizedBox(height: AppSpace.s8),
         Wrap(
           spacing: AppSpace.s12,

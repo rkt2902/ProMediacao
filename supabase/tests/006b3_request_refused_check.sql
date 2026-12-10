@@ -138,14 +138,16 @@ begin
   -- ---------------------------------------------------------------------------
   reset role;
   select format('%s/%s/%s/%s/%s/%s/%s', count(*), max(pg_get_function_identity_arguments(p.oid)),
-                bool_and(pg_get_function_result(p.oid) = 'TABLE(' || v_old || ', status text, refused_at timestamp with time zone)'),
+                -- 006b5: aceita colunas novas depois de refused_at (client_email)
+                bool_and(pg_get_function_result(p.oid) = 'TABLE(' || v_old || ', status text, refused_at timestamp with time zone)'
+                         or pg_get_function_result(p.oid) like 'TABLE(' || v_old || ', status text, refused_at timestamp with time zone, %'),
                 bool_and(p.prosecdef), bool_and(coalesce('search_path=""' = any (p.proconfig), false)),
                 bool_or(has_function_privilege('anon', p.oid, 'execute')),
                 bool_and(has_function_privilege('authenticated', p.oid, 'execute')))
     into v_t
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and p.proname = 'get_request';
-  v_out := v_out || pg_temp.qa006b3_chk('S01', 'servidor', '1 só get_request(uuid); as 20 colunas iguais e status, refused_at no fim; definer, search_path fixo; anon sem EXECUTE, authenticated com',
+  v_out := v_out || pg_temp.qa006b3_chk('S01', 'servidor', '1 só get_request(uuid); as 20 colunas iguais e status, refused_at a seguir (006b5: client_email depois); definer, search_path fixo; anon sem EXECUTE, authenticated com',
     '1/p_request_id uuid/t/t/t/f/t', v_t);
 
   -- ---------------------------------------------------------------------------
