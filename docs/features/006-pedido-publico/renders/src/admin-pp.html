@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin: pedidos públicos (mercado, escritórios aderentes, suspensão, limites) · referência 006c</title>
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/base.css">
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/pedidos.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/respostas.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/hierarquia.css">
+<link rel="stylesheet" href="../../../005-pedidos-cliente/renders/src/cliente.css">
+<link rel="stylesheet" href="publico.css">
+<link rel="stylesheet" href="ofertas.css">
+<link rel="stylesheet" href="numeros.css">
+</head>
+<!-- Admin: desktop-first, utilizável em telemóvel (regra do CLAUDE.md: só desktop e um tamanho pequeno).
+     ?ecra=plataforma (entrada nova na Plataforma da 001)
+     ?ecra=pp&estado=normal | fusivel | suspender | a-suspender | erro-suspender | suspenso | reativar | vazio | a-carregar | erro | offline
+     ?ecra=sem-permissao (um mediador abre o endereço do admin) -->
+<body data-colofao="admin">
+<div id="offline"></div>
+<main class="frame principal-pag"><div class="in" id="pagina"></div></main>
+<div id="dialogo"></div>
+<script src="../../../002-novo-pedido/renders/src/catalogo.js"></script>
+<script src="../../../003-responde-pedido/renders/src/respostas.js"></script>
+<script src="../../../005-pedidos-cliente/renders/src/cliente.js"></script>
+<script src="publico.js"></script>
+<script src="ofertas.js"></script>
+<script src="numeros.js"></script>
+<script src="../../../002-novo-pedido/renders/src/estado.js"></script>
+<script>
+(function () {
+  const q = new URLSearchParams(location.search);
+  const ecra = q.get('ecra') || 'pp';
+  const e = document.body.dataset.estado;
+  const P = document.getElementById('pagina');
+  const off = e === 'offline';
+  const pastaAdm = (n = 1) => C.pasta(n, 'Administração', true);
+
+  // ======================= Plataforma (001) com a entrada "Pedidos públicos" =======================
+  if (ecra === 'plataforma') {
+    const esc = [['Ribeira Seguros', '3 mediadores'], ['Gabinete de Mediação de Seguros Vale do Sousa &amp; Filhos, Lda.', '1 mediador'], ['Minho Seguros Mediação', '2 mediadores']];
+    P.innerHTML = pastaAdm(1) + `<h1 class="titulo mt32">Plataforma</h1>
+      <div class="mt24">${N.faixa([{ v: 6, rot: 'Escritórios' }, { v: 11, rot: 'Mediadores' }, { v: 148, rot: 'Clientes' }, { v: 212, rot: 'Pedidos' }])}</div>
+      <p class="corpoPequeno tenue mt8">Só contagens. Por privacidade, a administração não vê nomes, emails nem documentos.</p>
+      <div class="entrada-pp mt32"><div class="tx"><p class="corpoForte">Pedidos públicos</p><span class="corpoPequeno media">4 escritórios aderentes · 38 publicações nos últimos 30 dias</span></div>${ta(IC.seta, 'Ver pedidos públicos')}</div>
+      <section class="seccao"><div class="seccao-cab" style="justify-content:space-between;align-items:center"><div style="display:flex;align-items:baseline;gap:var(--s12)"><h2 class="subtitulo">Escritórios</h2><span class="registo tenue">6</span></div><span class="nao-compacto">${btn('Criar escritório', 'cheio')}</span></div>
+        <div class="tabela mt16" style="border-top:var(--fino) solid var(--regua)">${esc.map(([n, m]) => `<div class="lin" style="grid-template-columns:minmax(0,1fr) var(--colunaData) var(--colunaAcao)"><p class="corpoForte">${n}</p><p class="registo tenue">${m}</p><div class="acao-cel">${ta('', 'Convidar mediador')}</div></div>`).join('')}</div>
+        <div class="mais-pag"><span class="registo tenue">A mostrar 3 de 6</span></div></section>`;
+    return;
+  }
+
+  // ======================= Sem permissão =======================
+  if (ecra === 'sem-permissao') {
+    document.body.dataset.colofao = 'mediador';
+    P.innerHTML = C.pastaMed() + `<section class="nd"><h1 class="titulo mt32">Esta página não está disponível</h1>
+      <p class="corpo media mt8">Pode ter seguido uma ligação antiga ou que não é para a sua conta.</p>
+      <div class="mt24">${btn('Ver os seus clientes', 'contorno principal')}</div></section>`;
+    return;
+  }
+
+  // ======================= Pedidos públicos (admin) =======================
+  const fus = e === 'fusivel';
+  const vazio = e === 'vazio';
+  const skel = e === 'a-carregar';
+  const erro = e === 'erro';
+  if (off) document.getElementById('offline').innerHTML = F.offline('Sem ligação à internet. Está a ver os números carregados às 15:04; podem não estar atualizados. Suspender e reativar ficam disponíveis quando a ligação voltar.');
+
+  const esc = (v) => off ? P6.esc(v).replace('<span class="acao ', '<span class="acao off ') : P6.esc(v);
+  const cab = `<header class="cabeca-pag"><h1 class="titulo mt32">Pedidos públicos</h1>
+    <p class="corpo ident mt8 col-leitura">Números do mercado e escritórios aderentes. Só contagens: nunca resumos, ofertas, pedidos, nomes de pessoas nem emails.</p>
+    </header>`;
+  const periodoB = `<div class="cab-periodo mt32"><div class="periodo-l"><div class="campo"><label class="rotulo">Período</label>${esc('Últimos 30 dias')}</div><span class="registo tenue">11 nov a 10 dez 2026${off ? ' · números de 10 dez 2026, 15:04' : ''}</span></div>
+    ${off ? '<p class="razao mt8">Sem ligação. Pode mudar o período quando a ligação voltar.</p>' : ''}</div>`;
+
+  // Avisos da página (nível 2): fusível disparado; escritório assinalado
+  const avisos = [];
+  if (fus) avisos.push(R.aviso(IC.aviso, `<p class="corpoForte">As publicações estão paradas pelo limite global.</p>
+      <p class="corpoPequeno mt4">Desde as 14:20: 23 publicações na última hora, com o limite em 20. As seguintes são recusadas com «De momento não é possível publicar. Tente mais tarde.» e nada é criado. Volta sozinho quando a última hora baixar das 20.</p>
+      <p class="corpoPequeno mt4">Recusadas desde as 14:20: 6.</p>`, ta(IC.seta, 'Ver limites')));
+  if (!vazio && !skel && !erro && e !== 'suspenso') avisos.push(R.aviso(IC.aviso, `<p class="corpoForte">1 escritório assinalado: confirmações acima do máximo.</p>
+      <p class="corpoPequeno mt4">Mais de 30% das confirmações acima do máximo da oferta, depois de pelo menos 10. Não tem efeito automático: decide se suspende.</p>`, ta(IC.seta, 'Ver o escritório')));
+  const blocoAvisos = avisos.length ? `<div class="col-leitura mt32 stack16">${avisos.join('')}</div>` : '';
+
+  // Secção Mercado
+  const faixaM = skel ? N.faixa(['Publicações', 'Ofertas', 'Escolhas', 'Confirmações'].map((rot) => ({ skel: true, rot })))
+    : vazio ? N.faixa([{ v: 0, rot: 'Publicações' }, { v: 0, rot: 'Ofertas' }, { v: 0, rot: 'Escolhas' }, { v: 0, rot: 'Confirmações' }])
+      : N.faixa([{ v: 38, rot: 'Publicações' }, { v: 61, rot: 'Ofertas' }, { v: 14, rot: 'Escolhas' }, { v: 11, rot: 'Confirmações', reg: '4 acima do máximo' }]);
+  const z = (v) => (vazio ? 0 : v);
+  const dl = `<div class="dl mt24">
+      <div><span class="corpoPequeno media">Registos de clientes</span><span class="corpo v">${z(52)}<span class="corpoPequeno media">Não se dividem por tipo nem por distrito.</span></span></div>
+      <div><span class="corpoPequeno media">Confirmadas dentro do intervalo</span><span class="corpo v">${z(7)}</span></div>
+      <div><span class="corpoPequeno media">Confirmadas acima do máximo</span><span class="corpo v">${z(4)}</span></div>
+      <div><span class="corpoPequeno media">Terminaram sem ofertas</span><span class="corpo v">${z(5)}</span></div>
+      <div><span class="corpoPequeno media">Cancelados pelo cliente</span><span class="corpo v">${z(6)}</span></div></div>`;
+  const tdist = vazio ? '' : `<div class="grupo mt32"><div class="grupo-cab"><h3 class="rotulo media">Por distrito</h3><span class="registo tenue">6 de 20 com publicações</span></div>
+      <div class="tabela tdist"><div class="lin cab rotulo media"><span>Distrito</span><span class="n">Publicações</span><span class="n">Ofertas</span><span class="n">Escolhas</span></div>
+      ${N.DIST.map(([d, p, o, s]) => `<div class="lin"><div><p class="corpo">${d}</p><p class="corpoPequeno media resumo-c">${p}&nbsp;publicações · ${o}&nbsp;ofertas · ${s}&nbsp;escolhas</p></div><span class="corpo n">${p}</span><span class="corpo n">${o}</span><span class="corpo n">${s}</span></div>`).join('')}</div></div>`;
+  const mercado = `<section class="seccao" id="mercado"><div class="seccao-cab"><h2 class="subtitulo">Mercado</h2></div>
+      <div class="filtros-adm mt24"><div class="campo"><label class="rotulo">Tipo</label>${esc('Todos')}</div><div class="campo"><label class="rotulo">Distrito</label>${esc('Todos')}</div></div>
+      ${erro ? `<div class="mt24 col-leitura">${R.aviso(IC.erro, '<p class="corpo">Não foi possível carregar os números do mercado. Tente de novo.</p>', btn('Tentar de novo', 'contorno', IC.tentar), 'erro')}</div>`
+        : `<div class="mt24">${faixaM}</div>${skel ? '' : dl + tdist}`}</section>`;
+
+  // Secção Escritórios aderentes
+  const ESCS = N.ESCS.map((o, i) => {
+    if (i === 1 && e === 'suspenso') return Object.assign({}, o, { est: 'suspenso', desde: 'A 10 dez 2026, 15:02', realce: true });
+    return o;
+  });
+  const estado = (o) => {
+    const a = off ? 'off' : '';
+    if (o.est === 'suspenso') return `<div class="pilha">${F.carimbo('inativo', 'Suspenso', IC.recusado)}<span class="registo tenue">${o.desde}</span>${ta('', 'Reativar', a)}</div>`;
+    if (o.est === 'desligado') return `<div class="pilha"><p class="corpo">Desligado</p><span class="registo tenue">${o.desde.replace('Desligado pelo escritório a', 'Desde')}</span>${ta('', 'Suspender', a)}</div>`;
+    return `<div class="pilha"><p class="corpo">Ligado</p><span class="registo tenue">${o.desde.replace('Ligado a', 'Desde')}</span>${ta('', 'Suspender', a)}</div>`;
+  };
+  const linhaE = (o) => `<div class="lin ${o.realce ? 'realce-linha' : ''}"><div style="min-width:0"><p class="corpoForte nome-e">${o.nome}</p><p class="registo tenue mt4">${o.meta}</p><p class="corpoPequeno media mt4">${o.ades}</p>
+      ${o.marca ? `<p class="marca-av"><span class="ic">${IC.aviso}</span><span class="corpoPequeno"><strong>Assinalado.</strong> ${o.marca}</span></p>` : ''}
+      <div class="nums-c"><div><span class="rotulo media">Ofertas</span><span class="corpo">${o.of}</span></div><div><span class="rotulo media">Escolhidas</span><span class="corpo">${o.esc}</span></div>
+        <div><span class="rotulo media">Acima do máximo</span><span class="corpo">${o.acima}</span></div><div><span class="rotulo media">Tempo mediano</span><span class="corpo">${o.med}</span></div></div></div>
+    <span class="corpo n">${o.of}</span><span class="corpo n">${o.esc}</span><span class="corpo n">${o.acima}</span><span class="corpo n">${o.med}</span>
+    <div class="c-est">${estado(o)}</div></div>`;
+  const tabelaE = `<div class="tabela tea mt16"><div class="lin cab rotulo media"><span>Escritório</span><span class="n">Ofertas</span><span class="n">Escolhidas</span><span class="n">Acima do máx.</span><span class="n">Mediana</span><span class="c-est">Pedidos públicos</span></div>${ESCS.map(linhaE).join('')}</div>`;
+  const skelE = `<div class="tabela tea mt16" aria-busy="true">${[60, 80, 50].map((w) => `<div class="lin"><div><div class="esq l-corpo w${w}"></div><div class="esq l-peq w40 mt8"></div></div><span class="n"><div class="esq l-corpo w50" style="margin-left:auto"></div></span><span class="n"><div class="esq l-corpo w50" style="margin-left:auto"></div></span><span class="n"><div class="esq l-corpo w50" style="margin-left:auto"></div></span><span class="n"><div class="esq l-corpo w50" style="margin-left:auto"></div></span><div class="c-est"><div class="esq l-corpo w60"></div></div></div>`).join('')}</div>`;
+  const aderentes = `<section class="seccao" id="aderentes"><div class="seccao-cab"><h2 class="subtitulo">Escritórios aderentes</h2>${vazio || skel || erro ? '' : '<span class="registo tenue">5</span>'}</div>
+      ${vazio ? '<div class="seccao-corpo"><p class="corpoForte">Ainda sem escritórios aderentes.</p><p class="corpo media mt4 col-leitura">Os escritórios ligam-se em Clientes, «Receber pedidos públicos». Aparecem aqui a partir daí, com as suas contagens.</p></div>'
+        : skel ? skelE
+          : erro ? `<div class="mt24 col-leitura">${R.aviso(IC.erro, '<p class="corpo">Não foi possível carregar os escritórios. Tente de novo.</p>', btn('Tentar de novo', 'contorno', IC.tentar), 'erro')}</div>`
+            : `<div class="apoio mt12 col-leitura"><p class="corpoPequeno media">Contagens do período escolhido. A marca «Assinalado» conta desde o início: mais de 30% das confirmações acima do máximo, depois de pelo menos 10.</p>
+               <p class="corpoPequeno media">Suspender pára a receção de imediato e fica registado quem e quando, sem motivo escrito.</p></div>${tabelaE}
+               ${off ? '<p class="razao mt8">Sem ligação. Pode suspender ou reativar quando a ligação voltar.</p>' : ''}`}</section>`;
+
+  // Secção Limites e tarefa agendada
+  const linhaLim = (ic, cls, rot, t, sub) => `<div><span class="corpoPequeno media">${rot}</span><div class="estado-l ${cls}"><span class="ic">${ic}</span><div><p class="corpo">${t}</p>${sub ? `<p class="registo tenue mt4">${sub}</p>` : ''}</div></div></div>`;
+  const limites = `<section class="seccao" id="limites"><div class="seccao-cab"><h2 class="subtitulo">Limites e tarefa agendada</h2></div>
+      <p class="corpoPequeno media mt12 col-leitura">Os limites mudam na configuração da plataforma, sem ecrã nesta fase.</p>
+      ${skel ? `<div class="dl mt16" aria-busy="true">${[1, 2, 3, 4].map(() => '<div><div class="esq l-peq w60"></div><div class="esq l-corpo w80"></div></div>').join('')}</div>`
+        : `<div class="dl mt16">
+        ${fus ? linhaLim(IC.aviso, 'aviso-oc', 'Publicações', '<strong>Paradas desde as 14:20</strong>', '23 na última hora · limite 20 · 6 recusadas')
+          : linhaLim(IC.ok, '', 'Publicações', 'A funcionar', `${vazio ? 0 : 3} na última hora · limite 20`)}
+        ${linhaLim(IC.ok, '', 'Registos de clientes', 'A funcionar', `${vazio ? 0 : 7} na última hora · limite 60`)}
+        ${vazio ? linhaLim(IC.ok, '', 'Consultas de resumos', 'Nenhum escritório limitado no período', 'limite 300 por hora, por escritório') : linhaLim(IC.info, '', 'Consultas de resumos', '1 escritório limitado no período: Ribeira Seguros, 1 vez', 'a 10 dez 2026, 11:47 · limite 300 por hora, por escritório')}
+        ${linhaLim(IC.ok, '', 'Tarefa agendada', 'Sem falhas nas últimas 24 h', 'Última corrida a 10 dez 2026, 15:00 · de 15 em 15 min')}</div>`}</section>`;
+
+  P.innerHTML = C.voltar('Plataforma') + pastaAdm(fus ? 1 : 0) + cab + blocoAvisos + periodoB + mercado + aderentes + limites;
+
+  // Diálogos
+  const NOME = 'Gabinete de Mediação de Seguros Vale do Sousa &amp; Filhos, Lda.';
+  const dlgSusp = (extra, acao, canc = 'contorno principal') => `<h2 class="subtitulo nome-l">Suspender o escritório ${NOME}?</h2>
+    <p class="corpo mt12">Os mediadores deixam de ver pedidos públicos e de dar ofertas, de imediato, e não podem voltar a ligar.</p>
+    <p class="corpo mt12">As 3 ofertas do escritório que ainda não foram escolhidas passam a «Já não disponível» para os clientes. As escolhas em curso seguem: o escritório ainda pode confirmar o prémio.</p>
+    <p class="corpo mt12">Fica registado quem suspendeu e quando. Pode reativar a qualquer momento.</p>
+    ${extra}<div class="mt24"><div class="par-dlg">${btn('Cancelar', canc)}${acao}</div></div>`;
+  if (e === 'suspender') document.getElementById('dialogo').innerHTML = C.dlg(dlgSusp('', btn('Suspender', 'destrutivo principal')));
+  if (e === 'a-suspender') document.getElementById('dialogo').innerHTML = C.dlg(dlgSusp('', btn('<span class="spin"></span>A suspender…', 'destrutivo principal'), 'desativado principal'));
+  if (e === 'erro-suspender') document.getElementById('dialogo').innerHTML = C.dlg(dlgSusp(R.aviso(IC.erro, '<p class="corpo">Não foi possível suspender. Nada foi alterado. Tente de novo.</p>', '', 'erro'), btn(`<span class="ic" style="margin-right:var(--s8)">${IC.tentar}</span>Tentar de novo`, 'destrutivo principal')));
+  if (e === 'reativar') document.getElementById('dialogo').innerHTML = C.dlg(`<h2 class="subtitulo nome-l">Reativar o escritório Lisboa Riscos &amp; Proteção, Mediação de Seguros (exemplo)?</h2>
+    <p class="corpo mt12">Os mediadores voltam a ver os pedidos públicos dos tipos e distritos que tinham escolhido e a poder dar ofertas.</p>
+    <p class="corpo mt12">As ofertas que passaram a «Já não disponível» não voltam. Fica registado quem reativou e quando.</p>
+    <div class="mt24"><div class="par-dlg">${btn('Cancelar', 'contorno principal')}${btn('Reativar', 'cheio principal')}</div></div>`);
+})();
+</script>
+<script src="../../../002-novo-pedido/renders/src/colofao.js"></script>
+</body>
+</html>

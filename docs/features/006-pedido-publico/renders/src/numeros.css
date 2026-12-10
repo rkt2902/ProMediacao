@@ -1,0 +1,120 @@
+/* Referência visual da 006c2 (Os meus números, painel do admin, Bloquear pela ficha, avisos no sino).
+   Por cima de base.css e pedidos.css (002), respostas.css e hierarquia.css (003), cliente.css (005a), publico.css (006a) e ofertas.css (006b).
+   Só tokens de docs/design/DESIGN.md; a 006c não propõe tokens novos (ver 03-design-006c.md, "Tokens"). */
+
+/* ---------- Faixa de números (a do admin da 001, generalizada): colunas iguais com réguas verticais, nunca cartões ---------- */
+.faixa-n { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); border-top: var(--fino) solid var(--regua); border-bottom: var(--fino) solid var(--regua); }
+.faixa-n > .c { padding: var(--s24); min-width: 0; }
+.faixa-n > .c:first-child { padding-left: 0; }
+.faixa-n > .c + .c { border-left: var(--fino) solid var(--regua); }
+.faixa-n .val { display: flex; align-items: baseline; gap: var(--s4); white-space: nowrap; }
+.faixa-n .unid { font-size: 17px; line-height: 26px; color: var(--tintaMedia); }
+.faixa-n .rotulo { display: block; margin-top: var(--s4); }
+.faixa-n .registo { display: block; margin-top: var(--s4); }
+.faixa-n .sem { color: var(--tintaMedia); }
+.faixa-n .esq.l-numero { margin-bottom: var(--s4); }
+/* Médio, 5 números: as 4 contagens em colunas e a duração numa linha própria por baixo */
+@media (min-width: 640px) and (max-width: 1100px) {
+  .faixa-n.cinco { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .faixa-n.cinco > .c { padding-left: var(--s16); padding-right: var(--s16); }
+  .faixa-n.cinco > .c:first-child { padding-left: 0; }
+  .faixa-n.cinco > .c:nth-child(5) { grid-column: 1 / -1; border-left: 0; border-top: var(--fino) solid var(--regua); padding: var(--s16) 0; display: flex; align-items: baseline; column-gap: var(--s16); flex-wrap: wrap; }
+  .faixa-n.cinco > .c:nth-child(5) .rotulo, .faixa-n.cinco > .c:nth-child(5) .registo { margin-top: 0; }
+  .faixa-n.cinco > .c:nth-child(5) .val { min-width: calc(var(--s72) + var(--s48)); }
+}
+/* Compacto: empilhadas, número à esquerda numa caixa mínima, rótulo e apoio à direita (como o admin da 001) */
+@media (max-width: 639px) {
+  .faixa-n { grid-template-columns: 1fr !important; }
+  .faixa-n > .c { padding: var(--s16) 0 !important; display: flex !important; align-items: baseline; column-gap: var(--s16); border-left: 0 !important; grid-column: auto !important; }
+  .faixa-n > .c + .c { border-top: var(--fino) solid var(--regua); }
+  .faixa-n .val { min-width: calc(var(--s72) + var(--s32)); flex: none; }
+  .faixa-n .tx-n { min-width: 0; }
+  .faixa-n .rotulo { margin-top: 0; }
+}
+
+/* Grupo com campo de escolha por baixo (período) */
+.grupo-n .campo { width: var(--colunaData); max-width: 100%; }
+.grupo-n .faixa-n { margin-top: var(--s16); }
+@media (max-width: 639px) { .grupo-n .campo { width: 100%; } }
+.cache { display: flex; gap: var(--s8); align-items: center; }
+
+/* Linha de estado com ícone (suspensão, bloqueio, fusível, tarefa) */
+.estado-l { display: flex; gap: var(--s8); align-items: flex-start; }
+.estado-l > .ic { margin-top: var(--s4); }
+.estado-l.aviso-oc > .ic { color: var(--estadoPendente); }
+.estado-l.inativo > .ic { color: var(--tintaTenue); }
+
+/* ---------- Admin ---------- */
+/* Lista de definição (rótulo nome de campo | valor), régua fino, padding s12 */
+.dl { border-top: var(--fino) solid var(--regua); max-width: var(--larguraLeitura); }
+.dl > div { display: grid; grid-template-columns: var(--colunaData) minmax(0, 1fr); column-gap: var(--s16); align-items: baseline; padding: var(--s12) 0; border-bottom: var(--fino) solid var(--regua); }
+.dl .v { font-variant-numeric: tabular-nums; }
+.dl .v .corpoPequeno { display: block; }
+@media (max-width: 639px) { .dl > div { grid-template-columns: 1fr; row-gap: var(--s4); } }
+.dl.largo { max-width: none; }
+
+/* Por distrito: Distrito | 3 contagens (colunaNatureza), números alinhados à direita */
+.tdist { max-width: var(--larguraLeitura); }
+.tdist .lin { grid-template-columns: minmax(0, 1fr) repeat(3, var(--colunaNatureza)); min-height: var(--alvoMinimo); }
+.tdist .n, .tea .n { text-align: right; font-variant-numeric: tabular-nums; }
+.tdist .lin.cab .n, .tea .lin.cab .n { text-align: right; }
+.tdist .resumo-c { display: none; }
+@media (max-width: 639px) {
+  .tdist .lin.cab { display: none; }
+  .tdist { border-top: var(--fino) solid var(--regua); }
+  .tdist .lin { display: block; padding: var(--s12) 0; }
+  .tdist .n { display: none; }
+  .tdist .resumo-c { display: block; margin-top: var(--s4); }
+}
+
+/* Escritórios aderentes: Escritório | 4 contagens (colunaNatureza) | Pedidos públicos (colunaAcao) */
+.tea .lin { grid-template-columns: minmax(0, 1fr) repeat(4, var(--colunaNatureza)) var(--colunaAcao); align-items: start; }
+.tea .lin:not(.cab) { padding: var(--s16) 0; }
+.tea .nome-e { overflow-wrap: anywhere; }
+.tea .marca-av { display: flex; gap: var(--s8); align-items: flex-start; margin-top: var(--s8); }
+.tea .marca-av .ic { color: var(--estadoPendente); margin-top: var(--s4); }
+.tea .c-est .pilha { gap: var(--s4); }
+.tea .c-est .acao { margin-left: calc(-1 * var(--s4)); }
+.tea .nums-c { display: none; }
+.tea .lin.realce-linha { margin-left: calc(-1 * var(--s8)); margin-right: calc(-1 * var(--s8)); }
+@media (max-width: 1100px) {
+  .tea .lin { grid-template-columns: minmax(0, 1fr) var(--colunaAcao); }
+  .tea .lin > .n { display: none; }
+  .tea .nums-c { display: grid; }
+}
+@media (max-width: 639px) {
+  .tea .lin.cab { display: none; }
+  .tea { border-top: var(--fino) solid var(--regua); }
+  .tea .lin { display: block; }
+  .tea .c-est { margin-top: var(--s12); }
+}
+/* As 4 contagens de um escritório em médio e compacto: lista de definição 2 × 2, rótulo por cima */
+.nums-c { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s16); row-gap: var(--s8); margin-top: var(--s12); max-width: var(--larguraFormulario); }
+.nums-c .rotulo { display: block; }
+.nums-c .corpo { font-variant-numeric: tabular-nums; }
+
+/* Cabeça do admin com o período */
+.cab-periodo .campo { width: var(--colunaData); max-width: 100%; }
+@media (max-width: 639px) { .cab-periodo .campo { width: 100%; } }
+.filtros-adm { display: flex; flex-wrap: wrap; gap: var(--s16); }
+.filtros-adm .campo { width: var(--colunaData); }
+@media (max-width: 639px) { .filtros-adm { flex-wrap: nowrap; gap: var(--s12); } .filtros-adm .campo { width: auto; flex: 1 1 0; min-width: 0; } }
+
+/* ---------- Ficha do cliente (mediador) ---------- */
+.tf .lin { grid-template-columns: minmax(0, 1fr) var(--colunaEtapa) var(--colunaData); }
+@media (max-width: 1100px) { .tf .lin { grid-template-columns: minmax(0, 1fr) var(--colunaEtapa); } .tf .c-criado { display: none; } }
+@media (max-width: 639px) { .tf .lin.cab { display: none; } .tf { border-top: var(--fino) solid var(--regua); } .tf .lin { display: block; padding: var(--s16) 0; } .tf .c-etapa { margin-top: var(--s8); } }
+.ficha-cab { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--s24); }
+.ficha-cab .btn { flex: none; }
+@media (max-width: 639px) { .ficha-cab .btn { display: none; } }
+.bloquear-bloco.realce-of { background: var(--realce); margin-left: calc(-1 * var(--s8)); margin-right: calc(-1 * var(--s8)); padding-left: var(--s8); padding-right: var(--s8); padding-bottom: var(--s16); }
+.dialogo .aviso.erro, .folha-inferior .aviso.erro { margin-top: var(--s16); }
+.dialogo .nome-l, .folha-inferior .nome-l { overflow-wrap: anywhere; }
+
+/* Página "não disponível" */
+.nd { max-width: var(--larguraLeitura); }
+/* Período: o campo e o intervalo de datas na mesma linha (o intervalo desce em compacto) */
+.periodo-l { display: flex; flex-wrap: wrap; align-items: flex-end; column-gap: var(--s16); row-gap: var(--s8); }
+.periodo-l > .registo { padding-bottom: var(--s16); }
+@media (max-width: 639px) { .periodo-l > .registo { padding-bottom: 0; } }
+.tf .trilho { flex-direction: column; align-items: flex-start; gap: var(--s8); }

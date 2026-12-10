@@ -219,3 +219,47 @@ As **decisões 5 e 6** (o cliente não recusa nem bloqueia; "Alterada a" visíve
 ## Não renderizado (006b)
 
 Ver o fim do `03-design.md` ("Renders (006b)").
+
+---
+
+# Gate 2 da 006c: números, suspensão, Bloquear pela ficha e avisos
+
+Referências da fase 006c2 em `006c/`, feitas **antes** da implementação, com o mesmo harness. Desenho em `../03-design-006c.md`.
+
+- **O que é novo:** `src/numeros.css` e `src/numeros.js` (faixa de contagens `StatCountStrip`, tabelas numéricas e fixtures), e as páginas `src/mediador-numeros.html` (`?ecra=numeros|ficha`), `src/admin-pp.html` (`?ecra=plataforma|pp|sem-permissao`), `src/sino-006c.html` (`?perfil=mediador|cliente|admin`) e `src/fluxos-006c.html`.
+- **Gerar de novo:** `node docs/features/006-pedido-publico/renders/src/shoot.js 006c [nomes, aceita prefixo*]`. A lista está em `src/shots-006c.js`; `fluxo-006c` usa os PNG (e `006b/ofertas-indisponivel-desktop.png`), por isso gera-se no fim.
+- **Ícones e tokens:** nenhum novo.
+
+## Para o gate 2 da 006c (um por assunto)
+
+| # | Ficheiro (em `006c/`) | O que mostra |
+| --- | --- | --- |
+| 1 | `fluxo-006c.png` | Storyboard: o admin suspende um escritório assinalado; o escritório vê a suspensão; a cliente vê "Já não disponível"; o mediador bloqueia pela ficha |
+| 2 | `numeros-desktop.png`, `numeros-tablet.png`, `numeros-telemovel.png` | **Decisão 1**: "Números do escritório" dentro de "As minhas ofertas", faixa em funil com "de quantos" |
+| 3 | `numeros-sem-dados-telemovel.png`, `numeros-poucos-desktop.png` | **Decisões 2 e 3**: frase em vez de cinco zeros; nota de poucos dados |
+| 4 | `numeros-suspenso-desktop.png`, `numeros-suspenso-completo-telemovel.png` | Escritório suspenso (D2 B): aviso no lugar da lista, ofertas "Já não disponível" |
+| 5 | `ficha-bloquear-desktop.png`, `ficha-bloquear-telemovel.png`, `ficha-bloqueado-desktop.png`, `ficha-bloqueado-depois-desktop.png` | **Decisão 5**: Bloquear pela ficha, a confirmação, o estado no sítio e na cabeça |
+| 6 | `admin-plataforma-desktop.png`, `admin-pp-completo-desktop.png`, `admin-pp-telemovel.png` | **Decisão 8**: entrada na Plataforma e página "Pedidos públicos" (mercado, escritórios, limites) |
+| 7 | `admin-pp-fusivel-desktop.png`, `admin-pp-suspender-desktop.png`, `admin-pp-suspenso-desktop.png`, `admin-pp-reativar-desktop.png` | Fusível disparado; suspender com as consequências; suspenso; reativar |
+| 8 | `sino-mediador-desktop.png`, `sino-cliente-telemovel.png`, `sino-admin-desktop.png` | **Decisões 6 e 7**: avisos novos no sino dos três perfis |
+
+## Índice da 006c
+
+| Ficheiros | Estado |
+| --- | --- |
+| `numeros-*`, `-completo-*` | 30 dias (normal) |
+| `numeros-poucos-*`, `numeros-sem-dados-*`, `numeros-periodo-*` | 7 dias com 3 ofertas; nunca deu ofertas; escolher o período |
+| `numeros-a-carregar-*`, `numeros-erro-*`, `numeros-offline-*` | Skeleton com rótulos; erro na faixa; sem ligação |
+| `numeros-suspenso-*` | Escritório suspenso pela administração |
+| `ficha-*`, `-completo-*` | Ficha com o bloco "Bloquear cliente" no fim |
+| `ficha-bloquear-*`, `ficha-a-bloquear-*`, `ficha-erro-bloquear-*` | Confirmação; "A bloquear…"; erro no diálogo |
+| `ficha-bloqueado-*`, `ficha-bloqueado-depois-*`, `ficha-offline-*` | Bloqueado com realce; aberta depois por um colega; sem ligação |
+| `admin-plataforma-*` | Entrada "Pedidos públicos" na Plataforma |
+| `admin-pp-*`, `-completo-*`, `admin-pp-fusivel-*` | Normal com o escritório assinalado; fusível disparado |
+| `admin-pp-suspender-*`, `-a-suspender-*`, `-erro-suspender-*`, `-suspenso-*`, `-reativar-*` | Suspender e reativar |
+| `admin-pp-vazio-*`, `-a-carregar-*`, `-erro-*`, `-offline-*`, `admin-sem-permissao-*` | Vazio; skeleton; erro por secção; sem ligação; sem permissão |
+| `sino-mediador-*`, `sino-cliente-*`, `sino-admin-*` | Avisos novos (tabela do ecrã 22) |
+
+## Não renderizado (006c)
+
+Ver o fim do `03-design-006c.md` ("Renders").
