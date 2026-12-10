@@ -27,6 +27,7 @@ import '../../features/mediator/mediator_screens_test.dart'
     show FakeMediatorRepository, fixtures;
 import '../../features/mediator/request_test_helpers.dart';
 import '../../features/notifications/fake_notifications_repository.dart';
+import '../../features/requests/fake_offers_repository.dart';
 import '../../features/requests/fake_requests_repository.dart';
 import 'review_fixtures.dart';
 
@@ -171,6 +172,7 @@ Future<void> _pump(
     mediatorProfile: FakeMediatorProfileRepository(),
     insurerRules: FakeInsurerRulesRepository(),
     officePublicRequests: public,
+    officeOffers: FakeOffersRepository(),
   );
   final mediatorRepo = FakeMediatorRepository(_now, fixtures())
     ..countWorks = true;

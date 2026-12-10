@@ -165,7 +165,7 @@ void main() {
         const PublicRequestsListPage(),
         repo,
       );
-      await tester.tap(find.byType(NameLink).first);
+      await tester.tap(find.text('Automóvel').first);
       await tester.pumpAndSettle();
       expect(
         router.routerDelegate.currentConfiguration.last.matchedLocation,

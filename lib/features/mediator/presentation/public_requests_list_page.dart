@@ -217,8 +217,10 @@ class _PublicRequestsListPageState extends State<PublicRequestsListPage> {
             child: MyOffersSection(
               controller: _offers!,
               online: online,
-              onOpenPublic: (o) =>
-                  goTo(context, AppRoutes.mediatorPublicRequest(o.publicRequestId)),
+              onOpenPublic: (o) => goTo(
+                context,
+                AppRoutes.mediatorPublicRequest(o.publicRequestId),
+              ),
               onOpenRequest: _openRequest,
             ),
           ),
@@ -564,8 +566,7 @@ class _RequestRow extends StatelessWidget {
                 : offersText,
             style: AppType.corpo,
           ),
-          if (ownOffer)
-            Text(MediatorOffersCopy.includesYours, style: muted),
+          if (ownOffer) Text(MediatorOffersCopy.includesYours, style: muted),
           const SizedBox(height: AppSpace.s8),
           ItemProgress(total: r.offersMax, done: r.offersCount),
         ],
@@ -592,28 +593,61 @@ class _RequestRow extends StatelessWidget {
       if (!wide) MediatorPublicCopy.publishedLower(r.publishedDaysAgo),
     ].join(' · ');
 
+    // Tipo, referência, resumo e distrito num único alvo (mín. 48), com o
+    // distrito a s4 do tipo: o alvo mínimo não empurra o texto de baixo.
+    final target = AppPressable(
+      onPressed: onOpen,
+      semanticsLabel: '${r.typeName}, referência ${r.ref}, ${r.districtLabel}',
+      builder: (context, s) {
+        final strong = s.hovered || s.focused || s.pressed;
+        return ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: AppSize.alvoMinimo),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            widthFactor: 1,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: AppSpace.s12,
+                  children: [
+                    Text(
+                      r.typeName,
+                      style: AppType.corpoForte.copyWith(
+                        decoration: TextDecoration.underline,
+                        decorationColor: strong
+                            ? AppColors.tinta
+                            : AppColors.reguaForte,
+                        decorationThickness: strong
+                            ? AppStroke.foco
+                            : AppStroke.fino,
+                      ),
+                    ),
+                    Text('Ref. ${r.ref}', style: muted),
+                  ],
+                ),
+                if (summary.isNotEmpty) ...[
+                  const SizedBox(height: AppSpace.s4),
+                  Text(summary, style: AppType.corpo),
+                ],
+                if (line2.isNotEmpty) ...[
+                  const SizedBox(height: AppSpace.s4),
+                  Text(line2, style: muted),
+                ],
+              ],
+            ),
+          ),
+        );
+      },
+    );
+
     final request0 = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Wrap(
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: AppSpace.s12,
-          children: [
-            NameLink(
-              label: r.typeName,
-              onPressed: onOpen,
-              semanticsLabel:
-                  '${r.typeName}, referência ${r.ref}, ${r.districtLabel}',
-            ),
-            Text('Ref. ${r.ref}', style: muted),
-          ],
-        ),
-        if (summary.isNotEmpty) Text(summary, style: AppType.corpo),
-        if (line2.isNotEmpty) ...[
-          const SizedBox(height: AppSpace.s4),
-          Text(line2, style: muted),
-        ],
+        target,
         if (stacked) ...[
           const SizedBox(height: AppSpace.s12),
           offers,
@@ -638,28 +672,16 @@ class _RequestRow extends StatelessWidget {
                 if (wide) ...[
                   SizedBox(
                     width: AppSize.colunaAcao * scale,
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: AppSpace.s12),
-                      child: Text(r.districtLabel, style: AppType.corpo),
-                    ),
+                    child: Text(r.districtLabel, style: AppType.corpo),
                   ),
                   gap,
                 ],
-                SizedBox(
-                  width: AppSize.colunaEstado * scale,
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: AppSpace.s12),
-                    child: offers,
-                  ),
-                ),
+                SizedBox(width: AppSize.colunaEstado * scale, child: offers),
                 if (wide) ...[
                   gap,
                   SizedBox(
                     width: AppSize.colunaEtapa * scale,
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: AppSpace.s12),
-                      child: published,
-                    ),
+                    child: published,
                   ),
                 ],
               ],
