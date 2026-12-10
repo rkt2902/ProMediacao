@@ -60,10 +60,11 @@
 --     pedidos públicos publicados DEPOIS dele; os já visíveis continuam até
 --     fecharem e as ofertas já dadas neles continuam disponíveis (os pedidos
 --     diretos, 005a, ficam recusados de imediato).
---   * Avisos no sino propostos pelo design (03-design-006c, decisões 6 e 7,
---     a aprovar no gate 2), SEPARÁVEIS: os mediadores do escritório quando é
---     suspenso ou reativado (D6), e o cliente quando uma oferta passa a "Já
---     não disponível" por suspensão (D7). Para os tirar sem migração:
+--   * Avisos no sino aprovados no gate 2 (03-design-006c, decisões 6 e 7),
+--     SEPARÁVEIS: os mediadores do escritório quando é suspenso ou reativado
+--     (D6), e o cliente quando uma oferta passa a "Já não disponível" por
+--     suspensão ou por bloqueio pelo resumo (D7; sem escritório nem motivo;
+--     o bloqueio pela ficha não toca ofertas já dadas). Para os tirar:
 --     update private.public_request_ops_config
 --        set notify_office_suspension = false, notify_client_offer_unavailable = false;
 --   * Também do sino do design: o cliente recebe "O seu pedido público
@@ -947,6 +948,7 @@ declare
   v_b       public.office_client_blocks;
   v_has     boolean;
   v_ok      boolean;
+  v_unav    uuid[];
 begin
   if v_uid is null or private.my_role() is distinct from 'mediador' then
     raise exception 'not_authorized' using errcode = '42501';
@@ -989,6 +991,14 @@ begin
     raise exception 'request_not_found' using errcode = 'P0002';
   end if;
 
+  -- D7: pedidos desta pessoa com uma oferta por escolher deste escritório
+  -- (passam a "Já não disponível"); se o escritório está suspenso já estavam
+  if not exists (select 1 from public.public_request_office_settings s
+                 where s.office_id = v_office and s.suspended_at is not null) then
+    select array_agg(distinct q.public_request_id) into v_unav
+    from private.pr_office_pending_offers(v_office) q where q.client_id = v_pr.client_id;
+  end if;
+
   if v_has then
     -- 006c1: já bloqueado pela ficha: liga a origem do resumo à mesma linha
     -- (resposta igual à de um bloqueio novo; não revela a ligação)
@@ -1006,6 +1016,7 @@ begin
 
   insert into public.public_request_offer_audit (action, public_request_id, client_id, office_id, actor_id)
   values ('client_blocked', v_pr.id, v_pr.client_id, v_office, v_uid);
+  perform private.pr_notify_offer_unavailable(v_unav);
 
   return query select v_b.id, v_b.via_ref, v_b.via_type_code, t.name, v_b.resumo_blocked_at, false
                from public.insurance_types t where t.code = v_b.via_type_code;
@@ -1467,6 +1478,36 @@ $$;
 -- -----------------------------------------------------------------------------
 -- 11. Admin: suspender e reativar a receção (8.2, 4.2; D2 B)
 -- -----------------------------------------------------------------------------
+-- Aviso D7 (gate 2, decisão 7 A): o cliente de cada pedido indicado recebe 1
+-- aviso "Uma oferta deixou de estar disponível: {tipo}", sem escritório nem
+-- motivo (suspensão ou bloqueio). Separável pela configuração.
+create or replace function private.pr_notify_offer_unavailable(p_public_request_ids uuid[])
+returns integer
+language plpgsql volatile security definer set search_path = ''
+as $$
+declare
+  v_r record;
+  v_n integer := 0;
+begin
+  if not coalesce((select k.notify_client_offer_unavailable from private.public_request_ops_config k where k.id), false) then
+    return 0;
+  end if;
+  for v_r in
+    select r.id, r.client_id, t.name as type_name
+    from public.public_requests r
+    join public.insurance_types t on t.code = r.type_code
+    where r.id = any (coalesce(p_public_request_ids, '{}'))
+    order by r.id
+  loop
+    perform private.notify(v_r.client_id, 'pedido_publico_oferta_indisponivel',
+      'Uma oferta deixou de estar disponível: ' || v_r.type_name,
+      'Abra o pedido para ver as ofertas que pode escolher.', 'public_request', v_r.id);
+    v_n := v_n + 1;
+  end loop;
+  return v_n;
+end;
+$$;
+
 -- Ofertas "por escolher" de um escritório: as que passam a "Já não disponível"
 -- ao suspender (pedido ainda a receber escolha, oferta sem escolha, dentro da
 -- validade, sem bloqueio pelo resumo). Só para o admin e para a suspensão.
@@ -1504,7 +1545,6 @@ declare
   v_cfg  private.public_request_ops_config;
   v_n    integer;
   v_m    uuid;
-  v_r    record;
 begin
   if v_uid is null or private.my_role() is distinct from 'admin' then
     raise exception 'not_authorized' using errcode = '42501';
@@ -1543,20 +1583,11 @@ begin
       end if;
     end loop;
   end if;
-  -- Aviso D7 (design, decisão 7; separável pela configuração): o cliente de
-  -- cada pedido com uma oferta por escolher deste escritório, 1 por pedido,
-  -- sem escritório nem motivo. Só na suspensão.
-  if p_suspend and coalesce(v_cfg.notify_client_offer_unavailable, false) then
-    for v_r in
-      select distinct q.public_request_id, q.client_id, t.name as type_name
-      from private.pr_office_pending_offers(v_s.office_id) q
-      join public.insurance_types t on t.code = q.type_code
-      order by q.public_request_id
-    loop
-      perform private.notify(v_r.client_id, 'pedido_publico_oferta_indisponivel',
-        'Uma oferta deixou de estar disponível: ' || v_r.type_name,
-        'Abra o pedido para ver as ofertas que pode escolher.', 'public_request', v_r.public_request_id);
-    end loop;
+  -- Aviso D7 (gate 2, decisão 7 A): o cliente de cada pedido com uma oferta
+  -- por escolher deste escritório, 1 por pedido. Só na suspensão.
+  if p_suspend then
+    perform private.pr_notify_offer_unavailable(
+      (select array_agg(distinct q.public_request_id) from private.pr_office_pending_offers(v_s.office_id) q));
   end if;
 
   return query select v_s.office_id, v_s.suspended_at is not null, v_s.suspended_at, v_n, false;
@@ -1602,8 +1633,8 @@ $$;
 -- 12. Leituras: Os meus números (mediador) e painel (admin)
 -- -----------------------------------------------------------------------------
 create or replace function public.get_office_public_stats(p_period text default '30d')
-returns table (period text, since date, offers integer, chosen integer, confirmed integer,
-               confirmed_above integer, median_offer_seconds integer, timed_offers integer)
+returns table (period text, since date, until date, offers integer, chosen integer, confirmed integer,
+               confirmed_above integer, median_offer_seconds integer, timed_offers integer, offers_all integer)
 language plpgsql
 stable
 security definer
@@ -1623,18 +1654,21 @@ begin
   end if;
   v_since := private.pr_period_since(p_period);
   return query
-  select p_period, v_since,
-         coalesce(sum(c.n) filter (where c.event = 'offer'), 0)::integer,
-         coalesce(sum(c.n) filter (where c.event = 'chosen'), 0)::integer,
-         coalesce(sum(c.n) filter (where c.event in ('confirmed_within', 'confirmed_above')), 0)::integer,
-         coalesce(sum(c.n) filter (where c.event = 'confirmed_above'), 0)::integer,
+  select p_period, v_since, private.pr_today(),
+         coalesce(sum(c.n) filter (where c.event = 'offer' and (v_since is null or c.day >= v_since)), 0)::integer,
+         coalesce(sum(c.n) filter (where c.event = 'chosen' and (v_since is null or c.day >= v_since)), 0)::integer,
+         coalesce(sum(c.n) filter (where c.event in ('confirmed_within', 'confirmed_above')
+                                     and (v_since is null or c.day >= v_since)), 0)::integer,
+         coalesce(sum(c.n) filter (where c.event = 'confirmed_above' and (v_since is null or c.day >= v_since)), 0)::integer,
          (select round(percentile_cont(0.5) within group (order by d.seconds))::integer
             from public.public_request_offer_durations d
            where d.office_id = v_office and (v_since is null or d.day >= v_since)),
          (select count(*)::integer from public.public_request_offer_durations d
-           where d.office_id = v_office and (v_since is null or d.day >= v_since))
+           where d.office_id = v_office and (v_since is null or d.day >= v_since)),
+         -- Desde o início: 0 = "nunca deu ofertas" (frase em vez dos zeros, gate 2 D2 A)
+         coalesce(sum(c.n) filter (where c.event = 'offer'), 0)::integer
   from public.public_request_counters c
-  where c.office_id = v_office and (v_since is null or c.day >= v_since);
+  where c.office_id = v_office;
 end;
 $$;
 
@@ -2276,6 +2310,7 @@ revoke all on function private.pr_office_mediators(uuid) from public, anon, auth
 revoke all on function private.pr_office_confirm_totals() from public, anon, authenticated, service_role;
 revoke all on function private.pr_admin_suspension(uuid, boolean) from public, anon, authenticated, service_role;
 revoke all on function private.pr_office_pending_offers(uuid) from public, anon, authenticated, service_role;
+revoke all on function private.pr_notify_offer_unavailable(uuid[]) from public, anon, authenticated, service_role;
 revoke all on function private.trg_pr_counters_requests() from public, anon, authenticated, service_role;
 revoke all on function private.trg_pr_counters_offers() from public, anon, authenticated, service_role;
 revoke all on function private.trg_pr_counters_choices() from public, anon, authenticated, service_role;
@@ -2366,6 +2401,7 @@ commit;
 --     and p.proname in ('pr_day', 'pr_count', 'pr_period_since', 'pr_alert_admins', 'pr_task_failed', 'pr_retention_active',
 --                       'pr_office_mediators', 'pr_office_confirm_totals', 'pr_admin_suspension', 'pr_date_pt',
 --                       'pr_office_pending_offers', 'pr_client_blocked', 'pr_client_blocked_any',
+--                       'pr_notify_offer_unavailable',
 --                       'trg_pr_counters_requests', 'trg_pr_counters_offers', 'trg_pr_counters_choices',
 --                       'trg_pr_counters_limits', 'public_requests_tick', 'public_requests_retention');
 -- V6 Triggers dos contadores (esperado 4 linhas):
