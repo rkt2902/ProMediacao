@@ -50,7 +50,7 @@
       <div class="c-of"><div class="ofertas-n"><span class="corpoPequeno"><span class="so-compacto">Ofertas: </span>${n} de 3</span>${R.prog(n, 3)}</div>${sua ? '<p class="registo tenue mt4">inclui a sua</p>' : ''}</div>
       <div class="c-pub"><p class="corpoPequeno">${quando[0].toUpperCase() + quando.slice(1)}</p><p class="registo tenue mt4">Ofertas até ${ate}</p></div></div>`;
     const lista = susp
-      ? `<div class="mt32 col-leitura">${R.aviso(IC.recusado, '<p class="corpoForte">A receção de pedidos públicos está suspensa.</p><p class="corpoPequeno mt4">Desde 10 dez 2026, 15:02. O escritório não vê pedidos novos nem pode dar ofertas, e não pode voltar a ligar. As ofertas que ainda não tinham sido escolhidas deixaram de estar disponíveis. As escolhidas seguem: pode confirmar o prémio. Fale com a ProMediacao.</p>')}</div>`
+      ? `<div class="mt32 col-leitura">${R.aviso(IC.recusado, '<p class="corpoForte">A receção de pedidos públicos está suspensa.</p><p class="corpoPequeno mt4">Desde 10 dez 2026, 15:02. O escritório não vê pedidos novos nem pode dar ofertas, e não pode voltar a ligar. As ofertas que ainda não tinham sido escolhidas deixaram de estar disponíveis; se a receção for reativada, voltam nos pedidos que ainda aceitam escolhas. As escolhidas seguem: pode confirmar o prémio. Fale com a equipa do ProDossier.</p>')}</div>`
       : `<div class="filtros mt32"><div class="campo"><label class="rotulo">Tipo</label>${P6.esc('Todos')}</div><div class="campo"><label class="rotulo">Distrito</label>${P6.esc('Todos')}</div></div>
       <div class="tabela tpp mt24"><div class="lin cab rotulo media"><span>Pedido</span><span class="c-dist">Distrito</span><span class="c-of">Ofertas</span><span class="c-pub">Publicado</span></div>${L.map(linhaL).join('')}</div>
       <div class="mais-pag"><span class="registo tenue">A mostrar 3 de 3</span></div>`;
@@ -133,7 +133,7 @@
       ${bloq ? blocoBloq : blocoNormal}`;
     const dlgCorpo = (extra, acao, canc = 'contorno principal') => `<h2 class="subtitulo nome-l">Bloquear Maria do Carmo Figueiredo?</h2>
       <p class="corpo mt12">Deixa de lhe poder fazer pedidos a este escritório. Se tentar, vê «Este escritório não está a aceitar novos pedidos seus neste momento.»</p>
-      <p class="corpo mt12">Os pedidos públicos que publicar deixam de lhe aparecer. Se lhe deu ofertas em pedidos públicos, deixam de poder ser escolhidas.</p>
+      <p class="corpo mt12">Os pedidos públicos que publicar a partir de agora deixam de lhe aparecer. Os que já lhe aparecem, e as ofertas já dadas, continuam como estão.</p>
       <p class="corpo mt12">Os pedidos em curso e o acesso aos dados mantêm-se. Não fica escrito o motivo, e o cliente não sabe que foi bloqueado. Só vale para este escritório.</p>
       ${extra}<div class="mt24"><div class="par-dlg">${btn('Cancelar', canc)}${acao}</div></div>`;
     if (e === 'bloquear') document.getElementById('dialogo').innerHTML = C.dlg(dlgCorpo('', btn('Bloquear', 'destrutivo principal')));

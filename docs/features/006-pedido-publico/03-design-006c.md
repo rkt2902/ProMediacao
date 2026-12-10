@@ -3,6 +3,14 @@
 > **Gate 2 da 006c2, 1.ª volta (10/12/2026).** Âmbito: stories 3, 4 e 6.1 de `02-spec-006c.md`, os avisos no sino das stories 1 e 2, e D1 B, D2 B e D5 A do gate 1 (`docs/decisions.md`, 10/12). Renders em `renders/006c/` (tabela do gate e índice em `renders/README.md`, secção "Gate 2 da 006c").
 > **Classificação: extensão com a mesma identidade.** Continua a 006a/006b ("o mesmo papel dos dois lados", regras "Hierarquia e separação", "Feedback e estados" e "Dados que saem do cliente"). **Nenhum token novo, nenhuma cor nova, nenhuma fonte nova, nenhum ícone novo** (só do subconjunto já usado: `block`, `warning_amber`, `check_circle_outline`, `info_outline`, `schedule`, `refresh`, `cloud_off`, `arrow_forward`, `chevron_right`, `notifications_none`). Duas extensões de uso, descritas em "Tokens".
 > **Depende do contrato 006c1** (`04-plan-006c.md`, "Contrato 006c1", ainda a ser escrito): cada ponto que precisa de um dado do servidor está marcado **[contrato]** e listado em "O que depende do contrato".
+> **Aprovado no gate 2 (10/12), todas as decisões em A. Alinhado no polimento (10/12, `polimento-006c.md`)** com o que o servidor faz e o lead decidiu:
+> - "Reativar" devolve as ofertas por escolher;
+> - o "Bloquear" pela ficha só vale para os pedidos públicos publicados a partir de agora;
+> - a marca na copy é ProDossier;
+> - o fusível pára quando a última hora chega ao limite, por isso a contagem nunca passa dele;
+> - o sino tem as frases e os corpos que o servidor grava.
+>
+> As frases que mudaram estão marcadas **(polimento)**.
 
 ## Diagnóstico
 
@@ -42,7 +50,7 @@
   - Minho Seguros Mediação (Braga, 389 115 240): 16 · 4 · 0 de 3 · 41 min · Ligado.
   - Lisboa Riscos & Proteção, Mediação de Seguros (exemplo) (Lisboa, 600 123 457): 12 · 2 · 1 de 2 · 2 h 05 min · **Suspenso** a 2 dez 2026, 11:30.
   - Mediação Norte Exemplo (Viana do Castelo, 455 870 019): 0 · 0 · 0 de 0 · — · Desligado pelo escritório a 28 nov 2026.
-- **Fusível disparado:** 23 publicações na última hora (limite 20), parado desde as 14:20, 6 recusadas.
+- **Fusível disparado:** 20 publicações na última hora (o limite; a 21.ª é recusada), parado desde as 14:20, 6 recusadas. **(polimento)** Era "23": a contagem conta as publicações aceites, por isso nunca passa do limite (QA, R5).
 - **Ficha:** Maria do Carmo Figueiredo (da 005a), Ativo desde 12 nov 2026, 3 pedidos em curso; bloqueada a 10 dez 2026, 15:20.
 
 ## Ecrãs
@@ -76,7 +84,7 @@
   - **Erro:** no lugar da faixa, `InlineNotice` de erro "Não foi possível carregar os números. Tente de novo." + "Tentar de novo" (`refresh`). A lista carrega à parte e não é afetada.
   - **Offline:** `OfflineBar` "Sem ligação à internet. Está a ver os números e as ofertas carregados às 09:12; podem não estar atualizados."; na linha do grupo, `cloud_off` + "Números de 10 dez 2026, 09:12" em `registo`; "Alterar" do período desativado, com a razão "Sem ligação. Pode mudar o período quando a ligação voltar."
   - **Escolher o período:** lista de rádios ancorada ao campo (médio e largo) ou folha inferior "Período" (compacto), como o `ChoiceField` da 006a.
-  - **Escritório suspenso** (D2 B, visto pelo mediador): a lista e os filtros dão lugar a um `InlineNotice` (`block`): **"A receção de pedidos públicos está suspensa."** / "Desde 10 dez 2026, 15:02. O escritório não vê pedidos novos nem pode dar ofertas, e não pode voltar a ligar. As ofertas que ainda não tinham sido escolhidas deixaram de estar disponíveis. As escolhidas seguem: pode confirmar o prémio. Fale com a ProMediacao." Sai "Alterar tipos e distritos". "As minhas ofertas" e os números continuam; as ofertas por escolher passam ao carimbo inativo `block` **"Já não disponível"** + "Desde a suspensão, a 10 dez 2026" **[contrato]**; a Escolhida mantém "Abrir o pedido". Na linha da conta (Clientes, 006a) o valor passa a carimbo inativo "Suspenso" sem "Alterar" (o "Suspensa" das notas da 006a passa a "Suspenso", para concordar com "Ligado"/"Desligado").
+  - **Escritório suspenso** (D2 B, visto pelo mediador): a lista e os filtros dão lugar a um `InlineNotice` (`block`): **"A receção de pedidos públicos está suspensa."** / "Desde 10 dez 2026, 15:02. O escritório não vê pedidos novos nem pode dar ofertas, e não pode voltar a ligar. As ofertas que ainda não tinham sido escolhidas deixaram de estar disponíveis; se a receção for reativada, voltam nos pedidos que ainda aceitam escolhas. As escolhidas seguem: pode confirmar o prémio. Fale com a equipa do ProDossier." **(polimento:** a oração "se a receção for reativada…" é nova e segue a decisão de 10/12; era "Fale com a ProMediacao."; a marca na app é ProDossier, e "a equipa do" evita pôr um artigo feminino à frente do nome da app, que no resto da copy é "o ProDossier".**)** Sai "Alterar tipos e distritos". "As minhas ofertas" e os números continuam; as ofertas por escolher passam ao carimbo inativo `block` **"Já não disponível"** + "Desde a suspensão, a 10 dez 2026" **[contrato]**; a Escolhida mantém "Abrir o pedido". Na linha da conta (Clientes, 006a) o valor passa a carimbo inativo "Suspenso" sem "Alterar" (o "Suspensa" das notas da 006a passa a "Suspenso", para concordar com "Ligado"/"Desligado").
 
 ### 20. Ficha do cliente: "Bloquear cliente" [mediador; evolução da ficha da 002]
 
@@ -85,12 +93,12 @@
 - **Confirmação** (`ConfirmSheet`: folha inferior em compacto, diálogo de 480 em médio e largo; segura primeiro):
   - Título: **"Bloquear Maria do Carmo Figueiredo?"** (o nome quebra; o mediador já sabe quem é, ao contrário do resumo).
   - "Deixa de lhe poder fazer pedidos a este escritório. Se tentar, vê «Este escritório não está a aceitar novos pedidos seus neste momento.»"
-  - "Os pedidos públicos que publicar deixam de lhe aparecer. Se lhe deu ofertas em pedidos públicos, deixam de poder ser escolhidas." (sem dizer quais: 6.2)
+  - "Os pedidos públicos que publicar a partir de agora deixam de lhe aparecer. Os que já lhe aparecem, e as ofertas já dadas, continuam como estão." **(polimento:** é a frase que a app já usa. A do gate dizia "Se lhe deu ofertas em pedidos públicos, deixam de poder ser escolhidas", o que deixou de ser verdade com a decisão do lead de 10/12: o bloqueio só vale para os pedidos publicados depois. Comparar a lista antes e depois ligaria a pessoa ao resumo, e isso é a fuga 6.2. A frase nova diz o que acontece sem prometer nada sobre as ofertas já dadas: continuam como estão, e isso é verdade mesmo que outro bloqueio, feito pelo resumo, as tenha tornado indisponíveis. Não diz quais são: 6.2.**)**
   - "Os pedidos em curso e o acesso aos dados mantêm-se. Não fica escrito o motivo, e o cliente não sabe que foi bloqueado. Só vale para este escritório."
   - "Cancelar" | "Bloquear" (destrutivo).
 - **Estados:** "A bloquear…" (spinner no botão, "Cancelar" desativado); erro dentro do diálogo "Não foi possível bloquear. Nada foi alterado. Tente de novo." e o botão passa a "Tentar de novo"; offline: o botão desativado com "Sem ligação. Pode bloquear quando a ligação voltar." (e "Novo pedido" também desativado).
 - **Bloqueado:**
-  - No sítio onde se carregou (o diálogo fecha lá em baixo): o bloco passa a `block` + **"Bloqueou este cliente a 10 dez 2026, 15:20."** (`corpoForte`) / "Ao desbloquear, volta a poder fazer-lhe pedidos, e os pedidos públicos que publicar voltam a aparecer-lhe." + `SecondaryButton` **"Desbloquear"** (contorno normal: desfazer não é perigoso). Fundo `realce` que desvanece. Sem toast.
+  - No sítio onde se carregou (o diálogo fecha lá em baixo): o bloco passa a `block` + **"Bloqueou este cliente a 10 dez 2026, 15:20."** (`corpoForte`) / "Ao desbloquear, volta a poder fazer-lhe pedidos, e os pedidos públicos que publicar voltam a aparecer-lhe." (vale para os que publicar depois de desbloquear; os publicados durante o bloqueio continuam escondidos, e um bloqueio escondido feito pelo resumo continua: QA R3, aceite, porque revelá-lo seria a fuga 6.2) + `SecondaryButton` **"Desbloquear"** (contorno normal: desfazer não é perigoso). Fundo `realce` que desvanece. Sem toast.
   - Na cabeça, por baixo do carimbo "Ativo" (a concessão não muda, por isso não há segundo carimbo): linha de estado `block` `tintaTenue` + "Bloqueado por este escritório a 10 dez 2026, 15:20" / "Não lhe pode fazer novos pedidos. Os pedidos em curso e o acesso aos dados continuam." É o que um colega vê ao abrir a ficha depois.
   - "Desbloquear": sem confirmação (como na 006b: não tem consequências para ninguém; fica auditado); "A desbloquear…" no botão; depois o bloco volta ao normal.
 - **Bloqueado antes pelo resumo (6.2):** a ficha **não** mostra o bloqueio (não pode revelar quem publicou). Se o mediador carregar "Bloquear cliente", o servidor junta os dois num só e a ficha passa a "Bloqueado" **[contrato]**. Ver o risco 1 e a decisão 5.
@@ -103,7 +111,7 @@
 - **Composição (largo, moldura 1040; telemóvel empilha, não esconde):**
   - Voltar "Plataforma". Título **"Pedidos públicos"**; identificação: "Números do mercado e escritórios aderentes. Só contagens: nunca resumos, ofertas, pedidos, nomes de pessoas nem emails."
   - **Avisos** (`InlineNotice`, `larguraLeitura`, a `s32`, `s16` entre eles; ficam até deixarem de ser verdade):
-    - Fusível disparado (`warning_amber`): **"As publicações estão paradas pelo limite global."** / "Desde as 14:20: 23 publicações na última hora, com o limite em 20. As seguintes são recusadas com «De momento não é possível publicar. Tente mais tarde.» e nada é criado. Volta sozinho quando a última hora baixar das 20." / "Recusadas desde as 14:20: 6." + `TextAction` "Ver limites" (âncora). O mesmo para registos ("Os registos estão parados…", limite 60).
+    - Fusível disparado (`warning_amber`): **"As publicações estão paradas pelo limite global."** / "Desde as 14:20: 20 publicações na última hora, com o limite em 20. As seguintes são recusadas com «De momento não é possível publicar. Tente mais tarde.» e nada é criado. Volta sozinho quando a última hora baixar das 20." / "Recusadas desde as 14:20: 6." + `TextAction` "Ver limites" (âncora). O mesmo para registos ("Os registos estão parados…", limite 60).
     - Escritório assinalado (`warning_amber`): **"1 escritório assinalado: confirmações acima do máximo."** / "Mais de 30% das confirmações acima do máximo da oferta, depois de pelo menos 10. Não tem efeito automático: decide se suspende." + "Ver o escritório" (âncora para a linha). Desaparece quando o escritório está suspenso.
   - **Período** (`ChoiceField`, `colunaData`) + intervalo em `registo`. Vale para toda a página (mercado e escritórios); os limites são sempre "na última hora".
   - **Secção "Mercado":** filtros Tipo e Distrito (`ChoiceField`, "Todos"); faixa de 4: **Publicações 38 · Ofertas 61 · Escolhas 14 · Confirmações 11** ("4 acima do máximo" em `registo`); lista de definição (`larguraLeitura`): "Registos de clientes 52" (com "Não se dividem por tipo nem por distrito."), "Confirmadas dentro do intervalo 7", "Confirmadas acima do máximo 4", "Terminaram sem ofertas 5", "Cancelados pelo cliente 6"; grupo **"Por distrito"** ("6 de 20 com publicações"): tabela Distrito | Publicações | Ofertas | Escolhas (`colunaNatureza` 120 cada, números alinhados à direita), só os distritos com publicações, do maior para o menor. Em compacto, cada distrito numa linha com "14 publicações · 25 ofertas · 6 escolhas".
@@ -119,9 +127,15 @@
     - "Fica registado quem suspendeu e quando. Pode reativar a qualquer momento."
     - "Cancelar" | "Suspender" (destrutivo). "A suspender…"; erro dentro do diálogo "Não foi possível suspender. Nada foi alterado. Tente de novo."
     - Depois: na linha, o carimbo "Suspenso" + "A 10 dez 2026, 15:02" + "Reativar", com `realce` que desvanece. O aviso "assinalado" sai. Sem toast.
-  - **Reativar** (`ConfirmSheet`): **"Reativar o escritório {nome}?"** / "Os mediadores voltam a ver os pedidos públicos dos tipos e distritos que tinham escolhido e a poder dar ofertas." / "As ofertas que passaram a «Já não disponível» não voltam. Fica registado quem reativou e quando." **[contrato]** / "Cancelar" | "Reativar" (cheio: desfazer não é destrutivo).
+  - **Reativar** (`ConfirmSheet`), com três parágrafos, como "Suspender":
+    - **"Reativar o escritório {nome}?"**
+    - "Os mediadores voltam a ver os pedidos públicos dos tipos e distritos que tinham escolhido e a poder dar ofertas."
+    - "As ofertas que ainda não tinham sido escolhidas voltam a estar disponíveis nos pedidos que ainda aceitam escolhas."
+    - "Fica registado quem reativou e quando."
+    - "Cancelar" | "Reativar" (cheio: desfazer não é destrutivo).
+    - **(polimento:** o gate dizia "As ofertas que passaram a «Já não disponível» não voltam". O Henrique decidiu a 10/12 que voltam, mantendo a regra da 006b. A app já diz "As ofertas que ainda não tinham sido escolhidas, e cujo pedido ainda recebe escolhas, voltam a estar disponíveis. Fica registado quem reativou e quando." A frase de cima diz o mesmo sem a oração intercalada, e o registo passa a parágrafo próprio, como no "Suspender". Ver o achado P12.**)**
   - **Secção "Limites e tarefa agendada"** (lista de definição): apoio "Os limites mudam na configuração da plataforma, sem ecrã nesta fase."
-    - Publicações: `check_circle_outline` "A funcionar" / "3 na última hora · limite 20". Disparado: `warning_amber` ocre "**Paradas desde as 14:20**" / "23 na última hora · limite 20 · 6 recusadas".
+    - Publicações: `check_circle_outline` "A funcionar" / "3 na última hora · limite 20". Disparado: `warning_amber` ocre "**Paradas desde as 14:20**" / "20 na última hora · limite 20 · 6 recusadas".
     - Registos de clientes: o mesmo com limite 60.
     - Consultas de resumos: `info_outline` "1 escritório limitado no período: Ribeira Seguros, 1 vez" / "a 10 dez 2026, 11:47 · limite 300 por hora, por escritório" (4.4 e 5.2). Nenhum: "Nenhum escritório limitado no período".
     - Tarefa agendada: "Sem falhas nas últimas 24 h" / "Última corrida a 10 dez 2026, 15:00 · de 15 em 15 min". Com falhas: `warning_amber` "2 falhas nas últimas 24 h" / "Repete na corrida seguinte; nada fica a meio." (a falha só chega ao admin como contador, spec "Estados a cobrir") **[contrato]**.
@@ -135,20 +149,34 @@
 
 ### 22. Sino: avisos novos [mediador, cliente, admin]
 
-O `NotificationBell` e a folha da 002 sem mudanças: linha com marca por ler, frase em `corpoForte` (lida a 400 `tintaMedia`), "Por ler · {data, hora}" em `registo`, `chevron_right`. Frases fixas, padrão **"{evento}: {tipo}"**, datas por extenso; nunca nomes de clientes, valores, distrito do cliente no lado do cliente, nem contagens decrescentes.
+O `NotificationBell` e a folha da 002 sem mudanças:
+- linha com marca por ler;
+- frase em `corpoForte` (depois de lida, a 400 `tintaMedia`);
+- corpo, quando existe, em `corpoPequeno` `tintaMedia` por baixo;
+- "Por ler · {data, hora}" em `registo`;
+- `chevron_right`.
 
-| Para | Quando | Frase | Abre |
-| --- | --- | --- | --- |
-| Mediador (cada um do escritório) | Lote horário (D1 B, 1.6), à hora certa, só se houve pedidos novos elegíveis | "3 novos pedidos públicos nos seus tipos e distritos" / "1 novo pedido público nos seus tipos e distritos" | Pedidos públicos (lista) |
-| Mediador | 24 h úteis antes do fim dos 3 dias úteis (1.3), 1 vez | "Pedido por confirmar até 10 dez 2026: Automóvel, Braga" | O pedido nascido da escolha |
-| Mediador | Escritório suspenso / reativado | "A receção de pedidos públicos foi suspensa pela administração" / "…foi reativada…" (decisão 6) | Pedidos públicos |
-| Cliente | Fecho por prazo ou 3.ª oferta (1.1), 1 vez | "Pedido público fechado, com 3 ofertas: Automóvel" · "O seu pedido público terminou sem ofertas: Automóvel" | O pedido público |
-| Cliente | 7 dias antes do fim da escolha (1.2) | "Escolha uma oferta até 19 dez 2026: Automóvel" | O pedido público |
-| Cliente | 24 h antes do fim da escolha (1.2) | "Último dia para escolher uma oferta: Automóvel" | O pedido público |
-| Cliente | 14 dias sem escolha (1.4) | "O seu pedido público terminou sem escolha: Automóvel" | O pedido público |
-| Cliente | Uma oferta passa a "Já não disponível" (suspensão D2 B ou bloqueio) | "Uma oferta deixou de estar disponível: Automóvel" (sem escritório nem motivo; decisão 7) | O pedido público (a folha com o carimbo da 006b) |
-| Admin | Fusível disparado (5.1), no máximo 1 por hora | "Publicações paradas pelo limite global: mais de 20 na última hora" · "Registos parados pelo limite global: mais de 60 na última hora" | Pedidos públicos (admin), em Limites |
-| Admin | Um escritório limitado nas consultas (4.4, 5.2) | "Ribeira Seguros atingiu o limite de consultas (300 por hora)" | Pedidos públicos (admin), em Limites |
+Frases fixas, padrão **"{evento}: {tipo}"**, datas por extenso. Nunca levam nomes de clientes, valores, o distrito do cliente (no lado do cliente) nem contagens decrescentes.
+
+**(polimento)** As frases e os corpos são os que o servidor grava (`04-plan-006c.md`, "6. Sino") e a app mostra. Os corpos não estavam no gate e ficam, porque dizem o passo seguinte sem repetir o título. A única frase que muda é a do fusível (ver a nota por baixo da tabela).
+
+| Para | Quando | Frase | Corpo | Abre |
+| --- | --- | --- | --- | --- |
+| Mediador (cada um do escritório) | Lote horário (D1 B, 1.6), à hora certa, só se houve pedidos novos elegíveis | "3 novos pedidos públicos nos seus tipos e distritos" / "1 novo pedido público nos seus tipos e distritos" | (nenhum) | Pedidos públicos (lista) |
+| Mediador | 24 h úteis antes do fim dos 3 dias úteis (1.3), 1 vez | "Pedido por confirmar até 10 dez 2026: Automóvel, Braga" | (nenhum) | O pedido nascido da escolha |
+| Mediador | Escritório suspenso | "A receção de pedidos públicos foi suspensa pela administração" (decisão 6) | "O escritório não vê pedidos novos nem pode dar ofertas. As escolhas em curso seguem: pode confirmar o prémio." | Pedidos públicos |
+| Mediador | Escritório reativado | "A receção de pedidos públicos foi reativada pela administração" | "O escritório volta a ver os pedidos públicos dos tipos e distritos escolhidos e a poder dar ofertas." | Pedidos públicos |
+| Cliente | Fecho com ofertas (1.1), 1 vez | "Pedido público fechado, com 3 ofertas: Automóvel" ("com 1 oferta" no singular) | "Escolha uma oferta até 19 dez 2026." | O pedido público |
+| Cliente | Fecho sem ofertas (1.1), 1 vez | "O seu pedido público terminou sem ofertas: Automóvel" | "Pode fazer um novo pedido público." | O pedido público |
+| Cliente | 7 dias antes do fim da escolha (1.2) | "Escolha uma oferta até 19 dez 2026: Automóvel" | (nenhum) | O pedido público |
+| Cliente | 24 h antes do fim da escolha (1.2) | "Último dia para escolher uma oferta: Automóvel" | "O prazo termina a 19 dez 2026, às 09:20." | O pedido público |
+| Cliente | 14 dias sem escolha (1.4) | "O seu pedido público terminou sem escolha: Automóvel" | "Pode fazer um novo pedido público." | O pedido público |
+| Cliente | Uma oferta passa a "Já não disponível" (suspensão D2 B ou bloqueio pelo resumo) | "Uma oferta deixou de estar disponível: Automóvel" (sem escritório nem motivo; decisão 7) | "Abra o pedido para ver as ofertas que pode escolher." | O pedido público (a folha com o carimbo da 006b) |
+| Admin | Fusível disparado (5.1), no máximo 1 por hora | "Publicações paradas pelo limite global: 20 na última hora" · "Registos parados pelo limite global: 60 na última hora" **(polimento)** | "As publicações novas são recusadas até a contagem da última hora baixar." / "Os registos novos são recusados até a contagem da última hora baixar." | Pedidos públicos (admin), em Limites |
+| Admin | Um escritório limitado nas consultas (4.4, 5.2) | "Ribeira Seguros atingiu o limite de consultas (300 por hora)" | "Não tem efeito nos outros escritórios. Volta sozinho quando a última hora baixar." | Pedidos públicos (admin), em Limites |
+
+- **Fusível: "20 na última hora", e não "mais de 20"** **(polimento, QA R5)**. O fusível aceita a 20.ª publicação e recusa a 21.ª, por isso a contagem da última hora nunca passa de 20 e "mais de 20" é falso. O servidor ainda grava "mais de": achado P13, dono supabase-dev.
+- **Reativar não avisa o cliente.** Quando o escritório é reativado, a oferta volta a aparecer na folha da 006b sem notificação. Está em DECISÕES EM ABERTO do handoff do polimento.
 
 - **Porque "Escolha uma oferta até 19 dez 2026" e não "Faltam 7 dias":** a notificação pode ser lida dias depois; uma data não fica errada.
 - **Hora do lote:** a hora da notificação é a hora certa do lote (15:00), nunca a de um pedido. O lote não diz tipos nem distritos: o mediador vê-os na lista.
@@ -208,7 +236,7 @@ Com "reduzir movimento", corte seco; o realce fica estático e sai sem transiç�
 - **Proibido:** "KPI", "desempenho", "taxa de conversão", "ranking", "melhor escritório", percentagens na faixa do mediador, cor nos números, "Tem a certeza?".
 - **Desvios à spec (para o gate):**
   - Estados "Vazio": quando o escritório nunca deu uma oferta, uma frase em vez de cinco zeros (decisão 2). Com histórico, zeros.
-  - 4.4 da spec geral: "Fale com a ProMediacao." mantém-se tal e qual; a marca na app é ProDossier (ver risco 4).
+  - 4.4 da spec geral: "Fale com a ProMediacao." passa a "Fale com a equipa do ProDossier." **(polimento: a marca na app é ProDossier; achado P11)**.
   - A notificação de suspensão ao mediador (decisão 6) e a de oferta "Já não disponível" ao cliente (decisão 7) não estão escritas na spec.
 
 ## Acessibilidade
@@ -232,7 +260,7 @@ Os nomes das funções ficam por preencher até o `04-plan-006c.md` ("Contrato 0
 1. **Números do escritório** por período (7 dias, 30 dias, tudo): ofertas dadas, escolhidas, confirmadas, confirmadas acima do máximo, tempo mediano (minutos), e o intervalo de datas do período. Só do escritório de quem pede.
 2. **Mercado** por período, tipo e distrito: publicações, ofertas, escolhas, confirmações dentro e acima, registos (sem tipo nem distrito), sem ofertas, cancelados; e por distrito (publicações, ofertas, escolhas).
 3. **Escritórios aderentes** (incluindo desligados e suspensos): nome, distrito, n.º ASF, tipos, n.º de distritos, estado (ligado/desligado/suspenso) e desde quando, as 4 contagens do período, e a marca "assinalado" (contagem e total desde o início).
-4. **Suspender / reativar**: o número de ofertas por escolher que passam a "Já não disponível" (para a frase do diálogo; opcional), a data de suspensão devolvida, e o que acontece a essas ofertas ao reativar (o desenho assume que não voltam).
+4. **Suspender / reativar**: o número de ofertas por escolher que passam a "Já não disponível" (para a frase do diálogo; opcional), a data de suspensão devolvida, e o que acontece a essas ofertas ao reativar. **Resolvido:** voltam a estar disponíveis nos pedidos que ainda aceitam escolhas (decisão do Henrique de 10/12, regra da 006b); a frase do diálogo foi acertada no polimento.
 5. **Fusível e limites**: publicações e registos na última hora, limites em vigor, desde quando está parado, recusas desde então; escritórios limitados nas consultas no período (nome, vezes, última).
 6. **Tarefa agendada**: última corrida e falhas nas últimas 24 h.
 7. **Bloqueio pela ficha**: bloquear, desbloquear e o estado (com data) no carregar da ficha, sem revelar um bloqueio feito pelo resumo (6.2).
@@ -245,7 +273,7 @@ Em `renders/006c/`: 91 PNG + o storyboard `fluxo-006c.png` (mediador e sino nos 
 
 **Não renderizado** (descrito acima ou igual a ecrãs aprovados): o período sem ofertas com histórico (zeros e "—"); "A desbloquear…"; a linha da conta "Suspenso" em Clientes (texto da 006a com o carimbo); o médio do admin; a carregar e erro do sino (002); a escala de texto 1.3 (fica para os goldens do polimento).
 
-## Decisões em aberto (gate 2 da 006c2)
+## Decisões do gate 2 da 006c2 (aprovadas a 10/12: todas A)
 
 1. **Onde vivem os números do escritório.**
    - **A) grupo "Números do escritório" dentro de "As minhas ofertas", por cima da lista** (`numeros-desktop`). Recomendado: os números contam essas ofertas, e o mediador já lá vai.

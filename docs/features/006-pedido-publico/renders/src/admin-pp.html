@@ -76,7 +76,7 @@
   // Avisos da página (nível 2): fusível disparado; escritório assinalado
   const avisos = [];
   if (fus) avisos.push(R.aviso(IC.aviso, `<p class="corpoForte">As publicações estão paradas pelo limite global.</p>
-      <p class="corpoPequeno mt4">Desde as 14:20: 23 publicações na última hora, com o limite em 20. As seguintes são recusadas com «De momento não é possível publicar. Tente mais tarde.» e nada é criado. Volta sozinho quando a última hora baixar das 20.</p>
+      <p class="corpoPequeno mt4">Desde as 14:20: 20 publicações na última hora, com o limite em 20. As seguintes são recusadas com «De momento não é possível publicar. Tente mais tarde.» e nada é criado. Volta sozinho quando a última hora baixar das 20.</p>
       <p class="corpoPequeno mt4">Recusadas desde as 14:20: 6.</p>`, ta(IC.seta, 'Ver limites')));
   if (!vazio && !skel && !erro && e !== 'suspenso') avisos.push(R.aviso(IC.aviso, `<p class="corpoForte">1 escritório assinalado: confirmações acima do máximo.</p>
       <p class="corpoPequeno mt4">Mais de 30% das confirmações acima do máximo da oferta, depois de pelo menos 10. Não tem efeito automático: decide se suspende.</p>`, ta(IC.seta, 'Ver o escritório')));
@@ -134,7 +134,7 @@
       <p class="corpoPequeno media mt12 col-leitura">Os limites mudam na configuração da plataforma, sem ecrã nesta fase.</p>
       ${skel ? `<div class="dl mt16" aria-busy="true">${[1, 2, 3, 4].map(() => '<div><div class="esq l-peq w60"></div><div class="esq l-corpo w80"></div></div>').join('')}</div>`
         : `<div class="dl mt16">
-        ${fus ? linhaLim(IC.aviso, 'aviso-oc', 'Publicações', '<strong>Paradas desde as 14:20</strong>', '23 na última hora · limite 20 · 6 recusadas')
+        ${fus ? linhaLim(IC.aviso, 'aviso-oc', 'Publicações', '<strong>Paradas desde as 14:20</strong>', '20 na última hora · limite 20 · 6 recusadas')
           : linhaLim(IC.ok, '', 'Publicações', 'A funcionar', `${vazio ? 0 : 3} na última hora · limite 20`)}
         ${linhaLim(IC.ok, '', 'Registos de clientes', 'A funcionar', `${vazio ? 0 : 7} na última hora · limite 60`)}
         ${vazio ? linhaLim(IC.ok, '', 'Consultas de resumos', 'Nenhum escritório limitado no período', 'limite 300 por hora, por escritório') : linhaLim(IC.info, '', 'Consultas de resumos', '1 escritório limitado no período: Ribeira Seguros, 1 vez', 'a 10 dez 2026, 11:47 · limite 300 por hora, por escritório')}
@@ -154,7 +154,8 @@
   if (e === 'erro-suspender') document.getElementById('dialogo').innerHTML = C.dlg(dlgSusp(R.aviso(IC.erro, '<p class="corpo">Não foi possível suspender. Nada foi alterado. Tente de novo.</p>', '', 'erro'), btn(`<span class="ic" style="margin-right:var(--s8)">${IC.tentar}</span>Tentar de novo`, 'destrutivo principal')));
   if (e === 'reativar') document.getElementById('dialogo').innerHTML = C.dlg(`<h2 class="subtitulo nome-l">Reativar o escritório Lisboa Riscos &amp; Proteção, Mediação de Seguros (exemplo)?</h2>
     <p class="corpo mt12">Os mediadores voltam a ver os pedidos públicos dos tipos e distritos que tinham escolhido e a poder dar ofertas.</p>
-    <p class="corpo mt12">As ofertas que passaram a «Já não disponível» não voltam. Fica registado quem reativou e quando.</p>
+    <p class="corpo mt12">As ofertas que ainda não tinham sido escolhidas voltam a estar disponíveis nos pedidos que ainda aceitam escolhas.</p>
+    <p class="corpo mt12">Fica registado quem reativou e quando.</p>
     <div class="mt24"><div class="par-dlg">${btn('Cancelar', 'contorno principal')}${btn('Reativar', 'cheio principal')}</div></div>`);
 })();
 </script>
