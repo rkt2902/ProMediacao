@@ -418,6 +418,7 @@ class RequestDetail {
     this.typeNote,
     this.message,
     this.authorName,
+    this.clientEmail,
     this.documentsSentAt,
     this.reviewStartedAt,
     this.sentToInsurersAt,
@@ -440,6 +441,10 @@ class RequestDetail {
   final bool allowPolicyConditions;
   final String? message;
   final String? authorName;
+
+  /// Só vem preenchido para o mediador do escritório com concessão ativa
+  /// (`client_email` de `get_request`); nulo para todos os outros.
+  final String? clientEmail;
   final DateTime createdAt;
   final DateTime? documentsSentAt;
   final DateTime? reviewStartedAt;
@@ -487,6 +492,7 @@ class RequestDetail {
       allowPolicyConditions: b.allowPolicyConditions,
       message: _text(row['message']),
       authorName: _text(row['author_name']),
+      clientEmail: _text(row['client_email']),
       createdAt: b.createdAt,
       documentsSentAt: _date(row['documents_sent_at']),
       reviewStartedAt: _date(row['review_started_at']),
