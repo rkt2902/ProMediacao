@@ -10,8 +10,8 @@
 --            bloqueio por escritório e cliente), filtro de contactos reforçado
 --            e as RPCs de leitura da app (Os meus números, painel do admin).
 -- Data     : 2026-12-10
--- Estado   : NÃO APLICADA (o lead aplica pela API de gestão depois de mostrar
---            o resumo ao Henrique no gate 3; atualizar esta linha depois).
+-- Estado   : APLICADA a 2026-12-10 pelo lead (API de gestão), gate 3 aprovado
+--            pelo Henrique; V1 a V9 e V11 verificadas ao vivo.
 --            Aplicar DEPOIS de todas as migrações até 20261210120000_006b5.
 -- Spec     : docs/features/006-pedido-publico/02-spec-006c.md (stories 1, 2, 5,
 --            6.2 e 6.3; RPCs para 3, 4 e 6.1), 02-spec.md (4.4, 5.11, 7.2,

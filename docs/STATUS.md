@@ -1,10 +1,10 @@
 # Estado do projeto
 
-Atualizado: 2026-12-10 (006c: gates 1 e 2 aprovados; 006c1 servidor em curso, WIP)
+Atualizado: 2026-12-10 (006c: gates 1 a 3 aprovados; 006c1 aplicada; a seguir a app da 006c2)
 
 ## Agora
 
-- **006c Pedido público: qualidade e limites.** Gate 1 e **gate 2 aprovados a 10/12** (`decisions.md`; spec `02-spec-006c.md`; design `03-design-006c.md`, renders `renders/006c/`). **Em curso: 006c1 servidor** (supabase-dev opus): migração `supabase/migrations/20261211120000_006c1_quality_limits.sql` **WIP, não aplicada, por acabar** (commit de trabalho em curso), testes em `supabase/tests/` a meio, contrato das RPCs a escrever em `04-plan-006c.md` (secção "Contrato 006c1"). A seguir: acabar a 006c1 (incluir as decisões do lead do gate 2 e os avisos D6/D7), gate 3 (resumo ao Henrique, aplicar, verificar), plano do 006c2 e flutter-dev (sonnet). Se a sessão parar: relançar o supabase-dev opus a partir do ficheiro WIP e da entrada do gate 2 em `decisions.md`.
+- **006c Pedido público: qualidade e limites.** Gates 1, 2 e **3 aprovados a 10/12** (`decisions.md`). **006c1 aplicada e verificada ao vivo** (`20261211120000_006c1_quality_limits.sql`; 20 matrizes verdes; falta só ver a V10, a 1.ª corrida da tarefa: `select * from private.public_request_task_log order by ran_at desc limit 5`). Contrato das RPCs em `docs/features/006-pedido-publico/04-plan-006c.md`. **A seguir: app da 006c2** (flutter-dev sonnet) a partir do contrato e de `03-design-006c.md`/`renders/006c/`; depois QA (opus, isolamento) e polimento (designer, inclui acertar as frases de "Reativar" e do Bloquear pela ficha e as regras no `DESIGN.md`).
 - **006b Ofertas do pedido público** e **007a Apagar a conta (cliente)**: código, migrações e funções prontos; **gate 4 aprovado a 10/12 e PR #12 integrado no `main`**: as duas features estão fechadas.
   - 006b: QA PASSA COM RISCOS (reteste 07/12, `docs/features/006-pedido-publico/05-qa-006b.md`); polimento feito (`polimento-006b.md`, 117 goldens em `test/design_review/006b/`); migrações `006b`, `006b2`, `006b3` e `006b4` aplicadas e verificadas ao vivo.
   - 007a: QA PASSA COM RISCOS (reteste 09/12, `docs/features/007-apagar-conta/05-qa.md`; BUG-1 a BUG-6 corrigidos); polimento feito (`polimento.md`, 90 goldens em `test/design_review/007a/`); migrações `007a`, `007a2` e `007a3` aplicadas e verificadas ao vivo; funções `account-deletion` v1 e `create-client` v6 publicadas; tarefa agendada de 5 em 5 min ativa (pg_cron + pg_net, segredos no Vault).
