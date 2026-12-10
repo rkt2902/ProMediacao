@@ -7,7 +7,6 @@ import 'package:promediacao/app/app_scope.dart';
 import 'package:promediacao/app/connectivity.dart';
 import 'package:promediacao/app/routes.dart';
 import 'package:promediacao/core/design/app_theme.dart';
-import 'package:promediacao/features/mediator/presentation/request_parts.dart';
 import 'package:promediacao/features/auth/data/password_prompt_store.dart';
 import 'package:promediacao/features/mediator/presentation/public_request_summary_page.dart';
 import 'package:promediacao/features/mediator/presentation/public_requests_adhesion_sheet.dart';
