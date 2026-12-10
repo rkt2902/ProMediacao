@@ -1,10 +1,10 @@
 # Estado do projeto
 
-Atualizado: 2026-12-09 (fecho do marco 006b + 007a; gate 4 em PR do branch `ccr-c95f89eb-7an7f3` para o `main`)
+Atualizado: 2026-12-10 (006b e 007a fechadas: gate 4 aprovado, PR #12 integrado no `main`)
 
 ## Agora
 
-- **006b Ofertas do pedido público** e **007a Apagar a conta (cliente)**: código, migrações e funções prontos; **gate 4 à espera do Henrique** (merge do PR do branch `ccr-c95f89eb-7an7f3`). Depois do merge, as duas features ficam fechadas.
+- **006b Ofertas do pedido público** e **007a Apagar a conta (cliente)**: código, migrações e funções prontos; **gate 4 aprovado a 10/12 e PR #12 integrado no `main`**: as duas features estão fechadas.
   - 006b: QA PASSA COM RISCOS (reteste 07/12, `docs/features/006-pedido-publico/05-qa-006b.md`); polimento feito (`polimento-006b.md`, 117 goldens em `test/design_review/006b/`); migrações `006b`, `006b2`, `006b3` e `006b4` aplicadas e verificadas ao vivo.
   - 007a: QA PASSA COM RISCOS (reteste 09/12, `docs/features/007-apagar-conta/05-qa.md`; BUG-1 a BUG-6 corrigidos); polimento feito (`polimento.md`, 90 goldens em `test/design_review/007a/`); migrações `007a`, `007a2` e `007a3` aplicadas e verificadas ao vivo; funções `account-deletion` v1 e `create-client` v6 publicadas; tarefa agendada de 5 em 5 min ativa (pg_cron + pg_net, segredos no Vault).
 - Testes: `flutter test --exclude-tags design-review` 2010 verdes; `flutter analyze` só com os 6 erros antigos de `spike/004_extraction/pdfrx_probe`. Regressão ao vivo (09/12): 001 66/0/1 RISCO, 001de 15, 002 35, 002b 13, 003 44, 003b 11, 003c 15, 004a 61, 004a2 17, 005a 38, 005a extra 12, 006a 42, 006a extra 29/0/1, 006b 43, 006b extra 20/0/2, 006b3 10, 007a 35, 007a extra 11/0/0.
@@ -13,7 +13,7 @@ Atualizado: 2026-12-09 (fecho do marco 006b + 007a; gate 4 em PR do branch `ccr-
 
 ## Ponto de retoma (chat novo, depois do merge)
 
-1. Confirmar que o PR do gate 4 foi integrado no `main` e partir do `main`.
+1. Partir do `main` (PR #12 integrado a 10/12).
 2. **Próxima feature: decisão do Henrique** (`/feature <ideia>` ou `/ideias`). Roadmap em `docs/business/roadmap.md`. Candidatos já conhecidos:
    - 006c (pedido público, ronda seguinte): K03 aceite até lá (`06a_qa_extra`), mais fugas do filtro de contactos (número por extenso, "gmail" sem "@") se a moderação por denúncia não chegar.
    - 007b (apagar contas de mediador e admin, D4 da 007): só se o Henrique quiser.
