@@ -226,6 +226,8 @@ Ver o fim do `03-design.md` ("Renders (006b)").
 
 Referências da fase 006c2 em `006c/`, feitas **antes** da implementação, com o mesmo harness. Desenho em `../03-design-006c.md`.
 
+**Polimento (10/12):** 28 PNG e o `fluxo-006c` foram regenerados com a copy acertada: Reativar devolve as ofertas, o Bloquear pela ficha só vale para os pedidos futuros, ProDossier, o fusível a 20, os corpos do sino e o colofão da Joana. A lista está em `../03-design-006c.md`, secção "Renders", e os achados em `../polimento-006c.md`.
+
 - **O que é novo:** `src/numeros.css` e `src/numeros.js` (faixa de contagens `StatCountStrip`, tabelas numéricas e fixtures), e as páginas `src/mediador-numeros.html` (`?ecra=numeros|ficha`), `src/admin-pp.html` (`?ecra=plataforma|pp|sem-permissao`), `src/sino-006c.html` (`?perfil=mediador|cliente|admin`) e `src/fluxos-006c.html`.
 - **Gerar de novo:** `node docs/features/006-pedido-publico/renders/src/shoot.js 006c [nomes, aceita prefixo*]`. A lista está em `src/shots-006c.js`; `fluxo-006c` usa os PNG (e `006b/ofertas-indisponivel-desktop.png`), por isso gera-se no fim.
 - **Ícones e tokens:** nenhum novo.

@@ -191,7 +191,7 @@ Frases fixas, padrão **"{evento}: {tipo}"**, datas por extenso. Nunca levam nom
 ## Tokens
 
 - **Nenhum token novo.** Usados: `AppType.numero` (56), `rotulo`, `registo`, `corpoPequeno`, `subtitulo`; `AppSize.colunaData` (período, filtros, rótulos das listas de definição), `colunaNatureza` (colunas numéricas), `colunaAcao` (estado do escritório), `larguraLeitura`, `larguraLista`, `alvoMinimo`, `alvoPrincipal`, `iconePequeno`; `AppStroke.fino` e `seccao`; `AppSpace` s4 a s72; cores `tinta`, `tintaMedia`, `tintaTenue`, `regua`, `realce`, `esqueleto`, `estadoPendente`, `estadoInativo`, `erro`.
-- **Extensões de uso (a acrescentar ao `DESIGN.md` no polimento, se aprovadas):**
+- **Extensões de uso (D9 aprovada; acrescentadas ao `DESIGN.md` no polimento de 10/12):**
   1. `StatusStamp` inativo com `block` para **"Suspenso"** (escritório, admin e linha da conta) e **"Já não disponível"** (oferta, do lado do mediador). O carimbo continua a ser só para estados.
   2. **Números alinhados à direita** em colunas só numéricas (admin: Por distrito, Escritórios aderentes), com cabeçalho também à direita. Primeira tabela numérica da app; as outras continuam alinhadas à esquerda.
 
@@ -270,6 +270,17 @@ Os nomes das funções ficam por preencher até o `04-plan-006c.md` ("Contrato 0
 ## Renders
 
 Em `renders/006c/`: 91 PNG + o storyboard `fluxo-006c.png` (mediador e sino nos três tamanhos; admin em desktop e telemóvel). HTML em `renders/src/` (`mediador-numeros.html`, `admin-pp.html`, `sino-006c.html`, `fluxos-006c.html`, `numeros.css`, `numeros.js`), lista em `src/shots-006c.js`. Gerar de novo: `node docs/features/006-pedido-publico/renders/src/shoot.js 006c [nomes]`.
+
+**Regenerados no polimento (10/12)**, só os PNG que mudaram de copy:
+- `numeros-suspenso*`: "Fale com a equipa do ProDossier." e a oração sobre a reativação;
+- `ficha-bloquear*`, `ficha-a-bloquear*` e `ficha-erro-bloquear*`: a frase dos pedidos públicos, que agora só vale para os publicados a partir de agora;
+- `admin-pp-reativar*`: as ofertas voltam, e o registo passa a parágrafo próprio;
+- `admin-pp-fusivel*`: 20 em vez de 23;
+- `sino-admin*`: "20 na última hora" e os corpos;
+- `sino-cliente*`: os corpos e o colofão da Joana Rebelo Antunes, em vez da Maria do Carmo;
+- `fluxo-006c`.
+
+Fontes alteradas: `src/mediador-numeros.html`, `src/admin-pp.html` e `src/sino-006c.html`. O `colofao.js` partilhado da 002 ficou como estava: o sino da cliente chama `P6.colofaoJoana()`, como já fazem `escolher.html` e `formulario.html`.
 
 **Não renderizado** (descrito acima ou igual a ecrãs aprovados): o período sem ofertas com histórico (zeros e "—"); "A desbloquear…"; a linha da conta "Suspenso" em Clientes (texto da 006a com o carimbo); o médio do admin; a carregar e erro do sino (002); a escala de texto 1.3 (fica para os goldens do polimento).
 
