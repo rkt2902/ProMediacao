@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:promediacao/features/requests/domain/offer_models.dart';
+import 'package:promediacao/features/requests/domain/office_stats_models.dart';
 import 'package:promediacao/features/requests/domain/offer_rules.dart';
 import 'package:promediacao/features/requests/domain/offers_repository.dart';
 import 'package:promediacao/features/requests/domain/public_request_models.dart';
@@ -646,6 +647,77 @@ class FakeOffersRepository
       blockId: blockId,
       unblockedAt: DateTime.utc(2026, 12, 6, 11),
     );
+  }
+
+  // ---- 006c: números, suspensão e bloqueio pela ficha ----------------------
+
+  /// Números por período; sem entrada = zeros com `offersAll = 0`.
+  final Map<StatsPeriod, OfficeStats> stats = {};
+
+  /// `get_office_public_stats` sem linha (outro papel).
+  bool statsNoRow = false;
+  OfficeSuspension suspension = const OfficeSuspension();
+
+  /// Bloqueios pela ficha (cliente -> data); `noGrant` = sem concessão.
+  final Map<String, DateTime> clientBlocks = {};
+  final Set<String> noGrant = {};
+  DateTime blockClientAt = DateTime.utc(2026, 12, 10, 15, 20);
+
+  @override
+  Future<OfficeStats?> officeStats(StatsPeriod period) async {
+    await _call('officeStats');
+    if (statsNoRow) return null;
+    return stats[period] ??
+        OfficeStats(
+          period: period,
+          offers: 0,
+          chosen: 0,
+          confirmed: 0,
+          confirmedAbove: 0,
+          offersAll: 0,
+        );
+  }
+
+  @override
+  Future<OfficeSuspension> officeSuspension() async {
+    await _call('officeSuspension');
+    return suspension;
+  }
+
+  @override
+  Future<ClientBlock?> clientBlock(String clientId) async {
+    await _call('clientBlock');
+    if (noGrant.contains(clientId)) return null;
+    final at = clientBlocks[clientId];
+    return ClientBlock(clientId: clientId, blocked: at != null, at: at);
+  }
+
+  @override
+  Future<ClientBlock> blockClient(String clientId) async {
+    await _call('blockClient', write: true);
+    if (noGrant.contains(clientId)) {
+      throw const OfferFailure(OfferFailureKind.clientNotFound);
+    }
+    final existing = clientBlocks[clientId];
+    clientBlocks[clientId] ??= blockClientAt;
+    _maybeLose('blockClient');
+    return ClientBlock(
+      clientId: clientId,
+      blocked: true,
+      at: clientBlocks[clientId],
+      replayed: existing != null,
+    );
+  }
+
+  @override
+  Future<ClientBlock> unblockClient(String clientId) async {
+    await _call('unblockClient', write: true);
+    if (noGrant.contains(clientId)) {
+      throw const OfferFailure(OfferFailureKind.clientNotFound);
+    }
+    final existed = clientBlocks.remove(clientId) != null;
+    _maybeLose('unblockClient');
+    return ClientBlock(clientId: clientId, blocked: false, replayed: !existed);
   }
 
   // ---- Cliente --------------------------------------------------------------

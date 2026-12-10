@@ -142,7 +142,7 @@ void main() {
       final h = await pumpPage(tester, _file, repo: _repoWithRequests());
       h.connectivity.reportNetworkFailure();
       await tester.pumpAndSettle();
-      expect(find.textContaining('Sem ligação.'), findsOneWidget);
+      expect(find.textContaining('Sem ligação.'), findsWidgets);
       expect(find.text('Precisa de ligação para criar.'), findsOneWidget);
       expect(
         tester

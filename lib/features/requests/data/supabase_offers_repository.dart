@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../domain/offer_models.dart';
+import '../domain/office_stats_models.dart';
 import '../domain/offers_repository.dart';
 import 'supabase_client_requests_repository.dart' show RpcCall;
 
@@ -244,6 +245,51 @@ class SupabaseOffersRepository
     return PublicRequestUnblock.fromRow(rows.single);
   });
 
+  // ---- 006c: números, suspensão e bloqueio pela ficha ----------------------
+
+  @override
+  Future<OfficeStats?> officeStats(StatsPeriod period) => _guard(() async {
+    final rows = _rows(
+      await _rpc('get_office_public_stats', {'p_period': period.code}),
+    );
+    return rows.isEmpty ? null : OfficeStats.fromRow(rows.first, period);
+  });
+
+  @override
+  Future<OfficeSuspension> officeSuspension() => _guard(() async {
+    final rows = _rows(await _rpc('get_office_public_suspension', null));
+    return rows.isEmpty
+        ? const OfficeSuspension()
+        : OfficeSuspension.fromRow(rows.first);
+  });
+
+  @override
+  Future<ClientBlock?> clientBlock(String clientId) => _guard(() async {
+    final rows = _rows(
+      await _rpc('get_client_block', {'p_client_id': clientId}),
+    );
+    return rows.isEmpty ? null : ClientBlock.fromRow(rows.first);
+  });
+
+  @override
+  Future<ClientBlock> blockClient(String clientId) => _guard(() async {
+    final rows = _rows(await _rpc('block_client', {'p_client_id': clientId}));
+    if (rows.length != 1) throw const OfferFailure(OfferFailureKind.unknown);
+    return ClientBlock.fromRow(rows.single);
+  });
+
+  @override
+  Future<ClientBlock> unblockClient(String clientId) => _guard(() async {
+    final rows = _rows(await _rpc('unblock_client', {'p_client_id': clientId}));
+    if (rows.length != 1) throw const OfferFailure(OfferFailureKind.unknown);
+    final r = ClientBlock.fromRow(rows.single);
+    return ClientBlock(
+      clientId: r.clientId.isEmpty ? clientId : r.clientId,
+      blocked: false,
+      replayed: r.replayed,
+    );
+  });
+
   // ---- Auxiliares -----------------------------------------------------------
 
   static Iterable<List<String>> _chunks(List<String> ids) sync* {
@@ -298,6 +344,7 @@ class SupabaseOffersRepository
         'request_closed' => OfferFailureKind.requestClosed,
         'premium_confirmed' => OfferFailureKind.premiumConfirmed,
         'block_not_found' => OfferFailureKind.blockNotFound,
+        'client_not_found' => OfferFailureKind.clientNotFound,
         // Permissão recusada sem código nosso (ex.: sessão de outro papel).
         _ =>
           e.code == '42501'

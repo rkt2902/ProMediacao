@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../requests/domain/office_stats_models.dart' show StatsPeriod;
 import '../domain/admin_models.dart';
+import '../domain/admin_public_models.dart';
 import '../domain/admin_repository.dart';
 
 enum AdminLoad { loading, ready, failed }
@@ -21,11 +23,17 @@ class AdminController extends ChangeNotifier {
   AdminLoad _state = AdminLoad.loading;
   AdminCounts? _counts;
   List<OfficeSummary> _offices = const [];
+  PublicOverview? _publicEntry;
   bool _disposed = false;
 
   AdminLoad get state => _state;
   AdminCounts? get counts => _counts;
   List<OfficeSummary> get offices => _offices;
+
+  /// 006c: o resumo da entrada "Pedidos públicos" (últimos 30 dias). Nulo
+  /// enquanto não chega ou se falhar (a entrada diz só "Ver pedidos
+  /// públicos").
+  PublicOverview? get publicEntry => _publicEntry;
 
   /// Carrega contagens e escritórios. `quiet` não volta ao skeleton e, se
   /// falhar, mantém o que já está no ecrã.
@@ -44,12 +52,24 @@ class AdminController extends ChangeNotifier {
       _offices = results[1] as List<OfficeSummary>;
       _state = AdminLoad.ready;
       onReachable?.call();
+      unawaited(_loadPublicEntry());
     } on AdminFailure catch (f) {
       if (_disposed) return;
       if (f.kind == AdminFailureKind.network) onNetworkFailure?.call();
       if (!quiet || _state != AdminLoad.ready) _state = AdminLoad.failed;
     }
     notifyListeners();
+  }
+
+  Future<void> _loadPublicEntry() async {
+    try {
+      final o = await _repo.publicOverview(StatsPeriod.days30);
+      if (_disposed) return;
+      _publicEntry = o;
+      notifyListeners();
+    } on AdminFailure {
+      // A entrada fica sem números; a página trata o erro.
+    }
   }
 
   /// Cria o escritório; lança [AdminFailure] se não conseguir.

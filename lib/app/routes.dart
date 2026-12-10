@@ -11,6 +11,14 @@ abstract final class AppRoutes {
   static const expiredLink = '/link-invalido';
 
   static const admin = '/admin';
+
+  /// 006c: "Pedidos públicos" do admin (a partir da Plataforma).
+  /// `?secao=limites` abre a página em "Limites e tarefa agendada" (os
+  /// avisos do fusível e do limite de consultas levam aqui).
+  static const adminPublicRequests = '/admin/pedidos-publicos';
+  static const adminLimitsSection = 'limites';
+  static const adminPublicLimits =
+      '$adminPublicRequests?$sectionParam=$adminLimitsSection';
   static const mediator = '/mediador';
   static const client = '/cliente';
 

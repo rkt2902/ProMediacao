@@ -1,4 +1,5 @@
 import 'offer_models.dart';
+import 'office_stats_models.dart';
 
 /// Contrato de dados da 006b do lado do cliente. Todas as falhas chegam como
 /// [OfferFailure]. Identidade sempre da sessão no servidor: nenhum método
@@ -93,4 +94,24 @@ abstract interface class OfficeOffersRepository {
 
   /// "Desbloquear" (`unblock_public_request_client`), idempotente.
   Future<PublicRequestUnblock> unblock(String blockId);
+
+  // ---- 006c ---------------------------------------------------------------
+
+  /// "Números do escritório" (`get_office_public_stats`). Nulo: sem linha
+  /// (mediador sem escritório ou outro papel).
+  Future<OfficeStats?> officeStats(StatsPeriod period);
+
+  /// Estado de suspensão do escritório (`get_office_public_suspension`).
+  /// Sem adesão: não suspenso.
+  Future<OfficeSuspension> officeSuspension();
+
+  /// Estado do "Bloquear cliente" pela ficha (`get_client_block`). Nulo: sem
+  /// concessão. Nunca mostra o bloqueio feito pelo resumo.
+  Future<ClientBlock?> clientBlock(String clientId);
+
+  /// "Bloquear cliente" (`block_client`), idempotente.
+  Future<ClientBlock> blockClient(String clientId);
+
+  /// "Desbloquear" (`unblock_client`), idempotente.
+  Future<ClientBlock> unblockClient(String clientId);
 }

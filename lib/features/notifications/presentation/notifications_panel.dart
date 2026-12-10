@@ -10,6 +10,7 @@ import '../../../core/widgets/widgets.dart';
 import '../domain/notification_models.dart';
 import 'notifications_body.dart';
 import 'client_open.dart';
+import 'admin_open.dart';
 import 'mediator_open.dart';
 import 'notifications_copy.dart';
 
@@ -20,6 +21,7 @@ import 'notifications_copy.dart';
 Future<void> showNotificationsPanel(
   BuildContext context, {
   bool mediator = false,
+  bool admin = false,
 }) async {
   final origin = FocusManager.instance.primaryFocus;
   await showGeneralDialog<void>(
@@ -40,7 +42,9 @@ Future<void> showNotificationsPanel(
           ),
           child: Material(
             color: AppColors.folha,
-            child: SafeArea(child: NotificationsPanel(mediator: mediator)),
+            child: SafeArea(
+              child: NotificationsPanel(mediator: mediator, admin: admin),
+            ),
           ),
         ),
       ),
@@ -68,11 +72,18 @@ Future<void> showNotificationsPanel(
 /// Conteúdo da folha lateral: cabeçalho ("Notificações" + "2 por ler" +
 /// "Fechar") e a lista. O foco inicial fica no título.
 class NotificationsPanel extends StatefulWidget {
-  const NotificationsPanel({super.key, this.mediator = false});
+  const NotificationsPanel({
+    super.key,
+    this.mediator = false,
+    this.admin = false,
+  });
 
   /// Painel do mediador: abre o pedido do mediador (e a frase do vazio é
   /// outra).
   final bool mediator;
+
+  /// 006c: painel do admin (avisos do fusível e do limite de consultas).
+  final bool admin;
 
   @override
   State<NotificationsPanel> createState() => _NotificationsPanelState();
@@ -96,6 +107,10 @@ class _NotificationsPanelState extends State<NotificationsPanel> {
   /// `open` marca como lida sem esperar; o contador desce quando o servidor
   /// confirmar. A seguir fecha a folha e vai ao pedido.
   void _open(AppNotification n) {
+    if (widget.admin) {
+      openAdminNotification(context, n, closePanel: true);
+      return;
+    }
     if (widget.mediator) {
       openMediatorNotification(context, n, closePanel: true);
       return;
@@ -183,9 +198,11 @@ class _NotificationsPanelState extends State<NotificationsPanel> {
               controller: controller,
               onOpen: _open,
               topRule: false,
-              emptyHelp: widget.mediator
-                  ? NotificationsCopy.emptyHelpMediator
-                  : NotificationsCopy.emptyHelp,
+              emptyHelp: widget.admin
+                  ? NotificationsCopy.emptyHelpAdmin
+                  : (widget.mediator
+                        ? NotificationsCopy.emptyHelpMediator
+                        : NotificationsCopy.emptyHelp),
             ),
           ),
         ),

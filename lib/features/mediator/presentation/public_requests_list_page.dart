@@ -11,6 +11,7 @@ import '../../../core/widgets/widgets.dart';
 import '../../auth/presentation/session_colophon.dart';
 import '../../notifications/presentation/mediator_frame.dart';
 import '../../requests/application/my_offers_controller.dart';
+import '../../requests/application/office_stats_controller.dart';
 import '../../requests/application/public_requests_list_controller.dart';
 import '../../requests/domain/offer_models.dart';
 import '../../requests/domain/public_request_models.dart';
@@ -19,6 +20,7 @@ import 'my_offers_section.dart';
 import 'offers_copy.dart';
 import 'public_requests_adhesion_sheet.dart';
 import 'public_requests_copy.dart';
+import 'stats_copy.dart';
 import 'request_parts.dart';
 
 /// "Pedidos públicos" do mediador (006a, ecrã 8): os resumos dos tipos e
@@ -41,6 +43,7 @@ enum _Layout { table4, table2, stacked }
 class _PublicRequestsListPageState extends State<PublicRequestsListPage> {
   PublicRequestsListController? _c;
   MyOffersController? _offers;
+  OfficeStatsController? _stats;
   final _offersKey = GlobalKey();
   bool _scrolled = false;
 
@@ -57,6 +60,7 @@ class _PublicRequestsListPageState extends State<PublicRequestsListPage> {
       offers: s.officeOffers,
     )..start();
     _offers = MyOffersController(s.officeOffers, s.connectivity)..start();
+    _stats = OfficeStatsController(s.officeOffers, s.connectivity)..start();
     if (widget.scrollToMyOffers) _offers!.addListener(_scrollToOffers);
   }
 
@@ -80,6 +84,7 @@ class _PublicRequestsListPageState extends State<PublicRequestsListPage> {
   void dispose() {
     _offers?.removeListener(_scrollToOffers);
     _offers?.dispose();
+    _stats?.dispose();
     _c?.dispose();
     super.dispose();
   }
@@ -116,6 +121,7 @@ class _PublicRequestsListPageState extends State<PublicRequestsListPage> {
       listenable: Listenable.merge([
         c,
         _offers!,
+        _stats!,
         services.connectivity,
         services.session,
       ]),
@@ -146,6 +152,7 @@ class _PublicRequestsListPageState extends State<PublicRequestsListPage> {
     final bp = AppBreakpoints.fromContext(context);
     final muted = AppType.corpo.copyWith(color: AppColors.tintaMedia);
     final enabled = c.load != PublicListLoad.notEnabled;
+    final suspended = _stats!.suspended;
     final settingsKnown = c.settings != null;
     final names = [for (final t in c.typeOptions) t.label];
     final districts = [for (final d in c.districtOptions) d.label];
@@ -181,13 +188,13 @@ class _PublicRequestsListPageState extends State<PublicRequestsListPage> {
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: TextAction(
-              label: MediatorOffersCopy.myOffersShortcut(_offers!.totalCount),
+              label: MediatorStatsCopy.myOffersShortcut(_offers!.totalCount),
               icon: Icons.arrow_downward,
               onPressed: _scrollNow,
             ),
           ),
         ],
-        if (enabled && settingsKnown && names.isNotEmpty) ...[
+        if (enabled && !suspended && settingsKnown && names.isNotEmpty) ...[
           const SizedBox(height: AppSpace.s8),
           Text(
             '${_join(names)} · ${_join(districts)}',
@@ -203,7 +210,16 @@ class _PublicRequestsListPageState extends State<PublicRequestsListPage> {
           ),
         ],
         const SizedBox(height: AppSpace.s32),
-        if (!enabled)
+        if (suspended)
+          InlineNotice(
+            icon: Icons.block,
+            message: MediatorStatsCopy.suspendedTitle,
+            detail: MediatorStatsCopy.suspendedBody(
+              _stats!.suspension.suspendedAt,
+            ),
+            messageIsHeader: true,
+          )
+        else if (!enabled)
           _notEnabled(online)
         else ...[
           _filters(),
@@ -216,6 +232,7 @@ class _PublicRequestsListPageState extends State<PublicRequestsListPage> {
             key: _offersKey,
             child: MyOffersSection(
               controller: _offers!,
+              stats: _stats,
               online: online,
               onOpenPublic: (o) => goTo(
                 context,

@@ -60,6 +60,12 @@ enum PublicPublishError {
   /// neste dispositivo." Ver [PublicRequestPreviewController.limit].
   limit,
 
+  /// 006c: o limite global da plataforma (`global_limit`): "De momento não
+  /// é possível publicar. Tente mais tarde." + "Tentar de novo" (a mesma
+  /// chave: não duplica). Não é culpa do cliente: não bloqueia "Publicar" nem
+  /// gasta a quota dele, e as respostas ficam guardadas neste dispositivo.
+  globalLimit,
+
   /// A autorização mudou entretanto: o texto novo já foi lido; carregar em
   /// "Publicar" outra vez aceita o novo.
   consentOutdated,
@@ -279,6 +285,14 @@ class PublicRequestPreviewController extends ChangeNotifier {
     _connectivity.reportReachable();
 
     switch (outcome) {
+      case PublicRequestLimited(limit: PublicRequestLimit.global):
+        // Nada criado (nem notificado); a recusa ficou registada.
+        _publishing = false;
+        _error = PublicPublishError.globalLimit;
+        _limit = PublicRequestLimit.global;
+        _retryAt = null;
+        _emit();
+        return null;
       case PublicRequestLimited(:final limit, :final retryAt):
         // Nada criado; a recusa ficou registada no servidor.
         _publishing = false;

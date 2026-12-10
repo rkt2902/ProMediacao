@@ -1166,6 +1166,9 @@ enum OfferFailureKind {
   /// (não se recusa).
   premiumConfirmed,
 
+  /// `client_not_found` (006c): sem concessão com este escritório.
+  clientNotFound,
+
   /// `block_not_found`.
   blockNotFound,
 

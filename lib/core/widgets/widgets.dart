@@ -31,6 +31,7 @@ export 'section_header.dart';
 export 'side_sheet.dart';
 export 'stage_strip.dart';
 export 'stage_track.dart';
+export 'stat_count_strip.dart';
 export 'status_stamp.dart';
 export 'text_box.dart';
 export 'status_toast.dart';

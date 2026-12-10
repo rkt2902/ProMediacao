@@ -178,9 +178,12 @@ class _AccountOfficeGroupState extends State<AccountOfficeGroup> {
                             entry.districtCount,
                           )
                         : MediatorPublicCopy.accountOff,
-                    actionLabel: entry.enabled
-                        ? MediatorPublicCopy.accountChange
-                        : MediatorPublicCopy.accountReceive,
+                    suspended: entry.suspended,
+                    actionLabel: entry.suspended
+                        ? null
+                        : (entry.enabled
+                              ? MediatorPublicCopy.accountChange
+                              : MediatorPublicCopy.accountReceive),
                     actionIcon: null,
                     semanticsLabel: MediatorPublicCopy.accountTitle,
                     highlight: entry.highlight,
@@ -215,7 +218,11 @@ class _AccountRow extends StatelessWidget {
     required this.semanticsLabel,
     required this.onPressed,
     this.highlight = false,
+    this.suspended = false,
   });
+
+  /// 006c: o valor é o carimbo "Suspenso" e não há ação.
+  final bool suspended;
 
   /// Fundo `realce` que se desvanece (uma vez), depois de ligar ou guardar.
   final bool highlight;
@@ -223,7 +230,7 @@ class _AccountRow extends StatelessWidget {
   final String title;
   final String support;
   final String? value;
-  final String actionLabel;
+  final String? actionLabel;
   final IconData? actionIcon;
   final String semanticsLabel;
   final VoidCallback? onPressed;
@@ -243,12 +250,18 @@ class _AccountRow extends StatelessWidget {
         ),
       ],
     );
-    final action = TextAction(
-      label: actionLabel,
-      icon: actionIcon,
-      semanticsLabel: '$actionLabel: $semanticsLabel',
-      onPressed: onPressed,
-    );
+    final label = actionLabel;
+    final action = label == null
+        ? null
+        : TextAction(
+            label: label,
+            icon: actionIcon,
+            semanticsLabel: '$label: $semanticsLabel',
+            onPressed: onPressed,
+          );
+    final valueWidget = suspended
+        ? const StatusStamp(status: StampStatus.suspenso)
+        : (value == null ? null : Text(value!, style: AppType.registo));
     return RuledRow(
       highlight: highlight,
       padding: const EdgeInsets.symmetric(vertical: AppSpace.s12),
@@ -258,12 +271,13 @@ class _AccountRow extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 text,
-                if (value != null)
+                if (valueWidget != null)
                   Padding(
                     padding: const EdgeInsets.only(top: AppSpace.s4),
-                    child: Text(value!, style: AppType.registo),
+                    child: valueWidget,
                   ),
-                Align(alignment: Alignment.centerLeft, child: action),
+                if (action != null)
+                  Align(alignment: Alignment.centerLeft, child: action),
               ],
             )
           : Row(
@@ -271,9 +285,11 @@ class _AccountRow extends StatelessWidget {
               children: [
                 Expanded(child: text),
                 const SizedBox(width: AppSpace.s16),
-                if (value != null) Text(value!, style: AppType.registo),
-                const SizedBox(width: AppSpace.s8),
-                action,
+                ?valueWidget,
+                if (action != null) ...[
+                  const SizedBox(width: AppSpace.s8),
+                  action,
+                ],
               ],
             ),
     );

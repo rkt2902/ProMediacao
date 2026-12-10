@@ -7,6 +7,7 @@ import 'package:promediacao/core/design/tokens.dart';
 import 'package:promediacao/features/mediator/presentation/account_group.dart';
 import 'package:promediacao/features/mediator/presentation/offer_stamp.dart';
 import 'package:promediacao/features/mediator/presentation/offers_copy.dart';
+import 'package:promediacao/features/mediator/presentation/stats_copy.dart';
 import 'package:promediacao/features/mediator/presentation/public_blocks_view.dart';
 import 'package:promediacao/features/requests/application/public_requests_entry_controller.dart';
 import 'package:promediacao/features/requests/domain/offer_models.dart';
@@ -61,7 +62,7 @@ void main() {
         );
         expect(tester.takeException(), isNull);
         expect(find.text(MediatorOffersCopy.myOffersTitle), findsOneWidget);
-        expect(find.text(MediatorOffersCopy.myOffersSupport), findsOneWidget);
+        expect(find.text(MediatorStatsCopy.offersGroupSupport), findsOneWidget);
         expect(find.byType(OfferStamp), findsNWidgets(5));
         for (final s in [
           'ENVIADA',
@@ -85,8 +86,8 @@ void main() {
         initial: '/mediador/pedidos-publicos',
         offers: _five(),
       );
-      expect(find.text('As minhas ofertas · 5'), findsOneWidget);
-      await tester.tap(find.text('As minhas ofertas · 5'));
+      expect(find.text('As minhas ofertas e os números · 5'), findsOneWidget);
+      await tester.tap(find.text('As minhas ofertas e os números · 5'));
       await tester.pumpAndSettle();
       expect(find.text(MediatorOffersCopy.myOffersTitle), findsOneWidget);
     });
@@ -112,6 +113,8 @@ void main() {
 
     testWidgets('"Abrir o pedido" leva ao pedido normal', (tester) async {
       final h = await pumpOffers(tester, initial: _list, offers: _five());
+      await tester.ensureVisible(find.text(MediatorOffersCopy.openRequest));
+      await tester.pumpAndSettle();
       await tester.tap(find.text(MediatorOffersCopy.openRequest));
       await tester.pumpAndSettle();
       expect(h.location, '/mediador/clientes/-/pedidos/q2');
@@ -119,8 +122,8 @@ void main() {
 
     testWidgets('vazio', (tester) async {
       await pumpOffers(tester, initial: _list);
-      expect(find.text(MediatorOffersCopy.myOffersEmptyTitle), findsOneWidget);
-      expect(find.text(MediatorOffersCopy.myOffersEmptyBody), findsOneWidget);
+      expect(find.text(MediatorStatsCopy.neverTitle), findsOneWidget);
+      expect(find.text(MediatorStatsCopy.neverBody), findsOneWidget);
     });
 
     testWidgets('erro com "Tentar de novo"', (tester) async {

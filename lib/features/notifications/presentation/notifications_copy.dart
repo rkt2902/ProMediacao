@@ -15,6 +15,8 @@ abstract final class NotificationsCopy {
       'Quando um escritório lhe enviar um pedido, o aviso aparece aqui.';
   static const emptyHelpMediator =
       'Quando um cliente enviar um pedido, o aviso aparece aqui.';
+  static const emptyHelpAdmin =
+      'Quando a plataforma atingir um limite, o aviso aparece aqui.';
   static const loadFailed =
       'Não foi possível carregar as notificações. Tente de novo.';
   static const retry = 'Tentar de novo';

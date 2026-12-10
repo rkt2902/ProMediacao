@@ -476,6 +476,19 @@ void main() {
       expect(h.drafts.current.submission, isNotNull, reason: 'guardadas');
     });
 
+    test('limite global: erro próprio, sem bloquear Publicar', () async {
+      final h = _H();
+      final p = await h.readyPreview();
+      h.repo.limitNext = const PublicRequestLimited(PublicRequestLimit.global);
+      expect(await p.publish(), isNull);
+      expect(p.error, PublicPublishError.globalLimit);
+      expect(p.retryAt, isNull);
+      expect(p.block, isNot(PublicPublishBlock.limit));
+      // Tentar de novo volta a chamar o servidor.
+      expect(await p.publish(), isNotNull);
+      expect(h.repo.publishCalls.length, 2);
+    });
+
     test('limite antes: Publicar desativado', () async {
       final h = _H();
       h.repo.quotas = [

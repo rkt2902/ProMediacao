@@ -247,6 +247,21 @@ void main() {
       expect(find.text(PublicRequestsCopy.viewMyRequests), findsWidgets);
       expect(find.text(PublicRequestsCopy.publish), findsNothing);
     });
+    testWidgets('limite global: texto próprio e "Tentar de novo"', (
+      tester,
+    ) async {
+      final repo = FakePublicRequestsRepository();
+      final s = await _pump(tester, repo: repo);
+      await _submitDraft(s);
+      _go(tester, AppRoutes.clientPublicRequestPreview);
+      await tester.pumpAndSettle();
+      repo.limitNext = const PublicRequestLimited(PublicRequestLimit.global);
+      await tester.tap(find.text(PublicRequestsCopy.publish).last);
+      await tester.pumpAndSettle();
+      expect(find.text(PublicRequestsCopy.globalLimit), findsOneWidget);
+      expect(find.text('Tentar de novo'), findsOneWidget);
+      expect(find.text(PublicRequestsCopy.publish), findsWidgets);
+    });
   });
 
   group('Pedido público', () {
