@@ -484,9 +484,17 @@ begin
   v_t := (select string_agg(private.offer_text_has_contact(s)::text, ',' order by n)
           from unnest(array['nove um dois três quatro cinco seis sete oito', 'joao silva no gmail',
                             'linha 213 000 000', 'Capital de 250 500 000']) with ordinality as t(s, n));
-  v_out := v_out || pg_temp.qa6bx_risk('Q08d', 'servidor',
-    'nota: contornos aceites pelo lead (número por extenso, email sem @, telefone acabado em seis zeros) e o falso positivo que sobra (9 algarismos começados por 2/3/8/9, sem €, não redondos)',
-    'false,false,false,true', v_t);
+  if to_regclass('private.public_request_ops_config') is not null then
+    -- 006c1 (D4 A): o número por extenso passa a ser apanhado; "gmail" sem
+    -- ponto nem "com" continua a passar (contorno aceite)
+    v_out := v_out || pg_temp.qa6bx_risk('Q08d', 'servidor',
+      'nota (006c1): número por extenso apanhado; contornos aceites que ficam ("gmail" sem ponto nem "com", telefone acabado em seis zeros) e o falso positivo que sobra (9 algarismos começados por 2/3/8/9, sem €, não redondos)',
+      'true,false,false,true', v_t);
+  else
+    v_out := v_out || pg_temp.qa6bx_risk('Q08d', 'servidor',
+      'nota: contornos aceites pelo lead (número por extenso, email sem @, telefone acabado em seis zeros) e o falso positivo que sobra (9 algarismos começados por 2/3/8/9, sem €, não redondos)',
+      'false,false,false,true', v_t);
+  end if;
 
   -- ---------------------------------------------------------------------------
   -- Q09. Admin e outro escritório nas RPCs novas

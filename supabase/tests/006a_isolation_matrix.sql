@@ -330,10 +330,17 @@ begin
     into v_t
   from (values ('ma', v_ma), ('ma2', v_ma2), ('mb', v_mb), ('md', v_md), ('me', v_me), ('mf', v_mf),
                ('ms', v_ms), ('mg', v_mg), ('c1', v_c1), ('adm', v_adm)) u(k, id);
-  select v_t || ' ' || string_agg(distinct format('%s|%s|%s|%s', n.kind, n.title, coalesce(n.body, 'null'), n.object_type), ',')
+  select v_t || ' ' || coalesce(string_agg(distinct format('%s|%s|%s|%s', n.kind, n.title, coalesce(n.body, 'null'), n.object_type), ','), 'sem notificações')
     into v_t from public.notifications n where n.object_id = r1;
-  v_out := v_out || pg_temp.qa006_chk('U05', 'servidor', 'sino: A e B (todos os mediadores), não D, E, F (P3), S (suspenso), G (outro distrito); só tipo e distrito',
-    'adm:0,c1:0,ma:1,ma2:1,mb:1,md:0,me:0,mf:0,mg:0,ms:0 pedido_publico|Novo pedido público: Automóvel, Braga|null|public_request', v_t);
+  if to_regclass('private.public_request_ops_config') is not null then
+    -- 006c1 (D1 B): nada na hora da publicação; os escritórios elegíveis
+    -- recebem o lote horário (provado em supabase/tests/006c1_isolation_matrix.sql, T10 a T12)
+    v_out := v_out || pg_temp.qa006_chk('U05', 'servidor', '006c1 (D1 B): sem notificação por pedido na publicação (lote horário)',
+      'adm:0,c1:0,ma:0,ma2:0,mb:0,md:0,me:0,mf:0,mg:0,ms:0 sem notificações', v_t);
+  else
+    v_out := v_out || pg_temp.qa006_chk('U05', 'servidor', 'sino: A e B (todos os mediadores), não D, E, F (P3), S (suspenso), G (outro distrito); só tipo e distrito',
+      'adm:0,c1:0,ma:1,ma2:1,mb:1,md:0,me:0,mf:0,mg:0,ms:0 pedido_publico|Novo pedido público: Automóvel, Braga|null|public_request', v_t);
+  end if;
   select format('%s/%s', count(*), string_agg(a.action || ':' || (a.client_id = v_c1) || ':' || (a.office_id is null), ','))
     into v_t from public.public_request_audit a where a.public_request_id = r1;
   v_out := v_out || pg_temp.qa006_chk('U06', 'servidor', 'auditoria da publicação (sem conteúdo do resumo)', '1/published:true:true', v_t);

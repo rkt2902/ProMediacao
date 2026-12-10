@@ -1,10 +1,10 @@
 # Estado do projeto
 
-Atualizado: 2026-12-10 (006c: gate 1 aprovado; 006c1 servidor e design da 006c2 em curso)
+Atualizado: 2026-12-10 (006c: gates 1 e 2 aprovados; 006c1 servidor em curso, WIP)
 
 ## Agora
 
-- **006c Pedido público: qualidade e limites.** Gate 1 aprovado a 10/12 (todas as recomendações, `decisions.md`; spec `docs/features/006-pedido-publico/02-spec-006c.md`). Em curso em paralelo: **006c1** servidor (supabase-dev opus: migração `.sql` e testes em ROLLBACK, sem aplicar; depois gate 3) e **design da 006c2** (designer opus: `03-design-006c.md` e renders em `renders/006c/`; depois gate 2). Se a sessão parar: ver `git status` e o que existe destes ficheiros e retomar o que faltar.
+- **006c Pedido público: qualidade e limites.** Gate 1 e **gate 2 aprovados a 10/12** (`decisions.md`; spec `02-spec-006c.md`; design `03-design-006c.md`, renders `renders/006c/`). **Em curso: 006c1 servidor** (supabase-dev opus): migração `supabase/migrations/20261211120000_006c1_quality_limits.sql` **WIP, não aplicada, por acabar** (commit de trabalho em curso), testes em `supabase/tests/` a meio, contrato das RPCs a escrever em `04-plan-006c.md` (secção "Contrato 006c1"). A seguir: acabar a 006c1 (incluir as decisões do lead do gate 2 e os avisos D6/D7), gate 3 (resumo ao Henrique, aplicar, verificar), plano do 006c2 e flutter-dev (sonnet). Se a sessão parar: relançar o supabase-dev opus a partir do ficheiro WIP e da entrada do gate 2 em `decisions.md`.
 - **006b Ofertas do pedido público** e **007a Apagar a conta (cliente)**: código, migrações e funções prontos; **gate 4 aprovado a 10/12 e PR #12 integrado no `main`**: as duas features estão fechadas.
   - 006b: QA PASSA COM RISCOS (reteste 07/12, `docs/features/006-pedido-publico/05-qa-006b.md`); polimento feito (`polimento-006b.md`, 117 goldens em `test/design_review/006b/`); migrações `006b`, `006b2`, `006b3` e `006b4` aplicadas e verificadas ao vivo.
   - 007a: QA PASSA COM RISCOS (reteste 09/12, `docs/features/007-apagar-conta/05-qa.md`; BUG-1 a BUG-6 corrigidos); polimento feito (`polimento.md`, 90 goldens em `test/design_review/007a/`); migrações `007a`, `007a2` e `007a3` aplicadas e verificadas ao vivo; funções `account-deletion` v1 e `create-client` v6 publicadas; tarefa agendada de 5 em 5 min ativa (pg_cron + pg_net, segredos no Vault).
