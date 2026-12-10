@@ -2,7 +2,7 @@
 
 Lista única e sempre atualizada das tarefas que só o Henrique pode fazer (contas, pagamentos, decisões externas, testes com email e telemóvel reais). O lead atualiza este ficheiro no fim de cada feature e sempre que aparece ou fica feita uma tarefa. As concluídas passam para o fim, em "Feito".
 
-Atualizado: 2026-12-09
+Atualizado: 2026-12-10
 
 ## 1. Agora (desbloqueia o próximo trabalho)
 
@@ -14,7 +14,7 @@ Atualizado: 2026-12-09
 - [ ] **Escolher o fornecedor de email e um domínio** (sem isto **nenhum email de pedido sai**; o cliente só vê o pedido na app):
   1. Recomendado: Brevo, plano gratuito (300 emails/dia).
   2. Precisa de um domínio próprio (para SPF/DKIM). Liga-se ao ponto da marca e dos domínios, mais abaixo.
-  3. Dar ao lead a **chave da API** do Brevo (não a SMTP) pelo formulário seguro; o lead define `NOTICE_EMAIL_*` e aplica os templates. Com isto o lead faz também o ramo "apagar" do template do Magic Link (007a) e troca o `APP_URL` provisório.
+  3. Dar ao lead a **chave da API** do Brevo (não a SMTP) pelo formulário seguro; o lead define `NOTICE_EMAIL_*` e aplica os templates. Com o email ligado, o lead faz também os emails da 006c ("oferta nova" e lembretes, D3). Com isto o lead faz também o ramo "apagar" do template do Magic Link (007a) e troca o `APP_URL` provisório.
 - [ ] **Juntar documentos reais anonimizados para a 004a** (tapar nome, NIF, morada, contactos e matrículas e voltar a gerar o PDF; em PDF com texto, não digitalizado). Pôr em `docs/reference/amostras-004/` ou dar ao lead. Servem para construir as regras de leitura e os testes; sem eles a leitura só fica provada com ficheiros inventados:
   1. Condições particulares de 4 a 5 seguradoras diferentes por tipo (Automóvel, Multirriscos Habitação, Vida).
   2. 2 a 3 declarações de sinistralidade/tempo de seguro de seguradoras diferentes.
@@ -49,6 +49,7 @@ Atualizado: 2026-12-09
 ## 3. Antes de clientes reais
 
 - [ ] **Escolher o jurista** e entregar-lhe `docs/business/research/08-juridico.md` (RGPD e dados de saúde, ASF, X01, apagamento, anúncio aberto da 007). Sem o parecer não entram clientes reais.
+- [ ] **Levar ao jurista também a 006c:** contadores de ofertas por escritório guardados sem prazo (D6 A) e se contam como dados não pessoais.
 - [ ] **Verificar a marca ProDossier** no INPI/TMview (classes 9, 42 e 35) e os domínios .pt e .com.
 - [ ] (opcional, plano pago do Supabase) Ativar a verificação de palavras-passe comprometidas no Auth.
 
