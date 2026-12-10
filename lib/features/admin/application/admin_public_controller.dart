@@ -52,6 +52,7 @@ class AdminPublicController extends ChangeNotifier {
 
   bool _disposed = false;
   int _epoch = 0;
+  int _officesEpoch = 0;
 
   StatsPeriod _period = StatsPeriod.days30;
   String? _typeFilter;
@@ -277,18 +278,19 @@ class AdminPublicController extends ChangeNotifier {
   }
 
   Future<void> _loadOffices() async {
+    final epoch = ++_officesEpoch;
     _officesLoad = PublicSectionLoad.loading;
     _moreFailed = false;
     _emit();
     try {
       final page = await _repo.publicOffices(_period, limit: pageSize);
-      if (_disposed) return;
+      if (_disposed || epoch != _officesEpoch) return;
       onReachable?.call();
       _offices = page.items;
       _officesTotal = page.totalCount;
       _officesLoad = PublicSectionLoad.ready;
     } on AdminFailure catch (f) {
-      if (_disposed) return;
+      if (_disposed || epoch != _officesEpoch) return;
       if (f.kind == AdminFailureKind.forbidden) {
         _forbidden = true;
       } else if (f.kind == AdminFailureKind.network) {

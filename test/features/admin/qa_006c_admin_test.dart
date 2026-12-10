@@ -149,7 +149,6 @@ void main() {
     testWidgets(
       'BUG-1: "Consultas de resumos" diz o limite real (300 por hora), não o '
       'número de recusas do período (limit_read)',
-      skip: true, // BUG-1 (05-qa-006c.md), dono: flutter-dev
       (tester) async {
         final repo = FakeAdminRepository()
           ..overview = PublicOverview.fromRow(_serverOverviewRow())
@@ -166,41 +165,37 @@ void main() {
   });
 
   group('Escritórios aderentes: mudar de período depressa', () {
-    test(
-      'BUG-3: a resposta atrasada do período anterior não substitui a do '
-      'período escolhido',
-      skip: true, // BUG-3 (05-qa-006c.md), dono: flutter-dev
-      () async {
-        final repo = _SlowOfficesRepo()
-          ..overview = marketOverview
-          ..breakdown = marketBreakdown
-          ..publicOfficeRows = marketOffices();
-        final c = AdminPublicController(
-          repo,
-          now: () => DateTime(2026, 12, 10, 15, 4),
-        );
-        addTearDown(c.dispose);
-        await c.start();
+    test('BUG-3: a resposta atrasada do período anterior não substitui a do '
+        'período escolhido', () async {
+      final repo = _SlowOfficesRepo()
+        ..overview = marketOverview
+        ..breakdown = marketBreakdown
+        ..publicOfficeRows = marketOffices();
+      final c = AdminPublicController(
+        repo,
+        now: () => DateTime(2026, 12, 10, 15, 4),
+      );
+      addTearDown(c.dispose);
+      await c.start();
 
-        final slow = Completer<void>();
-        repo.gates[StatsPeriod.days7] = slow;
-        final first = c.setPeriod(StatsPeriod.days7);
-        await Future<void>.delayed(Duration.zero);
-        final second = c.setPeriod(StatsPeriod.all);
-        await second;
-        expect(c.period, StatsPeriod.all);
-        expect(c.offices.first.name, endsWith('(all)'));
+      final slow = Completer<void>();
+      repo.gates[StatsPeriod.days7] = slow;
+      final first = c.setPeriod(StatsPeriod.days7);
+      await Future<void>.delayed(Duration.zero);
+      final second = c.setPeriod(StatsPeriod.all);
+      await second;
+      expect(c.period, StatsPeriod.all);
+      expect(c.offices.first.name, endsWith('(all)'));
 
-        // Chega agora a resposta dos 7 dias, pedida antes.
-        slow.complete();
-        await first;
-        expect(c.period, StatsPeriod.all);
-        expect(
-          c.offices.every((o) => o.name.endsWith('(all)')),
-          isTrue,
-          reason: 'a tabela mostra contagens de outro período',
-        );
-      },
-    );
+      // Chega agora a resposta dos 7 dias, pedida antes.
+      slow.complete();
+      await first;
+      expect(c.period, StatsPeriod.all);
+      expect(
+        c.offices.every((o) => o.name.endsWith('(all)')),
+        isTrue,
+        reason: 'a tabela mostra contagens de outro período',
+      );
+    });
   });
 }

@@ -16,7 +16,7 @@ class PublicOverview {
     this.noOffers = 0,
     this.cancelled = 0,
     this.expired = 0,
-    this.limitRead = 300,
+    this.limitRead = 0,
     this.limitGlobalPublish = 20,
     this.limitGlobalRegister = 60,
     this.medianOfferSeconds,
@@ -47,6 +47,9 @@ class PublicOverview {
   final int noOffers;
   final int cancelled;
   final int expired;
+
+  /// `limit_read`: NÚMERO de recusas por limite de consultas no período
+  /// (não o limite, que é [AdminPublicCopy.readLimitPerHour] por hora).
   final int limitRead;
   final int limitGlobalPublish;
   final int limitGlobalRegister;
@@ -89,7 +92,7 @@ class PublicOverview {
     noOffers: _int(r['no_offers']) ?? 0,
     cancelled: _int(r['cancelled']) ?? 0,
     expired: _int(r['expired']) ?? 0,
-    limitRead: _int(r['limit_read']) ?? 300,
+    limitRead: _int(r['limit_read']) ?? 0,
     limitGlobalPublish: _int(r['limit_global_publish']) ?? 20,
     limitGlobalRegister: _int(r['limit_global_register']) ?? 60,
     medianOfferSeconds: _int(r['median_offer_seconds']),

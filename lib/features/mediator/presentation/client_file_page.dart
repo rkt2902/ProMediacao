@@ -139,7 +139,26 @@ class _ClientFilePageState extends State<ClientFilePage> {
   }
 
   Widget _content(BuildContext context, bool online) {
-    if (c.noAccess) return NoAccessBlock(onBack: _toClients);
+    if (c.noAccess) {
+      // A cliente retirou o acesso: se houve bloqueio pela ficha, o
+      // "Desbloquear" continua disponível (o servidor aceita).
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          NoAccessBlock(onBack: _toClients),
+          ListenableBuilder(
+            listenable: block,
+            builder: (context, _) => block.visible && block.blocked
+                ? Padding(
+                    padding: const EdgeInsets.only(top: AppSpace.s32),
+                    child: ClientBlockBlock(controller: block, clientName: ''),
+                  )
+                : const SizedBox.shrink(),
+          ),
+        ],
+      );
+    }
     if (c.headerLoad == RequestsLoad.error) {
       return InlineNotice(
         kind: NoticeKind.erro,

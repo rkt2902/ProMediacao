@@ -209,6 +209,38 @@ void main() {
       expect(find.text('Desbloquear'), findsNothing);
     });
 
+    testWidgets('acesso retirado com bloqueio pela ficha: Desbloquear fica', (
+      tester,
+    ) async {
+      late FakeOffersRepository offers;
+      await pumpPage(
+        tester,
+        const ClientFilePage(clientId: 'c-x'),
+        beforePump: (s) {
+          offers = s.officeOffers as FakeOffersRepository;
+          offers.clientBlocks['c-x'] = DateTime.utc(2026, 12, 9, 10);
+        },
+      );
+      expect(find.text('Sem acesso'), findsOneWidget);
+      await tester.ensureVisible(find.text('Desbloquear'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Desbloquear'));
+      await tester.pumpAndSettle();
+      expect(offers.clientBlocks, isEmpty);
+      expect(find.text('Desbloquear'), findsNothing);
+      // Sem bloqueio e sem acesso: nada de "Bloquear cliente".
+      expect(find.text(MediatorStatsCopy.blockAction), findsNothing);
+    });
+
+    testWidgets('acesso retirado sem bloqueio: só "Sem acesso"', (
+      tester,
+    ) async {
+      await pumpPage(tester, const ClientFilePage(clientId: 'c-x'));
+      expect(find.text('Sem acesso'), findsOneWidget);
+      expect(find.text(MediatorStatsCopy.blockAction), findsNothing);
+      expect(find.text('Desbloquear'), findsNothing);
+    });
+
     testWidgets('já bloqueado: Desbloquear devolve o botão', (tester) async {
       await pumpPage(
         tester,

@@ -800,7 +800,7 @@ class _AdminPublicPageState extends State<AdminPublicPage> {
           '${first == null ? '' : ': ${AdminPublicCopy.readLimitedWho(first.name, first.readLimited)}'}',
       note: AdminPublicCopy.readLimitedDetail(
         first?.readLimitedLastAt,
-        o.limitRead,
+        AdminPublicCopy.readLimitPerHour,
       ),
     );
   }

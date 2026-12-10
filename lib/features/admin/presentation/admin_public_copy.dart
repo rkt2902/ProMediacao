@@ -175,6 +175,9 @@ abstract final class AdminPublicCopy {
       'Os limites mudam na configuração da plataforma, sem ecrã nesta fase.';
   static const limitPublish = 'Publicações';
   static const limitRegister = 'Registos de clientes';
+
+  /// Limite de consultas de resumos por hora e por escritório (spec 7.4).
+  static const readLimitPerHour = 300;
   static const limitReads = 'Consultas de resumos';
   static const limitTask = 'Tarefa agendada';
   static const working = 'A funcionar';
