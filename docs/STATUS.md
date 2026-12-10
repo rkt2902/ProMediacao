@@ -18,7 +18,7 @@ Atualizado: 2026-12-10 (006b e 007a fechadas: gate 4 aprovado, PR #12 integrado 
    - 006c (pedido público, ronda seguinte): K03 aceite até lá (`06a_qa_extra`), mais fugas do filtro de contactos (número por extenso, "gmail" sem "@") se a moderação por denúncia não chegar.
    - 007b (apagar contas de mediador e admin, D4 da 007): só se o Henrique quiser.
    - Eliminação automática ao fim dos 5 anos (007a, D2): depende do parecer jurídico.
-3. Pequenos pendentes técnicos (sem pipeline, um dev de cada vez):
+3. Pequenos pendentes técnicos (sem pipeline). **Em curso a 10/12:** A3 parte do servidor (migração `006b5`, supabase-dev opus, só ficheiro; resumo ao Henrique antes de aplicar; depois flutter-dev lê `client_email` em `RequestDetail` e mostra-o em `request_head.dart`) e A1 na lista da 006a (flutter-dev sonnet):
    - A3 da 006b: email do cliente na cabeça do pedido nascido de escolha (precisa de `client_email` no `get_request`: migração pequena + app).
    - A1 da 006b também na lista de pedidos públicos da 006a (`public_requests_list_page.dart`) e goldens da 006a.
    - 007a: conta apagada num navegador sem a data guardada vai para Entrar sem explicação (risco baixo, `05-qa.md`).
