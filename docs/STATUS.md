@@ -13,7 +13,7 @@ Atualizado: 2026-12-10 (006b e 007a fechadas: gate 4 aprovado, PR #12 integrado 
 
 ## Ponto de retoma (chat novo, depois do merge)
 
-1. Partir do `main` (PR #12 integrado a 10/12; PR #13 com o A3 e o A1, à espera do merge do Henrique: se ainda estiver aberto, integrá-lo primeiro).
+1. Partir do `main` (PR #12 e PR #13, com o A3 e o A1, integrados a 10/12).
 2. **Próxima feature: decisão do Henrique** (`/feature <ideia>` ou `/ideias`). Roadmap em `docs/business/roadmap.md`. Candidatos já conhecidos:
    - 006c (pedido público, ronda seguinte): K03 aceite até lá (`06a_qa_extra`), mais fugas do filtro de contactos (número por extenso, "gmail" sem "@") se a moderação por denúncia não chegar.
    - 007b (apagar contas de mediador e admin, D4 da 007): só se o Henrique quiser.
