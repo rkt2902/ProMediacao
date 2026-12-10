@@ -334,7 +334,7 @@ begin
     into v_t from public.notifications n where n.object_id = r1;
   if to_regclass('private.public_request_ops_config') is not null then
     -- 006c1 (D1 B): nada na hora da publicação; os escritórios elegíveis
-    -- recebem o lote horário (provado em supabase/tests/006c1_isolation_matrix.sql, T10 a T12)
+    -- recebem o lote horário (provado em supabase/tests/006c1_isolation_matrix.sql, T03 e T04)
     v_out := v_out || pg_temp.qa006_chk('U05', 'servidor', '006c1 (D1 B): sem notificação por pedido na publicação (lote horário)',
       'adm:0,c1:0,ma:0,ma2:0,mb:0,md:0,me:0,mf:0,mg:0,ms:0 sem notificações', v_t);
   else

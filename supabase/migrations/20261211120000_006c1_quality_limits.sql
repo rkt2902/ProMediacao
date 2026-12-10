@@ -174,9 +174,12 @@
 --    têm office_id.
 --  * Validada a 10/12 num Postgres 16 local descartável (stubs de auth,
 --    storage, Vault, pg_cron e pg_net) com todas as migrações por ordem:
---    aplicada duas vezes seguidas (idempotente); matriz 006c1 a 0 FAIL;
---    regressão 001 a 007a igual à base sem a 006c1, exceto a linha da 006a
---    sobre a notificação imediata (muda pelo D1 B; o teste foi ajustado).
+--    aplicada duas vezes seguidas (idempotente); matriz 006c1 30 PASS,
+--    0 FAIL; regressão 001 a 007a igual à base sem a 006c1. Testes antigos
+--    ajustados (só quando a 006c1 está aplicada; sem ela dão o mesmo de
+--    antes): 006a U05 e 006a extra K03 (sem aviso imediato, D1 B; o fusível
+--    é subido dentro do extra, que publica mais de 20 pedidos), 006b B01
+--    (+1 aviso D7 neutro ao bloquear pelo resumo), 006b extra Q08d.
 -- =============================================================================
 
 begin;

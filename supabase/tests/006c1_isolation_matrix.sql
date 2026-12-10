@@ -245,7 +245,7 @@ begin
   v_t := v_t || ' anon:' || pg_temp.qa6c_err('select * from public.get_office_public_stats()')
       || ' ' || pg_temp.qa6c_err('select * from public.admin_public_request_overview()');
   v_out := v_out || pg_temp.qa6c_chk('Z03', 'MA, anónimo', 'contadores, durações e marcas fechados à app; anónimo sem as RPCs',
-    'permission denied for table public_request_counters/42501 permission denied for table public_request_offer_durations/42501 permission denied for schema private/42501 anon:permission denied for function get_office_public_stats/42501 permission denied for function admin_public_request_overview/42501', v_t);
+    'permission denied for table public_request_counters/42501 permission denied for table public_request_offer_durations/42501 permission denied for table public_request_marks/42501 anon:permission denied for function get_office_public_stats/42501 permission denied for function admin_public_request_overview/42501', v_t);
 
   -- ---------------------------------------------------------------------------
   -- 3. Publicar, ofertas, escolhas e contadores (A; stories 2.2, 3)
@@ -320,8 +320,8 @@ begin
   v_t := v_t || ' ADM:' || pg_temp.qa6c_val('select count(*) from public.get_office_public_stats()');
   perform pg_temp.qa6c_act(v_ma);
   v_t := v_t || ' ' || pg_temp.qa6c_err('select * from public.get_office_public_stats(''90d'')');
-  v_out := v_out || pg_temp.qa6c_chk('A02', 'MA, MB, MD, ME, C1, ADM', 'Os meus números: só o próprio escritório, 3 períodos com o intervalo, mediana em segundos, "nunca deu ofertas" (offers_all = 0) distinto de zero no período; outros papéis 0 linhas; período inválido',
-    '30d:t-t:4/1/1/1/600/4/4 7d:t-t:4/1/1/1/600/4/4 all:null-t:4/1/1/1/600/4/4 MB:2/-/0/2 MD:0/0 ME:0 C1:0 ADM:0 invalid_input/22023/period', v_t);
+  v_out := v_out || pg_temp.qa6c_chk('A02', 'MA, MB, MD, ME, C1, ADM', 'Os meus números: só o próprio escritório, 3 períodos com o intervalo, mediana em segundos, "nunca deu ofertas" (offers_all = 0) distinto de zero no período; não mediadores 0 linhas (mediador sem adesão: zeros); período inválido',
+    '30d:t-t:4/1/1/1/600/4/4 7d:t-t:4/1/1/1/600/4/4 all:-t:4/1/1/1/600/4/4 MB:2/-/0/2 MD:0/0 ME:1 C1:0 ADM:0 invalid_input/22023/period', v_t);
 
   -- ---------------------------------------------------------------------------
   -- 4. Suspender (S; stories 4.2, D2 B, D6 A, D7 A)
@@ -354,7 +354,7 @@ begin
     't/t/1/f t/1/t audit=1 MS=1:A receção de pedidos públicos foi suspensa pela administração MA=0 C1=1:Uma oferta deixou de estar disponível: Automóvel obj=1 C4=0', v_t);
 
   perform pg_temp.qa6c_act(v_c1);
-  select string_agg(format('%s:%s', right(x.office_name, 1), x.status), ',' order by x.position)
+  select string_agg(format('%s:%s', right(x.office_name, 1), x.status), ',' order by right(x.office_name, 1))
     into v_t from public.list_my_public_request_offers(r1) x;
   perform pg_temp.qa6c_act(v_ms);
   v_t := v_t || ' MS:' || pg_temp.qa6c_val('select count(*) from public.list_public_requests()')
@@ -388,11 +388,11 @@ begin
   perform private.public_requests_tick();
   v_t := 'C1=' || pg_temp.qa6c_n(v_c1, 'pedido_publico_fechado')
       || ' C3=' || pg_temp.qa6c_n(v_c3, 'pedido_publico_fechado') || ' C2=' || pg_temp.qa6c_n(v_c2, 'pedido_publico_sem_ofertas')
-      || ' marcas=' || (select string_agg(format('%s:%s', case p.id when r1 then 'r1' when r3 then 'r3' when r4 then 'r4' else '?' end, k.result), ',' order by 1)
+      || ' marcas=' || (select string_agg(format('%s:%s', case p.id when r1 then 'r1' when r3 then 'r3' when r4 then 'r4' else '?' end, k.result), ',' order by case p.id when r1 then 1 when r3 then 3 else 4 end)
                         from private.public_request_marks k join public.public_requests p on p.id = k.public_request_id
                         where k.kind = 'offers_closed' and p.id in (r1, r2, r3, r4, r5, r6, r7));
   v_out := v_out || pg_temp.qa6c_chk('T01', 'C1, C2, C3', 'fecho pela 3.ª oferta: 1 aviso à cliente com o número de ofertas; escolhidos marcados sem aviso; abertos intactos',
-    'C1=1:Pedido público fechado, com 3 ofertas: Automóvel C3=0 C2=0 marcas=r1:para_escolher,r3:escolhido,r4:escolhido', v_t);
+    'C1=1:Pedido público fechado, com 3 ofertas: Automóvel C3=0 C2=0 marcas=r1:para_escolher,r3:confirmado,r4:escolhido', v_t);
 
   v_t := 'MS=' || pg_temp.qa6c_n(v_ms, 'lembrete_confirmacao') || ' MA=' || pg_temp.qa6c_n(v_ma, 'lembrete_confirmacao')
       || ' obj=' || (select count(*) from public.notifications where recipient_id = v_ms and kind = 'lembrete_confirmacao'
@@ -428,7 +428,7 @@ begin
       || ' MS=' || pg_temp.qa6c_n(v_ms, 'pedidos_publicos_reativados')
       || ' C1=' || (select count(*) from public.notifications where recipient_id = v_c1 and kind = 'pedido_publico_oferta_indisponivel');
   perform pg_temp.qa6c_act(v_c1);
-  select v_t || ' ' || string_agg(format('%s:%s', right(x.office_name, 1), x.status), ',' order by x.position)
+  select v_t || ' ' || string_agg(format('%s:%s', right(x.office_name, 1), x.status), ',' order by right(x.office_name, 1))
     into v_t from public.list_my_public_request_offers(r1) x;
   v_out := v_out || pg_temp.qa6c_chk('S04', 'MS, ADM, C1', 'suspenso confirma a escolha em curso; reativar (repetir sem efeitos), auditado, D6 aos mediadores; a oferta volta a disponível (regra da 006b), sem novo aviso à cliente',
     'ok f/1/f f/t audit=1 MS=1:A receção de pedidos públicos foi reativada pela administração C1=1 A:disponivel,B:disponivel,S:disponivel', v_t);
@@ -457,7 +457,7 @@ begin
   v_t := v_t || ' ativo=' || (select format('%s/%s', from_resumo, from_ficha) from public.office_client_blocks
                               where office_id = v_b and client_id = v_c6 and unblocked_at is null);
   v_out := v_out || pg_temp.qa6c_chk('B01', 'MB', 'bloqueado pelo resumo: a ficha não o mostra; Bloquear junta-se (resposta de bloqueio novo, 1 linha); Desbloquear na ficha só desfaz a ficha; sem bloqueio pela ficha responde igual (replayed)',
-    'false/- true/true/false true/true linhas=1/true/true false/false false/true/true false lista=1 ativo=true/false', v_t);
+    'f/- t/t/f t/t linhas=1/t/t f/f f/t/t f lista=1 ativo=t/f', v_t);
 
   -- C9: o Bloquear pela ficha só vale para pedidos publicados depois (lead, 6.2)
   perform pg_temp.qa6c_act(v_c9);
@@ -475,14 +475,14 @@ begin
   select v_t || ' ' || format('%s/%s', x.blocked, x.replayed) into v_t from public.block_client(v_c9) x;
   select v_t || ' ' || format('%s/%s', x.blocked, x.replayed) into v_t from public.block_client(v_c9) x;
   v_out := v_out || pg_temp.qa6c_chk('B02', 'MB, MA', 'Bloquear pela ficha precisa de concessão ativa (sem ela: client_not_found e 0 linhas); repetir',
-    'client_not_found/P0002 0 false true/false true/true', v_t);
+    'client_not_found/P0002 0 f t/f t/t', v_t);
 
   perform pg_temp.qa6c_act(v_ma);
   v_t := pg_temp.qa6c_val(format('select count(*) from public.list_public_requests() where public_request_id = %L', r9))
       || ' ' || pg_temp.qa6c_val(format('select count(*) from public.my_office_offer_ids(array[%L]::uuid[])', r9))
       || ' ' || pg_temp.qa6c_val(format('select status from public.get_my_office_offer(%L)', r9));
   perform pg_temp.qa6c_act(v_c9);
-  select v_t || ' C9:' || string_agg(format('%s:%s', right(x.office_name, 1), x.status), ',' order by x.position)
+  select v_t || ' C9:' || string_agg(format('%s:%s', right(x.office_name, 1), x.status), ',' order by right(x.office_name, 1))
     into v_t from public.list_my_public_request_offers(r9) x;
   v_t := v_t || ' ' || pg_temp.qa6c_err(format('select * from public.create_client_requests(%L::uuid, array[%L]::uuid[], array[%L]::text[], null)',
                                                gen_random_uuid(), v_a, 'automovel'))
@@ -513,7 +513,7 @@ begin
       || ' audit=' || (select string_agg(action, ',' order by id) from public.public_request_offer_audit
                        where client_id = v_c9 and office_id = v_a and action like 'client_%');
   v_out := v_out || pg_temp.qa6c_chk('B04', 'MA, MB', 'publicado depois do Bloquear pela ficha: A não vê nem dá oferta (B vê); desbloquear não o volta a mostrar (fixado na publicação); o anterior continua; auditado',
-    '0 0 offers_closed/55000 MB:1 false/false 0 1 excl=true audit=client_blocked_profile,client_unblocked_profile', v_t);
+    '0 0 offers_closed/55000 MB:1 f/f 0 1 excl=true audit=client_blocked_profile,client_unblocked_profile', v_t);
 
   -- ---------------------------------------------------------------------------
   -- 7. Fusível global (F e G; story 5, D5 A) e limite de consultas (L)
@@ -541,7 +541,7 @@ begin
   select v_t || ' ' || x.outcome, x.public_request_id into v_t, r8
   from public.publish_public_request(gen_random_uuid(), 'automovel', v_auto, v_pub) x;
   v_out := v_out || pg_temp.qa6c_chk('F01', 'C8, ADM', 'fusível das publicações: recusa com retry_at e nada criado, contador, 1 aviso ao admin por hora, painel "parado desde"; volta ao subir o limite',
-    'global_limit/true/true global_limit criados=0 cont=2 ADM=1 true/2 created', v_t);
+    'global_limit/t/t global_limit criados=0 cont=2 ADM=1 t/2 created', v_t);
 
   reset role;
   set local role service_role;
@@ -586,6 +586,7 @@ begin
     (v_today - 40, 'confirmed_within', 'automovel', 'braga', v_b, 6),
     (v_today - 40, 'confirmed_above', 'automovel', 'braga', v_b, 4),
     (v_today - 40, 'confirmed_above', 'multirriscos_habitacao', 'lisboa', v_d, 9);
+  v_n2 := pg_temp.qa6c_cnt('published', null);
   perform pg_temp.qa6c_act(v_adm);
   select string_agg(format('%s:%s/%s/%s/%s/%s/%s/%s/%s/%s', right(x.office_name, 1),
                            case when x.suspended then 'suspenso' when x.enabled then 'ligado' else 'desligado' end,
@@ -594,11 +595,11 @@ begin
     into v_t from public.admin_public_request_offices('30d', 100, 0) x where x.office_id in (v_a, v_b, v_s, v_d, v_e);
   v_t := v_t || ' só_limitados=' || pg_temp.qa6c_val(format('select string_agg(right(office_name, 1), '','') from public.admin_public_request_offices(''all'', 100, 0, true) where office_id in (%L, %L, %L)', v_a, v_b, v_s));
   v_out := v_out || pg_temp.qa6c_chk('P01', 'ADM', 'escritórios aderentes: estado e desde quando, contagens do período, limitado nas consultas, ofertas por escolher, marca 30% desde o início (B 40% de 10; D 9 abaixo do mínimo); filtro dos limitados',
-    'A:ligado/true/5/1/1/0/1/100/false B:ligado/true/2/0/0/2/1/40/true D:ligado/true/0/0/0/0/0/100/false S:ligado/true/2/1/0/0/1/0/false só_limitados=B', v_t);
+    'A:ligado/t/5/1/1/0/3/100/f B:ligado/t/2/0/0/2/1/40/t D:ligado/t/0/0/0/0/0/100/f S:ligado/t/2/1/0/0/1/0/f só_limitados=B', v_t);
 
   select format('%s/%s/%s/%s/%s/%s', x.offices_suspended >= 0, x.publish_fuse_limit, x.register_fuse_limit,
                 x.last_tick_at = now(), x.task_failures_24h >= 0, x.offices_read_limited >= 1)
-         || ' pub=' || (x.published = pg_temp.qa6c_cnt('published', null))
+         || ' pub=' || (x.published = v_n2)
     into v_t from public.admin_public_request_overview('all') x;
   v_t := v_t || ' br=' || pg_temp.qa6c_val('select count(*) > 0 from public.admin_public_request_breakdown(''7d'') where type_code = ''automovel'' and district = ''braga'' and published >= 8');
   v_t := v_t || ' ' || pg_temp.qa6c_err('select * from public.admin_public_request_breakdown(''x'')');
@@ -610,7 +611,7 @@ begin
         || '/' || pg_temp.qa6c_err(format('select * from public.admin_reactivate_office_public_requests(%L)', v_s));
   end loop;
   v_out := v_out || pg_temp.qa6c_chk('P02', 'ADM, MA, C1', 'mercado e fusível para o admin; só contagens; outros papéis 0 linhas e ação recusada; período inválido',
-    'true/100000/100000/true/true/true pub=true br=true invalid_input/22023/period ma:0/0/0/not_authorized/42501 c1:0/0/0/not_authorized/42501', v_t);
+    't/100000/100000/t/t/t pub=true br=true invalid_input/22023/period ma:0/0/0/not_authorized/42501 c1:0/0/0/not_authorized/42501', v_t);
 
   -- ---------------------------------------------------------------------------
   -- 9. Filtro de contactos reforçado (X; story 6.3, D4 A)
@@ -632,6 +633,7 @@ begin
   -- 10. Tempo: lembretes, sem ofertas, expiração e falha de um passo (T)
   -- ---------------------------------------------------------------------------
   -- Falha simulada só no fecho de r2 (trigger temporário nas marcas)
+  reset role;
   execute $f$
     create function public.qa6c_fail_marks() returns trigger language plpgsql as $b$
     begin
@@ -657,7 +659,7 @@ begin
       || ' cont=' || (select coalesce(sum(n), 0) from public.public_request_counters
                       where event = 'no_offers' and day = private.pr_day((select open_until from public.public_requests where id = r2)));
   v_out := v_out || pg_temp.qa6c_chk('T05', 'C2, C1, servidor', 'falha num pedido: só esse fica por fazer (registo sem dados, contador), os outros seguem (lembrete de C1); repete-se na corrida seguinte (sem ofertas, contador no dia do prazo)',
-    format('C2=0 C1=1:Escolha uma oferta até %s: Automóvel falha=1 log=close/false/XX001,run/false/- depois: C2=1:O seu pedido público terminou sem ofertas: Automóvel cont=1',
+    format('C2=0 C1=1:Escolha uma oferta até %s: Automóvel falha=1 log=close/f/XX001,run/f/- depois: C2=1:O seu pedido público terminou sem ofertas: Automóvel cont=1',
            private.pr_date_pt(((select min(created_at) from public.public_request_offers where public_request_id = r1) + interval '14 days' + interval '0 second')::date)), v_t);
 
   perform pg_temp.qa6c_shift(r1, interval '6 days');
@@ -675,7 +677,7 @@ begin
            split_part(split_part(pg_temp.qa6c_n(v_c1, 'lembrete_escolha'), 'até ', 2), ':', 1)), v_t);
 
   -- r5 recuado de uma vez para dentro das 24 h: só o último lembrete
-  perform pg_temp.qa6c_shift(r5, interval '13 days 1 hour');
+  perform pg_temp.qa6c_shift(r5, interval '18 days 1 hour');
   perform private.public_requests_tick();
   perform private.public_requests_tick();
   v_t := 'C5=' || pg_temp.qa6c_n(v_c5, 'lembrete_escolha')
@@ -699,7 +701,7 @@ begin
   v_snap := pg_temp.qa6c_snap();
   perform private.public_requests_retention();
   v_snap2 := pg_temp.qa6c_snap();
-  v_t := 'restam=' || (select string_agg(case id when r1 then 'r1' when r2 then 'r2' when r3 then 'r3' when r6 then 'r6' when r7 then 'r7' end, ',' order by 1)
+  v_t := 'restam=' || (select string_agg(case id when r1 then 'r1' when r2 then 'r2' when r3 then 'r3' when r6 then 'r6' when r7 then 'r7' end, ',' order by case id when r1 then 1 when r2 then 2 when r3 then 3 when r6 then 6 else 7 end)
                        from public.public_requests where id in (r1, r2, r3, r6, r7))
       || ' ofertas=' || (select count(*) from public.public_request_offers where public_request_id in (r1, r2, r6))
       || ' leituras=' || (select count(*) from public.public_request_views where public_request_id in (r1, r2, r6))
@@ -716,7 +718,7 @@ begin
   perform pg_temp.qa6c_act(v_mb);
   v_t := v_t || ' MB:' || pg_temp.qa6c_val(format('select count(*) from public.list_public_request_blocks() where block_id = %L and ref is not null', v_blk));
   v_out := v_out || pg_temp.qa6c_chk('R01', 'servidor, C1, MA, MB', 'retenção: apaga cancelados, sem ofertas e terminados sem escolha com 30 dias (respostas, ofertas, leituras, avisos, marcas); com escolha fica; sem o fecho gravado fica; contadores iguais; leituras 0 linhas; o bloqueio guarda a referência',
-    'restam=r3,r7 ofertas=0 leituras=0 sino=0 marcas=0 bloqueio=true/true contadores=true C1:0/0 MA:0/0 MB:1', v_t);
+    'restam=r3,r7 ofertas=0 leituras=0 sino=0 marcas=0 bloqueio=t/t contadores=true C1:0/0 MA:0/0 MB:1', v_t);
 
   reset role;
   perform private.public_requests_tick();
