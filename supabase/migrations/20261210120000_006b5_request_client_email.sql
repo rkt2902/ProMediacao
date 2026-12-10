@@ -8,7 +8,7 @@
 --            baixo do nome. O get_request passa a devolver client_email, no
 --            fim, só ao mediador do escritório com concessão ATIVA do cliente.
 -- Data     : 2026-12-10
--- Estado   : NÃO APLICADA (o lead aplica pela API de gestão depois de mostrar
+-- Estado   : APLICADA a 2026-12-10 pelo lead (API de gestão) e verificada ao vivo.
 --            o resumo ao Henrique; atualizar esta linha depois).
 --            Aplicar DEPOIS da 20261209120000_007a3_withdrawal_notice (todas
 --            as anteriores aplicadas).
