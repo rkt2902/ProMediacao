@@ -66,7 +66,9 @@ class MyOffersSection extends StatelessWidget {
       children: [
         SectionHeader(
           title: MediatorOffersCopy.myOffersTitle,
-          count: c.load == MyOffersLoad.ready ? '${c.totalCount}' : null,
+          count: c.load == MyOffersLoad.ready && c.totalCount > 0
+              ? '${c.totalCount}'
+              : null,
         ),
         const SizedBox(height: AppSpace.s12),
         if (never)
@@ -102,11 +104,14 @@ class MyOffersSection extends StatelessWidget {
         child: Text(MediatorStatsCopy.neverTitle, style: AppType.corpoForte),
       ),
       const SizedBox(height: AppSpace.s8),
-      ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: AppSize.larguraLeitura),
-        child: Text(
-          MediatorStatsCopy.neverBody,
-          style: AppType.corpo.copyWith(color: AppColors.tintaMedia),
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: AppSize.larguraLeitura),
+          child: Text(
+            MediatorStatsCopy.neverBody,
+            style: AppType.corpo.copyWith(color: AppColors.tintaMedia),
+          ),
         ),
       ),
       const SizedBox(height: AppSpace.s16),

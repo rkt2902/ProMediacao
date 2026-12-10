@@ -129,7 +129,10 @@ void main() {
         offers: o,
       );
       expect(find.text(MediatorStatsCopy.suspendedTitle), findsOneWidget);
-      expect(find.textContaining('Fale com a ProMediacao'), findsOneWidget);
+      expect(
+        find.textContaining('Fale com a equipa do ProDossier'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('suspenso: as ofertas enviadas passam a "Já não disponível"', (

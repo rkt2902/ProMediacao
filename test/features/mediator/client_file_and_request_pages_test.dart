@@ -79,7 +79,7 @@ void main() {
         expect(find.text('Maria do Carmo Figueiredo'), findsOneWidget);
         expect(find.text('maria.figueiredo@exemplo.pt'), findsOneWidget);
         expect(find.text('ATIVO'), findsOneWidget);
-        expect(find.text('Desde 12 nov 2026, 10:04'), findsOneWidget);
+        expect(find.text('Desde 12 nov 2026, 10:04'), findsOneWidget);
         expect(find.text('Pedidos deste escritório'), findsOneWidget);
         expect(find.text('2 em curso'), findsOneWidget);
         expect(find.text('Condições particulares'), findsOneWidget);

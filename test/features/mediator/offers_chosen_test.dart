@@ -69,7 +69,7 @@ void main() {
           findsOneWidget,
         );
         expect(
-          find.textContaining('Tem até 10 dez 2026 (3 dias úteis)'),
+          find.textContaining('Tem até 10 dez 2026 (3 dias úteis)'),
           findsOneWidget,
         );
         expect(
@@ -199,7 +199,7 @@ void main() {
         context: requestContext(requestId: 'r1', deadlinePassed: true),
       );
       expect(
-        find.textContaining('Prazo de confirmação passado a 10 dez 2026.'),
+        find.textContaining('Prazo de confirmação passado a 10 dez 2026.'),
         findsOneWidget,
       );
       expect(

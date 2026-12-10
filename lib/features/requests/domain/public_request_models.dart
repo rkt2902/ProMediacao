@@ -733,7 +733,7 @@ class OfficePublicSettings {
   final String officeId;
   final bool enabled;
 
-  /// "A receção de pedidos públicos está suspensa. Fale com a ProMediacao."
+  /// "A receção de pedidos públicos está suspensa. Fale com a equipa do ProDossier."
   final bool suspended;
   final String? officeDistrict;
   final String? officeDistrictLabel;

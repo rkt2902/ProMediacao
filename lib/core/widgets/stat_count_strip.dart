@@ -192,7 +192,8 @@ class StatCountStrip extends StatelessWidget {
       excludeSemantics: true,
       child: row
           ? Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
+              // Rótulo e apoio alinhados pela base do número.
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 ConstrainedBox(
                   constraints: const BoxConstraints(

@@ -237,7 +237,7 @@ class _StackedRow extends StatelessWidget {
             SizedBox(
               width: 140,
               child: def(
-                AdminPublicCopy.colAbove,
+                AdminPublicCopy.colAboveFull,
                 AdminPublicCopy.aboveOf(o.confirmedAbove, o.confirmed),
                 spoken: AdminPublicCopy.aboveOfSpoken(
                   o.confirmedAbove,
@@ -247,7 +247,7 @@ class _StackedRow extends StatelessWidget {
             ),
             SizedBox(
               width: 140,
-              child: def(AdminPublicCopy.colMedian, _median(o)),
+              child: def(AdminPublicCopy.colMedianFull, _median(o)),
             ),
           ],
         ),
@@ -283,7 +283,7 @@ class OfficeIdentity extends StatelessWidget {
         ],
         const SizedBox(height: AppSpace.s4),
         Text(
-          AdminPublicCopy.officeScope(o.typeCodes.length, o.districts.length),
+          AdminPublicCopy.officeScope(o.typeCodes, o.districts.length),
           style: AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia),
         ),
         if (o.flagged && !o.suspended) ...[

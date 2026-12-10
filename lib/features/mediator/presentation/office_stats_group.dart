@@ -160,9 +160,12 @@ class OfficeStatsGroup extends StatelessWidget {
     return [
       for (final (i, t) in [first, MediatorStatsCopy.rule30].indexed) ...[
         if (i > 0) const SizedBox(height: AppSpace.s8),
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: AppSize.larguraLeitura),
-          child: Text(t, style: style),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: AppSize.larguraLeitura),
+            child: Text(t, style: style),
+          ),
         ),
       ],
     ];
@@ -174,11 +177,14 @@ class StatsRuleNote extends StatelessWidget {
   const StatsRuleNote({super.key});
 
   @override
-  Widget build(BuildContext context) => ConstrainedBox(
-    constraints: const BoxConstraints(maxWidth: AppSize.larguraLeitura),
-    child: Text(
-      MediatorStatsCopy.rule30,
-      style: AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia),
+  Widget build(BuildContext context) => Align(
+    alignment: AlignmentDirectional.centerStart,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: AppSize.larguraLeitura),
+      child: Text(
+        MediatorStatsCopy.rule30,
+        style: AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia),
+      ),
     ),
   );
 }

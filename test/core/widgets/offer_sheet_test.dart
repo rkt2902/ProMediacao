@@ -19,14 +19,14 @@ OfferSheet _sheet(
 }) => OfferSheet(
   data: OfferSheetData(
     name: name,
-    kicker: const ['Oferta 1 de 3', 'Recebida a 4 dez 2026, 11:02'],
+    kicker: const ['Oferta 1 de 3', 'Recebida a 4 dez 2026, 11:02'],
     place: 'Porto · N.º ASF 407 285 113',
     premium: '410 a 520 €',
     premiumSub: 'por ano · cerca de 34 a 43 € por mês',
     insurer: 'Fidelidade',
     coverages: _covs,
     deductible: '2% do valor do veículo',
-    validUntil: '18 dez 2026',
+    validUntil: '18 dez 2026',
     note: note,
   ),
   status: status,
@@ -94,7 +94,7 @@ void main() {
             _sheet(
               'A',
               status: OfferSheetStatus.expired,
-              statusNote: 'Válida até 12 dez 2026. Já não pode ser escolhida.',
+              statusNote: 'Válida até 12 dez 2026. Já não pode ser escolhida.',
             ),
             _sheet(
               'B',
@@ -109,7 +109,7 @@ void main() {
     expect(find.text('EXPIRADA'), findsOneWidget);
     expect(find.text('JÁ NÃO DISPONÍVEL'), findsOneWidget);
     expect(
-      find.text('Válida até 12 dez 2026. Já não pode ser escolhida.'),
+      find.text('Válida até 12 dez 2026. Já não pode ser escolhida.'),
       findsOneWidget,
     );
     // A indisponível não mostra valores.

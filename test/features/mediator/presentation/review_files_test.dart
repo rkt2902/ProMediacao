@@ -135,7 +135,7 @@ void main() {
     expect(find.text('Rua de Santa Catarina, 312'), findsOneWidget);
     expect(find.text('Ficheiro apagado pelo cliente'), findsOneWidget);
     expect(find.textContaining('O ficheiro já não existe.'), findsOneWidget);
-    expect(find.textContaining('Enviado a 29 nov 2026'), findsOneWidget);
+    expect(find.textContaining('Enviado a 29 nov 2026'), findsOneWidget);
     expect(find.byType(ItemProgress), findsWidgets);
   });
 

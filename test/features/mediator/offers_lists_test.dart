@@ -204,7 +204,7 @@ void main() {
       await tester.pumpAndSettle();
       // Só o tipo, a referência e a data: nunca quem é.
       expect(find.text('Automóvel · Ref. 7KQ-4M2'), findsOneWidget);
-      expect(find.text('Bloqueado a 4 dez 2026'), findsOneWidget);
+      expect(find.text('Bloqueado a 4 dez 2026'), findsOneWidget);
       await tester.tap(find.text(MediatorOffersCopy.unblock));
       await tester.pumpAndSettle();
       expect(o.activeBlocks, isEmpty);

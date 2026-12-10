@@ -145,9 +145,20 @@ class _AdminPublicPageState extends State<AdminPublicPage> {
                 : ConfirmSheet(
                     title: AdminPublicCopy.reactivateTitle(office.name),
                     message: AdminPublicCopy.reactivateBody1,
-                    body: Text(
-                      AdminPublicCopy.reactivateBody2,
-                      style: AppType.corpo,
+                    body: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          AdminPublicCopy.reactivateBody2,
+                          style: AppType.corpo,
+                        ),
+                        const SizedBox(height: AppSpace.s12),
+                        Text(
+                          AdminPublicCopy.reactivateBody3,
+                          style: AppType.corpo,
+                        ),
+                      ],
                     ),
                     destructive: false,
                     errorMessage: failed
@@ -357,6 +368,9 @@ class _AdminPublicPageState extends State<AdminPublicPage> {
 
   // ---- Mercado ----------------------------------------------------------------
 
+  /// Largura mínima de cada filtro para ficarem lado a lado (P14).
+  static const double _minFilterWidth = 160;
+
   Widget _market(Breakpoint bp, bool online) {
     final compact = bp == Breakpoint.compacto;
     final loading = c.marketLoad == PublicSectionLoad.loading;
@@ -389,7 +403,7 @@ class _AdminPublicPageState extends State<AdminPublicPage> {
               StatCell(
                 label: AdminPublicCopy.labelConfirmed,
                 value: v(t.confirmed),
-                support: showValues
+                support: showValues && t.confirmed > 0
                     ? AdminPublicCopy.aboveMax(t.confirmedAbove)
                     : null,
               ),
@@ -441,23 +455,42 @@ class _AdminPublicPageState extends State<AdminPublicPage> {
             constraints: const BoxConstraints(
               maxWidth: 2 * AppSize.larguraFormulario + AppSpace.s24,
             ),
-            child: compact
-                ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      type,
-                      const SizedBox(height: AppSpace.s16),
-                      district,
-                    ],
-                  )
-                : Row(
+            child: LayoutBuilder(
+              builder: (context, box) {
+                // Lado a lado quando cada um tem pelo menos 160.
+                // Com texto muito ampliado empilham: o campo não cabe em metade.
+                final sideBySide =
+                    box.maxWidth >= 2 * _minFilterWidth + AppSpace.s16 &&
+                    MediaQuery.textScalerOf(context).scale(1) <= 1.15;
+                if (!compact) {
+                  return Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(child: type),
+                      SizedBox(width: AppSize.colunaData, child: type),
                       const SizedBox(width: AppSpace.s16),
-                      Expanded(child: district),
+                      SizedBox(width: AppSize.colunaData, child: district),
                     ],
-                  ),
+                  );
+                }
+                return sideBySide
+                    ? Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(child: type),
+                          const SizedBox(width: AppSpace.s16),
+                          Expanded(child: district),
+                        ],
+                      )
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          type,
+                          const SizedBox(height: AppSpace.s16),
+                          district,
+                        ],
+                      );
+              },
+            ),
           ),
         ),
         if (!online) ...[
@@ -474,20 +507,26 @@ class _AdminPublicPageState extends State<AdminPublicPage> {
   }
 
   Widget _definitions(PublicOverview o, MarketTotals t) {
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: AppSize.larguraLeitura),
-      child: RuledList(
-        children: [
-          _Def(
-            label: AdminPublicCopy.defRegistered,
-            value: '${o.registered}',
-            note: AdminPublicCopy.defRegisteredNote,
-          ),
-          _Def(label: AdminPublicCopy.defWithin, value: '${t.confirmedWithin}'),
-          _Def(label: AdminPublicCopy.defAbove, value: '${t.confirmedAbove}'),
-          _Def(label: AdminPublicCopy.defNoOffers, value: '${t.noOffers}'),
-          _Def(label: AdminPublicCopy.defCancelled, value: '${t.cancelled}'),
-        ],
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: AppSize.larguraLeitura),
+        child: RuledList(
+          children: [
+            _Def(
+              label: AdminPublicCopy.defRegistered,
+              value: '${o.registered}',
+              note: AdminPublicCopy.defRegisteredNote,
+            ),
+            _Def(
+              label: AdminPublicCopy.defWithin,
+              value: '${t.confirmedWithin}',
+            ),
+            _Def(label: AdminPublicCopy.defAbove, value: '${t.confirmedAbove}'),
+            _Def(label: AdminPublicCopy.defNoOffers, value: '${t.noOffers}'),
+            _Def(label: AdminPublicCopy.defCancelled, value: '${t.cancelled}'),
+          ],
+        ),
       ),
     );
   }
@@ -507,6 +546,21 @@ class _AdminPublicPageState extends State<AdminPublicPage> {
               ),
       ),
     );
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: AppSize.larguraLeitura),
+        child: _byDistrictTable(compact, rows, style, num),
+      ),
+    );
+  }
+
+  Widget _byDistrictTable(
+    bool compact,
+    List<({String label, int published, int offers, int chosen})> rows,
+    TextStyle style,
+    Widget Function(String, {bool header}) num,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -657,15 +711,18 @@ class _AdminPublicPageState extends State<AdminPublicPage> {
               : null,
         ),
         const SizedBox(height: AppSpace.s12),
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: AppSize.larguraLeitura),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(AdminPublicCopy.officesSupport, style: muted),
-              const SizedBox(height: AppSpace.s4),
-              Text(AdminPublicCopy.officesSupport2, style: muted),
-            ],
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: AppSize.larguraLeitura),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(AdminPublicCopy.officesSupport, style: muted),
+                const SizedBox(height: AppSpace.s4),
+                Text(AdminPublicCopy.officesSupport2, style: muted),
+              ],
+            ),
           ),
         ),
         const SizedBox(height: AppSpace.s24),
@@ -683,11 +740,14 @@ class _AdminPublicPageState extends State<AdminPublicPage> {
         child: Text(AdminPublicCopy.emptyTitle, style: AppType.corpoForte),
       ),
       const SizedBox(height: AppSpace.s8),
-      ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: AppSize.larguraLeitura),
-        child: Text(
-          AdminPublicCopy.emptyBody,
-          style: AppType.corpo.copyWith(color: AppColors.tintaMedia),
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: AppSize.larguraLeitura),
+          child: Text(
+            AdminPublicCopy.emptyBody,
+            style: AppType.corpo.copyWith(color: AppColors.tintaMedia),
+          ),
         ),
       ),
     ],
@@ -708,41 +768,44 @@ class _AdminPublicPageState extends State<AdminPublicPage> {
     } else if (loading || o == null) {
       body = const SkeletonRows(count: 4);
     } else {
-      body = ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: AppSize.larguraLeitura),
-        child: RuledList(
-          children: [
-            _limitRow(
-              label: AdminPublicCopy.limitPublish,
-              stopped: o.publishStoppedSince,
-              stoppedLabel: AdminPublicCopy.stoppedSinceLabel,
-              stoppedDetail: AdminPublicCopy.stoppedLine(
-                o.publishLastHour,
-                o.publishFuseLimit,
-                o.publishRefusedLastHour,
+      body = Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: AppSize.larguraLeitura),
+          child: RuledList(
+            children: [
+              _limitRow(
+                label: AdminPublicCopy.limitPublish,
+                stopped: o.publishStoppedSince,
+                stoppedLabel: AdminPublicCopy.stoppedSinceLabel,
+                stoppedDetail: AdminPublicCopy.stoppedLine(
+                  o.publishLastHour,
+                  o.publishFuseLimit,
+                  o.publishRefusedLastHour,
+                ),
+                okDetail: AdminPublicCopy.lastHour(
+                  o.publishLastHour,
+                  o.publishFuseLimit,
+                ),
               ),
-              okDetail: AdminPublicCopy.lastHour(
-                o.publishLastHour,
-                o.publishFuseLimit,
+              _limitRow(
+                label: AdminPublicCopy.limitRegister,
+                stopped: o.registerStoppedSince,
+                stoppedLabel: AdminPublicCopy.stoppedSinceRegisters,
+                stoppedDetail: AdminPublicCopy.stoppedLineRegisters(
+                  o.registerLastHour,
+                  o.registerFuseLimit,
+                  o.registerRefusedLastHour,
+                ),
+                okDetail: AdminPublicCopy.lastHour(
+                  o.registerLastHour,
+                  o.registerFuseLimit,
+                ),
               ),
-            ),
-            _limitRow(
-              label: AdminPublicCopy.limitRegister,
-              stopped: o.registerStoppedSince,
-              stoppedLabel: AdminPublicCopy.stoppedSinceRegisters,
-              stoppedDetail: AdminPublicCopy.stoppedLineRegisters(
-                o.registerLastHour,
-                o.registerFuseLimit,
-                o.registerRefusedLastHour,
-              ),
-              okDetail: AdminPublicCopy.lastHour(
-                o.registerLastHour,
-                o.registerFuseLimit,
-              ),
-            ),
-            _readLimitRow(o),
-            _taskRow(o),
-          ],
+              _readLimitRow(o),
+              _taskRow(o),
+            ],
+          ),
         ),
       );
     }
@@ -865,7 +928,7 @@ class _Def extends StatelessWidget {
     final compact = AppBreakpoints.fromContext(context) == Breakpoint.compacto;
     final labelText = Text(
       label,
-      style: AppType.rotulo.copyWith(color: AppColors.tintaMedia),
+      style: AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia),
     );
     final valueBlock = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -959,11 +1022,14 @@ class _Forbidden extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpace.s12),
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: AppSize.larguraLeitura),
-          child: Text(
-            AdminPublicCopy.forbiddenBody,
-            style: AppType.corpo.copyWith(color: AppColors.tintaMedia),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: AppSize.larguraLeitura),
+            child: Text(
+              AdminPublicCopy.forbiddenBody,
+              style: AppType.corpo.copyWith(color: AppColors.tintaMedia),
+            ),
           ),
         ),
         const SizedBox(height: AppSpace.s24),

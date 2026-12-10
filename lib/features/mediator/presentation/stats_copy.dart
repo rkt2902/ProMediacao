@@ -17,7 +17,7 @@ abstract final class MediatorStatsCopy {
       'Sem ligação. Pode mudar o período quando a ligação voltar.';
   static String range(DateTime? since, DateTime? until) {
     if (since == null || until == null) return 'Desde o início';
-    return '${AppDates.date(since)} a ${AppDates.date(until)}';
+    return AppDates.range(since, until);
   }
 
   static const labelOffers = 'Ofertas dadas';
@@ -60,8 +60,9 @@ abstract final class MediatorStatsCopy {
       '${since == null ? '' : 'Desde ${AppDates.dateTime(since)}. '}'
       'O escritório não vê pedidos novos nem pode dar ofertas, e não pode '
       'voltar a ligar. As ofertas que ainda não tinham sido escolhidas '
-      'deixaram de estar disponíveis. As escolhidas seguem: pode confirmar o '
-      'prémio. Fale com a ProMediacao.';
+      'deixaram de estar disponíveis; se a receção for reativada, voltam nos '
+      'pedidos que ainda aceitam escolhas. As escolhidas seguem: pode '
+      'confirmar o prémio. Fale com a equipa do ProDossier.';
   static const stampUnavailableSince = 'Desde a suspensão';
   static String unavailableSince(DateTime? d) => d == null
       ? stampUnavailableSince

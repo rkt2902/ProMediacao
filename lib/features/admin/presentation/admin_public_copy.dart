@@ -58,7 +58,7 @@ abstract final class AdminPublicCopy {
   static const labelOffers = 'Ofertas';
   static const labelChosen = 'Escolhas';
   static const labelConfirmed = 'Confirmações';
-  static String aboveMax(int n) => '$n acima do máximo';
+  static String aboveMax(int n) => '$n\u00A0acima do máximo';
   static const defRegistered = 'Registos de clientes';
   static const defRegisteredNote = 'Não se dividem por tipo nem por distrito.';
   static const defWithin = 'Confirmadas dentro do intervalo';
@@ -92,13 +92,37 @@ abstract final class AdminPublicCopy {
   static const colChosen = 'Escolhidas';
   static const colAbove = 'Acima do máx.';
   static const colMedian = 'Mediana';
+
+  /// Rótulos completos da lista empilhada (as abreviaturas só no cabeçalho).
+  static const colAboveFull = 'Acima do máximo';
+  static const colMedianFull = 'Tempo mediano';
   static const colState = 'Pedidos públicos';
   static String officeMeta(String? district, String? asf) => [
     if (district != null && district.isNotEmpty) district,
-    if (asf != null && asf.isNotEmpty) 'ASF $asf',
+    if (asf != null && asf.isNotEmpty) 'N.º\u00A0ASF\u00A0${_groupDigits(asf)}',
   ].join(' · ');
-  static String officeScope(int types, int districts) =>
-      '${_n(types, 'tipo', 'tipos')} · ${_n(districts, 'distrito', 'distritos')}';
+
+  /// "407285113" -> "407 285 113", com espaços que não quebram.
+  static String _groupDigits(String s) {
+    if (!RegExp(r'^\d{9}$').hasMatch(s)) return s;
+    return '${s.substring(0, 3)}\u00A0${s.substring(3, 6)}\u00A0${s.substring(6)}';
+  }
+
+  static const _typeNames = {
+    'automovel': 'Automóvel',
+    'multirriscos_habitacao': 'Multirriscos Habitação',
+  };
+
+  /// "Automóvel e Multirriscos Habitação · 3 distritos". Um código fora do
+  /// catálogo da v1 cai na contagem.
+  static String officeScope(List<String> typeCodes, int districts) {
+    final names = [for (final c in typeCodes) _typeNames[c]];
+    final types = names.isNotEmpty && !names.contains(null)
+        ? names.join(' e ')
+        : _n(typeCodes.length, 'tipo', 'tipos');
+    return '$types · ${_n(districts, 'distrito', 'distritos')}';
+  }
+
   static String aboveOf(int above, int confirmed) => '$above de $confirmed';
   static String aboveOfSpoken(int above, int confirmed) =>
       '$above de $confirmed confirmações';
@@ -160,9 +184,9 @@ abstract final class AdminPublicCopy {
       'Os mediadores voltam a ver os pedidos públicos dos tipos e distritos '
       'que tinham escolhido e a poder dar ofertas.';
   static const reactivateBody2 =
-      'As ofertas que ainda não tinham sido escolhidas, e cujo pedido ainda '
-      'recebe escolhas, voltam a estar disponíveis. Fica registado quem '
-      'reativou e quando.';
+      'As ofertas que ainda não tinham sido escolhidas voltam a estar '
+      'disponíveis nos pedidos que ainda aceitam escolhas.';
+  static const reactivateBody3 = 'Fica registado quem reativou e quando.';
   static const reactivateConfirm = 'Reativar';
   static const reactivating = 'A reativar…';
   static const reactivateFailed =
@@ -230,6 +254,6 @@ abstract final class AdminPublicCopy {
   static const forbiddenClient = 'Ver os seus pedidos';
   static String range(DateTime? since, DateTime? until) {
     if (since == null || until == null) return 'Desde o início';
-    return '${AppDates.date(since)} a ${AppDates.date(until)}';
+    return AppDates.range(since, until);
   }
 }

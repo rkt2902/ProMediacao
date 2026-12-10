@@ -52,6 +52,7 @@ Future<AppConnectivity> pumpAdminPublic(
   double textScale = 1.0,
   bool settle = true,
   Widget? page,
+  FakeNotificationsRepository? notifications,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -60,7 +61,7 @@ Future<AppConnectivity> pumpAdminPublic(
   final services = AppServices(
     auth: FakeAuthRepository(session: _admin),
     connectivity: connectivity,
-    notifications: FakeNotificationsRepository(),
+    notifications: notifications ?? FakeNotificationsRepository(),
   );
   await services.session.start();
   await tester.pumpWidget(
@@ -139,7 +140,7 @@ void main() {
       expect(find.text('61'), findsOneWidget);
       expect(find.text('14'), findsWidgets);
       expect(find.text('11'), findsWidgets);
-      expect(find.text('4 acima do máximo'), findsOneWidget);
+      expect(find.text('4\u00A0acima do máximo'), findsOneWidget);
       expect(find.text('52'), findsOneWidget); // registos
       expect(
         find.text('Não se dividem por tipo nem por distrito.'),
@@ -323,7 +324,10 @@ void main() {
         expect(repo.suspended, ['o-vale']);
         expect(find.text('Suspender o escritório $valeName?'), findsNothing);
         expect(find.text('SUSPENSO'), findsNWidgets(2));
-        expect(find.text('A 10 dez 2026, 15:02'), findsOneWidget);
+        expect(
+          find.text('A 10\u00A0dez\u00A02026,\u00A015:02'),
+          findsOneWidget,
+        );
         expect(adminRowAction('Reativar', valeName), findsOneWidget);
         // O aviso "assinalado" sai com a suspensão.
         expect(find.textContaining('escritório assinalado'), findsNothing);

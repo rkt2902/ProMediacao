@@ -85,6 +85,7 @@ Future<OffersHarness> pumpOffers(
   FakeNotificationsRepository? notifications,
   bool accountFakes = false,
   Widget Function(BuildContext)? home,
+  bool settle = true,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -199,7 +200,11 @@ Future<OffersHarness> pumpOffers(
       ),
     ),
   );
-  await tester.pumpAndSettle();
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    await tester.pump();
+  }
   addTearDown(() async {
     await tester.pumpWidget(const SizedBox.shrink());
     services.dispose();
