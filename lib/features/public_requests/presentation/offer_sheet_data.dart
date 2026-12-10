@@ -6,7 +6,8 @@ import 'public_requests_copy.dart';
 String formatAsf(String asf) {
   final digits = asf.replaceAll(RegExp(r'\s'), '');
   if (digits.length != 9) return asf;
-  return '${digits.substring(0, 3)} ${digits.substring(3, 6)} '
+  // Espaços que não quebram: o número nunca se parte (polimento da 006b).
+  return '${digits.substring(0, 3)}\u00a0${digits.substring(3, 6)}\u00a0'
       '${digits.substring(6)}';
 }
 
@@ -31,7 +32,7 @@ OfferSheetData offerSheetDataFor(
   final edited = c.editedAt;
   final place = [
     ?c.officeDistrictLabel,
-    if (c.asfNumber != null) 'N.º ASF ${formatAsf(c.asfNumber!)}',
+    if (c.asfNumber != null) 'N.º\u00a0ASF\u00a0${formatAsf(c.asfNumber!)}',
   ].join(' · ');
   final monthly = c.monthlyMin != null && c.monthlyMax != null
       ? ' · cerca de ${c.monthlyMin} a ${c.monthlyMax} € por mês'

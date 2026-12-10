@@ -49,6 +49,7 @@ class AppSession {
     this.passwordSetAt,
     this.officeName,
     this.officeJoinedAt,
+    this.deletionPending = false,
   });
 
   final String userId;
@@ -73,6 +74,11 @@ class AppSession {
   /// Mediador: escritório e data de entrada (`office_members.created_at`).
   final String? officeName;
   final DateTime? officeJoinedAt;
+
+  /// 007a: a conta está em apagamento (carência). O servidor recusa quase
+  /// tudo com 403 `account_deletion_pending`, por isso o perfil não foi lido
+  /// (sem nome nem data de abertura) e o papel é sempre cliente.
+  final bool deletionPending;
 
   /// Tem palavra-passe: entrou com ela ou a app registou que a criou.
   bool get hasPassword =>

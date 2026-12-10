@@ -199,7 +199,7 @@
     const prazo = e === 'prazo';
     const valor = acima ? '590' : '498';
     const resultado = acima
-      ? `<p class="corpoForte resultado-p"><span class="ic">${IC.aviso}</span><span>13% acima do máximo da oferta (520&nbsp;€). Indique o motivo.</span></p>`
+      ? `<p class="corpoForte resultado-p"><span class="ic">${IC.aviso}</span><span>14% acima do máximo da oferta (520&nbsp;€). Indique o motivo.</span></p>`
       : `<p class="corpoPequeno media resultado-p"><span class="ic">${IC.ok}</span><span>Dentro do intervalo da oferta.</span></p>`;
     const linhaPrazo = prazo ? `<div class="estado-pp fechado"><span class="ic">${IC.pendente}</span><div><p class="corpoForte">Prazo de confirmação passado a 10 dez 2026.</p><p class="corpoPequeno media">Ainda pode confirmar enquanto o cliente não escolher outra oferta.</p></div></div>` : '';
     const motivo = acima ? `<div class="motivo"><span class="rotulo">Motivo</span><div class="mt8">${P6.linhas(['Os dados completos diferem do resumo', 'Histórico de sinistros', 'Agravamento da seguradora', 'Outro'], 'Os dados completos diferem do resumo')}</div></div>` : '';
@@ -229,7 +229,7 @@
       ${sConf}${sPub}${sItens}${recusar}</article>`;
     semBarra();
     if (e === 'confirmar') document.getElementById('dialogo').innerHTML = C.dlg(`<h2 class="subtitulo">Confirmar o prémio de 590&nbsp;€?</h2>
-      <p class="corpo mt12">O cliente vê: indicativo 410 a 520&nbsp;€, confirmado 590&nbsp;€, 13% acima do máximo, com o motivo «Os dados completos diferem do resumo».</p>
+      <p class="corpo mt12">O cliente vê: indicativo 410 a 520&nbsp;€, confirmado 590&nbsp;€, 14% acima do máximo, com o motivo «Os dados completos diferem do resumo».</p>
       <p class="corpo mt12">Só pode confirmar uma vez.</p><div class="mt24">${OF.par('Rever', 'Confirmar prémio')}</div>`);
     if (e === 'recusar') document.getElementById('dialogo').innerHTML = C.dlg(`<h2 class="subtitulo">Recusar este pedido?</h2>
       <p class="corpo mt12">O cliente vê «Este escritório não pode aceitar este pedido» e pode escolher outra oferta. Não se desfaz.</p>

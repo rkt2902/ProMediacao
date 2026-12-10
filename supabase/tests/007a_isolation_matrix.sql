@@ -137,13 +137,13 @@ begin
   -- A função de servidor remove os objetos pela Storage API; aqui, como postgres
   execute $f$
     create function pg_temp.qa007a_rm_objects(p_c uuid) returns void language plpgsql as $b$
-    declare v_has boolean := exists (select 1 from pg_trigger where tgrelid = 'storage.objects'::regclass
-                                     and tgname = 'protect_objects_delete');
     begin
+      -- protect_delete só deixa apagar por SQL com storage.allow_delete_query
+      -- (o postgres não é dono de storage.objects; local à transação, desfeita no fim)
       reset role;
-      if v_has then execute 'alter table storage.objects disable trigger protect_objects_delete'; end if;
+      perform set_config('storage.allow_delete_query', 'true', true);
       delete from storage.objects where split_part(name, '/', 1) = p_c::text;
-      if v_has then execute 'alter table storage.objects enable trigger protect_objects_delete'; end if;
+      perform set_config('storage.allow_delete_query', 'false', true);
     end $b$ $f$;
 
   -- ---------------------------------------------------------------------------

@@ -201,17 +201,22 @@ class RespondController extends ChangeNotifier {
       _load == RespondLoad.ready &&
       !locked &&
       !accessWithdrawn &&
+      !refused &&
       (!reopenMode || reopenedItem(requestItemId) != null);
 
   bool get accessWithdrawn =>
       (_detail?.accessWithdrawn ?? false) ||
       _interruption == RespondInterruption.accessWithdrawn;
 
+  /// O escritório recusou o pedido (6.3): nada para responder.
+  bool get refused => _detail?.refused ?? false;
+
   /// Controlos de resposta visíveis (1.4).
   bool get canEdit =>
       _load == RespondLoad.ready &&
       !locked &&
       !accessWithdrawn &&
+      !refused &&
       _submit != SubmitPhase.submitting;
 
   bool get online => _connectivity.online;

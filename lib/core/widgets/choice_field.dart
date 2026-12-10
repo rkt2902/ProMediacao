@@ -43,6 +43,8 @@ class ChoiceField extends StatefulWidget {
     this.helperText,
     this.errorText,
     this.optional = false,
+    this.hideLabel = false,
+    this.helperBelow = false,
     this.searchable = false,
     this.searchLabel = 'Procurar',
     this.onClear,
@@ -60,6 +62,13 @@ class ChoiceField extends StatefulWidget {
   final String? helperText;
   final String? errorText;
   final bool optional;
+
+  /// Sem rótulo visível (o título da secção já o diz). Continua na leitura de
+  /// ecrã e na folha de escolha.
+  final bool hideLabel;
+
+  /// A ajuda vem por baixo do campo e não por cima.
+  final bool helperBelow;
   final bool searchable;
   final String searchLabel;
   final VoidCallback? onClear;
@@ -284,20 +293,32 @@ class _ChoiceFieldState extends State<ChoiceField> {
       ),
     );
 
+    final helper = Text(
+      widget.helperText ?? '',
+      style: AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia),
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        FieldLabel(widget.label, optional: widget.optional),
-        if (widget.helperText != null && !hasError) ...[
-          const SizedBox(height: AppSpace.s4),
-          Text(
-            widget.helperText!,
-            style: AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia),
-          ),
+        if (!widget.hideLabel) ...[
+          FieldLabel(widget.label, optional: widget.optional),
+          if (widget.helperText != null &&
+              !hasError &&
+              !widget.helperBelow) ...[
+            const SizedBox(height: AppSpace.s4),
+            helper,
+          ],
+          const SizedBox(height: AppSpace.s8),
         ],
-        const SizedBox(height: AppSpace.s8),
         box,
+        if (widget.helperText != null &&
+            !hasError &&
+            (widget.helperBelow || widget.hideLabel)) ...[
+          const SizedBox(height: AppSpace.s8),
+          helper,
+        ],
         AnimatedSize(
           duration: AppMotion.resolve(context, AppMotion.base),
           curve: AppMotion.entrar,

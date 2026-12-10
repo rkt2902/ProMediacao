@@ -238,6 +238,9 @@ abstract final class RespondCopy {
   static const beforeSending =
       'Antes de enviar, confirma numa janela o que vai seguir. Depois de '
       'enviar, já não pode alterar as respostas.';
+  static String confirmAfterData(DateTime until) =>
+      'O escritório confirma o prémio depois de ver os seus dados, até '
+      '${AppDates.date(until)}.';
   static String reasonMissing(int n) =>
       n == 1 ? 'Falta 1${_nb}item.' : 'Faltam $n${_nb}itens.';
   static const reasonOffline =

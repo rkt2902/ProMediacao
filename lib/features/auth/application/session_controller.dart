@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../data/account_deletion_http_client.dart';
+import '../data/deletion_marker_store.dart';
 import '../data/password_prompt_store.dart';
 import '../domain/auth_models.dart';
 import '../domain/auth_repository.dart';
@@ -18,12 +20,18 @@ class SessionController extends ChangeNotifier {
     this._repo, {
     PasswordPromptStore? prompts,
     PendingRequestLookup? pendingRequest,
+    DeletionMarkerStore? deletionMarker,
+    DateTime Function()? now,
   }) : _prompts = prompts ?? MemoryPasswordPromptStore(),
-       _pendingLookup = pendingRequest;
+       _pendingLookup = pendingRequest,
+       _marker = deletionMarker ?? MemoryDeletionMarkerStore(),
+       _now = now ?? DateTime.now;
 
   final AuthRepository _repo;
   final PasswordPromptStore _prompts;
   final PendingRequestLookup? _pendingLookup;
+  final DeletionMarkerStore _marker;
+  final DateTime Function() _now;
   String? _pendingRequestId;
   String? _pendingCheckedFor;
   StreamSubscription<AuthSignal>? _sub;
@@ -37,6 +45,16 @@ class SessionController extends ChangeNotifier {
   bool _promptDismissed = false;
   String _lastEmail = '';
   String? _notice;
+  bool? _deletionOverride;
+  DateTime? _deletedOn;
+
+  /// 007a2: o servidor disse `account_deleted`. Fica até entrar outra sessão
+  /// ou "Criar conta": todas as sessões nulas até lá são "Conta apagada".
+  bool _accountDeleted = false;
+
+  /// A terminar a sessão por um [AccountGuard]: outros avisos (ex.: um 403
+  /// durante o signOut) são ignorados.
+  bool _guardEnding = false;
 
   SessionStatus get status => _status;
   AppSession? get session => _session;
@@ -87,6 +105,113 @@ class SessionController extends ChangeNotifier {
 
   /// O router abriu o pedido: a paragem seguinte já é o convite.
   void consumePendingRequest() => _pendingRequestId = null;
+
+  // ---- 007a: conta em apagamento ------------------------------------------
+
+  /// Cliente com a conta em apagamento: o router só deixa ver o ecrã da
+  /// carência. Vem do perfil recusado com 403 `account_deletion_pending`, do
+  /// mesmo 403 em qualquer pedido ([markDeletionPending]) ou do pedido
+  /// aceite; acaba ao cancelar ([clearDeletionPending]).
+  bool get deletionPending {
+    final s = _session;
+    if (_status != SessionStatus.signedIn || s == null) return false;
+    if (s.role != AppRole.cliente) return false;
+    return _deletionOverride ?? s.deletionPending;
+  }
+
+  /// O servidor disse que a conta está em apagamento (pedido aceite, ou um
+  /// 403 `account_deletion_pending`): ir para a carência.
+  void markDeletionPending() {
+    final s = _session;
+    if (_status != SessionStatus.signedIn || s?.role != AppRole.cliente) {
+      return;
+    }
+    if (deletionPending) return;
+    _deletionOverride = true;
+    notifyListeners();
+  }
+
+  /// O apagamento foi cancelado (ou já não existe): a conta volta ao
+  /// normal e o perfil é lido outra vez (o nome e a data voltam ao colofão).
+  Future<void> clearDeletionPending() async {
+    _deletionOverride = false;
+    unawaited(_marker.clear());
+    notifyListeners();
+    await _restore();
+  }
+
+  /// Guarda neste navegador só a data prevista (lida do servidor) para a
+  /// página "Conta apagada".
+  Future<void> rememberDeletion(DateTime scheduledFor) =>
+      _marker.write(scheduledFor);
+
+  /// Aviso do servidor vindo de qualquer pedido à API de dados (o cliente
+  /// HTTP do Supabase avisa [AccountDeletionSignal]).
+  ///
+  /// - [AccountGuard.deletionPending]: carência ([markDeletionPending]).
+  /// - [AccountGuard.accountDeleted]: termina a sessão local e mostra "Conta
+  ///   apagada" com a data guardada, sem a limpar.
+  /// - [AccountGuard.sessionNotFound]: termina a sessão local e vai para
+  ///   Entrar, como quando o refresh falha (sem mensagem de erro).
+  ///
+  /// Sem sessão, ou já a terminar por um destes avisos, não faz nada (nunca
+  /// em ciclo).
+  void onAccountGuard(AccountGuard guard) {
+    if (_guardEnding || _status == SessionStatus.signedOut) return;
+    switch (guard) {
+      case AccountGuard.deletionPending:
+        markDeletionPending();
+      case AccountGuard.accountDeleted:
+        _accountDeleted = true;
+        unawaited(_endGuarded());
+      case AccountGuard.sessionNotFound:
+        unawaited(_endGuarded());
+    }
+  }
+
+  Future<void> _endGuarded() async {
+    _guardEnding = true;
+    try {
+      try {
+        await _repo.signOut();
+      } on AuthFailure {
+        // A sessão local termina na mesma.
+      }
+      await _apply(null);
+    } finally {
+      _guardEnding = false;
+    }
+  }
+
+  /// A sessão que estava em carência caiu depois da data prevista (ou o
+  /// servidor disse `account_deleted`): o router mostra "Conta apagada" com
+  /// esta data (nunca calculada pela app).
+  DateTime? get accountDeletedOn =>
+      _status == SessionStatus.signedOut ? _deletedOn : null;
+
+  /// "Criar conta" em "Conta apagada": a página não volta a aparecer.
+  void dismissAccountDeleted() {
+    if (_deletedOn == null) return;
+    _deletedOn = null;
+    _accountDeleted = false;
+    unawaited(_marker.clear());
+    notifyListeners();
+  }
+
+  /// Sessão terminada: decide se é o fim de uma conta apagada. A data
+  /// guardada só conta se já passou; noutro caso (cancelado pelo link,
+  /// "Sair") deixa de interessar.
+  Future<void> _checkDeletedAccount({required bool explicit}) async {
+    if (explicit) {
+      _deletedOn = null;
+      await _marker.clear();
+      return;
+    }
+    final scheduled = await _marker.read();
+    if (scheduled == null) return;
+    await _marker.clear();
+    if (!_now().isBefore(scheduled)) _deletedOn = scheduled;
+  }
 
   /// Email para preencher Entrar (depois de sair, de a sessão terminar, ou
   /// de "Já tem palavra-passe? Entrar com ela"). Fica só em memória.
@@ -177,11 +302,29 @@ class SessionController extends ChangeNotifier {
     } else {
       _promptDismissed = false;
     }
-    await _lookUpPendingRequest(s);
+    if (s != null && s.deletionPending) {
+      _pendingRequestId = null;
+    } else {
+      await _lookUpPendingRequest(s);
+    }
+    _deletionOverride = null;
+    if (s == null && _accountDeleted) {
+      // 007a2: a conta foi apagada. A data guardada fica (nunca calculada
+      // pela app) e "Conta apagada" já diz que a sessão terminou.
+      _deletedOn = await _marker.read();
+    } else if (s == null) {
+      await _checkDeletedAccount(explicit: _explicitSignOut);
+    } else {
+      _deletedOn = null;
+      _accountDeleted = false;
+      if (!s.deletionPending) unawaited(_marker.clear());
+    }
     _session = s;
     if (s == null) {
       if (previous != null) _lastEmail = previous.email;
-      if (before == SessionStatus.signedIn && !_explicitSignOut) {
+      if (_accountDeleted) {
+        _sessionEnded = false;
+      } else if (before == SessionStatus.signedIn && !_explicitSignOut) {
         _sessionEnded = true;
       }
       _recovering = false;

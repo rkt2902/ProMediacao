@@ -117,5 +117,45 @@ void main() {
       expect(find.byType(AppPressable), findsNothing);
       expect(find.byType(EditableText), findsNothing);
     });
+    testWidgets('1280 × 900, texto 1.3: sem overflow quando a página acaba '
+        'mesmo antes do fundo', (tester) async {
+      // Mesma estrutura do PageFrame: SliverFillRemaining sem corpo a rolar,
+      // moldura com margem 48 e SizedBox(width: infinity).
+      for (var h = 560.0; h <= 720; h += 4) {
+        await pumpApp(
+          tester,
+          CustomScrollView(
+            slivers: [
+              SliverToBoxAdapter(child: SizedBox(height: h)),
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Align(
+                  alignment: Alignment.bottomCenter,
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: AppSpace.s48),
+                    child: Center(
+                      heightFactor: 1,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: AppSize.larguraLista,
+                        ),
+                        child: SizedBox(
+                          width: double.infinity,
+                          child: Colophon.signedOut(),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          width: 1280,
+          height: 900,
+          textScale: 1.3,
+        );
+        expect(tester.takeException(), isNull, reason: 'conteúdo $h');
+      }
+    });
   });
 }

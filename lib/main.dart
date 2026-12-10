@@ -9,6 +9,8 @@ import 'app/config_error_app.dart';
 import 'app/router.dart';
 import 'core/config/app_config.dart';
 import 'features/auth/application/session_controller.dart';
+import 'features/auth/data/account_deletion_http_client.dart';
+import 'features/auth/data/deletion_marker_store.dart';
 import 'features/auth/data/password_prompt_store.dart';
 import 'features/auth/data/supabase_auth_repository.dart';
 import 'features/consent/data/supabase_consent_repository.dart';
@@ -34,6 +36,9 @@ Future<void> main() async {
     await Supabase.initialize(
       url: config.supabaseUrl.trim(),
       publishableKey: config.supabaseAnonKey.trim(),
+      // 007a: um 403 `account_deletion_pending` em qualquer pedido leva à
+      // carência.
+      httpClient: AccountDeletionHttpClient(),
     );
   } on Object {
     runApp(const ConfigErrorApp());
@@ -51,6 +56,7 @@ Future<void> main() async {
   final session = SessionController(
     auth,
     prompts: prompts,
+    deletionMarker: SharedPrefsDeletionMarkerStore(),
     pendingRequest: () async {
       final grants = await consent.myConsents();
       for (final g in grants) {

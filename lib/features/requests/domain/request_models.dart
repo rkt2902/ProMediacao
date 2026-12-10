@@ -414,6 +414,7 @@ class RequestDetail {
     required this.createdAt,
     required this.accessWithdrawn,
     required this.items,
+    this.refused = false,
     this.typeNote,
     this.message,
     this.authorName,
@@ -421,6 +422,7 @@ class RequestDetail {
     this.reviewStartedAt,
     this.sentToInsurersAt,
     this.accessWithdrawnAt,
+    this.refusedAt,
   });
 
   final String id;
@@ -444,6 +446,10 @@ class RequestDetail {
   final DateTime? sentToInsurersAt;
   final bool accessWithdrawn;
   final DateTime? accessWithdrawnAt;
+
+  /// O escritório recusou o pedido (`status = 'recusado'`, `refused_at`).
+  final DateTime? refusedAt;
+  final bool refused;
   final List<RequestItem> items;
 
   int get documentCount =>
@@ -487,6 +493,8 @@ class RequestDetail {
       sentToInsurersAt: _date(row['sent_to_insurers_at']),
       accessWithdrawn: row['access_withdrawn'] == true,
       accessWithdrawnAt: _date(row['access_withdrawn_at']),
+      refusedAt: _date(row['refused_at']),
+      refused: row['status'] == 'recusado' || _date(row['refused_at']) != null,
       items: List.unmodifiable(items),
     );
   }

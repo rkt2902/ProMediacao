@@ -153,6 +153,7 @@ class RespondSideMargin extends StatelessWidget {
     required this.onSend,
     this.reason,
     this.unit,
+    this.note,
   });
 
   static const maxListed = 3;
@@ -160,6 +161,9 @@ class RespondSideMargin extends StatelessWidget {
   /// Troca "itens respondidos" (itens pedidos de novo: "itens enviados de
   /// novo").
   final String? unit;
+
+  /// Troca a nota por baixo do botão (pedido nascido de uma escolha).
+  final String? note;
 
   final int done;
   final int total;
@@ -242,7 +246,7 @@ class RespondSideMargin extends StatelessWidget {
           ),
           const SizedBox(height: AppSpace.s12),
           Text(
-            RespondCopy.beforeSending,
+            note ?? RespondCopy.beforeSending,
             style: AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia),
           ),
         ],

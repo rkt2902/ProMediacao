@@ -249,8 +249,10 @@ class _RespondViewState extends State<RespondView> {
       _focus.putIfAbsent(id, () => FocusNode(debugLabel: 'item $id'));
 
   /// O escritório recusou o pedido (6.3): só leitura, nada para responder.
-  /// Só se sabe nos pedidos nascidos de uma escolha (o contexto público).
-  bool get _refused => widget.publicContext?.context?.refusedAt != null;
+  /// Vem do `get_request` e, nos pedidos nascidos de uma escolha, também do
+  /// contexto público.
+  bool get _refused =>
+      c.refused || widget.publicContext?.context?.refusedAt != null;
 
   _Mode get _mode => (c.accessWithdrawn || _refused)
       ? _Mode.withdrawn
@@ -443,6 +445,7 @@ class _RespondViewState extends State<RespondView> {
               done: done,
               total: total,
               unit: c.reopenMode ? VerifyCopy.resentUnit : null,
+              note: _marginNote(),
               missing: _missingItems(),
               onGoTo: _goTo,
               onSend: c.canSubmit
@@ -454,6 +457,16 @@ class _RespondViewState extends State<RespondView> {
         ),
       ],
     );
+  }
+
+  /// Pedido nascido de uma escolha: a nota da margem diz até quando o
+  /// escritório confirma o prémio.
+  String? _marginNote() {
+    final p = widget.publicContext?.context;
+    if (p == null || p.confirmed || p.refused || p.confirmUntil == null) {
+      return null;
+    }
+    return RespondCopy.confirmAfterData(p.confirmUntil!);
   }
 
   /// Pela ordem da página: Documentos e depois Dados.
@@ -524,9 +537,9 @@ class _RespondViewState extends State<RespondView> {
                   runSpacing: AppSpace.s4,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    if (_refused && !c.accessWithdrawn)
-                      Text(RespondCopy.refusedTitle, style: AppType.corpoForte)
-                    else
+                    // Recusado: o estado vive só no aviso, logo a seguir
+                    // (polimento da 006b: a frase aparecia duas vezes).
+                    if (!_refused || c.accessWithdrawn)
                       const StatusStamp(status: StampStatus.acessoRetirado),
                     if (d.accessWithdrawnAt != null)
                       Text(

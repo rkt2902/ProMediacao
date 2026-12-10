@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../features/account/presentation/deletion_cancel_link_page.dart';
+import '../features/account/presentation/delete_account_page.dart';
+import '../features/account/presentation/grace_page.dart';
 import '../features/admin/presentation/admin_home_page.dart';
 import '../features/auth/presentation/public_registration_page.dart';
 import '../features/client_requests/presentation/client_new_request_page.dart';
@@ -119,6 +122,9 @@ class RouteBuilders {
     this.mediatorOfferForm = _mediatorOfferForm,
     this.mediatorMyOffers = _mediatorMyOffers,
     this.mediatorPublicBlocks = _mediatorPublicBlocks,
+    this.clientDeleteAccount = _clientDeleteAccount,
+    this.clientDeletionGrace = _clientDeletionGrace,
+    this.deletionCancelLink = _deletionCancelLink,
   });
 
   final WidgetBuilder adminHome;
@@ -224,6 +230,17 @@ class RouteBuilders {
   /// (`/mediador/bloqueados-por-pedido-publico`). Tarefa 4.
   final WidgetBuilder mediatorPublicBlocks;
 
+  // 007a: apagar a conta.
+
+  /// "Apagar a conta" (consequências e folha de confirmação).
+  final WidgetBuilder clientDeleteAccount;
+
+  /// A carência ("A sua conta vai ser apagada a {data}").
+  final WidgetBuilder clientDeletionGrace;
+
+  /// Página do link do email, com o token (nulo = link inválido).
+  final Widget Function(BuildContext context, String? token) deletionCancelLink;
+
   static Widget _admin(BuildContext c) => const AdminHomePage();
   static Widget _mediator(BuildContext c) => const MediatorHomePage();
   static Widget _consent(BuildContext c, String id) => ConsentPage(grantId: id);
@@ -292,6 +309,12 @@ class RouteBuilders {
       const PublicRequestsListPage(scrollToMyOffers: true);
   static Widget _mediatorPublicBlocks(BuildContext c) =>
       const PublicBlocksView(asPage: true);
+
+  static Widget _clientDeleteAccount(BuildContext c) =>
+      const DeleteAccountPage();
+  static Widget _clientDeletionGrace(BuildContext c) => const GracePage();
+  static Widget _deletionCancelLink(BuildContext c, String? token) =>
+      DeletionCancelLinkPage(token: token);
 }
 
 /// Documento ao lado da ficha (telemóvel): pedido, ficheiro e o campo de

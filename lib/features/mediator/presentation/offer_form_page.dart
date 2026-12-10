@@ -320,7 +320,8 @@ class _OfferFormPageState extends State<OfferFormPage> {
               form,
               const SizedBox(height: AppSpace.s48),
               preview,
-              if (bp == Breakpoint.compacto && c.load == OfferFormLoad.ready) ...[
+              if (bp == Breakpoint.compacto &&
+                  c.load == OfferFormLoad.ready) ...[
                 const SizedBox(height: AppSpace.s32),
                 _bar(context),
               ],
@@ -374,6 +375,7 @@ class _OfferFormPageState extends State<OfferFormPage> {
             ],
             value: c.insurer,
             enabled: !loading && !locked,
+            hideLabel: true,
             helperText: MediatorOffersCopy.insurerHelp,
             errorText: _err(OfferField.insurer),
             onChanged: c.setInsurer,
@@ -419,7 +421,11 @@ class _OfferFormPageState extends State<OfferFormPage> {
                   enabled: !locked,
                   keyboardType: money,
                   errorText: _err(OfferField.premiumMin),
-                  trailing: const Text(MediatorOffersCopy.euro),
+                  // Centrado na altura do campo (o sufixo tem 48 de altura mínima).
+                  trailing: const Center(
+                    widthFactor: 1,
+                    child: Text(MediatorOffersCopy.euro),
+                  ),
                   onChanged: c.setPremiumMin,
                 ),
               ),
@@ -434,7 +440,11 @@ class _OfferFormPageState extends State<OfferFormPage> {
                   enabled: !locked,
                   keyboardType: money,
                   errorText: _err(OfferField.premiumMax),
-                  trailing: const Text(MediatorOffersCopy.euro),
+                  // Centrado na altura do campo (o sufixo tem 48 de altura mínima).
+                  trailing: const Center(
+                    widthFactor: 1,
+                    child: Text(MediatorOffersCopy.euro),
+                  ),
                   onChanged: c.setPremiumMax,
                 ),
               ),
@@ -473,14 +483,18 @@ class _OfferFormPageState extends State<OfferFormPage> {
           else
             Semantics(
               container: true,
-              label: '${MediatorOffersCopy.sectionCoverages}, escolha pelo menos uma',
+              label:
+                  '${MediatorOffersCopy.sectionCoverages}, escolha pelo menos uma',
               child: RuledList(
                 children: [
-                  for (final o in cat?.coverages ?? const <PublicRequestOption>[])
+                  for (final o
+                      in cat?.coverages ?? const <PublicRequestOption>[])
                     CheckRow(
                       label: o.label,
                       checked: c.coverages.contains(o.value),
-                      onChanged: locked ? null : (_) => c.toggleCoverage(o.value),
+                      onChanged: locked
+                          ? null
+                          : (_) => c.toggleCoverage(o.value),
                     ),
                 ],
               ),
@@ -539,7 +553,8 @@ class _OfferFormPageState extends State<OfferFormPage> {
 
     // 5. Nota
     final noteError = _err(OfferField.note);
-    final tooLong = c.visibleErrors[OfferField.note] == OfferFieldError.noteTooLong;
+    final tooLong =
+        c.visibleErrors[OfferField.note] == OfferFieldError.noteTooLong;
     final note = keyed(
       OfferField.note,
       Column(
@@ -664,8 +679,8 @@ class _OfferFormPageState extends State<OfferFormPage> {
     }
 
     final notice = offerSendErrorText(error, c.mode);
-    final retry = error == OfferSendError.network ||
-        error == OfferSendError.unknown;
+    final retry =
+        error == OfferSendError.network || error == OfferSendError.unknown;
 
     final sendLabel = editing
         ? MediatorOffersCopy.saveChanges
@@ -686,7 +701,9 @@ class _OfferFormPageState extends State<OfferFormPage> {
           : MediatorOffersCopy.sending,
       loading: c.sending,
       principal: compact,
-      expand: compact,
+      // Iguais à largura do par (polimento da 006b: "Cancelar" e "Enviar
+      // oferta" ficavam com larguras diferentes e afastados).
+      expand: true,
       reasonAlignEnd: !compact,
       disabledReason: c.sending ? null : reason,
       onPressed: enabled || c.sending ? _submit : null,
@@ -694,7 +711,7 @@ class _OfferFormPageState extends State<OfferFormPage> {
     final cancel = SecondaryButton(
       label: MediatorOffersCopy.cancel,
       principal: compact,
-      expand: compact,
+      expand: true,
       onPressed: c.canCancel ? _toRequest : null,
     );
 
@@ -726,7 +743,11 @@ class _OfferFormPageState extends State<OfferFormPage> {
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
-            children: [cancel, const SizedBox(height: AppSpace.s8), send],
+            children: [
+              cancel,
+              const SizedBox(height: AppSpace.s8),
+              send,
+            ],
           ),
         ] else
           Row(
@@ -855,10 +876,7 @@ class _Preview extends StatelessWidget {
         const SizedBox(height: AppSpace.s8),
         const AppRule(),
         const SizedBox(height: AppSpace.s16),
-        OfferSheet(
-          data: data,
-          semanticsLabel: MediatorOffersCopy.previewTitle,
-        ),
+        OfferSheet(data: data, semanticsLabel: MediatorOffersCopy.previewTitle),
         const SizedBox(height: AppSpace.s12),
         if (c.previewEmpty) ...[
           Text(MediatorOffersCopy.previewEmpty, style: muted),

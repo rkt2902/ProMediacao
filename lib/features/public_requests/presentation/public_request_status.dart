@@ -185,13 +185,19 @@ class PublicRequestStatusBlock extends StatelessWidget {
         line,
         if (awaiting && requestId != null) ...[
           const SizedBox(height: AppSpace.s16),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: PrimaryButton(
-              label: OffersCopy.respondRequest,
-              icon: Icons.arrow_forward,
-              principal: true,
-              onPressed: () => onRespond(requestId),
+          // Recuado como o texto da linha de estado (depois do ícone).
+          Padding(
+            padding: const EdgeInsetsDirectional.only(
+              start: AppSize.iconePequeno + AppSpace.s8,
+            ),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: PrimaryButton(
+                label: OffersCopy.respondRequest,
+                icon: Icons.arrow_forward,
+                principal: true,
+                onPressed: () => onRespond(requestId),
+              ),
             ),
           ),
         ],

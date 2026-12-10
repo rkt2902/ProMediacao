@@ -1,35 +1,37 @@
 # Estado do projeto
 
-Atualizado: 2026-12-06 (troca de chat a pedido do Henrique; tudo no `main`, menos a app da 007a em curso, guardada em `docs/wip/007a-app-wip.patch`)
+Atualizado: 2026-12-10 (006b e 007a fechadas: gate 4 aprovado, PR #12 integrado no `main`)
 
 ## Agora
 
-- **005a (cliente pede a escritórios com acesso)** em `docs/features/005-pedidos-cliente/`: gates 1 e 2 aprovados (03/12); plano em `04-plan.md`; tarefa 1 (migração `20261203120000_005a_client_requests.sql` + matriz, supabase-dev opus) em curso. A seguir: gate 3 (aplicar e verificar ao vivo), tarefas 2 a 6.
-- **006 Pedido público com ofertas** (`docs/features/006-pedido-publico/`): substitui a 005b/005c e junta o essencial das antigas 006/007 (roadmap revisto a 03/12, `docs/business/roadmap.md`). Gate 1 (03/12) e gate 2 da 006a (03/12) aprovados; porta falsa em `porta-falsa.md`. A seguir: `04-plan.md` da 006a pelo lead e supabase-dev (opus), depois de fechar a 005a. Branch da sessão: `ccr-bd31650b-6ydnwu` (a partir do `main`).
-- **004a no `main`** (PR #9). Pacote: `docs/features/004-revisao-ficha/` (01 a 05, `spike-extracao.md`, `polimento.md`, `renders/`). Migrações `20261201120000_004a_review_sheet.sql` e `20261201140000_004a2_reading_fixes.sql` aplicadas e verificadas ao vivo.
-- Feito: motor de leitura sem IA (regras + plataforma no navegador, pdf.js e tesseract.js locais, 0 pedidos a terceiros), revisão do mediador por item, ficha com origens/candidatos/conflitos, coberturas, regras de leitura por escritório, revisão final, exportação PDF/Excel, etapas, telefone do mediador, verificação no envio do cliente (bloqueia só defeitos certos, avisa nas dúvidas, confirmação antes de enviar, .docx convertido), coberturas pretendidas com opções e ideias, regra "Feedback e estados" aplicada também à 001 a 003.
-- Testes: `flutter test --exclude-tags design-review` 1190 verdes; `flutter analyze` só com os 6 erros antigos de `spike/004_extraction/pdfrx_probe`. Goldens da 001 a 004a regenerados (`test/design_review/`).
-- Uso: último registo (36.º, 02/12) janela nova; ver `docs/usage-log.md`.
+- **006b Ofertas do pedido público** e **007a Apagar a conta (cliente)**: código, migrações e funções prontos; **gate 4 aprovado a 10/12 e PR #12 integrado no `main`**: as duas features estão fechadas.
+  - 006b: QA PASSA COM RISCOS (reteste 07/12, `docs/features/006-pedido-publico/05-qa-006b.md`); polimento feito (`polimento-006b.md`, 117 goldens em `test/design_review/006b/`); migrações `006b`, `006b2`, `006b3` e `006b4` aplicadas e verificadas ao vivo.
+  - 007a: QA PASSA COM RISCOS (reteste 09/12, `docs/features/007-apagar-conta/05-qa.md`; BUG-1 a BUG-6 corrigidos); polimento feito (`polimento.md`, 90 goldens em `test/design_review/007a/`); migrações `007a`, `007a2` e `007a3` aplicadas e verificadas ao vivo; funções `account-deletion` v1 e `create-client` v6 publicadas; tarefa agendada de 5 em 5 min ativa (pg_cron + pg_net, segredos no Vault).
+- Testes: `flutter test --exclude-tags design-review` 2010 verdes; `flutter analyze` só com os 6 erros antigos de `spike/004_extraction/pdfrx_probe`. Regressão ao vivo (09/12): 001 66/0/1 RISCO, 001de 15, 002 35, 002b 13, 003 44, 003b 11, 003c 15, 004a 61, 004a2 17, 005a 38, 005a extra 12, 006a 42, 006a extra 29/0/1, 006b 43, 006b extra 20/0/2, 006b3 10, 007a 35, 007a extra 11/0/0.
+- Já no `main` antes deste marco: 001 a 004a, 005a, 006a.
+- Uso: último registo (66.º, 09/12) janela nova; ver `docs/usage-log.md`.
 
-## Ponto de retoma (06/12, noite, chat novo)
+## Ponto de retoma (chat novo, depois do merge)
 
-Branch: partir do `main` (tudo integrado a 06/12). O branch da sessão anterior era `ccr-bd31650b-6ydnwu`.
-
-1. **007a Apagar a conta** (`docs/features/007-apagar-conta/04-plan.md`):
-   - **Gate 3 APROVADO pelo Henrique a 06/12 ("Aplica e configura"), ainda NÃO aplicado.** Fazer pela ordem: aplicar `supabase/migrations/20261207120000_007a_account_deletion.sql` (API de gestão); publicar a função `account-deletion` e a `create-client` (resposta neutra a `client_unavailable`, já no repositório, por publicar); definir o segredo `ACCOUNT_DELETION_CRON_SECRET` (valor aleatório, nunca no chat) e os 3 `vault.create_secret` do cabeçalho da migração; acrescentar `{origem da app}/cliente/conta/apagar` às Redirect URLs do Auth (passo a passo em `supabase/functions/README.md`, secção account-deletion; o template do Magic Link fica para quando houver Brevo e domínio). Verificar ao vivo com as queries 1 a 8 do fim da migração e `supabase/tests/007a_isolation_matrix.sql` (esperado 35/0); registar em `docs/decisions.md`.
-   - **App (tarefa 2) a meio:** o trabalho está em `docs/wip/007a-app-wip.patch` (27 ficheiros; aplica-se limpo com `git apply docs/wip/007a-app-wip.patch` sobre o `main`). Com o patch aplicado, 54 testes falhavam (sobretudo `test/features/auth/auth_screens_test.dart` e `qa_fixes_test.dart`, mais 1 em `router_002`, `router_006a` e `client_request_page_test`): retomar com um flutter-dev (opus), acabar os ecrãs, pôr os testes verdes, apagar o patch. Depois QA (opus) e polimento.
-2. **006b** (`docs/features/006-pedido-publico/04-plan-006b.md`, QA em `05-qa-006b.md`): `006b2` e `006b3` aplicadas e verificadas ao vivo a 06/12 (006b3 10/0, 006b 43/0). Falta: flutter-dev usa `status`/`refused_at` do `get_request` no BUG-6 da app (`client_request_group_page.dart`, `respond_view.dart`) e a barra fixa "Enviar" escondida num pedido recusado (`client_request_page.dart`), e tira o `skip` de `test/features/client_requests/qa_006b_refused_test.dart`; reteste do QA; polimento (designer opus; renders ainda com 13% → 14%); gate 4 com o risco Q11 (o escritório percebe que houve uma escolha).
-3. Antes de clientes reais: chave Turnstile (registo fechado desde 05/12), Brevo + domínio (emails da 007a), parecer jurídico, rever as listas da 006b (`PENDENTES-HENRIQUE.md`).
+1. Partir do `main` (PR #12 integrado a 10/12).
+2. **Próxima feature: decisão do Henrique** (`/feature <ideia>` ou `/ideias`). Roadmap em `docs/business/roadmap.md`. Candidatos já conhecidos:
+   - 006c (pedido público, ronda seguinte): K03 aceite até lá (`06a_qa_extra`), mais fugas do filtro de contactos (número por extenso, "gmail" sem "@") se a moderação por denúncia não chegar.
+   - 007b (apagar contas de mediador e admin, D4 da 007): só se o Henrique quiser.
+   - Eliminação automática ao fim dos 5 anos (007a, D2): depende do parecer jurídico.
+3. Pequenos pendentes técnicos (sem pipeline, um dev de cada vez):
+   - A3 da 006b: email do cliente na cabeça do pedido nascido de escolha (precisa de `client_email` no `get_request`: migração pequena + app).
+   - A1 da 006b também na lista de pedidos públicos da 006a (`public_requests_list_page.dart`) e goldens da 006a.
+   - 007a: conta apagada num navegador sem a data guardada vai para Entrar sem explicação (risco baixo, `05-qa.md`).
+   - Feriados de 2029 em diante até ao fim de 2027 (`006b`).
+4. Quando houver Brevo e domínio (`PENDENTES-HENRIQUE.md`): `NOTICE_EMAIL_*`, templates, ramo "apagar" do Magic Link (007a), trocar `APP_URL`/Redirect URLs `localhost:8080`; depois checklists manuais.
 
 ## Como retomar (chat novo)
 
-1. Sessão no ambiente cloud com o segredo do Supabase para `api.supabase.com` e o Flutter. Partir do branch `ccr-bd31650b-6ydnwu` (ou do `main`, se já tiver sido integrado).
-2. Lê `CLAUDE.md`, este ficheiro, `docs/PENDENTES-HENRIQUE.md`, `docs/decisions.md` e `docs/usage-log.md`. Pergunta a % de uso antes de lançar trabalho Opus.
-3. **005a:** seguir o `docs/features/005-pedidos-cliente/04-plan.md` (estado de cada tarefa na tabela).
-3b. **006a:** escrever `docs/features/006-pedido-publico/04-plan.md` (sem `04-plan.md` preenchido = ainda não feito), depois supabase-dev (opus) com a migração e a matriz do resumo.
-4. (004b com IA continua adiada; roadmap em `docs/business/roadmap.md`.)
-5. Ressalvas da 004a (`05-qa.md` e `polimento.md`): sem amostras reais nem telemóvel real; recortes dos goldens vêm de uma página fictícia; voltar a abrir o pedido verifica de novo os ficheiros por enviar; HEIC no Chrome do computador não é verificado; o designer viu os botões empilhados a 1.3 com a largura própria, mas o código já os estica (confirmar na checklist); `pdfrx_probe` do spike com 6 erros de análise (apagar o spike quando já não for preciso).
-6. Pendentes do Henrique: Cloudflare Pages, Brevo + domínio, amostras anonimizadas, checklists manuais (ver `docs/PENDENTES-HENRIQUE.md`).
+1. Sessão no ambiente cloud com o segredo do Supabase para `api.supabase.com` e o Flutter. Partir do `main`.
+2. Lê `CLAUDE.md`, este ficheiro, `docs/PENDENTES-HENRIQUE.md`, `docs/decisions.md` e `docs/usage-log.md`.
+3. Para correr SQL ao vivo pela API de gestão: `POST https://api.supabase.com/v1/projects/aboducqavmsmlzslrseu/database/query` com `{"query": ...}` (credencial injetada pelo proxy). Ler o SQL de um ficheiro (com `node` e `fs`): o node trata argumentos que começam por `--` como opções. Funções publicam-se por `POST /v1/projects/{ref}/functions/deploy?slug=X` (multipart com `metadata` e os ficheiros de `X/` e `_shared/`).
+4. Em commits do lead, `git add` só com caminhos explícitos (há worktrees de agentes em `.claude/worktrees/`, ignoradas).
+5. (004b com IA continua adiada.) Ressalvas antigas da 004a: ver `docs/features/004-revisao-ficha/05-qa.md` e `polimento.md`.
 
 ## Bugs e riscos em aberto
 

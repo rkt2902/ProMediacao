@@ -42,6 +42,7 @@ RequestDetail detail({
   String? message = 'Bom dia, D. Maria. Preciso destes elementos.',
   bool policy = true,
   RequestStage stage = RequestStage.created,
+  bool refused = false,
 }) => RequestDetail(
   id: id,
   clientId: 'c-maria',
@@ -60,6 +61,8 @@ RequestDetail detail({
   documentsSentAt: stage.number >= 2 ? DateTime.utc(2026, 11, 28, 9) : null,
   accessWithdrawn: withdrawn,
   accessWithdrawnAt: withdrawn ? DateTime.utc(2026, 11, 26, 15, 2) : null,
+  refused: refused,
+  refusedAt: refused ? DateTime.utc(2026, 12, 5, 9) : null,
   items: const [
     RequestItem(
       id: 'i1',
