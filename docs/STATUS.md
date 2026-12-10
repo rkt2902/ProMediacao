@@ -18,9 +18,7 @@ Atualizado: 2026-12-10 (006b e 007a fechadas: gate 4 aprovado, PR #12 integrado 
    - 006c (pedido público, ronda seguinte): K03 aceite até lá (`06a_qa_extra`), mais fugas do filtro de contactos (número por extenso, "gmail" sem "@") se a moderação por denúncia não chegar.
    - 007b (apagar contas de mediador e admin, D4 da 007): só se o Henrique quiser.
    - Eliminação automática ao fim dos 5 anos (007a, D2): depende do parecer jurídico.
-3. Pequenos pendentes técnicos (sem pipeline). **Em curso a 10/12:** A3: migração `006b5` escrita e provada em ROLLBACK (`supabase/migrations/20261210120000_006b5_request_client_email.sql`; teste `006b5_client_email.sql` 12/0; regressão igual) **NÃO aplicada, à espera do OK do Henrique**; parte da app em curso (flutter-dev sonnet, lê `client_email`, funciona antes e depois de aplicar) e A1 na lista da 006a (flutter-dev sonnet):
-   - A3 da 006b: email do cliente na cabeça do pedido nascido de escolha (precisa de `client_email` no `get_request`: migração pequena + app).
-   - A1 da 006b também na lista de pedidos públicos da 006a (`public_requests_list_page.dart`) e goldens da 006a.
+3. Pequenos pendentes técnicos (sem pipeline). **Em curso a 10/12:** A3: migração `006b5` escrita e provada em ROLLBACK (`supabase/migrations/20261210120000_006b5_request_client_email.sql`; teste `006b5_client_email.sql` 12/0; regressão igual) **NÃO aplicada, à espera do OK do Henrique**; parte da app FEITA (1e27167: `RequestDetail.clientEmail`, email por baixo do nome em `request_head.dart` só quando vem). A1 na lista da 006a FEITO a 10/12 (goldens `mediador-lista-*` regenerados; 2014 testes). Restam:
    - 007a: conta apagada num navegador sem a data guardada vai para Entrar sem explicação (risco baixo, `05-qa.md`).
    - Feriados de 2029 em diante até ao fim de 2027 (`006b`).
 4. Quando houver Brevo e domínio (`PENDENTES-HENRIQUE.md`): `NOTICE_EMAIL_*`, templates, ramo "apagar" do Magic Link (007a), trocar `APP_URL`/Redirect URLs `localhost:8080`; depois checklists manuais.
