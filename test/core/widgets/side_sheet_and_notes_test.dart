@@ -47,7 +47,7 @@ void main() {
       const ReasonNote(
         label: 'Motivo de Ana Martins',
         text: 'Não conseguimos ler a foto.',
-        dateLabel: '30 nov 2026',
+        dateLabel: '30 nov 2026',
       ),
     );
     expect(find.text('Motivo de Ana Martins'), findsOneWidget);

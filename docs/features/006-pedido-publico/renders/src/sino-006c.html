@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sino: avisos novos da 006c · referência 006c</title>
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/base.css">
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/pedidos.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/respostas.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/hierarquia.css">
+<link rel="stylesheet" href="../../../005-pedidos-cliente/renders/src/cliente.css">
+<link rel="stylesheet" href="publico.css">
+<link rel="stylesheet" href="ofertas.css">
+<link rel="stylesheet" href="numeros.css">
+</head>
+<!-- ?perfil=mediador | cliente | admin, &folha=notificacoes (folha lateral em médio e largo; página no telemóvel) -->
+<body data-colofao="mediador">
+<main class="frame principal-pag"><div class="in" id="pagina"></div></main>
+<div class="veu folha"></div>
+<aside class="folha folha-lateral superficie" role="dialog" aria-modal="true" id="painel"></aside>
+<main class="frame pag-notif form-pagina"><div class="in" id="pagina-notif"></div></main>
+<script src="../../../002-novo-pedido/renders/src/catalogo.js"></script>
+<script src="../../../003-responde-pedido/renders/src/respostas.js"></script>
+<script src="../../../005-pedidos-cliente/renders/src/cliente.js"></script>
+<script src="publico.js"></script>
+<script src="ofertas.js"></script>
+<script src="numeros.js"></script>
+<script src="../../../002-novo-pedido/renders/src/estado.js"></script>
+<script>
+(function () {
+  const perfil = new URLSearchParams(location.search).get('perfil') || 'mediador';
+  document.body.dataset.colofao = perfil;
+  const P = document.getElementById('pagina');
+  // [título, data, por ler?, corpo?]  (os corpos são os que o servidor grava; polimento 006c)  (as linhas novas da 006c; as outras são da 006a/006b, para dar contexto)
+  const LISTAS = {
+    mediador: [
+      ['3 novos pedidos públicos nos seus tipos e distritos', '10 dez 2026, 15:00', true],
+      ['1 novo pedido público nos seus tipos e distritos', '10 dez 2026, 09:00', true],
+      ['Pedido por confirmar até 10 dez 2026: Automóvel, Braga', '9 dez 2026, 18:20', true],
+      ['A sua oferta foi escolhida: Automóvel, Braga', '5 dez 2026, 18:20', false],
+    ],
+    cliente: [
+      ['Último dia para escolher uma oferta: Automóvel', '18 dez 2026, 09:20', true, 'O prazo termina a 19 dez 2026, às 09:20.'],
+      ['Uma oferta deixou de estar disponível: Automóvel', '15 dez 2026, 11:05', true, 'Abra o pedido para ver as ofertas que pode escolher.'],
+      ['Escolha uma oferta até 19 dez 2026: Automóvel', '12 dez 2026, 09:20', false],
+      ['Pedido público fechado, com 3 ofertas: Automóvel', '5 dez 2026, 09:20', false, 'Escolha uma oferta até 19 dez 2026.'],
+      ['Nova oferta no seu pedido público: Automóvel', '5 dez 2026, 09:20', false],
+    ],
+    admin: [
+      ['Publicações paradas pelo limite global: 20 na última hora', '10 dez 2026, 14:20', true, 'As publicações novas são recusadas até a contagem da última hora baixar.'],
+      ['Ribeira Seguros atingiu o limite de consultas (300 por hora)', '10 dez 2026, 11:47', false, 'Não tem efeito nos outros escritórios. Volta sozinho quando a última hora baixar.'],
+      ['Registos parados pelo limite global: 60 na última hora', '2 dez 2026, 22:05', false, 'Os registos novos são recusados até a contagem da última hora baixar.'],
+    ],
+  };
+  // Do mais recente; o lote horário entra pela hora do lote (hora certa), como as outras.
+  const N_ = LISTAS[perfil];
+  const porLer = N_.filter((n) => n[2]).length;
+  const ln = N_.map(([t, d, nova, corpo]) => `<div class="notif ${nova ? '' : 'lida'}" role="link"><span class="marca" aria-hidden="true"></span>
+      <div style="min-width:0"><p class="corpoForte t1">${t}</p>${corpo ? `<p class="corpoPequeno media mt4">${corpo}</p>` : ''}<p class="registo tenue mt4">${nova ? 'Por ler · ' : ''}${d}</p></div><span class="ic">${IC.seguir}</span></div>`).join('');
+  const cabF = `<div class="cab-folha"><div class="meta"><h2 class="subtitulo">Notificações</h2><span class="registo tenue">${porLer} por ler</span></div>${ta(IC.tirar, 'Fechar')}</div>`;
+  document.getElementById('painel').innerHTML = `${cabF}<div class="corpo-folha">${ln}</div>`;
+  const pasta = perfil === 'cliente' ? C.pasta(porLer).replace('class="sino"', 'class="sino aberto"')
+    : perfil === 'admin' ? C.pasta(porLer, 'Administração', true).replace('class="sino"', 'class="sino aberto"')
+      : C.pastaMed(true);
+  const voltar = perfil === 'cliente' ? 'Os meus pedidos' : perfil === 'admin' ? 'Plataforma' : 'Clientes';
+  document.getElementById('pagina-notif').innerHTML = C.voltar(voltar) + pasta + `<div class="meta mt32"><h1 class="titulo">Notificações</h1><span class="registo tenue">${porLer} por ler</span></div><div class="mt8">${ln}</div>`;
+  if (perfil === 'cliente') {
+    P.innerHTML = pasta + `<h1 class="titulo mt32">Os meus pedidos</h1><p class="registo tenue mt4">1 pedido público · Escolha até 19 dez 2026</p>`;
+  } else if (perfil === 'admin') {
+    P.innerHTML = pasta + `<h1 class="titulo mt32">Plataforma</h1><div class="mt24">${N.faixa([{ v: 6, rot: 'Escritórios' }, { v: 11, rot: 'Mediadores' }, { v: 148, rot: 'Clientes' }, { v: 212, rot: 'Pedidos' }])}</div>`;
+  } else {
+    P.innerHTML = pasta + `<div class="cabeca mt32"><div><h1 class="titulo">Clientes</h1><p class="registo tenue mt4">4 clientes · 1 pendente · 1 recusado</p></div></div>
+      <div class="entrada-pp mt24"><div class="tx"><p class="corpoForte">Pedidos públicos</p><span class="corpoPequeno media">5 abertos nos seus tipos e distritos</span></div>${ta(IC.seta, 'Ver pedidos públicos')}</div>`;
+  }
+})();
+</script>
+<script src="../../../002-novo-pedido/renders/src/colofao.js"></script>
+<script>if (document.body.dataset.colofao === 'cliente') P6.colofaoJoana();</script>
+</body>
+</html>

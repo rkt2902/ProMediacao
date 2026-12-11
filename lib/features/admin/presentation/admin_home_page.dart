@@ -1,18 +1,20 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../app/app_scope.dart';
-import '../../../core/design/motion.dart';
+import '../../../app/routes.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/typography.dart';
 import '../../../core/widgets/widgets.dart';
-import '../../auth/presentation/session_colophon.dart';
 import '../application/admin_controller.dart';
 import '../data/supabase_admin_repository.dart';
 import '../domain/admin_models.dart';
 import '../domain/admin_repository.dart';
 import 'admin_copy.dart';
 import 'admin_forms.dart';
+import 'admin_public_copy.dart';
+import 'admin_frame.dart';
 
 /// Painel do admin (03-design.md, ecrã 6): 4 contagens, escritórios, criar
 /// escritório e convidar mediador. Nunca lê nem mostra nomes ou emails de
@@ -109,11 +111,9 @@ class _AdminHomePageState extends State<AdminHomePage> {
         listenable: Listenable.merge([c, services.connectivity]),
         builder: (context, _) {
           final online = services.connectivity.online;
-          return PageFrame(
+          return AdminFrame(
             tabLabel: AdminCopy.tab,
-            onSignOut: services.session.signOut,
             banner: OfflineBar(visible: !online),
-            colophon: const SessionColophon(),
             child: Padding(
               padding: const EdgeInsets.only(top: PageFrame.contentTop),
               child: Column(
@@ -138,10 +138,7 @@ class _AdminHomePageState extends State<AdminHomePage> {
                       onAction: c.load,
                     )
                   else ...[
-                    _CountsStrip(
-                      counts: c.counts,
-                      compact: bp == Breakpoint.compacto,
-                    ),
+                    _countsStrip(c.counts),
                     const SizedBox(height: AppSpace.s8),
                     Text(
                       AdminCopy.privacyNote,
@@ -149,6 +146,10 @@ class _AdminHomePageState extends State<AdminHomePage> {
                         color: AppColors.tintaMedia,
                       ),
                     ),
+                    if (c.state == AdminLoad.ready) ...[
+                      const SizedBox(height: AppSpace.s32),
+                      _publicEntry(c, bp),
+                    ],
                     const SizedBox(height: AppSpace.s48),
                     _officesSection(c, bp, online),
                     const SizedBox(height: AppSpace.s48),
@@ -161,6 +162,89 @@ class _AdminHomePageState extends State<AdminHomePage> {
       ),
     );
   }
+
+  /// Entrada "Pedidos públicos" (006c): a linha de entrada da 006a. Com o
+  /// fusível disparado, o apoio passa a "Publicações paradas pelo limite
+  /// global".
+  Widget _publicEntry(AdminController c, Breakpoint bp) {
+    final o = c.publicEntry;
+    final compact = bp == Breakpoint.compacto;
+    final stopped = o?.publishStopped ?? false;
+    final support = stopped
+        ? Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.warning_amber,
+                size: AppSize.iconePequeno,
+                color: AppColors.estadoPendente,
+              ),
+              const SizedBox(width: AppSpace.s8),
+              Flexible(
+                child: Text(AdminPublicCopy.entryStopped, style: AppType.corpo),
+              ),
+            ],
+          )
+        : (o == null
+              ? null
+              : Text(
+                  AdminPublicCopy.entrySupport(o.officesAdhering, o.published),
+                  style: AppType.corpo.copyWith(color: AppColors.tintaMedia),
+                ));
+    final text = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(AdminPublicCopy.entryTitle, style: AppType.corpoForte),
+        ),
+        if (support != null) ...[const SizedBox(height: AppSpace.s4), support],
+      ],
+    );
+    final action = TextAction(
+      label: AdminPublicCopy.entryView,
+      icon: Icons.arrow_forward,
+      onPressed: () =>
+          GoRouter.maybeOf(context)?.go(AppRoutes.adminPublicRequests),
+    );
+    return RuledList(
+      children: [
+        RuledRow(
+          padding: const EdgeInsets.symmetric(vertical: AppSpace.s12),
+          child: compact
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    text,
+                    const SizedBox(height: AppSpace.s8),
+                    action,
+                  ],
+                )
+              : Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(child: text),
+                    const SizedBox(width: AppSpace.s16),
+                    action,
+                  ],
+                ),
+        ),
+      ],
+    );
+  }
+
+  /// Faixa de 4 contagens (não 3 cartões). Sem dados: blocos `esqueleto`.
+  Widget _countsStrip(AdminCounts? c) => StatCountStrip(
+    loading: c == null,
+    cells: [
+      StatCell(label: AdminCopy.offices, value: c?.offices.toString()),
+      StatCell(label: AdminCopy.mediators, value: c?.mediators.toString()),
+      StatCell(label: AdminCopy.clients, value: c?.clients.toString()),
+      StatCell(label: AdminCopy.requests, value: c?.requests.toString()),
+    ],
+  );
 
   Widget _successNotice(AdminController c) {
     OfficeSummary? office;
@@ -307,192 +391,6 @@ class _OfficeRow extends StatelessWidget {
           ],
         );
       },
-    );
-  }
-}
-
-/// Faixa de 4 contagens (não 3 cartões): colunas iguais com réguas
-/// verticais; em compacto, empilhadas com o número à esquerda e o rótulo à
-/// direita. Sem dados (`counts == null`): blocos `esqueleto`, nunca "0".
-class _CountsStrip extends StatelessWidget {
-  const _CountsStrip({required this.counts, required this.compact});
-
-  final AdminCounts? counts;
-  final bool compact;
-
-  static const _rule = BorderSide(
-    color: AppColors.regua,
-    width: AppStroke.fino,
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    final c = counts;
-    final items = [
-      (AdminCopy.offices, c?.offices),
-      (AdminCopy.mediators, c?.mediators),
-      (AdminCopy.clients, c?.clients),
-      (AdminCopy.requests, c?.requests),
-    ];
-
-    final Widget strip;
-    if (compact) {
-      strip = Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (var i = 0; i < items.length; i++) ...[
-            if (i > 0) const AppRule(),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppSpace.s12),
-              child: _count(context, items[i].$1, items[i].$2, row: true),
-            ),
-          ],
-        ],
-      );
-    } else {
-      strip = IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (var i = 0; i < items.length; i++)
-              Expanded(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    border: i == 0 ? null : const Border(left: _rule),
-                  ),
-                  child: Padding(
-                    padding: EdgeInsetsDirectional.only(
-                      start: i == 0 ? 0 : AppSpace.s24,
-                      top: AppSpace.s24,
-                      bottom: AppSpace.s24,
-                    ),
-                    child: _count(context, items[i].$1, items[i].$2),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      );
-    }
-
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        border: Border(top: _rule, bottom: _rule),
-      ),
-      child: strip,
-    );
-  }
-
-  Widget _count(
-    BuildContext context,
-    String label,
-    int? value, {
-    bool row = false,
-  }) {
-    final labelText = Text(
-      label,
-      style: AppType.rotulo.copyWith(color: AppColors.tintaMedia),
-    );
-    final number = AnimatedSwitcher(
-      duration: AppMotion.resolve(context, AppMotion.base),
-      switchInCurve: AppMotion.entrar,
-      switchOutCurve: AppMotion.sair,
-      // Alinhado ao início: o número nunca fica a meio da caixa.
-      layoutBuilder: (current, previous) => Stack(
-        alignment: AlignmentDirectional.centerStart,
-        children: [...previous, ?current],
-      ),
-      child: value == null
-          ? const _NumberSkeleton(key: ValueKey('skeleton'))
-          : Text('$value', key: const ValueKey('value'), style: AppType.numero),
-    );
-    return MergeSemantics(
-      child: row
-          ? Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    minWidth: AppSpace.s72 + AppSpace.s16,
-                  ),
-                  child: number,
-                ),
-                const SizedBox(width: AppSpace.s16),
-                labelText,
-              ],
-            )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [number, labelText],
-            ),
-    );
-  }
-}
-
-/// Bloco `esqueleto` de 56 de altura no lugar do número, a pulsar.
-class _NumberSkeleton extends StatefulWidget {
-  const _NumberSkeleton({super.key});
-
-  @override
-  State<_NumberSkeleton> createState() => _NumberSkeletonState();
-}
-
-class _NumberSkeletonState extends State<_NumberSkeleton>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: AppMotion.pulsar ~/ 2,
-  );
-  bool _started = false;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final reduced = AppMotion.reduced(context);
-    if (reduced && _started) {
-      _c.stop();
-      _c.value = 0;
-      _started = false;
-    } else if (!reduced && !_started) {
-      _c.repeat(reverse: true);
-      _started = true;
-    }
-  }
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final opacity = Tween<double>(
-      begin: 1,
-      end: AppMotion.pulsarMinimo,
-    ).chain(CurveTween(curve: AppMotion.mudar)).animate(_c);
-    return SizedBox(
-      height: AppSize.alvoPrincipal + AppSpace.s4,
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: Semantics(
-          label: 'A carregar',
-          child: ExcludeSemantics(
-            child: FadeTransition(
-              opacity: opacity,
-              child: Container(
-                width: AppSpace.s72 + AppSpace.s24,
-                height: AppSize.alvoPrincipal,
-                decoration: const BoxDecoration(
-                  color: AppColors.esqueleto,
-                  borderRadius: AppRadius.carimboBorda,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

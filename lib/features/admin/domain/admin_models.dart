@@ -51,6 +51,9 @@ enum AdminFailureKind {
 
   /// Sem permissão de admin (ou dados em falta).
   forbidden,
+
+  /// 006c: `office_not_found`, escritório sem adesão.
+  officeNotFound,
   unknown,
 }
 

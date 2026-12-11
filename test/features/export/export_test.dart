@@ -89,7 +89,7 @@ void main() {
     });
 
     test('cabeçalho, nota e rodapé', () {
-      final p1 = text.flatPages[0];
+      final p1 = text.flatPages[0].replaceAll('\u00A0', ' ');
       expect(p1, contains('Ficha de Automóvel'));
       expect(
         p1,
@@ -140,7 +140,7 @@ void main() {
     });
 
     test('documentos recebidos, com nomes longos inteiros', () {
-      final t = text.flatPages[1];
+      final t = text.flatPages[1].replaceAll('\u00A0', ' ');
       expect(t, contains('Documentos recebidos'));
       expect(t, contains('3 documentos · 1 dado'));
       expect(t, contains('Dados do tomador (Cartão de Cidadão)'));

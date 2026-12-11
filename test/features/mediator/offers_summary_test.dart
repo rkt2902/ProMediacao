@@ -25,12 +25,12 @@ void main() {
             // Coluna "A sua oferta" ao lado da folha, sem barra.
             expect(find.text(MediatorOffersCopy.groupTitle), findsOneWidget);
             expect(find.text('Ofertas: 0 de 3'), findsWidgets);
-            expect(find.text('Aceita ofertas até 8 dez 2026'), findsOneWidget);
+            expect(find.text('Aceita ofertas até 8 dez 2026'), findsOneWidget);
             expect(find.text(MediatorOffersCopy.giveSupport), findsOneWidget);
           } else {
             // Barra fixa com a contagem e o prazo.
             expect(
-              find.text('Ofertas: 0 de 3 · até 8 dez 2026'),
+              find.text('Ofertas: 0 de 3 · até 8 dez 2026'),
               findsOneWidget,
             );
             expect(find.text(MediatorOffersCopy.groupTitle), findsNothing);
@@ -107,7 +107,7 @@ void main() {
         );
         expect(tester.takeException(), isNull);
         expect(
-          find.textContaining('Oferta enviada a 4 dez 2026'),
+          find.textContaining('Oferta enviada a 4 dez 2026'),
           findsOneWidget,
         );
         expect(find.text(MediatorOffersCopy.canEditNote), findsOneWidget);
@@ -126,7 +126,7 @@ void main() {
     ) async {
       await pumpOffers(tester, offers: given(edited: true));
       expect(
-        find.text('Alterada a 5 dez 2026 · já não pode alterar'),
+        find.text('Alterada a 5 dez 2026 · já não pode alterar'),
         findsOneWidget,
       );
       expect(find.text(MediatorOffersCopy.edit), findsNothing);

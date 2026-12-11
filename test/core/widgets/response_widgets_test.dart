@@ -67,7 +67,7 @@ void main() {
       tester,
       const MessageNote(
         label: 'Mensagem de Ana Martins',
-        dateLabel: '27 nov 2026, 10:14',
+        dateLabel: '27 nov 2026, 10:14',
         text: 'Bom dia.',
       ),
     );

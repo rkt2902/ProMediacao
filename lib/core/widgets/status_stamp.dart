@@ -17,6 +17,17 @@ enum StampStatus {
     'acesso retirado',
     Icons.undo,
     AppColors.estadoInativo,
+  ),
+
+  /// 006c: escritório com a receção de pedidos públicos suspensa.
+  suspenso('SUSPENSO', 'suspenso', Icons.block, AppColors.estadoInativo),
+
+  /// 006c: oferta por escolher de um escritório suspenso (lado do mediador).
+  indisponivel(
+    'JÁ NÃO DISPONÍVEL',
+    'já não disponível',
+    Icons.block,
+    AppColors.estadoInativo,
   );
 
   const StampStatus(this.label, this.spoken, this.icon, this.color);
@@ -85,9 +96,13 @@ class _Stamp extends StatelessWidget {
         children: [
           Icon(status.icon, size: AppSize.iconePequeno, color: status.color),
           const SizedBox(width: AppSpace.s4),
-          Text(
-            status.label,
-            style: AppType.carimbo.copyWith(color: status.color),
+          // Flexible: um carimbo mais comprido que a coluna quebra em duas
+          // linhas em vez de transbordar.
+          Flexible(
+            child: Text(
+              status.label,
+              style: AppType.carimbo.copyWith(color: status.color),
+            ),
           ),
         ],
       ),

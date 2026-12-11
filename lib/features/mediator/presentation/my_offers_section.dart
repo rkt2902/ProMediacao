@@ -6,10 +6,13 @@ import '../../../core/design/tokens.dart';
 import '../../../core/design/typography.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../requests/application/my_offers_controller.dart';
+import '../../requests/application/office_stats_controller.dart';
 import '../../requests/domain/offer_models.dart';
 import 'offer_stamp.dart';
+import 'office_stats_group.dart';
 import 'offers_copy.dart';
 import 'public_requests_copy.dart';
+import 'stats_copy.dart';
 
 /// "As minhas ofertas" (006b, ecrã 15): 2.ª secção de Pedidos públicos. Só
 /// as ofertas deste escritório, das mais recentes, com o carimbo do estado.
@@ -21,9 +24,14 @@ class MyOffersSection extends StatelessWidget {
     required this.online,
     required this.onOpenPublic,
     required this.onOpenRequest,
+    this.stats,
   });
 
   final MyOffersController controller;
+
+  /// 006c: os números do escritório (grupo por cima da lista) e o estado de
+  /// suspensão. Nulo: só a lista, como na 006b.
+  final OfficeStatsController? stats;
   final bool online;
 
   /// Abre o resumo do pedido público.
@@ -34,23 +42,82 @@ class MyOffersSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final stats = this.stats;
+    if (stats == null) return _section(context, null);
+    return ListenableBuilder(
+      listenable: Listenable.merge([controller, stats]),
+      builder: (context, _) => _section(context, stats),
+    );
+  }
+
+  Widget _section(BuildContext context, OfficeStatsController? stats) {
     final c = controller;
     final muted = AppType.corpo.copyWith(color: AppColors.tintaMedia);
+    // Nunca deu ofertas: a secção inteira é um estado vazio (sem faixa de
+    // zeros), com a nota dos 30%.
+    final never =
+        stats != null &&
+        stats.load == OfficeStatsLoad.ready &&
+        (stats.stats?.neverOffered ?? false) &&
+        c.isEmpty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
         SectionHeader(
           title: MediatorOffersCopy.myOffersTitle,
-          count: c.load == MyOffersLoad.ready ? '${c.totalCount}' : null,
+          count: c.load == MyOffersLoad.ready && c.totalCount > 0
+              ? '${c.totalCount}'
+              : null,
         ),
         const SizedBox(height: AppSpace.s12),
-        Text(MediatorOffersCopy.myOffersSupport, style: muted),
-        const SizedBox(height: AppSpace.s24),
-        _body(context),
+        if (never)
+          _neverOffered()
+        else ...[
+          if (stats == null) ...[
+            Text(MediatorOffersCopy.myOffersSupport, style: muted),
+            const SizedBox(height: AppSpace.s24),
+          ] else ...[
+            OfficeStatsGroup(controller: stats),
+            const SizedBox(height: AppSpace.s32),
+            GroupHeader(
+              title: c.load == MyOffersLoad.ready
+                  ? '${MediatorStatsCopy.offersGroupTitle} · ${c.totalCount}'
+                  : MediatorStatsCopy.offersGroupTitle,
+            ),
+            const SizedBox(height: AppSpace.s12),
+            Text(MediatorStatsCopy.offersGroupSupport, style: muted),
+            const SizedBox(height: AppSpace.s24),
+          ],
+          _body(context),
+        ],
       ],
     );
   }
+
+  Widget _neverOffered() => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Semantics(
+        header: true,
+        child: Text(MediatorStatsCopy.neverTitle, style: AppType.corpoForte),
+      ),
+      const SizedBox(height: AppSpace.s8),
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: AppSize.larguraLeitura),
+          child: Text(
+            MediatorStatsCopy.neverBody,
+            style: AppType.corpo.copyWith(color: AppColors.tintaMedia),
+          ),
+        ),
+      ),
+      const SizedBox(height: AppSpace.s16),
+      const StatsRuleNote(),
+    ],
+  );
 
   Widget _body(BuildContext context) {
     final c = controller;
@@ -108,6 +175,8 @@ class MyOffersSection extends StatelessWidget {
                     scale: scale,
                     onOpenPublic: () => onOpenPublic(o),
                     onOpenRequest: () => onOpenRequest(o),
+                    suspended: stats?.suspended ?? false,
+                    suspendedAt: stats?.suspension.suspendedAt,
                   ),
               ],
             ),
@@ -208,7 +277,13 @@ class _OfferRow extends StatelessWidget {
     required this.scale,
     required this.onOpenPublic,
     required this.onOpenRequest,
+    this.suspended = false,
+    this.suspendedAt,
   });
+
+  /// Escritório suspenso: as ofertas por escolher estão "Já não disponível".
+  final bool suspended;
+  final DateTime? suspendedAt;
 
   final OfficeOffer offer;
   final _Layout layout;
@@ -224,6 +299,7 @@ class _OfferRow extends StatelessWidget {
     final at = offer.statusAt ?? c.createdAt;
     switch (offer.status) {
       case OfficeOfferStatus.sent:
+        if (suspended) return MediatorStatsCopy.unavailableSince(suspendedAt);
         final until = c.validUntil;
         if (until != null) return MediatorOffersCopy.validUntilOn(until);
         final sent = c.createdAt ?? at;
@@ -312,7 +388,7 @@ class _OfferRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        OfferStamp(status: o.status),
+        OfferStamp(status: o.status, unavailable: suspended),
         if (when != null) ...[
           const SizedBox(height: AppSpace.s4),
           Text(when, style: muted),

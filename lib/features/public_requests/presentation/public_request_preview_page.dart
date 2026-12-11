@@ -317,6 +317,7 @@ class _PublicRequestPreviewPageState extends State<PublicRequestPreviewPage> {
   String? get _errorText => switch (c.error) {
     PublicPublishError.network => PublicRequestsCopy.publishNetwork,
     PublicPublishError.limit => PublicRequestsCopy.limitTitle(c.retryAt),
+    PublicPublishError.globalLimit => PublicRequestsCopy.globalLimit,
     PublicPublishError.consentOutdated => PublicRequestsCopy.publishConsent,
     PublicPublishError.emailNotConfirmed => PublicRequestsCopy.publishEmail,
     PublicPublishError.notAuthorized => PublicRequestsCopy.publishNotAuthorized,
@@ -335,6 +336,7 @@ class _PublicRequestPreviewPageState extends State<PublicRequestPreviewPage> {
 
     final offline = !AppScope.of(context).connectivity.online;
     final network = c.error == PublicPublishError.network;
+    final globalLimit = c.error == PublicPublishError.globalLimit;
     final notice = error == null
         ? null
         : InlineNotice(
@@ -344,9 +346,13 @@ class _PublicRequestPreviewPageState extends State<PublicRequestPreviewPage> {
                 : error,
             detail: c.error == PublicPublishError.limit
                 ? PublicRequestsCopy.limitSaved
+                : (c.error == PublicPublishError.globalLimit
+                      ? PublicRequestsCopy.globalLimitDetail
+                      : null),
+            actionLabel: (network || globalLimit) && !offline
+                ? PublicRequestsCopy.retry
                 : null,
-            actionLabel: network && !offline ? PublicRequestsCopy.retry : null,
-            onAction: network && !offline ? _publish : null,
+            onAction: (network || globalLimit) && !offline ? _publish : null,
           );
 
     if (limited) {

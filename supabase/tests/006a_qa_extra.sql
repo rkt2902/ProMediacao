@@ -42,6 +42,10 @@
 --           não exclui; a lista é do servidor e imutável
 --   Linha RISCO (não é FAIL: aceite pelo Henrique até à 006c; ver 05-qa.md):
 --   K03     a notificação do sino tem a data e hora exatas da publicação
+--           (006c1, D1 B: fechado; com a 006c1 aplicada a linha passa a PASS
+--           "sem notificação", porque o sino passa ao lote horário)
+--   006c1: o fusível global (20 publicações por hora) é subido SÓ dentro deste
+--   teste (publica mais de 20 pedidos na mesma transação; desfeito no ROLLBACK).
 --
 -- Dados (novos, @example.invalid, nomes "qa006x-...").
 -- =============================================================================
@@ -145,6 +149,10 @@ begin
   v_pub    := private.pr_text_version('publicacao');
   v_terms  := private.pr_text_version('termos_escritorio');
   v_notice := private.pr_text_version('aviso_privacidade');
+  -- 006c1: fusível global fora do caminho deste teste (só nesta transação)
+  if to_regclass('private.public_request_ops_config') is not null then
+    execute 'update private.public_request_ops_config set fuse_publish_per_hour = 100000 where id';
+  end if;
 
   insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at,
                           raw_app_meta_data, raw_user_meta_data, created_at, updated_at, is_sso_user, is_anonymous,
@@ -332,8 +340,14 @@ begin
   select n.created_at into v_ts2 from public.notifications n where n.object_id = r3 and n.recipient_id = v_ma;
   select format('%s', abs(extract(epoch from (v_ts2 - p.published_at))) < 1) into v_t
   from public.public_requests p where p.id = r3;
-  v_out := v_out || pg_temp.qa006x_risk('K03', 'MA', 'notifications.created_at do "Novo pedido público" = published_at ao segundo (data exata ao alcance do mediador)',
-    'hora exata=t', 'hora exata=' || coalesce(v_t, 'sem notificação'));
+  if to_regclass('private.public_request_ops_config') is not null then
+    -- 006c1 (D1 B): sem notificação imediata; o lote horário não tem a hora
+    v_out := v_out || pg_temp.qa006x_chk('K03', 'MA', '006c1 (D1 B): sem "Novo pedido público" na hora da publicação (lote horário, sem hora exata)',
+      'hora exata=sem notificação', 'hora exata=' || coalesce(nullif(v_t, ''), 'sem notificação'));
+  else
+    v_out := v_out || pg_temp.qa006x_risk('K03', 'MA', 'notifications.created_at do "Novo pedido público" = published_at ao segundo (data exata ao alcance do mediador)',
+      'hora exata=t', 'hora exata=' || coalesce(v_t, 'sem notificação'));
+  end if;
 
   -- P01: C3 publica com a concessão ativa de A (A excluído); C3 retira o acesso
   -- a A depois: A continua sem ver esse pedido e continua a ver o anterior.

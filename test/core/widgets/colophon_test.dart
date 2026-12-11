@@ -25,14 +25,14 @@ void main() {
 
   test('datas por extenso curto', () {
     final d = DateTime(2026, 11, 26, 14, 32);
-    expect(AppDates.date(d), '26 nov 2026');
-    expect(AppDates.dateTime(d), '26 nov 2026, 14:32');
-    expect(AppDates.date(DateTime(2026, 2, 3)), '3 fev 2026');
+    expect(AppDates.date(d), '26 nov 2026');
+    expect(AppDates.dateTime(d), '26 nov 2026, 14:32');
+    expect(AppDates.date(DateTime(2026, 2, 3)), '3 fev 2026');
   });
 
   group('Colophon', () {
     const identity = 'Dossiê de Maria do Carmo Figueiredo';
-    const record = 'Aberto a 12 nov 2026';
+    const record = 'Aberto a 12 nov 2026';
 
     Widget frame(Widget c) => SingleChildScrollView(child: c);
 

@@ -215,7 +215,7 @@ void main() {
       ),
     ];
     await pumpPage(tester, preselected, repo: repo);
-    expect(find.text('Em curso desde 20 nov 2026'), findsOneWidget);
+    expect(find.text('Em curso desde 20 nov 2026'), findsOneWidget);
 
     await _check(tester, 'automovel');
     expect(

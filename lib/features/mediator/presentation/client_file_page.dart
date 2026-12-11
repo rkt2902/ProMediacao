@@ -13,9 +13,11 @@ import '../../../core/widgets/widgets.dart';
 import '../../auth/presentation/session_colophon.dart';
 import '../../notifications/presentation/mediator_frame.dart';
 import '../../requests/application/batch_email_controller.dart';
+import '../../requests/application/client_block_controller.dart';
 import '../../requests/application/client_file_controller.dart';
 import '../../requests/application/requests_load.dart';
 import '../../requests/domain/request_models.dart';
+import 'client_block_block.dart';
 import 'mediator_copy.dart';
 import 'request_copy.dart';
 import 'request_parts.dart';
@@ -61,9 +63,11 @@ _FileLayout _chooseLayout({
 
 class _ClientFilePageState extends State<ClientFilePage> {
   ClientFileController? _controller;
+  ClientBlockController? _block;
   Timer? _highlightTimer;
 
   ClientFileController get c => _controller!;
+  ClientBlockController get block => _block!;
 
   @override
   void didChangeDependencies() {
@@ -75,6 +79,11 @@ class _ClientFilePageState extends State<ClientFilePage> {
       services.requestEmail,
       services.connectivity,
       services.requestsHandoff,
+      clientId: widget.clientId,
+    )..start();
+    _block = ClientBlockController(
+      services.officeOffers,
+      services.connectivity,
       clientId: widget.clientId,
     )..start();
     if (c.highlightIds.isNotEmpty) {
@@ -90,6 +99,7 @@ class _ClientFilePageState extends State<ClientFilePage> {
   void dispose() {
     _highlightTimer?.cancel();
     _controller?.dispose();
+    _block?.dispose();
     super.dispose();
   }
 
@@ -104,6 +114,7 @@ class _ClientFilePageState extends State<ClientFilePage> {
     return ListenableBuilder(
       listenable: Listenable.merge([
         c,
+        block,
         services.connectivity,
         services.session,
       ]),
@@ -128,7 +139,26 @@ class _ClientFilePageState extends State<ClientFilePage> {
   }
 
   Widget _content(BuildContext context, bool online) {
-    if (c.noAccess) return NoAccessBlock(onBack: _toClients);
+    if (c.noAccess) {
+      // A cliente retirou o acesso: se houve bloqueio pela ficha, o
+      // "Desbloquear" continua disponível (o servidor aceita).
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          NoAccessBlock(onBack: _toClients),
+          ListenableBuilder(
+            listenable: block,
+            builder: (context, _) => block.visible && block.blocked
+                ? Padding(
+                    padding: const EdgeInsets.only(top: AppSpace.s32),
+                    child: ClientBlockBlock(controller: block, clientName: ''),
+                  )
+                : const SizedBox.shrink(),
+          ),
+        ],
+      );
+    }
     if (c.headerLoad == RequestsLoad.error) {
       return InlineNotice(
         kind: NoticeKind.erro,
@@ -147,6 +177,11 @@ class _ClientFilePageState extends State<ClientFilePage> {
         ..._createdNotice(),
         const SizedBox(height: AppSpace.s48),
         _requestsSection(context, online, compact),
+        const SizedBox(height: AppSpace.s48),
+        ClientBlockBlock(
+          controller: block,
+          clientName: c.header?.fullName ?? '',
+        ),
         const SizedBox(height: AppSpace.s48),
       ],
     );
@@ -202,6 +237,7 @@ class _ClientFilePageState extends State<ClientFilePage> {
                     ),
                 ],
               ),
+              ClientBlockedHeadLine(controller: block),
             ],
           );
     final button = showButton

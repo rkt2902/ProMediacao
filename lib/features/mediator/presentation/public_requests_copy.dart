@@ -95,7 +95,7 @@ abstract final class MediatorPublicCopy {
   static const failedSave =
       'Não foi possível guardar. Nada foi alterado. Tente de novo.';
   static const suspended =
-      'A receção de pedidos públicos está suspensa. Fale com a ProMediacao.';
+      'A receção de pedidos públicos está suspensa. Fale com a equipa do ProDossier.';
   static const termsOutdated =
       'Os termos mudaram. Leia-os e carregue de novo para aceitar os novos.';
   static const disableAction = 'Deixar de receber pedidos públicos';

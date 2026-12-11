@@ -599,6 +599,24 @@ GoRouter buildRouter(
         path: AppRoutes.admin,
         pageBuilder: (c, s) =>
             fadePage(c, s, Builder(builder: builders.adminHome)),
+        routes: [
+          // 006c: "Pedidos públicos" (admin). `?secao=limites` abre-a em
+          // "Limites e tarefa agendada" (avisos do sino).
+          GoRoute(
+            path: 'pedidos-publicos',
+            pageBuilder: (c, s) => fadePage(
+              c,
+              s,
+              Builder(
+                builder:
+                    s.uri.queryParameters[AppRoutes.sectionParam] ==
+                        AppRoutes.adminLimitsSection
+                    ? builders.adminPublicLimits
+                    : builders.adminPublicRequests,
+              ),
+            ),
+          ),
+        ],
       ),
       GoRoute(
         path: AppRoutes.mediator,

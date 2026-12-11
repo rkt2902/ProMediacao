@@ -13,7 +13,7 @@ const _sizes = <String, double>{
   'desktop': 1280,
 };
 const _steps = [
-  StageStripStep(name: 'Pedido criado', date: '27 nov 2026, 10:14'),
+  StageStripStep(name: 'Pedido criado', date: '27 nov 2026, 10:14'),
   StageStripStep(name: 'Enviado'),
   StageStripStep(name: 'Recebido'),
   StageStripStep(name: 'Concluído'),
@@ -119,7 +119,7 @@ void main() {
       await pumpApp(t, StageStrip(steps: _steps, current: 1), width: 1280);
       expect(
         find.bySemanticsLabel(
-          'Etapa 1, Pedido criado, feita a 27 nov 2026, 10:14',
+          'Etapa 1, Pedido criado, feita a 27 nov 2026, 10:14',
         ),
         findsOneWidget,
       );

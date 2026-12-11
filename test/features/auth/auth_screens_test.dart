@@ -490,7 +490,7 @@ void main() {
       );
       await pumpAuthApp(tester, repo);
       expect(find.text('Com quem partilho'), findsOneWidget);
-      expect(find.text('Criada a 20 nov 2026.'), findsOneWidget);
+      expect(find.text('Criada a 20 nov 2026.'), findsOneWidget);
       await tapSecondary(tester, 'Alterar palavra-passe');
       expect(
         find.text(

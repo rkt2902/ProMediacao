@@ -7,9 +7,9 @@ const path = require('path');
 const { chromium } = require('playwright');
 
 const SRC = __dirname;
-// `node shoot.js 006b [filtro]` gera a fase 006b (lista em shots-006b.js) para renders/006b/.
+// `node shoot.js 006b [filtro]` gera a fase 006b (lista em shots-006b.js) para renders/006b/; o mesmo com 006c.
 const ARGS = process.argv.slice(2);
-const FASE = ARGS[0] === '006b' ? ARGS.shift() : '';
+const FASE = ['006b', '006c'].includes(ARGS[0]) ? ARGS.shift() : '';
 const OUT = FASE ? path.resolve(SRC, '..', FASE) : path.resolve(SRC, '..');
 const ROOT = path.resolve(SRC, '../../../../..');
 const BASE = '/docs/features/006-pedido-publico/renders/src/';
@@ -24,7 +24,7 @@ const SIZES = {
 };
 
 // [nome do ficheiro, página, tamanhos, página inteira?]
-const SHOTS = require(FASE ? './shots-006b.js' : './shots.js');
+const SHOTS = require(FASE ? `./shots-${FASE}.js` : './shots.js');
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.ttf': 'font/ttf', '.otf': 'font/otf' };
 

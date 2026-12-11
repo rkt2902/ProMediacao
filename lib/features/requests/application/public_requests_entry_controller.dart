@@ -46,7 +46,11 @@ class PublicRequestsEntryController extends ChangeNotifier {
   int? get openCount => enabled ? _openCount : null;
 
   /// A entrada por baixo da cabeça de Clientes.
-  bool get showListEntry => enabled && !(_settings?.suspended ?? false);
+  bool get showListEntry => enabled && !suspended;
+
+  /// 006c: escritório suspenso pela administração (o valor da linha da conta
+  /// passa a carimbo "Suspenso", sem "Alterar").
+  bool get suspended => _settings?.suspended ?? false;
 
   /// Fundo `realce` na linha da conta, uma vez, depois de ligar, guardar ou
   /// deixar de receber (`AppMotion.realce`); a página chama

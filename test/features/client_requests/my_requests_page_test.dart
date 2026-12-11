@@ -52,7 +52,7 @@ void main() {
         expect(find.text(ClientRequestsCopy.groupWithdrawn), findsOneWidget);
         expect(find.text(ClientRequestsCopy.withdrawnHelp), findsOneWidget);
         expect(find.text('Etapa 1 de 4: Pedido criado'), findsNothing);
-        expect(find.text('Pedido a 27 nov 2026'), findsNWidgets(3));
+        expect(find.text('Pedido a 27 nov 2026'), findsNWidgets(3));
         expect(find.text('ACESSO RETIRADO'), findsOneWidget);
         expect(find.text('4 documentos e 2 dados pedidos'), findsOneWidget);
         expect(find.text('Responder'), findsNWidgets(2));
@@ -316,7 +316,7 @@ void main() {
       );
       expect(find.text(RespondCopy.groupSent), findsOneWidget);
       expect(find.text('Etapa 2 de 4: Documentos enviados'), findsOneWidget);
-      expect(find.textContaining('Enviado a 28 nov 2026'), findsOneWidget);
+      expect(find.textContaining('Enviado a 28 nov 2026'), findsOneWidget);
       expect(find.text('Ver o pedido'), findsOneWidget);
       expect(find.text(RespondCopy.groupToAnswer), findsNothing);
     });

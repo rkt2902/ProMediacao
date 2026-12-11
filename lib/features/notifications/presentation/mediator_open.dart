@@ -23,6 +23,13 @@ Future<void> openMediatorNotification(
 }) async {
   final services = AppScope.of(context);
   final router = GoRouter.of(context);
+  if (n.opensPublicList) {
+    // 006c: lote horário, suspensão e reativação levam à lista (sem objeto).
+    if (!n.isRead) unawaited(services.notifications.markRead(n.id));
+    if (closePanel) Navigator.of(context).pop();
+    router.go(AppRoutes.mediatorPublicRequests);
+    return;
+  }
   if (n.kind == _kindPublicRequest) {
     // 006a: "Novo pedido público" abre o resumo, sem ler a lista por baixo.
     final id = n.objectType == _objectPublicRequest ? n.objectId : null;

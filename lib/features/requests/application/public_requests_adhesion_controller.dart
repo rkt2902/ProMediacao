@@ -50,7 +50,7 @@ enum AdhesionError {
   /// de novo".
   failed,
 
-  /// "A receção de pedidos públicos está suspensa. Fale com a ProMediacao."
+  /// "A receção de pedidos públicos está suspensa. Fale com a equipa do ProDossier."
   suspended,
 
   /// Os termos mudaram: o texto novo já foi lido; carregar outra vez aceita

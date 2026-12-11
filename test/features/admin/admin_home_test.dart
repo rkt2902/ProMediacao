@@ -12,6 +12,7 @@ import 'package:promediacao/features/admin/presentation/admin_home_page.dart';
 import 'package:promediacao/features/auth/domain/auth_models.dart';
 
 import '../auth/auth_test_helpers.dart';
+import '../notifications/fake_notifications_repository.dart';
 import 'fake_admin_repository.dart';
 
 const _sizes = <String, Size>{
@@ -41,6 +42,7 @@ Future<AppConnectivity> _pump(
   final services = AppServices(
     auth: FakeAuthRepository(session: _admin),
     connectivity: connectivity,
+    notifications: FakeNotificationsRepository(),
   );
   await services.session.start();
   await tester.pumpWidget(
@@ -255,6 +257,8 @@ void main() {
   ) async {
     final repo = FakeAdminRepository();
     await _pump(tester, repo, size: const Size(390, 844));
+    await tester.ensureVisible(find.text('Criar escritório'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Criar escritório'));
     await tester.pumpAndSettle();
     expect(find.byType(CreateOfficeForm), findsOneWidget);

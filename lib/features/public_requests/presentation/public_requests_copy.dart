@@ -193,6 +193,13 @@ abstract final class PublicRequestsCopy {
       ? 'Atingiu o limite de pedidos públicos.'
       : 'Atingiu o limite de pedidos públicos. Pode voltar a publicar a '
             '${pubDate(retryAt)}.';
+
+  /// 006c: o limite global da plataforma (não é do cliente).
+  static const globalLimit =
+      'De momento não é possível publicar. Tente mais tarde.';
+  static const globalLimitDetail =
+      'Nada foi publicado. As suas respostas ficam guardadas neste '
+      'dispositivo.';
   static const limitDetail =
       'Pode ter até 2 pedidos públicos em curso por seguro e publicar até 5 '
       'em 30 dias. Os que já fez estão em «Os meus pedidos».';

@@ -423,7 +423,7 @@ void main() {
       );
       expect(find.text(RespondCopy.suggestionTitle), findsOneWidget);
       expect(
-        find.textContaining('enviado a 24 nov 2026 no pedido de Saúde'),
+        find.textContaining('enviado a 24 nov 2026 no pedido de Saúde'),
         findsOneWidget,
       );
       await _tap(tester, find.text(RespondCopy.useSuggestion));
@@ -752,7 +752,7 @@ void main() {
         size: const Size(390, 844),
       );
       expect(find.text('ACESSO RETIRADO'), findsOneWidget);
-      expect(find.text('Retirado a 26 nov 2026, 15:02'), findsOneWidget);
+      expect(find.text('Retirado a 26 nov 2026, 15:02'), findsOneWidget);
       expect(
         find.text(RespondCopy.withdrawnTitle('Ribeira Seguros')),
         findsOneWidget,

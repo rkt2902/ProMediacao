@@ -28,6 +28,33 @@ class AppNotification {
   static const kindOfferChosen = 'oferta_escolhida';
   static const objectPublicRequest = 'public_request';
 
+  // 006c. Os títulos são frases fixas do servidor ("{evento}: {tipo}", datas
+  // por extenso, nunca nomes de clientes nem contagens decrescentes). A app
+  // só decide para onde cada uma leva.
+  // Mediador:
+  static const kindPublicBatch = 'pedidos_publicos_novos';
+  static const kindConfirmReminder = 'lembrete_confirmacao';
+  static const kindOfficeSuspended = 'pedidos_publicos_suspensos';
+  static const kindOfficeReactivated = 'pedidos_publicos_reativados';
+  // Cliente (todas sobre um `public_request`):
+  static const kindPublicClosed = 'pedido_publico_fechado';
+  static const kindPublicNoOffers = 'pedido_publico_sem_ofertas';
+  static const kindChooseReminder = 'lembrete_escolha';
+  static const kindPublicEnded = 'pedido_publico_terminou';
+  static const kindOfferUnavailable = 'pedido_publico_oferta_indisponivel';
+  // Admin (sem objeto: abrem Pedidos públicos, em Limites):
+  static const kindGlobalLimit = 'limite_global';
+  static const kindReadLimit = 'limite_consultas';
+
+  /// Avisos do admin (abrem "Pedidos públicos", em "Limites").
+  bool get isAdminLimit => kind == kindGlobalLimit || kind == kindReadLimit;
+
+  /// Avisos do mediador que abrem a lista de Pedidos públicos (sem objeto).
+  bool get opensPublicList =>
+      kind == kindPublicBatch ||
+      kind == kindOfficeSuspended ||
+      kind == kindOfficeReactivated;
+
   final String id;
   final String kind;
 

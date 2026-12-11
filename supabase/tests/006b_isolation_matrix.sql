@@ -699,7 +699,10 @@ begin
          array['rc'], 'fixa_150', 10, null) x;
 
   reset role;
-  select count(*) into v_n from public.notifications where recipient_id = v_c1;
+  -- 006c1 (gate 2, D7 A): o bloqueio pelo resumo avisa a cliente "Uma oferta
+  -- deixou de estar disponível" (sem escritório nem motivo); conta-se à parte
+  select count(*) into v_n from public.notifications where recipient_id = v_c1
+    and kind <> 'pedido_publico_oferta_indisponivel';
   select ref into v_ref2 from public.public_requests where id = r2;
   perform pg_temp.qa006b_act(v_ma);
   select x.block_id, format('%s/%s/%s', x.ref = v_ref2, x.type_name, x.replayed)
@@ -712,10 +715,18 @@ begin
   perform pg_temp.qa006b_act(v_c1);
   v_t := v_t || ' C1:' || pg_temp.qa006b_err(format('select * from public.block_public_request_client(%L)', r2));
   reset role;
-  select count(*) into v_n2 from public.notifications where recipient_id = v_c1;
+  select count(*) into v_n2 from public.notifications where recipient_id = v_c1
+    and kind <> 'pedido_publico_oferta_indisponivel';
   v_t := v_t || format(' sino=%s', v_n2 - v_n);
-  v_out := v_out || pg_temp.qa006b_chk('B01', 'MA, MD, C1', 'bloquear pelo resumo (ref e tipo, sem quem é); repetir só pelo mesmo pedido; quem não vê não bloqueia; sem notificação',
-    't/Automóvel/f t/t request_not_found/P0002 request_not_found/P0002 MD:request_not_found/P0002 C1:not_authorized/42501 sino=0', v_t);
+  if to_regclass('private.public_request_ops_config') is not null then
+    v_t := v_t || ' ' || (select format('D7=%s/%s', count(*), bool_and(object_id = r2 and position('Automóvel' in title) > 0
+                                                         and position('qa006b' in title || coalesce(body, '')) = 0))
+                          from public.notifications where recipient_id = v_c1 and kind = 'pedido_publico_oferta_indisponivel');
+  else
+    v_t := v_t || ' D7=1/t';
+  end if;
+  v_out := v_out || pg_temp.qa006b_chk('B01', 'MA, MD, C1', 'bloquear pelo resumo (ref e tipo, sem quem é); repetir só pelo mesmo pedido; quem não vê não bloqueia; sem notificação (com a 006c1: 1 aviso D7 neutro, sem escritório)',
+    't/Automóvel/f t/t request_not_found/P0002 request_not_found/P0002 MD:request_not_found/P0002 C1:not_authorized/42501 sino=0 D7=1/t', v_t);
 
   perform pg_temp.qa006b_act(v_c1);
   select x.public_request_id into r4 from public.publish_public_request(gen_random_uuid(), 'automovel', v_auto, v_pub) x;

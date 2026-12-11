@@ -245,9 +245,9 @@ void main() {
         expect(find.text('RECUSADO'), findsOneWidget);
         // Só os pendentes têm "Reenviar pedido".
         expect(find.text('Reenviar pedido'), findsNWidgets(2));
-        expect(find.text('Desde 12 nov 2026'), findsOneWidget);
-        expect(find.text('Enviado a 26 nov 2026, 15:04'), findsOneWidget);
-        expect(find.text('Recusado a 20 nov 2026, 09:12'), findsOneWidget);
+        expect(find.text('Desde 12 nov 2026'), findsOneWidget);
+        expect(find.text('Enviado a 26 nov 2026, 15:04'), findsOneWidget);
+        expect(find.text('Recusado a 20 nov 2026, 09:12'), findsOneWidget);
         // Colofão do mediador (no fim do scroll).
         await tester.drag(
           find.byType(CustomScrollView).first,
@@ -297,7 +297,7 @@ void main() {
       expect(find.text('Estado e pedidos'), findsOneWidget);
       expect(find.text('Data'), findsNothing);
       final stamp = tester.getRect(find.text('ATIVO'));
-      final date = tester.getRect(find.text('Desde 12 nov 2026'));
+      final date = tester.getRect(find.text('Desde 12 nov 2026'));
       expect(date.top, greaterThan(stamp.bottom - 1));
     });
 
