@@ -2,7 +2,7 @@
 
 Lista única e sempre atualizada das tarefas que só o Henrique pode fazer (contas, pagamentos, decisões externas, testes com email e telemóvel reais). O lead atualiza este ficheiro no fim de cada feature e sempre que aparece ou fica feita uma tarefa. As concluídas passam para o fim, em "Feito".
 
-Atualizado: 2026-12-10
+Atualizado: 2026-12-11
 
 ## 1. Agora (desbloqueia o próximo trabalho)
 
@@ -31,6 +31,7 @@ Atualizado: 2026-12-10
 - [ ] **Checklist manual da 004a** (8 passos): `docs/features/004-revisao-ficha/05-qa.md`, secção "Checklist manual" (pedido e ficha com sessão real, verificação num telemóvel real, PDF/Excel exportados).
 - [ ] **Checklist manual da 006b** (8 passos): `docs/features/006-pedido-publico/05-qa-006b.md`, secção "Checklist manual" (ofertas, escolher, recusar e prémio num telemóvel real, com duas contas de escritório).
 - [ ] **Checklist manual da 007a** (8 passos): `docs/features/007-apagar-conta/05-qa.md`, secção "Checklist manual". Os passos 2, 5 e 8 (emails de apagamento e link de confirmação) só depois do Brevo e do domínio.
+- [ ] **Checklist manual da 006c** (8 passos): `docs/features/006-pedido-publico/05-qa-006c.md`, secção "Checklist manual" (números, Bloquear pela ficha, suspender e reativar no admin, telemóvel com letra grande).
 - [ ] Dizer ao lead os bugs que aparecerem; são corrigidos antes da feature seguinte.
 
 ## 2b. Decidir agora (sem pressa)

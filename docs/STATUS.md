@@ -1,28 +1,27 @@
 # Estado do projeto
 
-Atualizado: 2026-12-10 (006c: gates 1 a 3 aprovados; servidor e app feitos; QA em curso)
+Atualizado: 2026-12-11 (006c fechada: gate 4 aprovado e integrada no `main`)
 
 ## Agora
 
-- **006c Pedido público: qualidade e limites.** Gates 1, 2 e **3 aprovados a 10/12** (`decisions.md`). **006c1 aplicada e verificada ao vivo** (`20261211120000_006c1_quality_limits.sql`; 20 matrizes verdes; falta só ver a V10, a 1.ª corrida da tarefa: `select * from private.public_request_task_log order by ran_at desc limit 5`). Contrato das RPCs em `docs/features/006-pedido-publico/04-plan-006c.md`. **App da 006c2 feita** (4365c42; 2105 testes verdes; 20 goldens em `test/design_review/006c/`); V10 certa (tarefa a correr de 15 em 15 min, ok). **QA da 006c: PASSA COM RISCOS** (`05-qa-006c.md`; `006c_qa_extra.sql` 14/0/1 ao vivo; 6ea190c). Lead: BUG-2 A, R1 e R2 aceites por agora, R4 ao gate 4. BUG-1 a BUG-3 corrigidos (104dce8; 2110 testes). Polimento feito (`polimento-006c.md`, 495fb11; `DESIGN.md` com a D9). **Em curso:** P1-P12 e P14-P18 do polimento (flutter-dev sonnet, retomado). P13 (frase do sino do fusível, servidor) fica como pendente técnico pequeno. Lead: polimento D1 A (sem aviso quando a oferta volta), D2 A (regra "Datas não se partem" em `AppDates`). A seguir: commit, gate 4 (R4) e PR.
-- **006b Ofertas do pedido público** e **007a Apagar a conta (cliente)**: código, migrações e funções prontos; **gate 4 aprovado a 10/12 e PR #12 integrado no `main`**: as duas features estão fechadas.
-  - 006b: QA PASSA COM RISCOS (reteste 07/12, `docs/features/006-pedido-publico/05-qa-006b.md`); polimento feito (`polimento-006b.md`, 117 goldens em `test/design_review/006b/`); migrações `006b`, `006b2`, `006b3` e `006b4` aplicadas e verificadas ao vivo.
-  - 007a: QA PASSA COM RISCOS (reteste 09/12, `docs/features/007-apagar-conta/05-qa.md`; BUG-1 a BUG-6 corrigidos); polimento feito (`polimento.md`, 90 goldens em `test/design_review/007a/`); migrações `007a`, `007a2` e `007a3` aplicadas e verificadas ao vivo; funções `account-deletion` v1 e `create-client` v6 publicadas; tarefa agendada de 5 em 5 min ativa (pg_cron + pg_net, segredos no Vault).
-- Testes: `flutter test --exclude-tags design-review` 2010 verdes; `flutter analyze` só com os 6 erros antigos de `spike/004_extraction/pdfrx_probe`. Regressão ao vivo (09/12): 001 66/0/1 RISCO, 001de 15, 002 35, 002b 13, 003 44, 003b 11, 003c 15, 004a 61, 004a2 17, 005a 38, 005a extra 12, 006a 42, 006a extra 29/0/1, 006b 43, 006b extra 20/0/2, 006b3 10, 007a 35, 007a extra 11/0/0.
-- Já no `main` antes deste marco: 001 a 004a, 005a, 006a.
-- Uso: último registo (66.º, 09/12) janela nova; ver `docs/usage-log.md`.
+- **006c Pedido público: qualidade e limites: FECHADA.** Gates 1 a 4 aprovados (10 e 11/12, `decisions.md`); PR para o `main` integrado pelo lead a pedido do Henrique (11/12).
+  - Servidor: migração `20261211120000_006c1_quality_limits.sql` aplicada e verificada ao vivo (V1 a V10); tarefas `public-requests-tick` (15 min) e `public-requests-retention` (03:17 UTC) a correr; retenção de 30 dias ativa **[parecer]** (configuração em `private.public_request_ops_config`).
+  - App: números do escritório, Bloquear/Desbloquear pela ficha, página "Pedidos públicos" do admin (mercado, escritórios, fusível, suspender/reativar), sino novo nos três perfis, erro `global_limit`. Polimento aplicado (`polimento-006c.md`, P1-P12 e P14-P18; regra "Datas não se partem" em `AppDates`).
+  - QA: PASSA COM RISCOS (`docs/features/006-pedido-publico/05-qa-006c.md`; BUG-1 a BUG-3 corrigidos). Riscos aceites: R1 (aviso D7 repetido em suspender/reativar/suspender), R2 (painel sem recusas por tipo e mensais), goldens novos do P18 não revistos pelo designer.
+- Testes: `flutter test --exclude-tags design-review` 2113 verdes; `flutter analyze` só com os 6 erros antigos de `spike/004_extraction/pdfrx_probe`. Regressão ao vivo (10/12): 006c1 30/0, 006c extra 14/0/1 RISCO (R1), 006a 42, 006a extra 30/0/0 (K03 resolvido), 006b 43, 006b extra 20/0/2, 006b3 10, 006b5 12, 007a 35, 007a extra 11/0/0, 005a 38, 005a extra 12, 004a 61, 004a2 17, 003 44, 003b 11, 003c 15, 002 35, 002b 13, 001 66/0/1 RISCO, 001de 15. O `006c_qa_extra.sql` não deve correr em :00, :15, :30 nem :45 (cruza-se com a tarefa).
+- No `main`: 001 a 004a, 005a, 006a, 006b, 006c, 007a.
+- Uso: último registo (73.º, 11/12) abaixo de 50%; ver `docs/usage-log.md`.
 
-## Ponto de retoma (chat novo, depois do merge)
+## Ponto de retoma (chat novo)
 
-1. Partir do `main` (PR #12 e PR #13, com o A3 e o A1, integrados a 10/12).
-2. **Próxima feature: decisão do Henrique** (`/feature <ideia>` ou `/ideias`). Roadmap em `docs/business/roadmap.md`. Candidatos já conhecidos:
-   - 006c (pedido público, ronda seguinte): K03 aceite até lá (`06a_qa_extra`), mais fugas do filtro de contactos (número por extenso, "gmail" sem "@") se a moderação por denúncia não chegar.
-   - 007b (apagar contas de mediador e admin, D4 da 007): só se o Henrique quiser.
-   - Eliminação automática ao fim dos 5 anos (007a, D2): depende do parecer jurídico.
-3. Pequenos pendentes técnicos (sem pipeline). **Em curso a 10/12:** A3: migração `006b5` escrita e provada em ROLLBACK (`supabase/migrations/20261210120000_006b5_request_client_email.sql`; teste `006b5_client_email.sql` 12/0; regressão igual) **APLICADA a 10/12** (V1 a V5 certos); parte da app FEITA (1e27167: `RequestDetail.clientEmail`, email por baixo do nome em `request_head.dart` só quando vem). A1 na lista da 006a FEITO a 10/12 (goldens `mediador-lista-*` regenerados; 2014 testes). Restam:
-   - 007a: conta apagada num navegador sem a data guardada vai para Entrar sem explicação (risco baixo, `05-qa.md`).
-   - Feriados de 2029 em diante até ao fim de 2027 (`006b`).
-4. Quando houver Brevo e domínio (`PENDENTES-HENRIQUE.md`): `NOTICE_EMAIL_*`, templates, ramo "apagar" do Magic Link (007a), trocar `APP_URL`/Redirect URLs `localhost:8080`; depois checklists manuais.
+1. Partir do `main` (006c integrada a 11/12).
+2. **Próximo passo recomendado: 006d pequena (sem pipeline completo, um dev de cada vez):**
+   - R4 (Henrique, gate 4: "Fechar ao fim de N dias"): pedido público escolhido cujo acesso a cliente retirou nunca fecha; fechá-lo automaticamente ao fim de N dias na tarefa `public-requests-tick` (supabase-dev opus: migração `.sql`; o lead propõe N, mostra o resumo e aplica).
+   - P13 do polimento: a frase do sino do fusível diz "mais de 20" quando a contagem para em 20 (mesma migração).
+   - Depois: designer (opus) revê os goldens novos de `test/design_review/006c/` (P18) contra `renders/006c/`.
+3. **Outra feature: decisão do Henrique** (`/feature <ideia>`). Candidatos: "Os meus seguros" (área do cliente), painel de admin geral, avisos de documentos a atualizar, 004b com IA (precisa das amostras reais), 007b (fase B), eliminação aos 5 anos (parecer). Roadmap em `docs/business/roadmap.md`, backlog em `docs/business/backlog.md`.
+4. Pequenos pendentes técnicos: 007a (conta apagada num navegador sem a data guardada vai para Entrar sem explicação); feriados de 2029 em diante até ao fim de 2027 (`006b`); R2 da 006c (recusas por tipo e mensais no painel).
+5. Quando houver Brevo e domínio (`PENDENTES-HENRIQUE.md`): `NOTICE_EMAIL_*`, templates, ramo "apagar" do Magic Link (007a), emails da 006c ("oferta nova" e lembretes, D3), trocar `APP_URL`/Redirect URLs `localhost:8080`; depois checklists manuais.
 
 ## Como retomar (chat novo)
 
