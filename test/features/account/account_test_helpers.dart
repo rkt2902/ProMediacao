@@ -8,6 +8,7 @@ import 'package:promediacao/app/connectivity.dart';
 import 'package:promediacao/app/route_builders.dart';
 import 'package:promediacao/features/account/domain/account_deletion_models.dart';
 import 'package:promediacao/features/account/domain/account_deletion_repository.dart';
+import 'package:promediacao/features/auth/application/session_controller.dart';
 import 'package:promediacao/features/auth/data/account_deletion_http_client.dart';
 import 'package:promediacao/features/auth/data/deletion_marker_store.dart';
 import 'package:promediacao/features/auth/data/password_prompt_store.dart';
@@ -208,11 +209,17 @@ Future<AppServices> pumpDeletionApp(
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   final services = AppServices(
     auth: auth,
-    prompts: MemoryPasswordPromptStore(),
+    // Relógio fixo na semana da carência dos dados de teste (6 a 13 dez
+    // 2026): os testes não dependem do dia em que correm.
+    session: SessionController(
+      auth,
+      prompts: MemoryPasswordPromptStore(),
+      deletionMarker: marker ?? MemoryDeletionMarkerStore(),
+      now: () => DateTime.utc(2026, 12, 8, 9),
+    ),
     connectivity: connectivity ?? AppConnectivity(),
     notifications: FakeNotificationsRepository(),
     accountDeletion: repo,
-    deletionMarker: marker ?? MemoryDeletionMarkerStore(),
     deletionSignal: signal ?? AccountDeletionSignal(),
   );
   await tester.pumpWidget(

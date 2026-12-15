@@ -25,9 +25,12 @@ abstract final class MediatorStatsCopy {
   static const labelConfirmed = 'Confirmadas';
   static const labelAbove = 'Acima do máximo';
   static const labelMedian = 'Tempo mediano';
-  static String ofGiven(int n) => 'de $n dadas';
-  static String ofChosen(int n) => 'de $n escolhidas';
-  static String ofConfirmed(int n) => 'de $n confirmadas';
+  static String ofGiven(int n) =>
+      n == 1 ? 'de\u00A01\u00A0dada' : 'de\u00A0$n\u00A0dadas';
+  static String ofChosen(int n) =>
+      n == 1 ? 'de\u00A01\u00A0escolhida' : 'de\u00A0$n\u00A0escolhidas';
+  static String ofConfirmed(int n) =>
+      n == 1 ? 'de\u00A01\u00A0confirmada' : 'de\u00A0$n\u00A0confirmadas';
   static const medianSupport = 'do resumo aberto à oferta enviada';
   static const medianNoOffers = 'sem ofertas no período';
   static const medianNoData = 'sem dados suficientes';

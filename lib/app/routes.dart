@@ -15,6 +15,8 @@ abstract final class AppRoutes {
   /// 006c: "Pedidos públicos" do admin (a partir da Plataforma).
   /// `?secao=limites` abre a página em "Limites e tarefa agendada" (os
   /// avisos do fusível e do limite de consultas levam aqui).
+  /// Notificações do admin em ecrã inteiro (compacto; o sino abre-a).
+  static const adminNotifications = '/admin/notificacoes';
   static const adminPublicRequests = '/admin/pedidos-publicos';
   static const adminLimitsSection = 'limites';
   static const adminPublicLimits =

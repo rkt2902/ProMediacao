@@ -205,8 +205,10 @@ class _AdminPublicPageState extends State<AdminPublicPage> {
         final online = services.connectivity.online;
         return AdminFrame(
           tabLabel: AdminCopy.tab,
-          backLabel: AdminPublicCopy.back,
-          onBack: _toPlatform,
+          // Sem permissão o botão da página já leva ao sítio certo: o voltar
+          // da moldura repetiria o mesmo destino.
+          backLabel: c.forbidden ? null : AdminPublicCopy.back,
+          onBack: c.forbidden ? null : _toPlatform,
           banner: OfflineBar(
             visible: !online,
             message: AdminPublicCopy.offlineBar(c.loadedAt),
@@ -1010,6 +1012,7 @@ class _Forbidden extends StatelessWidget {
       AppRole.cliente => (AdminPublicCopy.forbiddenClient, AppRoutes.client),
       _ => (AdminPublicCopy.back, AppRoutes.admin),
     };
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,

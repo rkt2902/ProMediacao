@@ -57,6 +57,9 @@ Future<PageHarness> pumpPage(
   double textScale = 1.0,
   void Function(AppServices services)? beforePump,
   bool settle = true,
+
+  /// Página real no lugar do marcador 'NOTIFICAÇÕES' (sino em compacto).
+  Widget? notificationsPage,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -88,7 +91,7 @@ Future<PageHarness> pumpPage(
       ),
       GoRoute(
         path: AppRoutes.mediatorNotifications,
-        builder: (_, _) => const Text('NOTIFICAÇÕES'),
+        builder: (_, _) => notificationsPage ?? const Text('NOTIFICAÇÕES'),
       ),
       GoRoute(
         path: AppRoutes.mediatorClientPattern,

@@ -10,10 +10,12 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/widgets.dart' show Size;
+import 'package:flutter/widgets.dart'
+    show Axis, Scrollable, ScrollableState, Size;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:promediacao/features/admin/domain/admin_public_models.dart';
 import 'package:promediacao/features/mediator/presentation/client_file_page.dart';
+import 'package:promediacao/features/notifications/presentation/mediator_notifications_page.dart';
 import 'package:promediacao/features/mediator/presentation/stats_copy.dart';
 import 'package:promediacao/features/requests/domain/office_stats_models.dart';
 
@@ -123,6 +125,11 @@ FakeNotificationsRepository _mediatorBell() => FakeNotificationsRepository([
     '3 novos pedidos públicos nos seus tipos e distritos',
   ),
   _n(
+    'm4',
+    AppNotification.kindConfirmReminder,
+    'Pedido por confirmar até 10 dez 2026: Automóvel, Braga',
+  ),
+  _n(
     'm3',
     AppNotification.kindOfficeReactivated,
     'A receção de pedidos públicos foi reativada pela administração',
@@ -151,6 +158,20 @@ FakeNotificationsRepository _clientBell() => FakeNotificationsRepository([
     objectId: 'pr1',
   ),
   _n(
+    'c4',
+    AppNotification.kindChooseReminder,
+    'Último dia para escolher uma oferta: Automóvel',
+    objectType: AppNotification.objectPublicRequest,
+    objectId: 'pr1',
+  ),
+  _n(
+    'c5',
+    AppNotification.kindChooseReminder,
+    'Escolha uma oferta até 19 dez 2026: Automóvel',
+    objectType: AppNotification.objectPublicRequest,
+    objectId: 'pr1',
+  ),
+  _n(
     'c3',
     AppNotification.kindPublicEnded,
     'O seu pedido público terminou sem ofertas: Automóvel',
@@ -169,6 +190,11 @@ FakeNotificationsRepository _adminBell() => FakeNotificationsRepository([
     body:
         'As publicações novas são recusadas até a contagem da última hora '
         'baixar.',
+  ),
+  _n(
+    'a3',
+    AppNotification.kindReadLimit,
+    'Ribeira Seguros atingiu o limite de consultas (300 por hora)',
   ),
   _n(
     'a2',
@@ -376,6 +402,19 @@ void _polish() {
       settle: false,
     );
     await tester.pump(const Duration(milliseconds: 200));
+    // Página inteira sem `pumpAndSettle` (o esqueleto pulsa sem parar).
+    var extra = 0.0;
+    for (final sc in tester.stateList<ScrollableState>(
+      find.byType(Scrollable),
+    )) {
+      if (sc.position.axis == Axis.vertical &&
+          sc.position.maxScrollExtent > extra) {
+        extra = sc.position.maxScrollExtent;
+      }
+    }
+    final view = tester.view.physicalSize;
+    tester.view.physicalSize = Size(view.width, view.height + extra);
+    await tester.pump(const Duration(milliseconds: 200));
     await shoot(tester, 'numeros-a-carregar-telemovel');
     o.release.complete();
     await tester.pumpAndSettle();
@@ -414,6 +453,7 @@ void _polish() {
         notifications: _mediatorBell(),
         size: size,
         textScale: scale,
+        notificationsPage: const MediatorNotificationsPage(),
       );
       await _tap(tester, find.byType(NotificationBell));
       await _shot(tester, 'sino-mediador-${v.key}');
@@ -441,6 +481,7 @@ void _polish() {
         textScale: scale,
         notifications: _adminBell(),
         page: AdminHomePage(repository: repo),
+        withRouter: true,
       );
       await _tap(tester, find.byType(NotificationBell));
       await _shot(tester, 'sino-admin-${v.key}');
@@ -462,5 +503,15 @@ void _polish() {
     );
     await pumpAdminPublic(tester, repo);
     await _shot(tester, 'admin-sem-permissao-desktop');
+  }, skip: skipReview);
+
+  testWidgets('admin-sem-permissao-mediador-desktop', (tester) async {
+    await prepare(tester, const Size(1280, 800), 1.0);
+    final repo = _repo();
+    repo.failNext['publicOverview'] = const AdminFailure(
+      AdminFailureKind.forbidden,
+    );
+    await pumpAdminPublic(tester, repo, session: mediatorSession);
+    await _shot(tester, 'admin-sem-permissao-mediador-desktop');
   }, skip: skipReview);
 }

@@ -136,7 +136,12 @@ class _PublicRequestsListPageState extends State<PublicRequestsListPage> {
           onBack: () => goTo(context, AppRoutes.mediator),
           banner: OfflineBar(
             visible: !online,
-            message: MediatorPublicCopy.offlineList(c.loadedAt),
+            message:
+                (_stats != null &&
+                    (c.load != PublicListLoad.notEnabled ||
+                        _offers!.items.isNotEmpty))
+                ? MediatorPublicCopy.offlineListWithNumbers(c.loadedAt)
+                : MediatorPublicCopy.offlineList(c.loadedAt),
           ),
           colophon: const SessionColophon(),
           child: Padding(
@@ -194,30 +199,40 @@ class _PublicRequestsListPageState extends State<PublicRequestsListPage> {
             ),
           ),
         ],
-        if (enabled && !suspended && settingsKnown && names.isNotEmpty) ...[
+        if (enabled && settingsKnown && names.isNotEmpty) ...[
           const SizedBox(height: AppSpace.s8),
           Text(
             '${_join(names)} · ${_join(districts)}',
             style: AppType.registo.copyWith(color: AppColors.tintaMedia),
           ),
-          const SizedBox(height: AppSpace.s8),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextAction(
-              label: MediatorPublicCopy.listChange,
-              onPressed: online ? _adhesion : null,
+          if (!suspended) ...[
+            const SizedBox(height: AppSpace.s8),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextAction(
+                label: MediatorPublicCopy.listChange,
+                onPressed: online ? _adhesion : null,
+              ),
             ),
-          ),
+          ],
         ],
         const SizedBox(height: AppSpace.s32),
         if (suspended)
-          InlineNotice(
-            icon: Icons.block,
-            message: MediatorStatsCopy.suspendedTitle,
-            detail: MediatorStatsCopy.suspendedBody(
-              _stats!.suspension.suspendedAt,
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: AppSize.larguraLeitura,
+              ),
+              child: InlineNotice(
+                icon: Icons.block,
+                message: MediatorStatsCopy.suspendedTitle,
+                detail: MediatorStatsCopy.suspendedBody(
+                  _stats!.suspension.suspendedAt,
+                ),
+                messageIsHeader: true,
+              ),
             ),
-            messageIsHeader: true,
           )
         else if (!enabled)
           _notEnabled(online)

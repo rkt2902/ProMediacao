@@ -530,7 +530,7 @@ begin
   v_t := v_t || ' criados=' || (select count(*) from public.public_requests where client_id = v_c8)
       || ' cont=' || pg_temp.qa6c_cnt('limit_global_publish', null)
       || ' ADM=' || (select count(*) from public.notifications where recipient_id = v_adm and kind = 'limite_global'
-                     and title = 'Publicações paradas pelo limite global: mais de '
+                     and title = 'Publicações paradas pelo limite global: '
                                  || (select fuse_publish_per_hour from private.public_request_ops_config where id) || ' na última hora');
   perform pg_temp.qa6c_act(v_adm);
   select v_t || ' ' || format('%s/%s', x.publish_stopped_since = now(), x.publish_refused_last_hour) into v_t
@@ -557,7 +557,7 @@ begin
   reset role;
   v_t := v_t || ' cont=' || pg_temp.qa6c_cnt('limit_global_register', null)
       || ' ADM=' || (select count(*) from public.notifications where recipient_id = v_adm and kind = 'limite_global'
-                     and title like 'Registos parados pelo limite global: mais de % na última hora');
+                     and title like 'Registos parados pelo limite global: % na última hora');
   update private.public_request_ops_config set fuse_register_per_hour = 100000 where id;
   set local role service_role;
   v_t := v_t || ' ' || public.claim_register_slot('email', md5(v_tag || 'g4') || md5(v_tag || 'g4x'));
