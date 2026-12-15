@@ -1,10 +1,10 @@
 # Estado do projeto
 
-Atualizado: 2026-12-15 (006d: migração aplicada; goldens em correção)
+Atualizado: 2026-12-15 (006d pronta; gate 4 em PR)
 
 ## Agora
 
-- **006d (em curso, 15/12):** migração `20261215120000_006d_close_stale_chosen.sql` **aplicada** (OK do Henrique, A) e verificada ao vivo (W1 a W5; `006d_qa.sql` 9/0, 006c1 30/0 com F01/G01 acertados, 006c extra 14/0/1). Goldens do P18: P19 a P32 corrigidos (flutter-dev sonnet; P29 A, P24 A, P31 feito); teste da 007a com data fixa (13/12) corrigido; 2113 testes verdes. Em curso: designer relê os goldens; flutter-dev desarma outras datas fixas nos testes (16 a 20/12). Depois: o lead corre os testes e abre o PR da 006d para o gate 4.
+- **006d (15/12): à espera do gate 4 (PR para o `main`).** Migração `20261215120000_006d_close_stale_chosen.sql` aplicada (OK do Henrique, A) e verificada ao vivo (W1 a W5; `006d_qa.sql` 9/0, 006c1 30/0, 006c extra 14/0/1). Goldens do P18 aprovados pelo designer depois de P19 a P35 (flutter-dev sonnet; P29 A, P24 A). Teste da 007a com data fixa corrigido; suíte verde também com o relógio em 15/01/2027. 2113 testes verdes; `flutter analyze` só com os 6 do spike.
 - **006c Pedido público: qualidade e limites: FECHADA.** Gates 1 a 4 aprovados (10 e 11/12, `decisions.md`); PR para o `main` integrado pelo lead a pedido do Henrique (11/12).
   - Servidor: migração `20261211120000_006c1_quality_limits.sql` aplicada e verificada ao vivo (V1 a V10); tarefas `public-requests-tick` (15 min) e `public-requests-retention` (03:17 UTC) a correr; retenção de 30 dias ativa **[parecer]** (configuração em `private.public_request_ops_config`).
   - App: números do escritório, Bloquear/Desbloquear pela ficha, página "Pedidos públicos" do admin (mercado, escritórios, fusível, suspender/reativar), sino novo nos três perfis, erro `global_limit`. Polimento aplicado (`polimento-006c.md`, P1-P12 e P14-P18; regra "Datas não se partem" em `AppDates`).
@@ -15,11 +15,8 @@ Atualizado: 2026-12-15 (006d: migração aplicada; goldens em correção)
 
 ## Ponto de retoma (chat novo)
 
-1. Partir do `main` (006c integrada a 11/12).
-2. **Próximo passo recomendado: 006d pequena (sem pipeline completo, um dev de cada vez):**
-   - R4 (Henrique, gate 4: "Fechar ao fim de N dias"): pedido público escolhido cujo acesso a cliente retirou nunca fecha; fechá-lo automaticamente ao fim de N dias na tarefa `public-requests-tick` (supabase-dev opus: migração `.sql`; o lead propõe N, mostra o resumo e aplica).
-   - P13 do polimento: a frase do sino do fusível diz "mais de 20" quando a contagem para em 20 (mesma migração).
-   - Depois: designer (opus) revê os goldens novos de `test/design_review/006c/` (P18) contra `renders/006c/`.
+1. Partir do `main` (006c integrada a 11/12; 006d no PR do gate 4 até ser integrada).
+2. **Gate 4 da 006d:** o Henrique aprova o PR do branch `ccr-e3efb240-3iqnn3` para o `main`; o lead faz o merge e recomeça o branch do `main`. (Feita: R4 com N = 30, P13, goldens do P18 e P19 a P35.)
 3. **Outra feature: decisão do Henrique** (`/feature <ideia>`). Candidatos: "Os meus seguros" (área do cliente), painel de admin geral, avisos de documentos a atualizar, 004b com IA (precisa das amostras reais), 007b (fase B), eliminação aos 5 anos (parecer). Roadmap em `docs/business/roadmap.md`, backlog em `docs/business/backlog.md`.
 4. Pequenos pendentes técnicos: 007a (conta apagada num navegador sem a data guardada vai para Entrar sem explicação); feriados de 2029 em diante até ao fim de 2027 (`006b`); R2 da 006c (recusas por tipo e mensais no painel).
 5. Quando houver Brevo e domínio (`PENDENTES-HENRIQUE.md`): `NOTICE_EMAIL_*`, templates, ramo "apagar" do Magic Link (007a), emails da 006c ("oferta nova" e lembretes, D3), trocar `APP_URL`/Redirect URLs `localhost:8080`; depois checklists manuais.

@@ -64,12 +64,36 @@ class _AdminNotificationsPageState extends State<AdminNotificationsPage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Semantics(
-                header: true,
-                child: Text(
-                  NotificationsCopy.title,
-                  style: AppType.tituloPara(bp),
-                ),
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.end,
+                spacing: AppSpace.s12,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      NotificationsCopy.title,
+                      style: AppType.tituloPara(bp),
+                    ),
+                  ),
+                  Builder(
+                    builder: (context) {
+                      final summary = notificationsSummary(controller);
+                      return summary == null
+                          ? const SizedBox.shrink()
+                          : Padding(
+                              padding: const EdgeInsets.only(
+                                bottom: AppSpace.s8,
+                              ),
+                              child: Text(
+                                summary,
+                                style: AppType.registo.copyWith(
+                                  color: AppColors.tintaMedia,
+                                ),
+                              ),
+                            );
+                    },
+                  ),
+                ],
               ),
               const SizedBox(height: AppSpace.s24),
               NotificationsBody(

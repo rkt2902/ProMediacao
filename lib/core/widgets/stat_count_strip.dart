@@ -115,32 +115,42 @@ class StatCountStrip extends StatelessWidget {
       children: [
         for (var r = 0; r < rows.length; r++) ...[
           if (r > 0) const AppRule(),
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (var i = 0; i < perRow; i++)
-                  Expanded(
-                    child: i >= rows[r].length
-                        ? const SizedBox.shrink()
-                        : DecoratedBox(
-                            decoration: BoxDecoration(
-                              border: i == 0 ? null : const Border(left: _rule),
-                            ),
-                            child: Padding(
-                              padding: EdgeInsetsDirectional.only(
-                                start: i == 0 ? 0 : AppSpace.s24,
-                                end: AppSpace.s12,
-                                top: AppSpace.s24,
-                                bottom: AppSpace.s24,
+          // Uma célula sozinha na linha (a 5.ª no médio): desenho de linha,
+          // como na faixa empilhada.
+          if (rows[r].length == 1 && perRow > 1)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpace.s24),
+              child: _cell(context, rows[r][0], row: true),
+            )
+          else
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = 0; i < perRow; i++)
+                    Expanded(
+                      child: i >= rows[r].length
+                          ? const SizedBox.shrink()
+                          : DecoratedBox(
+                              decoration: BoxDecoration(
+                                border: i == 0
+                                    ? null
+                                    : const Border(left: _rule),
                               ),
-                              child: _cell(context, rows[r][i]),
+                              child: Padding(
+                                padding: EdgeInsetsDirectional.only(
+                                  start: i == 0 ? 0 : AppSpace.s24,
+                                  end: AppSpace.s12,
+                                  top: AppSpace.s24,
+                                  bottom: AppSpace.s24,
+                                ),
+                                child: _cell(context, rows[r][i]),
+                              ),
                             ),
-                          ),
-                  ),
-              ],
+                    ),
+                ],
+              ),
             ),
-          ),
         ],
       ],
     );

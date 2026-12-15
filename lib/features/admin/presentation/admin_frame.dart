@@ -52,6 +52,23 @@ class _AdminFrameState extends State<AdminFrame> {
     AppScope.of(context).notifications.refreshCount();
   }
 
+  /// Mediador ou cliente no endereço do admin: o sino é o do próprio perfil.
+  Future<void> _foreignBell(AppRole role) async {
+    final mediator = role == AppRole.mediador;
+    if (AppBreakpoints.fromContext(context) == Breakpoint.compacto) {
+      context.go(
+        mediator
+            ? AppRoutes.mediatorNotifications
+            : AppRoutes.clientNotifications,
+      );
+      return;
+    }
+    if (_panelOpen) return;
+    setState(() => _panelOpen = true);
+    await showNotificationsPanel(context, mediator: mediator);
+    if (mounted) setState(() => _panelOpen = false);
+  }
+
   Future<void> _bell() async {
     if (widget.notificationsScreen) {
       context.go(AppRoutes.admin);
@@ -85,7 +102,7 @@ class _AdminFrameState extends State<AdminFrame> {
                   : 'Os meus dados'),
         accountName: foreign ? accountNameFor(session) : null,
         onSignOut: services.session.signOut,
-        onNotifications: foreign ? null : _bell,
+        onNotifications: foreign ? () => _foreignBell(role!) : _bell,
         unreadNotifications: services.notifications.unread,
         notificationsOpen: _panelOpen || widget.notificationsScreen,
         backLabel: widget.backLabel,
