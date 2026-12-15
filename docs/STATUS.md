@@ -1,9 +1,10 @@
 # Estado do projeto
 
-Atualizado: 2026-12-11 (006c fechada: gate 4 aprovado e integrada no `main`)
+Atualizado: 2026-12-15 (006d pequena em curso)
 
 ## Agora
 
+- **006d (em curso, 15/12):** branch recomeçado do `main`. Em paralelo: supabase-dev (opus) escreve `supabase/migrations/20261215120000_006d_close_stale_chosen.sql` (R4: fechar ao fim de N dias, N proposto 30 em `private.public_request_ops_config`; P13: frase do fusível) e o teste ao vivo; designer (opus) revê os goldens do P18 (secção nova em `polimento-006c.md`). A seguir: o lead mostra o resumo da migração ao Henrique, aplica, verifica ao vivo e regista; correções dos goldens (flutter-dev sonnet) se houver.
 - **006c Pedido público: qualidade e limites: FECHADA.** Gates 1 a 4 aprovados (10 e 11/12, `decisions.md`); PR para o `main` integrado pelo lead a pedido do Henrique (11/12).
   - Servidor: migração `20261211120000_006c1_quality_limits.sql` aplicada e verificada ao vivo (V1 a V10); tarefas `public-requests-tick` (15 min) e `public-requests-retention` (03:17 UTC) a correr; retenção de 30 dias ativa **[parecer]** (configuração em `private.public_request_ops_config`).
   - App: números do escritório, Bloquear/Desbloquear pela ficha, página "Pedidos públicos" do admin (mercado, escritórios, fusível, suspender/reativar), sino novo nos três perfis, erro `global_limit`. Polimento aplicado (`polimento-006c.md`, P1-P12 e P14-P18; regra "Datas não se partem" em `AppDates`).
