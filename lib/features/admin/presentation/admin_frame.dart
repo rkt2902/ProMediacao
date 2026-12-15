@@ -5,7 +5,9 @@ import '../../../app/app_scope.dart';
 import '../../../app/routes.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/widgets/widgets.dart';
+import '../../auth/domain/auth_models.dart';
 import '../../auth/presentation/session_colophon.dart';
+import '../../mediator/presentation/mediator_copy.dart';
 import '../../notifications/presentation/notifications_panel.dart';
 
 /// Moldura dos ecrãs do admin (006c): `PageFrame` com o sino de
@@ -68,12 +70,22 @@ class _AdminFrameState extends State<AdminFrame> {
   @override
   Widget build(BuildContext context) {
     final services = AppScope.of(context);
+    final session = services.session.session;
+    final role = session?.role;
+    // Mediador ou cliente no endereço do admin: o separador do próprio
+    // perfil e sem o sino do admin (a página não diz que é do admin).
+    final foreign = role == AppRole.mediador || role == AppRole.cliente;
     return ListenableBuilder(
       listenable: services.notifications,
       builder: (context, _) => PageFrame(
-        tabLabel: widget.tabLabel,
+        tabLabel: !foreign
+            ? widget.tabLabel
+            : (role == AppRole.mediador
+                  ? (session?.officeName ?? MediatorCopy.fallbackOffice)
+                  : 'Os meus dados'),
+        accountName: foreign ? accountNameFor(session) : null,
         onSignOut: services.session.signOut,
-        onNotifications: _bell,
+        onNotifications: foreign ? null : _bell,
         unreadNotifications: services.notifications.unread,
         notificationsOpen: _panelOpen || widget.notificationsScreen,
         backLabel: widget.backLabel,
