@@ -6,6 +6,7 @@ abstract final class NotificationsCopy {
   static const close = 'Fechar';
   static const backToRequests = 'Os meus pedidos';
   static const backToClients = 'Clientes';
+  static const backToPlatform = 'Plataforma';
   static const unreadMark = 'Por ler';
   static const allRead = 'Todas lidas';
   static String unreadCount(int n) => '$n por ler';

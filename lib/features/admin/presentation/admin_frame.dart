@@ -1,6 +1,9 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_scope.dart';
+import '../../../app/routes.dart';
+import '../../../core/design/tokens.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../auth/presentation/session_colophon.dart';
 import '../../notifications/presentation/notifications_panel.dart';
@@ -8,8 +11,8 @@ import '../../notifications/presentation/notifications_panel.dart';
 /// Moldura dos ecrãs do admin (006c): `PageFrame` com o sino de
 /// notificações à esquerda de "Sair". É a única forma de o aviso do fusível
 /// e do limite de consultas chegar sem o admin abrir a página. O sino abre a
-/// folha lateral em todos os tamanhos (o admin é desktop e um tamanho
-/// pequeno).
+/// folha lateral em médio/largo e o ecrã inteiro
+/// [AppRoutes.adminNotifications] em compacto (como no mediador e no cliente).
 class AdminFrame extends StatefulWidget {
   const AdminFrame({
     super.key,
@@ -18,6 +21,7 @@ class AdminFrame extends StatefulWidget {
     this.backLabel,
     this.onBack,
     this.banner,
+    this.notificationsScreen = false,
   });
 
   final Widget child;
@@ -25,6 +29,9 @@ class AdminFrame extends StatefulWidget {
   final String? backLabel;
   final VoidCallback? onBack;
   final Widget? banner;
+
+  /// Este é o ecrã de notificações: o sino aparece aberto e fecha-o.
+  final bool notificationsScreen;
 
   @override
   State<AdminFrame> createState() => _AdminFrameState();
@@ -44,6 +51,14 @@ class _AdminFrameState extends State<AdminFrame> {
   }
 
   Future<void> _bell() async {
+    if (widget.notificationsScreen) {
+      context.go(AppRoutes.admin);
+      return;
+    }
+    if (AppBreakpoints.fromContext(context) == Breakpoint.compacto) {
+      context.go(AppRoutes.adminNotifications);
+      return;
+    }
     if (_panelOpen) return;
     setState(() => _panelOpen = true);
     await showNotificationsPanel(context, admin: true);
@@ -60,7 +75,7 @@ class _AdminFrameState extends State<AdminFrame> {
         onSignOut: services.session.signOut,
         onNotifications: _bell,
         unreadNotifications: services.notifications.unread,
-        notificationsOpen: _panelOpen,
+        notificationsOpen: _panelOpen || widget.notificationsScreen,
         backLabel: widget.backLabel,
         onBack: widget.onBack,
         banner: widget.banner,

@@ -214,8 +214,6 @@ class NotificationRow extends StatelessWidget {
                           style: AppType.corpoPequeno.copyWith(
                             color: AppColors.tintaMedia,
                           ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
                         ),
                       ],
                       const SizedBox(height: AppSpace.s4),

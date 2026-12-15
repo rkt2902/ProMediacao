@@ -74,11 +74,14 @@ class StatCountStrip extends StatelessWidget {
         builder: (context, box) {
           final n = cells.length;
           final min = minColumn * scale;
+          final bp = AppBreakpoints.of(MediaQuery.sizeOf(context).width);
           var perRow = 1;
-          if (n > 0 && box.maxWidth / n >= min) {
+          if (bp == Breakpoint.compacto || n == 0) {
+            perRow = 1;
+          } else if (bp == Breakpoint.medio && n == 5) {
+            perRow = box.maxWidth / 4 >= min ? 4 : 1;
+          } else if (box.maxWidth / n >= min) {
             perRow = n;
-          } else if (n == 5 && box.maxWidth / 4 >= min) {
-            perRow = 4;
           }
           if (perRow == 1) return _stacked(context);
           return _columns(context, perRow);
@@ -196,8 +199,13 @@ class StatCountStrip extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    minWidth: AppSpace.s72 + AppSpace.s32,
+                  constraints: BoxConstraints(
+                    minWidth:
+                        (AppSpace.s72 + AppSpace.s32) *
+                        math.max(
+                          1.0,
+                          MediaQuery.textScalerOf(context).scale(1),
+                        ),
                   ),
                   child: number,
                 ),

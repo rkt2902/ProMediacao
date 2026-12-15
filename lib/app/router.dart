@@ -600,6 +600,11 @@ GoRouter buildRouter(
         pageBuilder: (c, s) =>
             fadePage(c, s, Builder(builder: builders.adminHome)),
         routes: [
+          GoRoute(
+            path: 'notificacoes',
+            pageBuilder: (c, s) =>
+                fadePage(c, s, Builder(builder: builders.adminNotifications)),
+          ),
           // 006c: "Pedidos públicos" (admin). `?secao=limites` abre-a em
           // "Limites e tarefa agendada" (avisos do sino).
           GoRoute(

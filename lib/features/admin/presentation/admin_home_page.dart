@@ -191,17 +191,28 @@ class _AdminHomePageState extends State<AdminHomePage> {
                   AdminPublicCopy.entrySupport(o.officesAdhering, o.published),
                   style: AppType.corpo.copyWith(color: AppColors.tintaMedia),
                 ));
-    final text = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Semantics(
-          header: true,
-          child: Text(AdminPublicCopy.entryTitle, style: AppType.corpoForte),
-        ),
-        if (support != null) ...[const SizedBox(height: AppSpace.s4), support],
-      ],
+    final title = Semantics(
+      header: true,
+      child: Text(AdminPublicCopy.entryTitle, style: AppType.corpoForte),
     );
+    final text = compact
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              title,
+              if (support != null) ...[
+                const SizedBox(height: AppSpace.s4),
+                support,
+              ],
+            ],
+          )
+        : Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: AppSpace.s16,
+            runSpacing: AppSpace.s4,
+            children: [title, ?support],
+          );
     final action = TextAction(
       label: AdminPublicCopy.entryView,
       icon: Icons.arrow_forward,

@@ -154,11 +154,12 @@ class OfficeStatsGroup extends StatelessWidget {
   }
 
   List<Widget> _notes(OfficeStats s, TextStyle style) {
-    final first = s.offers > 0 && s.fewData
-        ? MediatorStatsCopy.fewData(s.offers)
-        : MediatorStatsCopy.countsNote;
     return [
-      for (final (i, t) in [first, MediatorStatsCopy.rule30].indexed) ...[
+      for (final (i, t) in [
+        if (s.offers > 0 && s.fewData) MediatorStatsCopy.fewData(s.offers),
+        MediatorStatsCopy.countsNote,
+        MediatorStatsCopy.rule30,
+      ].indexed) ...[
         if (i > 0) const SizedBox(height: AppSpace.s8),
         Align(
           alignment: AlignmentDirectional.centerStart,

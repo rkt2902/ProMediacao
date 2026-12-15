@@ -168,6 +168,11 @@ abstract final class MediatorPublicCopy {
       ? 'Sem ligação à internet. A lista pode não estar atualizada.'
       : 'Sem ligação à internet. Está a ver a lista carregada às '
             '${AppDates.time(at)}; pode não estar atualizada.';
+  static String offlineListWithNumbers(DateTime? at) => at == null
+      ? 'Sem ligação à internet. A lista e os números podem não estar '
+            'atualizados.'
+      : 'Sem ligação à internet. Está a ver os números e as ofertas '
+            'carregados às ${AppDates.time(at)}; podem não estar atualizados.';
   static String offlineSummary(DateTime? at) => at == null
       ? 'Sem ligação à internet. O resumo pode não estar atualizado.'
       : 'Sem ligação à internet. Está a ver o resumo carregado às '

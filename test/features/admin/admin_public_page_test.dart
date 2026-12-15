@@ -6,7 +6,10 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:promediacao/app/routes.dart';
+import 'package:promediacao/features/notifications/presentation/admin_notifications_page.dart';
 import 'package:promediacao/app/app_scope.dart';
 import 'package:promediacao/app/connectivity.dart';
 import 'package:promediacao/core/design/app_theme.dart';
@@ -53,39 +56,65 @@ Future<AppConnectivity> pumpAdminPublic(
   bool settle = true,
   Widget? page,
   FakeNotificationsRepository? notifications,
+  AppSession? session,
+
+  /// Com router: o sino em compacto abre o ecrã de notificações do admin.
+  bool withRouter = false,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final connectivity = AppConnectivity();
   final services = AppServices(
-    auth: FakeAuthRepository(session: _admin),
+    auth: FakeAuthRepository(session: session ?? _admin),
     connectivity: connectivity,
     notifications: notifications ?? FakeNotificationsRepository(),
   );
   await services.session.start();
-  await tester.pumpWidget(
-    MaterialApp(
-      theme: AppTheme.light(),
-      debugShowCheckedModeBanner: false,
-      builder: (context, child) => AppScope(
-        services: services,
-        child: MediaQuery(
-          data: MediaQuery.of(
-            context,
-          ).copyWith(textScaler: TextScaler.linear(textScale)),
-          child: child!,
+  final home = Scaffold(
+    body:
+        page ??
+        AdminPublicPage(
+          repository: repo,
+          now: () => DateTime(2026, 12, 10, 15, 4),
         ),
-      ),
-      home: Scaffold(
-        body:
-            page ??
-            AdminPublicPage(
-              repository: repo,
-              now: () => DateTime(2026, 12, 10, 15, 4),
-            ),
-      ),
+  );
+  Widget scoped(BuildContext context, Widget? child) => AppScope(
+    services: services,
+    child: MediaQuery(
+      data: MediaQuery.of(
+        context,
+      ).copyWith(textScaler: TextScaler.linear(textScale)),
+      child: child!,
     ),
+  );
+  await tester.pumpWidget(
+    withRouter
+        ? MaterialApp.router(
+            theme: AppTheme.light(),
+            debugShowCheckedModeBanner: false,
+            builder: scoped,
+            routerConfig: GoRouter(
+              routes: [
+                GoRoute(path: '/', builder: (_, _) => home),
+                GoRoute(
+                  path: AppRoutes.adminNotifications,
+                  builder: (_, _) =>
+                      const Scaffold(body: AdminNotificationsPage()),
+                ),
+                GoRoute(
+                  path: AppRoutes.admin,
+                  builder: (_, _) => const Text('PLATAFORMA'),
+                ),
+              ],
+            ),
+          )
+        : MaterialApp(
+            theme: AppTheme.light(),
+            debugShowCheckedModeBanner: false,
+            builder: scoped,
+            home: home,
+          ),
   );
   if (settle) {
     await tester.pumpAndSettle();

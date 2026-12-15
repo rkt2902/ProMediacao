@@ -4,6 +4,7 @@ import '../features/account/presentation/deletion_cancel_link_page.dart';
 import '../features/account/presentation/delete_account_page.dart';
 import '../features/account/presentation/grace_page.dart';
 import '../features/admin/presentation/admin_home_page.dart';
+import '../features/notifications/presentation/admin_notifications_page.dart';
 import '../features/admin/presentation/admin_public_page.dart';
 import '../features/auth/presentation/public_registration_page.dart';
 import '../features/client_requests/presentation/client_new_request_page.dart';
@@ -96,6 +97,7 @@ class RouteBuilders {
     this.adminHome = _admin,
     this.adminPublicRequests = _adminPublic,
     this.adminPublicLimits = _adminPublicLimits,
+    this.adminNotifications = _adminNotifications,
     this.mediatorHome = _mediator,
     this.clientHome = _client,
     this.consent = _consent,
@@ -135,6 +137,9 @@ class RouteBuilders {
   /// 006c: "Pedidos públicos" do admin, e a mesma página em "Limites".
   final WidgetBuilder adminPublicRequests;
   final WidgetBuilder adminPublicLimits;
+
+  /// Notificações do admin em ecrã inteiro (compacto).
+  final WidgetBuilder adminNotifications;
   final WidgetBuilder mediatorHome;
 
   /// Ecrã inicial do cliente (`/cliente`): "Os meus pedidos" desde a 002.
@@ -252,6 +257,8 @@ class RouteBuilders {
   static Widget _adminPublic(BuildContext c) => const AdminPublicPage();
   static Widget _adminPublicLimits(BuildContext c) =>
       const AdminPublicPage(scrollToLimits: true);
+  static Widget _adminNotifications(BuildContext c) =>
+      const AdminNotificationsPage();
   static Widget _mediator(BuildContext c) => const MediatorHomePage();
   static Widget _consent(BuildContext c, String id) => ConsentPage(grantId: id);
   static Widget _sharing(BuildContext c) => const ClientHomePage();
