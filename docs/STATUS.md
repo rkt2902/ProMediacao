@@ -16,7 +16,7 @@ Atualizado: 2026-12-15 (006d pronta; gate 4 em PR)
 ## Ponto de retoma (chat novo)
 
 1. Partir do `main` (006c integrada a 11/12; 006d no PR do gate 4 até ser integrada).
-2. **Gate 4 da 006d:** o Henrique aprova o PR do branch `ccr-e3efb240-3iqnn3` para o `main`; o lead faz o merge e recomeça o branch do `main`. (Feita: R4 com N = 30, P13, goldens do P18 e P19 a P35.)
+2. **Gate 4 da 006d:** o Henrique aprova o PR #15 (branch `ccr-e3efb240-3iqnn3` para o `main`); o lead faz o merge e recomeça o branch do `main`. (Feita: R4 com N = 30, P13, goldens do P18 e P19 a P35.)
 3. **Outra feature: decisão do Henrique** (`/feature <ideia>`). Candidatos: "Os meus seguros" (área do cliente), painel de admin geral, avisos de documentos a atualizar, 004b com IA (precisa das amostras reais), 007b (fase B), eliminação aos 5 anos (parecer). Roadmap em `docs/business/roadmap.md`, backlog em `docs/business/backlog.md`.
 4. Pequenos pendentes técnicos: 007a (conta apagada num navegador sem a data guardada vai para Entrar sem explicação); feriados de 2029 em diante até ao fim de 2027 (`006b`); R2 da 006c (recusas por tipo e mensais no painel).
 5. Quando houver Brevo e domínio (`PENDENTES-HENRIQUE.md`): `NOTICE_EMAIL_*`, templates, ramo "apagar" do Magic Link (007a), emails da 006c ("oferta nova" e lembretes, D3), trocar `APP_URL`/Redirect URLs `localhost:8080`; depois checklists manuais.
