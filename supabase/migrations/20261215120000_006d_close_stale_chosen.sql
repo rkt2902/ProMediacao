@@ -10,7 +10,7 @@
 --            P13 (polimento-006c.md): frase do aviso do fusível ao admin
 --            ("…: 20 na última hora", sem "mais de").
 -- Data     : 2026-12-15
--- Estado   : NÃO APLICADA (escrita pelo supabase-dev; aplica o lead pela API
+-- Estado   : APLICADA a 2026-12-15 pelo lead (escrita pelo supabase-dev; pela API
 --            de gestão depois de mostrar o resumo ao Henrique).
 --            Aplicar DEPOIS de 20261211120000_006c1_quality_limits.
 -- Testes   : supabase/tests/006d_qa.sql (DO único; termina em erro
