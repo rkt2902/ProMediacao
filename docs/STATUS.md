@@ -1,10 +1,10 @@
 # Estado do projeto
 
-Atualizado: 2026-12-15 (006d pequena em curso)
+Atualizado: 2026-12-15 (006d: migração aplicada; goldens em correção)
 
 ## Agora
 
-- **006d (em curso, 15/12):** migração `20261215120000_006d_close_stale_chosen.sql` escrita (supabase-dev opus; resumo em `04-plan-006c.md`, secção 006d; teste `supabase/tests/006d_qa.sql`, 9 PASS local). **À espera do OK do Henrique** (é destrutiva no tempo: retenção apaga os fechados 30 dias depois). Depois de aplicar: W1 a W5 do rodapé da migração, `006d_qa.sql` fora de :00/:15/:30/:45, e o qa acerta as linhas 533 e 560 de `006c1_isolation_matrix.sql` (frase nova). Goldens do P18: designer reviu (P19 a P32 em `polimento-006c.md`); flutter-dev (sonnet) a corrigir; depois volta ao designer.
+- **006d (em curso, 15/12):** migração `20261215120000_006d_close_stale_chosen.sql` **aplicada** (OK do Henrique, A) e verificada ao vivo (W1 a W4, `006d_qa.sql` 9/0). Falta: W5 (1.ª corrida da tarefa com `closed_chosen` no log; `select job, step, ok, code, counts, ran_at from private.public_request_task_log order by ran_at desc limit 3`). Em curso: qa (sonnet) acerta F01/G01 de `006c1_isolation_matrix.sql` e corre 006c1, 006c extra e 006d ao vivo; flutter-dev (sonnet) corrige P19 a P32 dos goldens (`polimento-006c.md`); depois designer volta a ler os goldens, o lead corre os testes e abre o PR da 006d para o gate 4.
 - **006c Pedido público: qualidade e limites: FECHADA.** Gates 1 a 4 aprovados (10 e 11/12, `decisions.md`); PR para o `main` integrado pelo lead a pedido do Henrique (11/12).
   - Servidor: migração `20261211120000_006c1_quality_limits.sql` aplicada e verificada ao vivo (V1 a V10); tarefas `public-requests-tick` (15 min) e `public-requests-retention` (03:17 UTC) a correr; retenção de 30 dias ativa **[parecer]** (configuração em `private.public_request_ops_config`).
   - App: números do escritório, Bloquear/Desbloquear pela ficha, página "Pedidos públicos" do admin (mercado, escritórios, fusível, suspender/reativar), sino novo nos três perfis, erro `global_limit`. Polimento aplicado (`polimento-006c.md`, P1-P12 e P14-P18; regra "Datas não se partem" em `AppDates`).
