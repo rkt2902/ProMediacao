@@ -2,7 +2,7 @@
 
 Lista única e sempre atualizada das tarefas que só o Henrique pode fazer (contas, pagamentos, decisões externas, testes com email e telemóvel reais). O lead atualiza este ficheiro no fim de cada feature e sempre que aparece ou fica feita uma tarefa. As concluídas passam para o fim, em "Feito".
 
-Atualizado: 2026-12-11
+Atualizado: 2026-12-15
 
 ## 1. Agora (desbloqueia o próximo trabalho)
 
