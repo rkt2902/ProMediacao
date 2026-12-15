@@ -146,3 +146,13 @@ Ordem sugerida:
 4. P20, P21, P31 e P32 no teste.
 
 No fim, regenerar só os `numeros-*-tablet`, `numeros-suspenso-*`, `numeros-poucos-*`, `numeros-a-carregar-telemovel`, `sino-*` e `admin-sem-permissao-desktop`, e voltar ao designer.
+
+**Releitura de 15/12, depois das correções:** P19 a P32 estão confirmados nos goldens, exceto o P30, que só se viu no fundo de `sino-admin-desktop`, porque `admin-plataforma-desktop` não foi regenerado. Ficam três achados baixos novos (P33 a P35) e nenhum impede que os goldens sirvam de referência.
+
+| # | Sev. | Ecrã (golden) | O que está | Correção proposta | Ficheiro | Dono |
+| --- | --- | --- | --- | --- | --- | --- |
+| P33 | Baixa | Faixa no tablet (`numeros-completo-tablet`, `numeros-poucos-tablet`) | O 4 + 1 está certo, mas a 5.ª célula, sozinha numa linha de 704, continua com o desenho de coluna: o número em cima e o rótulo e o apoio por baixo, numa coluna de ~176. Por isso "do resumo aberto à / oferta enviada" e "sem dados / suficientes" partem-se sem necessidade. No render, essa célula usa o desenho de linha: o número à esquerda e o rótulo e o apoio ao lado, pela base | Em `_columns`, quando uma linha tem uma só célula, desenhá-la com `_cell(row: true)`, como na faixa empilhada | `lib/core/widgets/stat_count_strip.dart` (`_columns`) | flutter-dev |
+| P34 | Baixa | Sino do admin no telemóvel (`sino-admin-telemovel`) | O ecrã novo mostra só "Notificações", sem o "2 por ler" que o sino conta. O ecrã do mediador e o do cliente, e o render, mostram-no ao lado do título | O mesmo cabeçalho de `NotificationsBody` / `NotificationsPage` (`NotificationsCopy.unreadCount`) | `lib/features/notifications/presentation/admin_notifications_page.dart` | flutter-dev |
+| P35 | Baixa | Sem permissão, mediador (`admin-sem-permissao-mediador-desktop`) | O separador "Ribeira Seguros" e "Ana Martins" estão certos, mas falta "Notificações" com o contador: o render tem-no, e é o que o mediador vê em todas as outras páginas | Na moldura do perfil que não é admin, mostrar o `NotificationBell` do perfil, como no `MediatorFrame` | `lib/features/admin/presentation/admin_frame.dart` (ramo para quem não é admin) | flutter-dev |
+
+**Veredicto:** os goldens do P18 ficam aprovados como referência. P33 a P35 entram na próxima passagem do flutter-dev, sem bloquear. Depois dela, regenerar `numeros-*-tablet`, `sino-admin-telemovel`, `admin-sem-permissao-mediador-desktop` e `admin-plataforma-desktop` (que confirma o P30).
