@@ -47,6 +47,7 @@ do $qa$
 declare
   v_tag   text := 'qa006b5-' || substr(replace(gen_random_uuid()::text, '-', ''), 1, 10);
   v_ver   text;
+  v_cv    text;   -- versão do texto das consequências (lida do servidor)
   v_pub   text;
   v_terms text;
   v_a uuid := gen_random_uuid();  v_b uuid := gen_random_uuid();
@@ -128,6 +129,7 @@ begin
   perform set_config('request.jwt.claims', '', true);
   perform set_config('request.jwt.claim.sub', '', true);
   v_ver   := public.current_consent_version();
+  v_cv := private.account_deletion_text_version();
   v_pub   := private.pr_text_version('publicacao');
   v_terms := private.pr_text_version('termos_escritorio');
   v_e1    := v_tag || '-c1@example.invalid';
@@ -303,7 +305,7 @@ begin
   perform pg_temp.qa006b5_act(v_ma);
   v_t := 'antes:' || pg_temp.qa006b5_val(format(v_row, reqC4));
   perform pg_temp.qa006b5_act(v_c4, s_c4, 60);
-  select x.deletion_id into d_c4 from public.request_account_deletion(gen_random_uuid(), 'APAGAR', 'v0.1') x;
+  select x.deletion_id into d_c4 from public.request_account_deletion(gen_random_uuid(), 'APAGAR', v_cv) x;
   if d_c4 is null then
     raise exception 'Preparação: pedido de apagamento de C4 não criado';
   end if;

@@ -36,6 +36,7 @@ do $qa$
 declare
   v_tag   text := 'qa007a-' || substr(replace(gen_random_uuid()::text, '-', ''), 1, 10);
   v_ver   text;
+  v_cv    text;   -- versão do texto das consequências (lida do servidor)
   v_pub   text;
   v_terms text;
   v_a uuid := gen_random_uuid();  v_b uuid := gen_random_uuid();  v_g uuid := gen_random_uuid();
@@ -155,6 +156,7 @@ begin
     raise exception 'Preparação: migração 007a por aplicar';
   end if;
   v_ver   := public.current_consent_version();
+  v_cv := private.account_deletion_text_version();
   v_pub   := private.pr_text_version('publicacao');
   v_terms := private.pr_text_version('termos_escritorio');
   v_email1 := v_tag || '-c1@example.invalid';
@@ -247,7 +249,7 @@ begin
                 x.scheduled_for_if_now = now() + interval '7 days')
     into v_t from public.get_account_deletion_preview() x;
   v_out := v_out || pg_temp.qa007a_chk('P01', 'C1', 'consequências com contagens (só escritórios com acesso ativo), sessão de há 1 h não é recente',
-    't/1/1/1/1/1/f/f/t/v0.1/7/t', v_t);
+    't/1/1/1/1/1/f/f/t/v0.2/7/t', v_t);
 
   perform pg_temp.qa007a_act(v_c1, s1, 120);
   select format('%s/%s/%s', x.session_recent, x.session_auth_at = to_timestamp(v_now - 120),
@@ -271,7 +273,7 @@ begin
       || ' ' || pg_temp.qa007a_err('select * from public.get_my_account_deletion()');
   perform pg_temp.qa007a_act(null, null, null, 'anon');
   v_t := v_t || ' ' || pg_temp.qa007a_err('select * from public.get_account_deletion_preview()')
-      || ' ' || pg_temp.qa007a_err('select * from public.request_account_deletion(gen_random_uuid(), ''APAGAR'', ''v0.1'')');
+      || ' ' || pg_temp.qa007a_err(format('select * from public.request_account_deletion(gen_random_uuid(), ''APAGAR'', %L)', v_cv));
   v_out := v_out || pg_temp.qa007a_chk('P03', 'MA, ADM, anon', 'só clientes; anónimo sem EXECUTE',
     'not_authorized/42501 not_authorized/42501 not_authorized/42501 permission denied for function get_account_deletion_preview/42501 permission denied for function request_account_deletion/42501', v_t);
 
@@ -279,16 +281,16 @@ begin
   -- 3. Pedir o apagamento: validações (story 3)
   -- ---------------------------------------------------------------------------
   perform pg_temp.qa007a_act(v_c1, s1, 3600);
-  v_t := pg_temp.qa007a_err(format('select * from public.request_account_deletion(%L, %L, %L)', k1, 'APAGAR', 'v0.1'));
+  v_t := pg_temp.qa007a_err(format('select * from public.request_account_deletion(%L, %L, %L)', k1, 'APAGAR', v_cv));
   perform pg_temp.qa007a_act(v_c1, s1, 120);
-  v_t := v_t || ' ' || pg_temp.qa007a_err(format('select * from public.request_account_deletion(null, %L, %L)', 'APAGAR', 'v0.1'))
-      || ' ' || pg_temp.qa007a_err(format('select * from public.request_account_deletion(%L, %L, %L)', k1, 'APAGA', 'v0.1'))
-      || ' ' || pg_temp.qa007a_err(format('select * from public.request_account_deletion(%L, null, %L)', k1, 'v0.1'))
+  v_t := v_t || ' ' || pg_temp.qa007a_err(format('select * from public.request_account_deletion(null, %L, %L)', 'APAGAR', v_cv))
+      || ' ' || pg_temp.qa007a_err(format('select * from public.request_account_deletion(%L, %L, %L)', k1, 'APAGA', v_cv))
+      || ' ' || pg_temp.qa007a_err(format('select * from public.request_account_deletion(%L, null, %L)', k1, v_cv))
       || ' ' || pg_temp.qa007a_err(format('select * from public.request_account_deletion(%L, %L, %L)', k1, 'APAGAR', 'v0.0'));
   perform pg_temp.qa007a_act(v_c1, gen_random_uuid(), 120);
-  v_t := v_t || ' ' || pg_temp.qa007a_err(format('select * from public.request_account_deletion(%L, %L, %L)', k1, 'APAGAR', 'v0.1'));
+  v_t := v_t || ' ' || pg_temp.qa007a_err(format('select * from public.request_account_deletion(%L, %L, %L)', k1, 'APAGAR', v_cv));
   perform pg_temp.qa007a_act(v_ma);
-  v_t := v_t || ' ' || pg_temp.qa007a_err(format('select * from public.request_account_deletion(%L, %L, %L)', k1, 'APAGAR', 'v0.1'));
+  v_t := v_t || ' ' || pg_temp.qa007a_err(format('select * from public.request_account_deletion(%L, %L, %L)', k1, 'APAGAR', v_cv));
   reset role;
   select count(*) into v_n from public.account_deletions where client_id = v_c1;
   v_t := v_t || ' linhas=' || v_n;
@@ -301,11 +303,11 @@ begin
   perform pg_temp.qa007a_act(v_c1, s1, 120);
   select x.deletion_id, format('%s/%s/%s/%s/%s/%s', x.status, x.outcome, x.replayed, x.email_status,
                                x.requested_at = now(), x.scheduled_for = now() + interval '7 days')
-    into d1, v_t from public.request_account_deletion(k1, '  apagar ', 'v0.1') x;
+    into d1, v_t from public.request_account_deletion(k1, '  apagar ', v_cv) x;
   select v_t || ' ' || format('%s/%s/%s', x.deletion_id = d1, x.outcome, x.replayed) into v_t
-    from public.request_account_deletion(k1, 'APAGAR', 'v0.1') x;
+    from public.request_account_deletion(k1, 'APAGAR', v_cv) x;
   select v_t || ' ' || format('%s/%s/%s', x.deletion_id = d1, x.outcome, x.replayed) into v_t
-    from public.request_account_deletion(k2, 'APAGAR', 'v0.1') x;
+    from public.request_account_deletion(k2, 'APAGAR', v_cv) x;
   v_out := v_out || pg_temp.qa007a_chk('R02', 'C1', 'pedido criado (palavra sem maiúsculas e com espaços aceite), data marcada pelo servidor; repetir = o mesmo; outra chave = já pendente',
     'pendente/requested/f/a_enviar/t/t t/requested/t t/already_pending/t', v_t);
 
@@ -332,7 +334,7 @@ begin
   select v_t || ' consent_audit=' || count(*) into v_t from public.consent_audit a
    where a.client_id = v_c1 and a.action = 'withdrawn';
   v_out := v_out || pg_temp.qa007a_chk('R04', 'servidor', 'contagens guardadas, prova da reautenticação, sem token ainda; auditoria do pedido; retiradas também na auditoria do consentimento',
-    '1/1/1/1/1/1/t/t/v0.1 requested:cliente,grants_withdrawn:cliente,public_requests_cancelled:cliente,sessions_ended:cliente consent_audit=2', v_t);
+    '1/1/1/1/1/1/t/t/' || v_cv || ' requested:cliente,grants_withdrawn:cliente,public_requests_cancelled:cliente,sessions_ended:cliente consent_audit=2', v_t);
 
   -- Os escritórios deixam de ver; a oferta já não se altera
   perform pg_temp.qa007a_act(v_ma);
@@ -434,9 +436,9 @@ begin
   -- 7. Pedir de novo, email e desistir pelo link (story 3, 5, 9)
   -- ---------------------------------------------------------------------------
   perform pg_temp.qa007a_act(v_c1, s1, 120);
-  v_t := pg_temp.qa007a_err(format('select * from public.request_account_deletion(%L, %L, %L)', k1, 'APAGAR', 'v0.1'));
+  v_t := pg_temp.qa007a_err(format('select * from public.request_account_deletion(%L, %L, %L)', k1, 'APAGAR', v_cv));
   select x.deletion_id, v_t || ' ' || format('%s/%s/%s', x.deletion_id <> d1, x.outcome, x.replayed)
-    into d2, v_t from public.request_account_deletion(k3, 'APAGAR', 'v0.1') x;
+    into d2, v_t from public.request_account_deletion(k3, 'APAGAR', v_cv) x;
   v_out := v_out || pg_temp.qa007a_chk('C02', 'C1', 'chave de um pedido antigo recusada; pedido novo depois de desistir',
     'invalid_input/22023 t/requested/f', v_t);
 
@@ -493,7 +495,7 @@ begin
   reset role;
   insert into auth.sessions (id, user_id) values (s1c, v_c1);
   perform pg_temp.qa007a_act(v_c1, s1c, 60);
-  select x.deletion_id into d3 from public.request_account_deletion(k4, 'APAGAR', 'v0.1') x;
+  select x.deletion_id into d3 from public.request_account_deletion(k4, 'APAGAR', v_cv) x;
   perform pg_temp.qa007a_act(null, null, null, 'service_role');
   v_t := pg_temp.qa007a_val(format('select outcome from public.erase_account(%L)', d3))
       || ' ' || pg_temp.qa007a_val(format('select count(*) from public.account_deletion_claim_erase(%L)', d3))
@@ -587,7 +589,7 @@ begin
   -- 9. Falha a meio: tudo desfeito, depois repete (story 6)
   -- ---------------------------------------------------------------------------
   perform pg_temp.qa007a_act(v_c3, s3, 60);
-  select x.deletion_id into d4 from public.request_account_deletion(gen_random_uuid(), 'APAGAR', 'v0.1') x;
+  select x.deletion_id into d4 from public.request_account_deletion(gen_random_uuid(), 'APAGAR', v_cv) x;
   reset role;
   select format('%s/%s', (select string_agg(g.status::text, ',' order by g.status::text) from public.consent_grants g where g.client_id = v_c3),
                 (select count(*) from public.public_request_choices c where c.client_id = v_c3))
@@ -688,7 +690,7 @@ begin
     'rls=3 defsp=0 anon=0 svc_only=7/7 cli=5', v_t);
 
   perform pg_temp.qa007a_act(v_c2, s2, 3600);
-  v_t := pg_temp.qa007a_err('insert into public.account_deletions (client_id, idempotency_key, consequences_version, scheduled_for) values (auth.uid(), gen_random_uuid(), ''v0.1'', now() + interval ''1 day'')')
+  v_t := pg_temp.qa007a_err('insert into public.account_deletions (client_id, idempotency_key, consequences_version, scheduled_for) values (auth.uid(), gen_random_uuid(), ' || quote_literal(v_cv) || ', now() + interval ''1 day'')')
       || ' ' || pg_temp.qa007a_err('update public.account_deletions set status = ''cancelado''')
       || ' ' || pg_temp.qa007a_err('select count(*) from private.account_erasure_context')
       || ' ' || pg_temp.qa007a_err(format('select private.account_erasure_begin(%L, ''erase'')', v_c1))

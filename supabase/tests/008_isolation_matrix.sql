@@ -55,6 +55,7 @@ do $qa$
 declare
   v_tag   text := 'qa8-' || substr(replace(gen_random_uuid()::text, '-', ''), 1, 10);
   v_ver   text;
+  v_cv    text;   -- versão do texto das consequências (lida do servidor)
   v_today date;
   v_a   uuid := gen_random_uuid();
   v_ma  uuid := gen_random_uuid(); v_adm uuid := gen_random_uuid();
@@ -180,6 +181,7 @@ begin
     raise exception 'Preparação: migração 008 por aplicar';
   end if;
   v_ver := public.current_consent_version();
+  v_cv := private.account_deletion_text_version();
   v_today := private.pr_today();
 
   insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -545,7 +547,7 @@ begin
   select x.insurances, md5(string_agg(r::text, ',' order by r.insurance_id)) into v_n, v_t2
   from public.get_account_deletion_preview() x, public.list_my_client_insurances() r group by x.insurances;
   v_t := 'antes=' || v_n;
-  select x.deletion_id into d2 from public.request_account_deletion(gen_random_uuid(), 'APAGAR', 'v0.1') x;
+  select x.deletion_id into d2 from public.request_account_deletion(gen_random_uuid(), 'APAGAR', v_cv) x;
   v_t := v_t || ' ' || pg_temp.qa8_err('select * from public.list_my_client_insurances()')
       || ' ' || pg_temp.qa8_err(format('select * from public.get_my_client_insurance(%L)', e2))
       || ' ' || pg_temp.qa8_err(format('select * from public.create_client_insurance(gen_random_uuid(), ''pets'', ''axa'', null, %L)', v_today + 9))
@@ -579,7 +581,7 @@ begin
   perform private.client_insurances_tick(v_today);
   perform pg_temp.qa8_act(v_c3, s3, 120);
   v_t := 'contagem=' || pg_temp.qa8_val('select insurances from public.get_account_deletion_preview()');
-  select x.deletion_id into d3 from public.request_account_deletion(gen_random_uuid(), 'APAGAR', 'v0.1') x;
+  select x.deletion_id into d3 from public.request_account_deletion(gen_random_uuid(), 'APAGAR', v_cv) x;
   reset role;
   v_t := v_t || ' antes=' || (select count(*) from public.client_insurances where client_id = v_c3)
       || '/' || (select count(*) from public.notifications where object_type = 'client_insurance' and object_id in (i3, i4));
