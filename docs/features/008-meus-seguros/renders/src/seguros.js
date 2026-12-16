@@ -66,13 +66,17 @@ window.SEG = {
     saude: [['Pedido do escritório Gabinete de Mediação de Seguros Vale do Sousa &amp; Filhos, Lda.', 'Ainda não respondeu · 4 itens', 'Pedido a 22 nov 2026', '']],
     casa: [], at: [], pets: [],
   },
+  // Frase neutra (5.2): só diz os caminhos que existem para este tipo (pedido público só Automóvel e Multirriscos).
+  neutra: (s) => (s.id === 'auto' || s.id === 'casa')
+    ? 'Pode fazer um pedido a um escritório à sua escolha ou publicar um pedido público. A decisão é sua. Não é aconselhamento.'
+    : 'Pode fazer um pedido a um escritório à sua escolha. A decisão é sua. Não é aconselhamento.',
   pedidos: (s, off = false) => {
     const l = SEG.PEDIDOS[s.id] || [];
     const rows = l.map(([t, est, data, tag]) => `<div class="ped-t" role="link"><div class="tx"><div class="nome-tag"><p class="corpoForte destino">${t}</p>${tag ? C.tag(tag) : ''}</div>
       <div class="meta mt4"><span class="corpoPequeno media">${est}</span><span class="registo tenue">${data}</span></div></div><span class="ic seguir">${IC.seguir}</span></div>`).join('');
     const vazio = `<p class="corpo">Ainda não fez pedidos de ${s.tipo} pela app.</p>`;
     return C.seccao('Pedidos do mesmo tipo', l.length ? String(l.length) : '', `<div class="${l.length ? 'mt16' : 'mt24'}">${l.length ? `<div class="regua-t">${rows}</div>` : vazio}</div>
-      <div class="neutro"><p class="corpoPequeno media">Pode fazer um pedido a um escritório à sua escolha ou publicar um pedido público. A decisão é sua. Não é aconselhamento.</p>
+      <div class="neutro"><p class="corpoPequeno media">${SEG.neutra(s)}</p>
       ${btn('Novo pedido', 'contorno', IC.seta)}</div>`, 'pedidos');
   },
   // Corpo do detalhe (igual na folha lateral e na página do telemóvel)

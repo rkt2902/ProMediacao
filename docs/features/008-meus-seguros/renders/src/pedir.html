@@ -35,7 +35,7 @@
   // O tipo vem do seguro; a frase neutra (5.2) fica logo por baixo do título, antes de qualquer caminho.
   const cab = `<header class="cabeca-pag col-leitura"><h1 class="titulo mt32">Novo pedido</h1>
     <p class="tipo-fixo mt8"><span class="corpoForte">${s.tipo}</span><span class="corpoPequeno media">tipo do seu seguro, já escolhido</span></p>
-    <p class="corpo ident mt16">Pode fazer um pedido a um escritório à sua escolha ou publicar um pedido público. A decisão é sua. Não é aconselhamento.</p></header>`;
+    ${e === 'sem-escritorio' ? '' : `<p class="corpo ident mt16">${SEG.neutra(s)}</p>`}</header>`;
   const qv = (linhas) => `<div class="qv">${linhas.map(([r, t]) => `<div><span class="rotulo media">${r}</span><p class="corpo">${t}</p></div>`).join('')}</div>`;
   const a = (cls = '') => `<section class="caminho ${cls}"><h2 class="subtitulo">A escritórios com acesso aos seus dados</h2>
     ${qv([
