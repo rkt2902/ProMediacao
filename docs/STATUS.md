@@ -1,9 +1,10 @@
 # Estado do projeto
 
-Atualizado: 2026-12-15 (006d fechada: gate 4 aprovado e integrada no `main`)
+Atualizado: 2026-12-16 (008 "Os meus seguros" aberta: fase 1)
 
 ## Agora
 
+- **008 Os meus seguros: EM CURSO (16/12), fase 1.** Escolhida pelo Henrique. Pasta `docs/features/008-meus-seguros/`. Em curso: bizdev (sonnet) no `01-business.md`; a seguir pm (sonnet) no `02-spec.md` e gate 1.
 - **006d: FECHADA (15/12).** Gate 4 aprovado pelo Henrique; PR #15 integrado no `main` pelo lead. Migração `20261215120000_006d_close_stale_chosen.sql` aplicada (R4: fecho aos 30 dias de escolhidos sem acesso; P13) e verificada ao vivo (W1 a W5; `006d_qa.sql` 9/0, 006c1 30/0, 006c extra 14/0/1). Goldens do P18 aprovados pelo designer depois de P19 a P35. 2113 testes verdes (também com o relógio em 15/01/2027).
 - **006c Pedido público: qualidade e limites: FECHADA.** Gates 1 a 4 aprovados (10 e 11/12, `decisions.md`); PR para o `main` integrado pelo lead a pedido do Henrique (11/12).
   - Servidor: migração `20261211120000_006c1_quality_limits.sql` aplicada e verificada ao vivo (V1 a V10); tarefas `public-requests-tick` (15 min) e `public-requests-retention` (03:17 UTC) a correr; retenção de 30 dias ativa **[parecer]** (configuração em `private.public_request_ops_config`).
@@ -16,7 +17,7 @@ Atualizado: 2026-12-15 (006d fechada: gate 4 aprovado e integrada no `main`)
 ## Ponto de retoma (chat novo)
 
 1. Partir do `main` (006d integrada a 15/12).
-2. **Próximo: outra feature, decisão do Henrique** (`/feature <ideia>`). Candidatos: "Os meus seguros" (área do cliente), painel de admin geral, avisos de documentos a atualizar, 004b com IA (precisa das amostras reais), 007b (fase B), eliminação aos 5 anos (parecer). Roadmap em `docs/business/roadmap.md`, backlog em `docs/business/backlog.md`.
+2. **Em curso: 008 Os meus seguros** (pipeline `/feature`, fase 1). Retomar pelo ficheiro mais avançado em `docs/features/008-meus-seguros/` (01 escrito → pm no 02; 02 escrito → gate 1). Outros Candidatos: "Os meus seguros" (área do cliente), painel de admin geral, avisos de documentos a atualizar, 004b com IA (precisa das amostras reais), 007b (fase B), eliminação aos 5 anos (parecer). Roadmap em `docs/business/roadmap.md`, backlog em `docs/business/backlog.md`.
 3. Pequenos pendentes técnicos: 007a (conta apagada num navegador sem a data guardada vai para Entrar sem explicação); feriados de 2029 em diante até ao fim de 2027 (`006b`); R2 da 006c (recusas por tipo e mensais no painel).
 4. Quando houver Brevo e domínio (`PENDENTES-HENRIQUE.md`): `NOTICE_EMAIL_*`, templates, ramo "apagar" do Magic Link (007a), emails da 006c ("oferta nova" e lembretes, D3), trocar `APP_URL`/Redirect URLs `localhost:8080`; depois checklists manuais.
 
