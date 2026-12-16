@@ -1,0 +1,145 @@
+/* Referência visual da 008 (Os meus seguros). Por cima de base.css e pedidos.css (002), respostas.css e
+   hierarquia.css (003), cliente.css (005a), publico.css (006a) e apagar.css (007a).
+   Só tokens de docs/design/DESIGN.md. Token proposto na 008: AppSize.campoCurto = 72 (campos Dia e Mês). */
+
+:root { --colunaNatureza: 120px; --campoCurto: 72px; --campoMensagem: 128px; }
+
+/* ---------- Lista: grupos por janela de renovação ---------- */
+.grupos-s { margin-top: var(--s48); }
+.grupo-s + .grupo-s { margin-top: var(--s32); }
+.grupo-s > .grupo-cab { padding-top: 0; }
+.grupo-s > .apoio-g { margin-top: var(--s8); }
+
+/* Linha de um seguro: tipo e seguradora | renovação (colunaData) | seguir. Toda a linha é o alvo. */
+.seg-l { display: grid; grid-template-columns: minmax(0, 1fr) var(--colunaData) var(--iconePequeno); column-gap: var(--s16); align-items: center; min-height: var(--linhaTabela); padding: var(--s16) 0; border-bottom: var(--fino) solid var(--regua); }
+.seg-l .tx { min-width: 0; }
+.seg-l .tx .um { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.seg-l .seguir { color: var(--tintaMedia); }
+.seg-l.realce-linha { margin-left: calc(-1 * var(--s8)); margin-right: calc(-1 * var(--s8)); }
+.seg-l.foco { outline-offset: 0; border-radius: var(--r-controlo); }
+.renov { display: flex; flex-direction: column; gap: var(--s4); }
+.renov .quando { display: flex; gap: var(--s8); align-items: flex-start; }
+.renov .quando .ic { margin-top: 2px; }
+.renov.perto .quando { font-weight: 600; }
+.renov.passada .quando { font-weight: 600; }
+.renov.passada .quando .ic { color: var(--estadoPendente); }
+.renov .data { white-space: nowrap; }
+@media (max-width: 639px) {
+  .seg-l { grid-template-columns: minmax(0, 1fr) var(--iconePequeno); }
+  .seg-l .renov { grid-column: 1; margin-top: var(--s8); flex-direction: row; flex-wrap: wrap; column-gap: var(--s12); row-gap: var(--s4); align-items: center; }
+  .seg-l .seguir { grid-row: 1; grid-column: 2; }
+}
+
+/* Linha de estado da renovação na cabeça do detalhe */
+.estado-r { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s12); row-gap: var(--s4); }
+.estado-r .quando { display: inline-flex; gap: var(--s8); align-items: center; }
+.estado-r.perto .quando, .estado-r.passada .quando { font-weight: 600; }
+.estado-r.passada .ic { color: var(--estadoPendente); }
+.estado-r .data { white-space: nowrap; }
+
+/* Lista de definição do detalhe: rótulo de categoria curta (rotulo tintaMedia, colunaNatureza) | valor */
+.dados { border-top: var(--fino) solid var(--regua); }
+.dados > div { display: grid; grid-template-columns: var(--colunaNatureza) minmax(0, 1fr); column-gap: var(--s16); padding: var(--s12) 0; border-bottom: var(--fino) solid var(--regua); }
+.dados dt { padding-top: 3px; color: var(--tintaMedia); }
+.dados dd { min-width: 0; overflow-wrap: anywhere; }
+.dados dd .nota-v { margin-top: var(--s4); color: var(--tintaMedia); }
+.dados dd .sem { color: var(--tintaMedia); }
+@media (max-width: 639px) { .dados > div { grid-template-columns: minmax(0, 1fr); row-gap: var(--s4); } .dados dt { padding-top: 0; } }
+
+/* Editar / Apagar: dois botões de contorno do mesmo tamanho */
+.par-s { display: flex; gap: var(--s12); }
+.par-s > .btn { flex: 1 1 0; min-width: 0; }
+@media (max-width: 639px) { .par-s > .btn { min-height: var(--alvoPrincipal); } }
+
+/* Pedidos do mesmo tipo: linhas com seguir; abrem os ecrãs que já existem */
+.ped-t { display: grid; grid-template-columns: minmax(0, 1fr) var(--iconePequeno); column-gap: var(--s16); align-items: center; padding: var(--s12) 0; border-bottom: var(--fino) solid var(--regua); min-height: var(--linhaTabela); }
+.ped-t .seguir { color: var(--tintaMedia); }
+.ped-t .tx { min-width: 0; }
+.ped-t .tx .destino { overflow-wrap: anywhere; }
+.neutro { margin-top: var(--s24); }
+.neutro .btn { margin-top: var(--s16); }
+@media (max-width: 639px) { .neutro .btn { display: flex; width: 100%; min-height: var(--alvoPrincipal); } }
+
+/* Folha lateral do seguro (médio e largo): cabeça, corpo com scroll, barra com as ações */
+.folha-lateral .cab-folha .tit-f { min-width: 0; }
+.folha-lateral .cab-folha .tit-f .subtitulo { overflow-wrap: anywhere; }
+.folha-lateral .cab-folha .voltar-f { margin-left: calc(-1 * var(--s4)); }
+.folha-lateral .corpo-folha .seccao:first-child { margin-top: 0; }
+.folha-lateral .barra.barra-s { flex-direction: column; align-items: stretch; background: var(--folha); }
+.folha-lateral .barra.barra-s .aviso { margin-bottom: 0; }
+.folha-lateral .barra .razao { margin-top: calc(-1 * var(--s4)); }
+
+/* Página inteira no telemóvel (detalhe e formulário) */
+.pag-folha { display: none; }
+@media (max-width: 639px) {
+  [data-folha="sim"] main.principal-pag, [data-folha="sim"] .veu.folha, [data-folha="sim"] .folha-lateral { display: none; }
+  [data-folha="sim"] .pag-folha { display: block; order: 1; }
+  [data-folha="sim"] .colofao { order: 2; }
+  [data-form="sim"] .colofao { display: none; }
+}
+.pag-folha .barra-flux { margin-top: var(--s32); display: flex; flex-direction: column; gap: var(--s12); }
+
+/* ---------- Formulário ---------- */
+.form-s .campo + .campo, .form-s .campo + fieldset, .form-s fieldset + .campo { margin-top: var(--s32); }
+.form-s .ajuda { margin-top: calc(-1 * var(--s4)); }
+.form-s .caixa-esc.preenchido, .form-s .caixa.preenchido { background: var(--realce); }
+.form-s .pre { display: flex; gap: var(--s8); align-items: flex-start; color: var(--tintaMedia); }
+.form-s .pre .ic { margin-top: 2px; }
+.form-s .outra { margin-top: var(--s16); }
+.contagem { color: var(--tintaTenue); }
+/* Data em três campos (Dia, Mês, Ano), rótulo de cada um por cima */
+fieldset.data-f { border: 0; }
+fieldset.data-f legend { padding: 0; }
+.data-3 { display: flex; gap: var(--s16); margin-top: var(--s8); }
+.data-3 .campo { gap: var(--s4); }
+.data-3 .campo .rotulo { font-weight: 400; letter-spacing: 0; font-size: 15px; line-height: 22px; color: var(--tintaMedia); }
+.data-3 .dia .caixa, .data-3 .mes .caixa { width: var(--campoCurto); }
+.data-3 .ano .caixa { width: var(--colunaNatureza); }
+fieldset.data-f.erro .caixa { border-color: var(--erro); }
+.data-f .msg-erro, .data-f .msg-aviso { margin-top: var(--s8); }
+.msg-aviso { display: flex; gap: var(--s8); align-items: flex-start; font-size: 15px; line-height: 22px; font-weight: 600; color: var(--tinta); }
+.msg-aviso .ic { margin-top: 2px; color: var(--estadoPendente); }
+.data-f .indicada { margin-top: var(--s8); }
+.caixa.premio { width: var(--colunaData); }
+.caixa .sufixo { color: var(--tintaMedia); }
+.caixa.area { min-height: var(--campoMensagem); align-items: flex-start; }
+.caixa.area .valor { white-space: normal; overflow: visible; }
+.campo .linha-c2 { display: flex; justify-content: space-between; gap: var(--s16); }
+.inerte-f { opacity: 1; }
+.inerte-f .caixa, .inerte-f .caixa-esc { background: var(--papel); border-color: var(--regua); color: var(--tintaMedia); }
+.erro-resumo { margin-top: var(--s8); }
+
+/* Lista aberta da seguradora (médio e largo): ancorada ao campo, com procura */
+.lista-esc-aberta .procura { display: flex; align-items: center; gap: var(--s8); min-height: var(--alvoMinimo); padding: 0 var(--s16); border-bottom: var(--controlo) solid var(--reguaForte); color: var(--tintaMedia); }
+.lista-esc-aberta { max-height: none; }
+.folha-esc .procura { display: flex; align-items: center; gap: var(--s8); min-height: var(--alvoMinimo); margin: var(--s12) var(--s16) 0; padding: 0 var(--s16); border: var(--controlo) solid var(--reguaForte); border-radius: var(--r-controlo); color: var(--tintaMedia); }
+.op .rd { margin-right: 0; }
+
+/* ---------- Toast (StatusToast, como na 004a) ---------- */
+.toast { position: fixed; z-index: 12; display: flex; align-items: center; gap: var(--s12); min-height: var(--alvoMinimo); padding: var(--s4) var(--s8) var(--s4) var(--s16);
+  background: var(--tinta); color: var(--sobreTinta); border-radius: var(--r-controlo); max-width: var(--dialogo); }
+.toast > .ic { color: var(--sobreTinta); flex: none; }
+.toast > p { flex: 1 1 auto; }
+@media (max-width: 1100px) { .toast { left: var(--margem); right: var(--margem); bottom: var(--s16); max-width: none; } }
+@media (min-width: 1101px) { .toast { left: max(var(--margem), calc((100vw - var(--larguraLista)) / 2)); bottom: var(--s24); width: max-content; } }
+
+/* ---------- Secção "Os meus seguros" em Os meus pedidos, e atalho "Já tenho este seguro" ---------- */
+.resumo-s .proximo { overflow-wrap: anywhere; }
+.atalho { padding-top: var(--s16); border-top: var(--fino) solid var(--regua); max-width: var(--larguraLeitura); }
+.atalho .acao { margin-left: calc(-1 * var(--s4)); margin-top: var(--s4); }
+
+/* ---------- Escolha do caminho com o tipo já escolhido ---------- */
+.tipo-fixo { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--s12); row-gap: var(--s4); }
+.caminho.so-um { max-width: var(--larguraLeitura); }
+.sem-caminho { max-width: var(--larguraLeitura); }
+.sem-caminho .btn { margin-top: var(--s24); }
+@media (max-width: 639px) { .sem-caminho .btn { display: flex; width: 100%; min-height: var(--alvoPrincipal); } }
+
+/* Diálogo: identificação do seguro */
+.id-seg { padding: var(--s12) 0; border-top: var(--fino) solid var(--regua); border-bottom: var(--fino) solid var(--regua); }
+.dialogo .aviso.erro, .folha-inferior .aviso.erro { margin-bottom: var(--s16); }
+.form-s .data-3 .campo + .campo { margin-top: 0; }
+.data-3 { align-items: flex-start; }
+.nw { white-space: nowrap; }
+/* "Outra" fica sempre no fim da lista, separada por uma régua forte (a lista rola por cima dela) */
+.op.outra-op { border-top: var(--controlo) solid var(--reguaForte); border-bottom: 0; }

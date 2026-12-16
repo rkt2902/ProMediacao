@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Novo pedido a partir de um seguro · referência 008</title>
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/base.css">
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/pedidos.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/respostas.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/hierarquia.css">
+<link rel="stylesheet" href="../../../005-pedidos-cliente/renders/src/cliente.css">
+<link rel="stylesheet" href="../../../006-pedido-publico/renders/src/publico.css">
+<link rel="stylesheet" href="seguros.css">
+</head>
+<!-- A escolha do caminho da 006a (/cliente/pedir) aberta a partir de um seguro, com ?tipo= (5.1).
+     ?tipo=auto  Automóvel: os dois caminhos, iguais (é a página da 006a com o tipo fixo)
+     ?tipo=saude Saúde: sem pedido público, só "a escritórios com acesso"
+     ?tipo=saude&estado=sem-escritorio  Saúde sem nenhum escritório com acesso -->
+<body data-colofao="cliente">
+<main class="frame"><div class="in" id="pagina"></div></main>
+<script src="../../../002-novo-pedido/renders/src/catalogo.js"></script>
+<script src="../../../003-responde-pedido/renders/src/respostas.js"></script>
+<script src="../../../005-pedidos-cliente/renders/src/cliente.js"></script>
+<script src="../../../006-pedido-publico/renders/src/publico.js"></script>
+<script src="seguros.js"></script>
+<script src="../../../002-novo-pedido/renders/src/estado.js"></script>
+<script>
+(function () {
+  const q = new URLSearchParams(location.search);
+  const s = SEG.por(q.get('tipo') || 'auto');
+  const e = document.body.dataset.estado;
+  const publico = s.id === 'auto' || s.id === 'casa';
+  const P = document.getElementById('pagina');
+  const topo = C.voltar(s.tipo) + C.pasta(2);
+  // O tipo vem do seguro; a frase neutra (5.2) fica logo por baixo do título, antes de qualquer caminho.
+  const cab = `<header class="cabeca-pag col-leitura"><h1 class="titulo mt32">Novo pedido</h1>
+    <p class="tipo-fixo mt8"><span class="corpoForte">${s.tipo}</span><span class="corpoPequeno media">tipo do seu seguro, já escolhido</span></p>
+    <p class="corpo ident mt16">Pode fazer um pedido a um escritório à sua escolha ou publicar um pedido público. A decisão é sua. Não é aconselhamento.</p></header>`;
+  const qv = (linhas) => `<div class="qv">${linhas.map(([r, t]) => `<div><span class="rotulo media">${r}</span><p class="corpo">${t}</p></div>`).join('')}</div>`;
+  const a = (cls = '') => `<section class="caminho ${cls}"><h2 class="subtitulo">A escritórios com acesso aos seus dados</h2>
+    ${qv([
+      ['Quem vê', `<span class="nomes">${ESC.V} e ${ESC.R}</span>`],
+      ['O que vê', 'Os seus dados e documentos, como já hoje.'],
+      ['Depois', 'Responde à lista do que cada escritório precisa.'],
+    ])}
+    <div class="btn contorno principal"><span class="ic">${IC.seta}</span>Pedir a estes escritórios</div></section>`;
+  const b = `<section class="caminho"><h2 class="subtitulo">Pedido público, sem se identificar</h2>
+    ${qv([
+      ['Quem vê', 'Escritórios aderentes do distrito que indicar, que ainda não têm acesso aos seus dados.'],
+      ['O que vê', 'Um resumo do que precisa, sem nome, contactos nem documentos.'],
+      ['Depois', 'Recebe até 3 ofertas e só partilha os seus dados com o escritório que escolher.'],
+    ])}
+    <div class="btn contorno principal"><span class="ic">${IC.seta}</span>Fazer pedido público</div></section>`;
+  if (e === 'sem-escritorio') {
+    P.innerHTML = topo + cab + `<section class="sem-caminho mt48 regua-t" style="padding-top:var(--s24)">
+      <p class="corpoForte">Para ${s.tipo}, precisa de dar acesso a um escritório primeiro.</p>
+      <p class="corpo media mt4">O pedido público ainda só existe para Automóvel e Multirriscos Habitação. Para os outros seguros, peça ao escritório com quem fala que lhe envie um pedido de acesso pela app.</p>
+      ${btn('Voltar ao seguro', 'contorno')}</section>`;
+    return;
+  }
+  P.innerHTML = topo + cab + (publico
+    ? `<div class="caminhos mt48">${a()}${b}</div>`
+    : `<div class="mt48">${a('so-um')}</div><p class="corpoPequeno media mt32 col-leitura">O pedido público ainda só existe para Automóvel e Multirriscos Habitação.</p>`);
+})();
+</script>
+<script src="../../../002-novo-pedido/renders/src/colofao.js"></script>
+</body>
+</html>
