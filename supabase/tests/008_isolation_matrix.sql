@@ -139,6 +139,11 @@ begin
       from public.notifications n
       where n.recipient_id = p_c and n.object_type = 'client_insurance'
     $b$ $f$;
+  -- Título esperado de um aviso (gate 2, DD1 A): "Renovação a 9 jan 2027: Automóvel"
+  execute $f$
+    create function pg_temp.qa8_t(p_day date, p_type text) returns text language sql as $b$
+      select 'Renovação a ' || private.cin_date_short(p_day) || ': ' || p_type
+    $b$ $f$;
   -- Número de avisos de seguros de um cliente (como postgres)
   execute $f$
     create function pg_temp.qa8_cnt(p_c uuid) returns int language sql as $b$
@@ -457,15 +462,21 @@ begin
   v_t := pg_temp.qa8_tick(v_c6, v_today);
   v_t := v_t || ' ' || pg_temp.qa8_notes(v_c6, array[a60, a30, a45, a20, a61, apast, a0, a1],
                                          array['a60', 'a30', 'a45', 'a20', 'a61', 'past', 'a0', 'a1']);
-  v_out := v_out || pg_temp.qa8_chk('N01', 'tarefa', 'dia 0: 60 dias -> aviso de 60; 30 -> 30; 45 -> só o de 60 (4.3); 20, amanhã e hoje -> só o de 30; 61 e data passada -> nada; títulos com os dias reais',
-    '6 a60:renovacao_60:O seu seguro Automóvel renova em 60 dias, a30:renovacao_30:O seu seguro Multirriscos Habitação renova em 30 dias, a45:renovacao_60:O seu seguro Saúde renova em 45 dias, a20:renovacao_30:O seu seguro Pets renova em 20 dias, a0:renovacao_30:O seu seguro Acidentes Pessoais renova hoje, a1:renovacao_30:O seu seguro Responsabilidade Civil renova amanhã', v_t);
+  v_out := v_out || pg_temp.qa8_chk('N01', 'tarefa', 'dia 0: 60 dias -> aviso de 60; 30 -> 30; 45 -> só o de 60 (4.3); 20, amanhã e hoje -> só o de 30; 61 e data passada -> nada; título "Renovação a {data curta}: {tipo}" igual nos dois kinds',
+    '6 a60:renovacao_60:' || pg_temp.qa8_t(v_today + 60, 'Automóvel')
+    || ', a30:renovacao_30:' || pg_temp.qa8_t(v_today + 30, 'Multirriscos Habitação')
+    || ', a45:renovacao_60:' || pg_temp.qa8_t(v_today + 45, 'Saúde')
+    || ', a20:renovacao_30:' || pg_temp.qa8_t(v_today + 20, 'Pets')
+    || ', a0:renovacao_30:' || pg_temp.qa8_t(v_today, 'Acidentes Pessoais')
+    || ', a1:renovacao_30:' || pg_temp.qa8_t(v_today + 1, 'Responsabilidade Civil'), v_t);
 
-  select format('%s|%s|%s|%s', n.body = 'Data indicada por si: ' || private.cin_date_long(v_today + 60) || '. Veja ou atualize os dados.',
+  select format('%s|%s|%s|%s', n.body = 'Data indicada por si. Abra o seguro para ver ou atualizar os dados.',
                 (n.title || coalesce(n.body, '')) ~* '(1234|fidelidade|nota privada|€)', n.object_type, n.read_at is null)
     into v_t from public.notifications n where n.object_id = a60 and n.kind = 'renovacao_60';
-  v_t := v_t || ' ' || private.cin_date_long(date '2027-03-12') || ' ' || private.cin_date_long(date '2026-01-01');
-  v_out := v_out || pg_temp.qa8_chk('N02', 'tarefa', 'texto do aviso: corpo com a data por extenso, sem prémio, seguradora nem nota; object_type client_insurance; por ler',
-    't|f|client_insurance|t 12 de março de 2027 1 de janeiro de 2026', v_t);
+  v_t := v_t || ' ' || private.cin_date_short(date '2027-01-09') || ' ' || private.cin_date_short(date '2026-12-01')
+      || ' ' || private.cin_date_short(date '2027-03-12');
+  v_out := v_out || pg_temp.qa8_chk('N02', 'tarefa', 'texto do aviso: corpo fixo, data curta do DESIGN.md (dia sem zero), sem prémio, seguradora nem nota; object_type client_insurance; por ler',
+    't|f|client_insurance|t 9 jan 2027 1 dez 2026 12 mar 2027', v_t);
 
   v_n := (select count(*) from private.client_insurance_task_log where step = 'run' and ok);
   v_t := pg_temp.qa8_tick(v_c6, v_today) || ' ' || pg_temp.qa8_tick(v_c6, v_today);
@@ -489,7 +500,8 @@ begin
   v_t := v_t || ' volta:' || pg_temp.qa8_tick(v_c6, v_today) || pg_temp.qa8_tick(v_c6, v_today)
       || ' ' || pg_temp.qa8_notes(v_c6, array[a20], array['a20']);
   v_out := v_out || pg_temp.qa8_chk('N04', 'C6, tarefa', 'editar sem mudar a data: sem aviso; data nova (50 dias): aviso de 60 sai de novo; voltar à data anterior: o de 30 já saído para essa data não se repete',
-    'igual:00 nova:10 volta:00 a20:renovacao_60:O seu seguro Pets renova em 50 dias, a20:renovacao_30:O seu seguro Pets renova em 20 dias', v_t);
+    'igual:00 nova:10 volta:00 a20:renovacao_60:' || pg_temp.qa8_t(v_today + 50, 'Pets')
+    || ', a20:renovacao_30:' || pg_temp.qa8_t(v_today + 20, 'Pets'), v_t);
 
   -- O tempo passa (dias simulados)
   v_t := '';
@@ -499,7 +511,13 @@ begin
   v_t := v_t || pg_temp.qa8_notes(v_c6, array[a60, a45, a61, apast, a0],
                                   array['a60', 'a45', 'a61', 'past', 'a0']);
   v_out := v_out || pg_temp.qa8_chk('N05', 'tarefa', 'dias seguintes (2 corridas por dia): d1 a61 chega aos 60; d15 a45 chega aos 30; d30 a60 chega aos 30; d31 a61 chega aos 30; a 2.ª corrida e o dia 61 (datas passadas) nada; no máximo 1 aviso de 60 e 1 de 30 por data',
-    'd1:10 d15:10 d30:10 d31:10 d31:00 d61:00 a60:renovacao_60:O seu seguro Automóvel renova em 60 dias, a60:renovacao_30:O seu seguro Automóvel renova em 30 dias, a45:renovacao_60:O seu seguro Saúde renova em 45 dias, a45:renovacao_30:O seu seguro Saúde renova em 30 dias, a61:renovacao_60:O seu seguro Vida renova em 60 dias, a61:renovacao_30:O seu seguro Vida renova em 30 dias, a0:renovacao_30:O seu seguro Acidentes Pessoais renova hoje', v_t);
+    'd1:10 d15:10 d30:10 d31:10 d31:00 d61:00 a60:renovacao_60:' || pg_temp.qa8_t(v_today + 60, 'Automóvel')
+    || ', a60:renovacao_30:' || pg_temp.qa8_t(v_today + 60, 'Automóvel')
+    || ', a45:renovacao_60:' || pg_temp.qa8_t(v_today + 45, 'Saúde')
+    || ', a45:renovacao_30:' || pg_temp.qa8_t(v_today + 45, 'Saúde')
+    || ', a61:renovacao_60:' || pg_temp.qa8_t(v_today + 61, 'Vida')
+    || ', a61:renovacao_30:' || pg_temp.qa8_t(v_today + 61, 'Vida')
+    || ', a0:renovacao_30:' || pg_temp.qa8_t(v_today, 'Acidentes Pessoais'), v_t);
 
   -- Apagar (3.3) e abrir o aviso de um seguro apagado (4.5)
   perform pg_temp.qa8_act(v_c6);
@@ -551,7 +569,7 @@ begin
   v_t := v_t || ' tarefa=' || pg_temp.qa8_tick(v_c2, v_today)
       || ' ' || pg_temp.qa8_notes(v_c2, array[e2], array['e2']);
   v_out := v_out || pg_temp.qa8_chk('A02', 'C2, tarefa', 'cancelar: os 30 seguros voltam intactos (iguais campo a campo) e o aviso que ficou por dar sai na corrida seguinte',
-    'true tarefa=1 e2:renovacao_60:O seu seguro Pets renova em 50 dias', v_t);
+    'true tarefa=1 e2:renovacao_60:' || pg_temp.qa8_t(v_today + 50, 'Pets'), v_t);
 
   -- C3: apagamento final
   perform pg_temp.qa8_act(v_c3, s3, 120);

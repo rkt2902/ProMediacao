@@ -36,8 +36,9 @@
 --     no máximo 30 seguros por cliente; toque duplo em "Guardar" grava 1 vez.
 --   * Tarefa agendada nova "client-insurances-tick", 1 vez por dia às 08:07
 --     UTC (08:07 em Lisboa no inverno, 09:07 no verão). Manda no sino
---     "O seu seguro {tipo} renova em 60 dias" e depois "... em 30 dias", uma
---     só vez cada por data de renovação. Se o cliente mudar a data, os
+--     "Renovação a {data}: {tipo}" (ex. "Renovação a 9 jan 2027: Automóvel")
+--     60 dias antes e de novo 30 dias antes, uma só vez cada por data de
+--     renovação. Se o cliente mudar a data, os
 --     avisos voltam a poder sair. Contas em apagamento não recebem avisos.
 --     Os avisos não têm prémio nem seguradora.
 --   * Apagar a conta (007a): no fim dos 7 dias os seguros e os seus avisos
@@ -105,8 +106,10 @@
 --    de 60 (idem). Assim: exatamente aos 60/30 dias em uso normal; um seguro
 --    registado já perto da renovação recebe só o aviso aplicável (4.3), no
 --    máximo 1 por corrida; uma corrida falhada é recuperada no dia seguinte;
---    nunca para datas passadas. O título diz os dias reais ("renova em 45
---    dias", "renova amanhã", "renova hoje"). A marca é gravada com UPDATE
+--    nunca para datas passadas. Texto igual nos dois kinds (gate 2, DD1 A do
+--    design): título "Renovação a {data curta}: {tipo}", corpo fixo, sem
+--    contagem de dias (não fica errado se for lido dias depois). A marca é
+--    gravada com UPDATE
 --    condicional (a data ainda é a lida) na mesma transação do aviso.
 --  * Datas iguais: mudar a data e voltar à anterior não repete um aviso já
 --    enviado para essa data (as marcas referem-se à data, não à edição).
@@ -267,15 +270,15 @@ begin
 end;
 $$;
 
--- Data por extenso ("12 de março de 2027"), para o corpo do aviso
-create or replace function private.cin_date_long(p_day date)
+-- Data curta do DESIGN.md ("9 jan 2027": dia sem zero, mês abreviado), para
+-- o título do aviso
+create or replace function private.cin_date_short(p_day date)
 returns text
 language sql immutable set search_path = ''
 as $$
-  select extract(day from p_day)::integer || ' de '
-         || (array['janeiro','fevereiro','março','abril','maio','junho','julho','agosto',
-                   'setembro','outubro','novembro','dezembro'])[extract(month from p_day)::integer]
-         || ' de ' || extract(year from p_day)::integer;
+  select extract(day from p_day)::integer || ' '
+         || (array['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'])[extract(month from p_day)::integer]
+         || ' ' || extract(year from p_day)::integer;
 $$;
 
 -- Validação e normalização (1.1, 1.2). p_cur_*: valores atuais na edição (null
@@ -622,9 +625,8 @@ begin
       continue when v_n = 0;
       perform private.notify(
         v_r.client_id, v_kind,
-        'O seu seguro ' || v_r.type_name || ' renova '
-          || case v_days when 0 then 'hoje' when 1 then 'amanhã' else 'em ' || v_days || ' dias' end,
-        'Data indicada por si: ' || private.cin_date_long(v_r.renewal_date) || '. Veja ou atualize os dados.',
+        'Renovação a ' || private.cin_date_short(v_r.renewal_date) || ': ' || v_r.type_name,
+        'Data indicada por si. Abra o seguro para ver ou atualizar os dados.',
         'client_insurance', v_r.id);
       if v_kind = 'renovacao_30' then
         v_30 := v_30 + 1;
@@ -995,7 +997,7 @@ $$;
 revoke all on function private.cin_limits() from public, anon, authenticated, service_role;
 revoke all on function private.cin_client() from public, anon, authenticated, service_role;
 revoke all on function private.cin_reader() from public, anon, authenticated, service_role;
-revoke all on function private.cin_date_long(date) from public, anon, authenticated, service_role;
+revoke all on function private.cin_date_short(date) from public, anon, authenticated, service_role;
 revoke all on function private.cin_check(text, text, text, date, numeric, text, text, text, date)
   from public, anon, authenticated, service_role;
 revoke all on function private.cin_rows(uuid, uuid) from public, anon, authenticated, service_role;

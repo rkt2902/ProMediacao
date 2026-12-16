@@ -108,11 +108,11 @@ Nada de novo no servidor: `list_my_requests` (002/005a) e `list_my_public_reques
 
 | kind | Quando | Título | Corpo | object |
 | --- | --- | --- | --- | --- |
-| `renovacao_60` | a primeira corrida diária com a renovação a 31 a 60 dias (em uso normal: exatamente aos 60) | "O seu seguro {tipo} renova em {N} dias" | "Data indicada por si: {12 de março de 2027}. Veja ou atualize os dados." | `object_type = 'client_insurance'`, `object_id` = id do seguro |
-| `renovacao_30` | a primeira corrida com a renovação a 0 a 30 dias (normal: aos 30) | idem; N = 1: "… renova amanhã"; N = 0: "… renova hoje" | idem | idem |
+| `renovacao_60` | a primeira corrida diária com a renovação a 31 a 60 dias (em uso normal: exatamente aos 60) | "Renovação a {data}: {tipo}" (ex. "Renovação a 9 jan 2027: Automóvel") | "Data indicada por si. Abra o seguro para ver ou atualizar os dados." | `object_type = 'client_insurance'`, `object_id` = id do seguro |
+| `renovacao_30` | a primeira corrida com a renovação a 0 a 30 dias (normal: aos 30) | igual ao de 60 | igual | igual |
 
 - Tarefa `client-insurances-tick`, 1 vez por dia às 08:07 UTC. No máximo 1 aviso por seguro em cada corrida; cada aviso sai uma só vez por data de renovação. Um seguro registado já a menos de 60 dias recebe só o aviso aplicável (4.3). Nunca para datas passadas. Contas em carência não recebem (4.6).
-- `{tipo}` é o nome do tipo; os avisos **não** têm prémio, seguradora nem nota.
+- `{data}`: data curta do DESIGN.md, dia sem zero à esquerda e mês abreviado ("9 jan 2027"). `{tipo}`: nome do tipo. Sem contagem de dias (gate 2, DD1 A: não fica errado se for lido dias depois). Os avisos **não** têm prémio, seguradora nem nota.
 - Abrir: `object_type = 'client_insurance'` → `/cliente/seguros/{object_id}`; com `not_found` mostrar "Este seguro já não existe" e a lista (4.5).
 - Lidos e por ler pelas RPCs do sino que já existem (`list_my_notifications`, `set_notification_read`).
 
