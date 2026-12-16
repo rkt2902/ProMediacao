@@ -4,7 +4,7 @@ Atualizado: 2026-12-16 (008 "Os meus seguros": gate 1 aprovado, fase 2)
 
 ## Agora
 
-- **008 Os meus seguros: EM CURSO (16/12), fase 2.** Gate 1 aprovado (D1 B, D2 A, D3 A; `decisions.md`). Pasta `docs/features/008-meus-seguros/` (01 e 02 escritos). Em curso: designer (opus) no `03-design.md` e renders; lead no `04-plan.md`. A seguir: gate 2.
+- **008 Os meus seguros: EM CURSO (16/12), fase 2.** Gate 1 aprovado (D1 B, D2 A, D3 A; `decisions.md`). Pasta `docs/features/008-meus-seguros/` (01 e 02 escritos). Plano escrito (`04-plan.md`). Em curso, em paralelo: designer (opus) no `03-design.md` e renders; S1 supabase-dev (opus) na migração `20261216120000_008_client_insurances.sql` (não aplicada) e `04-contract.md`. A seguir: gate 2 e gate 3 na mesma paragem; depois F1 (flutter-dev opus) e F2 (sonnet).
 - **006d: FECHADA (15/12).** Gate 4 aprovado pelo Henrique; PR #15 integrado no `main` pelo lead. Migração `20261215120000_006d_close_stale_chosen.sql` aplicada (R4: fecho aos 30 dias de escolhidos sem acesso; P13) e verificada ao vivo (W1 a W5; `006d_qa.sql` 9/0, 006c1 30/0, 006c extra 14/0/1). Goldens do P18 aprovados pelo designer depois de P19 a P35. 2113 testes verdes (também com o relógio em 15/01/2027).
 - **006c Pedido público: qualidade e limites: FECHADA.** Gates 1 a 4 aprovados (10 e 11/12, `decisions.md`); PR para o `main` integrado pelo lead a pedido do Henrique (11/12).
   - Servidor: migração `20261211120000_006c1_quality_limits.sql` aplicada e verificada ao vivo (V1 a V10); tarefas `public-requests-tick` (15 min) e `public-requests-retention` (03:17 UTC) a correr; retenção de 30 dias ativa **[parecer]** (configuração em `private.public_request_ops_config`).
