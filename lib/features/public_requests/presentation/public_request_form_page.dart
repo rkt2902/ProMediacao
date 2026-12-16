@@ -8,6 +8,7 @@ import '../../../core/design/tokens.dart';
 import '../../../core/design/typography.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../client_requests/presentation/client_new_request_sections.dart';
+import '../../insurances/presentation/insurances_copy.dart';
 import '../../notifications/presentation/client_frame.dart';
 import '../../requests/application/public_request_form_controller.dart';
 import 'public_request_fields.dart';
@@ -24,7 +25,13 @@ class PublicRequestFormPage extends StatefulWidget {
     super.key,
     this.typeCode,
     this.fromChoice = false,
+    this.insuranceId,
   });
+
+  /// 008: o seguro de onde se partiu (`?seguro=`): o regresso volta à
+  /// escolha com o tipo e o seguro (ou ao seguro). Fixa-se no primeiro
+  /// build.
+  final String? insuranceId;
 
   /// `?tipo=`: tipo já escolhido ("Fazer novo pedido público").
   final String? typeCode;
@@ -40,6 +47,8 @@ class PublicRequestFormPage extends StatefulWidget {
 class _PublicRequestFormPageState extends State<PublicRequestFormPage> {
   PublicRequestFormController? _c;
   late bool _fromChoice = widget.fromChoice;
+  late final String? _typeCode = widget.typeCode;
+  late final String? _insuranceId = widget.insuranceId;
   final _fieldKeys = <String, GlobalKey>{};
 
   PublicRequestFormController get c => _c!;
@@ -104,8 +113,17 @@ class _PublicRequestFormPageState extends State<PublicRequestFormPage> {
       builder: (context, _) => ClientFrame(
         backLabel: _fromChoice
             ? PublicRequestsCopy.backToChoice
+            : _insuranceId != null
+            // 008: veio de um seguro sem passar pela escolha (sem
+            // escritórios): o regresso é o seguro, com o tipo por rótulo.
+            ? (services.insurances.byId(_insuranceId)?.typeName ??
+                  InsurancesCopy.backToInsurances)
             : PublicRequestsCopy.backToMyRequests,
-        backTo: AppRoutes.clientPublicRequestFormBack(fromChoice: _fromChoice),
+        backTo: AppRoutes.clientPublicRequestFormBack(
+          fromChoice: _fromChoice,
+          typeCode: _typeCode,
+          insuranceId: _insuranceId,
+        ),
         offlineMessage: PublicRequestsCopy.offlineFormBar,
         maxWidth: bp == Breakpoint.largo
             ? AppSize.larguraLista

@@ -46,6 +46,14 @@ class AppNotification {
   static const kindGlobalLimit = 'limite_global';
   static const kindReadLimit = 'limite_consultas';
 
+  // 008. Avisos de renovação de um seguro declarado (cliente). Título e
+  // corpo do servidor ("Renovação a {data}: {tipo}"), sem prémio,
+  // seguradora nem nota. Abrem o seguro; apagado: "Este seguro já não
+  // existe." e a lista (4.5).
+  static const kindRenewal60 = 'renovacao_60';
+  static const kindRenewal30 = 'renovacao_30';
+  static const objectClientInsurance = 'client_insurance';
+
   /// Avisos do admin (abrem "Pedidos públicos", em "Limites").
   bool get isAdminLimit => kind == kindGlobalLimit || kind == kindReadLimit;
 
@@ -76,6 +84,10 @@ class AppNotification {
   /// recusado de uma escolha).
   String? get publicRequestId =>
       objectType == objectPublicRequest ? objectId : null;
+
+  /// Seguro a abrir (008: `renovacao_60` / `renovacao_30`).
+  String? get clientInsuranceId =>
+      objectType == objectClientInsurance ? objectId : null;
 
   AppNotification withRead({required bool isRead, DateTime? readAt}) =>
       AppNotification(

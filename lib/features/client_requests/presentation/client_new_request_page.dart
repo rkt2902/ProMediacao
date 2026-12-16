@@ -24,9 +24,19 @@ class ClientNewRequestPage extends StatefulWidget {
     super.key,
     this.officeId,
     this.fromChoice = false,
+    this.typeCode,
+    this.insuranceId,
   });
 
   final String? officeId;
+
+  /// 008: tipo já escolhido (`?tipo=`, a partir de um seguro); só
+  /// pré-escolhe (5.1, 5.3).
+  final String? typeCode;
+
+  /// 008: o seguro de onde se partiu (`?seguro=`): o regresso pela escolha
+  /// volta à escolha com o mesmo tipo e seguro. Fixa-se como [fromChoice].
+  final String? insuranceId;
 
   /// 006a: chegou pela escolha do caminho (`?via=escolha`): o regresso é
   /// "Novo pedido" (a escolha). Fixa-se no primeiro build: o regresso de
@@ -40,6 +50,8 @@ class ClientNewRequestPage extends StatefulWidget {
 class _ClientNewRequestPageState extends State<ClientNewRequestPage> {
   NewClientRequestController? _controller;
   late bool _fromChoice = widget.fromChoice;
+  late String? _typeCode = widget.typeCode;
+  late String? _insuranceId = widget.insuranceId;
 
   NewClientRequestController get c => _controller!;
 
@@ -48,6 +60,8 @@ class _ClientNewRequestPageState extends State<ClientNewRequestPage> {
     super.didUpdateWidget(old);
     // Fixado no primeiro build: só passa de falso a verdadeiro.
     if (widget.fromChoice) _fromChoice = true;
+    _typeCode ??= widget.typeCode;
+    _insuranceId ??= widget.insuranceId;
   }
 
   @override
@@ -61,6 +75,7 @@ class _ClientNewRequestPageState extends State<ClientNewRequestPage> {
       s.connectivity,
       s.clientRequestsHandoff,
       preselectedOfficeId: widget.officeId,
+      preselectedTypeCode: widget.typeCode,
     )..start();
     _controller!.addListener(_announceReaccepted);
   }
@@ -128,7 +143,11 @@ class _ClientNewRequestPageState extends State<ClientNewRequestPage> {
           backLabel: _fromChoice
               ? NewClientRequestCopy.backToChoice
               : NewClientRequestCopy.back,
-          backTo: AppRoutes.clientNewRequestBack(fromChoice: _fromChoice),
+          backTo: AppRoutes.clientNewRequestBack(
+            fromChoice: _fromChoice,
+            typeCode: _typeCode,
+            insuranceId: _insuranceId,
+          ),
           offlineMessage: NewClientRequestCopy.offlineBar,
           maxWidth: bp == Breakpoint.largo
               ? AppSize.larguraLista

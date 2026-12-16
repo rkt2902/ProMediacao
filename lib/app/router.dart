@@ -37,6 +37,13 @@ bool _isEmailLink(String path) =>
     path == AppRoutes.emailRequests ||
     path.startsWith('${AppRoutes.emailRequests}/');
 
+/// 008: sem sessão, "Os meus seguros" (e o seguro aberto pelo sino) passa
+/// por Entrar e volta aqui (spec, "Sem permissão").
+bool _returnsAfterEntry(String path) =>
+    _isEmailLink(path) ||
+    path == AppRoutes.clientInsurances ||
+    path.startsWith('${AppRoutes.clientInsurances}/');
+
 /// Para onde vai o link do email com sessão: o cliente vai aos seus pedidos
 /// (ou ao pedido indicado); os outros papéis ao seu ecrã inicial.
 String _emailLinkTarget(AppRole role, String path) {
@@ -142,8 +149,9 @@ String? redirectFor(SessionController session, Uri uri) {
         return '${AppRoutes.expiredLink}?tipo=palavra-passe';
       }
       if (_publicPaths.contains(path)) return null;
-      // O link do email passa por Entrar e volta ao destino depois.
-      if (_isEmailLink(path)) {
+      // O link do email (e "Os meus seguros", 008) passa por Entrar e volta
+      // ao destino depois.
+      if (_returnsAfterEntry(path)) {
         final back = Uri(
           path: path,
           query: uri.hasQuery ? uri.query : null,
@@ -382,6 +390,10 @@ GoRouter buildRouter(
               ClientNewRequestArgs(
                 officeId: _param(s.uri.queryParameters['escritorio']),
                 fromChoice: _fromChoice(s),
+                typeCode: _param(s.uri.queryParameters[AppRoutes.typeParam]),
+                insuranceId: _param(
+                  s.uri.queryParameters[AppRoutes.insuranceParam],
+                ),
               ),
             ),
           ),
@@ -405,10 +417,29 @@ GoRouter buildRouter(
       // 006a: escolha do caminho, formulário do pedido público com a
       // pré-visualização como rota filha (o formulário fica por baixo com as
       // respostas), e o pedido público do cliente.
+      // 008: `?tipo=` (e `?seguro=`) abre a escolha a partir de um seguro.
       GoRoute(
         path: AppRoutes.clientRequestChoice,
-        pageBuilder: (c, s) =>
-            fadePage(c, s, Builder(builder: builders.clientRequestChoice)),
+        pageBuilder: (c, s) {
+          final type = _param(s.uri.queryParameters[AppRoutes.typeParam]);
+          return fadePage(
+            c,
+            s,
+            Builder(
+              builder: type == null
+                  ? builders.clientRequestChoice
+                  : (c) => builders.clientRequestChoiceForType(
+                      c,
+                      RequestChoiceArgs(
+                        typeCode: type,
+                        insuranceId: _param(
+                          s.uri.queryParameters[AppRoutes.insuranceParam],
+                        ),
+                      ),
+                    ),
+            ),
+          );
+        },
       ),
       GoRoute(
         path: AppRoutes.clientPublicRequestForm,
@@ -419,8 +450,11 @@ GoRouter buildRouter(
             builder: (c) => builders.clientPublicRequestForm(
               c,
               PublicRequestFormArgs(
-                typeCode: _param(s.uri.queryParameters['tipo']),
+                typeCode: _param(s.uri.queryParameters[AppRoutes.typeParam]),
                 fromChoice: _fromChoice(s),
+                insuranceId: _param(
+                  s.uri.queryParameters[AppRoutes.insuranceParam],
+                ),
               ),
             ),
           ),
@@ -540,6 +574,64 @@ GoRouter buildRouter(
             ),
           ),
         ),
+      ),
+      // 008: "Os meus seguros", com "Adicionar seguro" e o detalhe como rotas
+      // filhas (a lista fica por baixo: em médio e largo são folhas laterais
+      // sobre ela, com endereço próprio) e "Editar" filha do detalhe.
+      GoRoute(
+        path: AppRoutes.clientInsurances,
+        pageBuilder: (c, s) =>
+            fadePage(c, s, Builder(builder: builders.clientInsurances)),
+        routes: [
+          GoRoute(
+            path: 'novo',
+            pageBuilder: (c, s) => fadePage(
+              c,
+              s,
+              Builder(
+                builder: (c) => builders.clientNewInsurance(
+                  c,
+                  NewInsuranceArgs(
+                    typeCode: _param(
+                      s.uri.queryParameters[AppRoutes.typeParam],
+                    ),
+                    insurer: _param(
+                      s.uri.queryParameters[AppRoutes.insurerParam],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          GoRoute(
+            path: ':insuranceId',
+            pageBuilder: (c, s) => fadePage(
+              c,
+              s,
+              Builder(
+                builder: (c) => builders.clientInsurance(
+                  c,
+                  s.pathParameters['insuranceId'] ?? '',
+                ),
+              ),
+            ),
+            routes: [
+              GoRoute(
+                path: 'editar',
+                pageBuilder: (c, s) => fadePage(
+                  c,
+                  s,
+                  Builder(
+                    builder: (c) => builders.clientEditInsurance(
+                      c,
+                      s.pathParameters['insuranceId'] ?? '',
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
       // 007a: apagar a conta, a carência e as páginas sem sessão.
       GoRoute(
