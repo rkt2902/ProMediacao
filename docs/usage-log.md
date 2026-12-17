@@ -95,3 +95,4 @@ Regra no `CLAUDE.md` (secção "Limite de uso"): o lead pergunta a % ao Henrique
 | 2026-12-16 (80.º, construção da 008, sem pergunta) | — | — | Desde o 79.º: correção do sino (supabase-dev opus, retomado, ~12k), F1 (flutter-dev opus, ~310k, ~19 min), aplicação e verificação da 008 pelo lead. Em curso: F2 (flutter-dev sonnet) e 008b (supabase-dev opus, retomado) |
 | 2026-12-17 (81.º, 008b) | 30% a 60% | não indicado | Desde o 80.º: 008b (supabase-dev opus, retomado, ~17k), F2 (flutter-dev sonnet) interrompida por reinício do contentor a meio (trabalho guardado em WIP). A seguir: F2 retomada |
 | 2026-12-17 (82.º, sem pergunta) | — | — | Desde o 81.º: F2 retomada (flutter-dev sonnet, ~181k, ~32 min). Em curso: Q1 (qa opus) |
+| 2026-12-17 (83.º, sem pergunta) | — | — | Desde o 82.º: Q1 (qa opus, ~346k, ~37 min). Em curso: bugs (flutter-dev opus) e polimento (designer opus) em paralelo |
