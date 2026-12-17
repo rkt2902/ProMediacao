@@ -24,6 +24,7 @@ import '../notifications/fake_notifications_repository.dart';
 import '../requests/fake_offers_repository.dart';
 import '../requests/fake_public_requests_repository.dart';
 import '../requests/fake_requests_repository.dart' hide myRequest;
+import '../insurances/application/fake_insurances_repository.dart';
 
 const _widths = [320.0, 390.0, 768.0, 1280.0];
 
@@ -82,6 +83,7 @@ Future<void> _pumpMediator(
   addTearDown(tester.view.reset);
   final auth = FakeAuthRepository(session: mediatorSession);
   final services = AppServices(
+    insurancesRepo: FakeInsurancesRepository(),
     auth: auth,
     prompts: MemoryPasswordPromptStore(),
     connectivity: AppConnectivity(probe: auth.isReachable),

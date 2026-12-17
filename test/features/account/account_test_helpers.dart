@@ -16,6 +16,7 @@ import 'package:promediacao/features/auth/domain/auth_models.dart';
 
 import '../auth/auth_test_helpers.dart';
 import '../notifications/fake_notifications_repository.dart';
+import '../insurances/application/fake_insurances_repository.dart';
 
 /// Servidor de teste do apagamento (contrato da 007a): falhas, atrasos e
 /// chamadas controláveis.
@@ -208,6 +209,7 @@ Future<AppServices> pumpDeletionApp(
   addTearDown(tester.view.reset);
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   final services = AppServices(
+    insurancesRepo: FakeInsurancesRepository(),
     auth: auth,
     // Relógio fixo na semana da carência dos dados de teste (6 a 13 dez
     // 2026): os testes não dependem do dia em que correm.

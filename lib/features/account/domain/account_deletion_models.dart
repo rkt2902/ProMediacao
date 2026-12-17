@@ -39,6 +39,7 @@ class DeletionPreview {
     required this.consequencesVersion,
     required this.graceDays,
     required this.scheduledForIfNow,
+    this.insurances = 0,
     this.sessionAuthAt,
     this.sessionRecentUntil,
     this.alreadyPending = false,
@@ -59,6 +60,7 @@ class DeletionPreview {
     graceDays: _int(r['grace_days']),
     scheduledForIfNow: _date(r['scheduled_for_if_now']),
     alreadyPending: r['already_pending'] == true,
+    insurances: _int(r['insurances']),
   );
 
   final String email;
@@ -71,6 +73,9 @@ class DeletionPreview {
 
   /// Todos os pedidos públicos ("O que é apagado").
   final int publicRequests;
+
+  /// 008: seguros registados ("O que é apagado"); 0 antes da migração.
+  final int insurances;
 
   /// `false`: "Nome, email e o registo de entrada."
   final bool hasPassword;
@@ -91,7 +96,8 @@ class DeletionPreview {
   final bool alreadyPending;
 
   /// "Não há nada guardado além da conta."
-  bool get nothingStored => files == 0 && requests == 0 && publicRequests == 0;
+  bool get nothingStored =>
+      files == 0 && requests == 0 && publicRequests == 0 && insurances == 0;
 }
 
 enum DeletionRequestOutcome {
