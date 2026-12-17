@@ -129,6 +129,9 @@ abstract final class AppSize {
   /// Coluna "Documento" / "Dado" dos itens de um pedido (002).
   static const double colunaNatureza = 120;
 
+  /// Largura dos campos curtos de uma data em Dia / Mês / Ano (008).
+  static const double campoCurto = 72;
+
   /// Altura mínima do campo de mensagem, 4 linhas (002).
   static const double campoMensagem = 128;
 

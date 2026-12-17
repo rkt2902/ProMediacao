@@ -11,6 +11,8 @@ import '../../consent/application/consent_scope.dart';
 import '../../consent/domain/consent_models.dart';
 import '../../consent/presentation/client_home_page.dart';
 import '../../consent/presentation/consent_copy.dart';
+import '../../insurances/application/insurances_controller.dart';
+import '../../insurances/presentation/insurances_copy.dart';
 import '../../notifications/presentation/client_frame.dart';
 import '../../public_requests/presentation/my_public_requests_section.dart';
 import '../../requests/application/my_public_requests_controller.dart';
@@ -91,6 +93,7 @@ class _MyRequestsPageState extends State<MyRequestsPage> {
       controller.start();
       publicController.start();
       _loadGrants();
+      services.insurances.ensureLoaded();
     });
   }
 
@@ -142,6 +145,7 @@ class _MyRequestsPageState extends State<MyRequestsPage> {
             ?controller,
             ?_publicController,
             connectivity,
+            AppScope.of(context).insurances,
           ]),
           builder: (context, _) {
             final online = connectivity.online;
@@ -186,6 +190,8 @@ class _MyRequestsPageState extends State<MyRequestsPage> {
                 ],
                 if (controller != null)
                   _body(context, controller, showWaiting: _made == null),
+                const SizedBox(height: AppSpace.s48),
+                _InsurancesSection(controller: AppScope.of(context).insurances),
                 const SizedBox(height: AppSpace.s48),
                 _SharingSection(
                   activeCount: activeGrants?.length,
@@ -759,6 +765,83 @@ class _SharingSection extends StatelessWidget {
             ),
           ),
         ],
+      ],
+    );
+  }
+}
+
+/// "Os meus seguros" (008, DD5): secção antes de "Com quem partilho", com o
+/// mesmo desenho (frase + botão de contorno). A ação principal do ecrã
+/// continua a ser "Novo pedido".
+class _InsurancesSection extends StatelessWidget {
+  const _InsurancesSection({required this.controller});
+
+  final InsurancesController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = controller;
+    final Widget content;
+    if (c.isLoading || c.load == InsurancesLoad.idle) {
+      content = const SkeletonRows(count: 1);
+    } else if (c.isError) {
+      content = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(InsurancesCopy.homeError, style: AppType.corpo),
+          TextAction(label: InsurancesCopy.retry, onPressed: c.refresh),
+        ],
+      );
+    } else if (c.isEmpty) {
+      content = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(InsurancesCopy.homeEmpty, style: AppType.corpo),
+          const SizedBox(height: AppSpace.s16),
+          SecondaryButton(
+            label: InsurancesCopy.add,
+            onPressed: () => context.go(AppRoutes.clientNewInsurance),
+          ),
+        ],
+      );
+    } else {
+      final next = c.next;
+      final toUpdate = c.toUpdate.length;
+      content = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (next != null)
+            Text(
+              InsurancesCopy.homeNext(next.typeName, next.renewalDate),
+              style: AppType.corpo,
+            ),
+          if (toUpdate > 0) ...[
+            if (next != null) const SizedBox(height: AppSpace.s8),
+            Text(
+              InsurancesCopy.homeToUpdate(toUpdate),
+              style: next == null
+                  ? AppType.corpo
+                  : AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia),
+            ),
+          ],
+          const SizedBox(height: AppSpace.s16),
+          SecondaryButton(
+            label: InsurancesCopy.homeView,
+            onPressed: () => context.go(AppRoutes.clientInsurances),
+          ),
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SectionHeader(
+          title: InsurancesCopy.title,
+          count: c.isEmpty || c.items.isEmpty ? null : '${c.items.length}',
+        ),
+        const SizedBox(height: AppSpace.s16),
+        content,
       ],
     );
   }

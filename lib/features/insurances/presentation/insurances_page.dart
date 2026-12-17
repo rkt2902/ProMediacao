@@ -3,31 +3,42 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_scope.dart';
 import '../../../app/routes.dart';
+import '../../../core/design/motion.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/typography.dart';
-import '../../../core/format/dates.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../notifications/presentation/client_frame.dart';
 import '../application/insurances_controller.dart';
 import '../domain/insurance_models.dart';
+import 'insurance_row.dart';
 import 'insurances_copy.dart';
 
-/// "Os meus seguros" (`/cliente/seguros`). PÁGINA MÍNIMA da F1: mostra o
-/// estado do [InsurancesController] (a carregar, erro, vazio, grupos,
-/// offline, limite, "Este seguro já não existe.") sem o desenho final. A
-/// F2 desenha-a pelos renders `lista-*` (tablet e desktop com o detalhe e o
-/// formulário em folha lateral, `realce` da linha guardada, toast de
-/// apagado).
+/// "Os meus seguros" (`/cliente/seguros`, 03-design ecrã 2): "livro de
+/// renovações", uma lista com réguas agrupada pela janela em que chegam os
+/// avisos (60 dias, mais tarde, data a atualizar).
+///
+/// [overlay] é a folha lateral do detalhe ou do formulário em médio e largo
+/// (as rotas `/cliente/seguros/:id` e `/novo` desenham a lista por baixo, com
+/// o véu, e a folha por cima). Com folha aberta esta página não lê os avisos
+/// da lista (são para quem fica à vista depois).
 class InsurancesPage extends StatefulWidget {
-  const InsurancesPage({super.key});
+  const InsurancesPage({super.key, this.overlay});
+
+  final Widget? overlay;
 
   @override
   State<InsurancesPage> createState() => _InsurancesPageState();
 }
 
 class _InsurancesPageState extends State<InsurancesPage> {
-  InsurancesNotice? _notice;
   InsurancesController? _list;
+  InsurancesNotice? _notice;
+  final _toast = StatusToastController();
+  final _savedKey = GlobalKey();
+  String? _savedId;
+  bool _scrolled = false;
+
+  bool get _hasOverlay => widget.overlay != null;
 
   @override
   void didChangeDependencies() {
@@ -35,23 +46,61 @@ class _InsurancesPageState extends State<InsurancesPage> {
     if (_list != null) return;
     final list = AppScope.of(context).insurances;
     _list = list;
-    _notice = list.takeNotice();
+    if (!_hasOverlay) _take(list.takeNotice(), initial: true);
     // A lista fica por baixo do detalhe e do formulário (rotas filhas): os
     // avisos que eles deixam ("já não existe", guardado, apagado) chegam por
     // aqui.
-    list.addListener(_takeNotice);
+    list.addListener(_onList);
     list.ensureLoaded();
   }
 
-  void _takeNotice() {
-    final n = _list?.takeNotice();
-    if (n != null && mounted) setState(() => _notice = n);
+  void _onList() {
+    if (_hasOverlay || !mounted) return;
+    _take(_list?.takeNotice());
+  }
+
+  void _take(InsurancesNotice? n, {bool initial = false}) {
+    if (n == null) return;
+    void apply() {
+      _notice = n;
+      if (n.kind == InsurancesNoticeKind.saved) {
+        _savedId = n.id;
+        _scrolled = false;
+      }
+      if (n.kind == InsurancesNoticeKind.deleted) {
+        _toast.show(
+          StatusToastMessage(message: InsurancesCopy.deleted(n.typeName ?? '')),
+        );
+      }
+    }
+
+    if (initial) {
+      apply();
+    } else {
+      setState(apply);
+    }
   }
 
   @override
   void dispose() {
-    _list?.removeListener(_takeNotice);
+    _list?.removeListener(_onList);
+    _toast.dispose();
     super.dispose();
+  }
+
+  void _bringSavedIntoView() {
+    if (_scrolled || _savedId == null) return;
+    _scrolled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ctx = _savedKey.currentContext;
+      if (!mounted || ctx == null) return;
+      Scrollable.ensureVisible(
+        ctx,
+        alignment: 0.3,
+        duration: AppMotion.resolve(context, AppMotion.lento),
+        curve: AppMotion.mudar,
+      );
+    });
   }
 
   @override
@@ -59,50 +108,108 @@ class _InsurancesPageState extends State<InsurancesPage> {
     final services = AppScope.of(context);
     final c = services.insurances;
     final bp = AppBreakpoints.fromContext(context);
-    return ListenableBuilder(
+    final page = ListenableBuilder(
       listenable: Listenable.merge([c, services.connectivity]),
-      builder: (context, _) => ClientFrame(
-        backLabel: InsurancesCopy.backToRequests,
-        backTo: AppRoutes.client,
-        child: Padding(
-          padding: const EdgeInsets.only(top: PageFrame.contentTop),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Semantics(
-                header: true,
-                child: Text(
-                  InsurancesCopy.title,
-                  style: AppType.tituloPara(bp),
-                ),
-              ),
-              const SizedBox(height: AppSpace.s8),
-              Text(
-                InsurancesCopy.intro,
-                style: AppType.corpo.copyWith(color: AppColors.tintaMedia),
-              ),
-              if (_notice?.kind == InsurancesNoticeKind.gone) ...[
-                const SizedBox(height: AppSpace.s24),
-                const InlineNotice(message: InsurancesCopy.gone),
+      builder: (context, _) {
+        final online = services.connectivity.online;
+        return ClientFrame(
+          backLabel: InsurancesCopy.backToRequests,
+          backTo: AppRoutes.client,
+          offlineMessage: c.stale
+              ? InsurancesCopy.offlineBar(c.syncedAt)
+              : null,
+          child: Padding(
+            padding: const EdgeInsets.only(top: PageFrame.contentTop),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _head(context, c, bp),
+                if (_notice?.kind == InsurancesNoticeKind.gone) ...[
+                  const SizedBox(height: AppSpace.s24),
+                  const InlineNotice(message: InsurancesCopy.gone),
+                ],
+                const SizedBox(height: AppSpace.s48),
+                ..._body(context, c, online),
+                const SizedBox(height: AppSpace.s48),
               ],
-              if (_notice?.kind == InsurancesNoticeKind.deleted) ...[
-                const SizedBox(height: AppSpace.s24),
-                InlineNotice(
-                  message: InsurancesCopy.deleted(_notice!.typeName ?? ''),
-                ),
-              ],
-              const SizedBox(height: AppSpace.s32),
-              ..._body(context, c),
-              const SizedBox(height: AppSpace.s48),
-            ],
+            ),
+          ),
+        );
+      },
+    );
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: ExcludeFocus(
+            excluding: _hasOverlay,
+            child: StatusToastHost(controller: _toast, child: page),
           ),
         ),
-      ),
+        ?widget.overlay,
+      ],
     );
   }
 
-  List<Widget> _body(BuildContext context, InsurancesController c) {
+  Widget _head(BuildContext context, InsurancesController c, Breakpoint bp) {
+    final compact = bp == Breakpoint.compacto;
+    final showAdd = !c.isError && !c.isEmpty && !c.isLoading;
+    final reason = !c.canChange
+        ? InsurancesCopy.offlineAdd
+        : c.limitReached
+        ? InsurancesCopy.limit
+        : null;
+    final add = PrimaryButton(
+      label: InsurancesCopy.add,
+      expand: compact,
+      principal: compact,
+      disabledReason: reason,
+      onPressed: reason != null
+          ? null
+          : () => context.go(AppRoutes.clientNewInsurance),
+    );
+    final texts = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(InsurancesCopy.title, style: AppType.tituloPara(bp)),
+        ),
+        const SizedBox(height: AppSpace.s8),
+        Text(
+          InsurancesCopy.intro,
+          style: AppType.corpo.copyWith(color: AppColors.tintaMedia),
+        ),
+      ],
+    );
+    if (!showAdd) return texts;
+    if (compact) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          texts,
+          const SizedBox(height: AppSpace.s24),
+          add,
+        ],
+      );
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Expanded(child: texts),
+        const SizedBox(width: AppSpace.s24),
+        add,
+      ],
+    );
+  }
+
+  List<Widget> _body(
+    BuildContext context,
+    InsurancesController c,
+    bool online,
+  ) {
     if (c.isLoading) return const [SkeletonRows(count: 3)];
     if (c.isError) {
       return [
@@ -114,21 +221,8 @@ class _InsurancesPageState extends State<InsurancesPage> {
         ),
       ];
     }
-    final add = Align(
-      alignment: AlignmentDirectional.centerStart,
-      child: PrimaryButton(
-        label: InsurancesCopy.add,
-        disabledReason: !c.canChange
-            ? InsurancesCopy.offlineAdd
-            : c.limitReached
-            ? InsurancesCopy.limit
-            : null,
-        onPressed: !c.canChange || c.limitReached
-            ? null
-            : () => context.go(AppRoutes.clientNewInsurance),
-      ),
-    );
     if (c.isEmpty) {
+      final reason = c.canChange ? null : InsurancesCopy.offlineAdd;
       return [
         Text(InsurancesCopy.emptyTitle, style: AppType.corpoForte),
         const SizedBox(height: AppSpace.s8),
@@ -137,63 +231,110 @@ class _InsurancesPageState extends State<InsurancesPage> {
           style: AppType.corpo.copyWith(color: AppColors.tintaMedia),
         ),
         const SizedBox(height: AppSpace.s24),
-        add,
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: PrimaryButton(
+            label: InsurancesCopy.add,
+            disabledReason: reason,
+            onPressed: reason != null
+                ? null
+                : () => context.go(AppRoutes.clientNewInsurance),
+          ),
+        ),
       ];
     }
-    final savedId = _notice?.kind == InsurancesNoticeKind.saved
-        ? _notice!.id
-        : null;
-    return [
-      add,
-      for (final (title, items) in [
-        (InsurancesCopy.groupSoon, c.soon),
-        (InsurancesCopy.groupLater, c.later),
-        (InsurancesCopy.groupToUpdate, c.toUpdate),
-      ])
-        if (items.isNotEmpty) ...[
-          const SizedBox(height: AppSpace.s32),
-          SectionHeader(title: title),
-          RuledList(
-            children: [
-              for (final i in items)
-                _Row(insurance: i, highlight: i.id == savedId),
-            ],
-          ),
-        ],
+    _bringSavedIntoView();
+    final groups = [
+      (InsurancesCopy.groupSoon, c.soon, false),
+      (InsurancesCopy.groupLater, c.later, false),
+      (InsurancesCopy.groupToUpdate, c.toUpdate, true),
     ];
-  }
-}
-
-class _Row extends StatelessWidget {
-  const _Row({required this.insurance, required this.highlight});
-
-  final ClientInsurance insurance;
-  final bool highlight;
-
-  @override
-  Widget build(BuildContext context) {
-    final i = insurance;
-    return RuledRow(
-      key: ValueKey('seguro-${i.id}'),
-      highlight: highlight,
-      onTap: () => context.go(AppRoutes.clientInsurance(i.id)),
-      child: Column(
+    final shown = [
+      for (final g in groups)
+        if (g.$2.isNotEmpty) g,
+    ];
+    return [
+      for (var n = 0; n < shown.length; n++) ...[
+        if (n > 0) const SizedBox(height: AppSpace.s32),
+        _group(context, shown[n].$1, shown[n].$2, shown[n].$3),
+      ],
+      const SizedBox(height: AppSpace.s32),
+      Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(i.typeName, style: AppType.corpoForte),
-          Text(
-            i.insurerLabel,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia),
+          const ExcludeSemantics(
+            child: Icon(
+              Icons.info_outline,
+              size: AppSize.iconePequeno,
+              color: AppColors.tintaMedia,
+            ),
           ),
-          Text(
-            '${InsurancesCopy.renewal(i.daysLeft)} · '
-            '${AppDates.date(i.renewalDate)}',
-            style: AppType.corpoPequeno,
+          const SizedBox(width: AppSpace.s8),
+          Expanded(
+            child: Text(
+              InsurancesCopy.listNote,
+              style: AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia),
+            ),
           ),
         ],
       ),
+    ];
+  }
+
+  Widget _group(
+    BuildContext context,
+    String title,
+    List<ClientInsurance> items,
+    bool help,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: AppSpace.s12),
+          child: Wrap(
+            spacing: AppSpace.s12,
+            crossAxisAlignment: WrapCrossAlignment.end,
+            children: [
+              Semantics(
+                header: true,
+                child: Text(
+                  title,
+                  style: AppType.rotulo.copyWith(color: AppColors.tintaMedia),
+                ),
+              ),
+              Text(
+                '${items.length}',
+                style: AppType.registo.copyWith(color: AppColors.tintaMedia),
+              ),
+            ],
+          ),
+        ),
+        const AppRule(),
+        if (help)
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpace.s12),
+            child: Text(
+              InsurancesCopy.toUpdateHelp,
+              style: AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia),
+            ),
+          ),
+        RuledList(
+          topRule: help,
+          children: [
+            for (final i in items)
+              KeyedSubtree(
+                key: i.id == _savedId ? _savedKey : ValueKey('seguro-${i.id}'),
+                child: InsuranceRow(
+                  insurance: i,
+                  highlight: i.id == _savedId,
+                  onTap: () => context.go(AppRoutes.clientInsurance(i.id)),
+                ),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }

@@ -84,8 +84,16 @@ class _PublicRequestFormPageState extends State<PublicRequestFormPage> {
 
   void _view() {
     if (c.submit()) {
+      final preview = AppRoutes.clientPublicRequestPreviewFor(
+        fromChoice: _fromChoice,
+      );
+      final id = _insuranceId;
+      // 008: leva `?seguro=` à pré-visualização (regresso ao seguro).
       context.go(
-        AppRoutes.clientPublicRequestPreviewFor(fromChoice: _fromChoice),
+        id == null
+            ? preview
+            : '$preview${preview.contains('?') ? '&' : '?'}'
+                  '${AppRoutes.insuranceParam}=${Uri.encodeQueryComponent(id)}',
       );
       return;
     }

@@ -1,22 +1,26 @@
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_scope.dart';
 import '../../../app/routes.dart';
+import '../../../core/design/motion.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/typography.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../notifications/presentation/client_frame.dart';
 import '../application/insurance_form_controller.dart';
 import '../domain/insurance_models.dart';
+import 'insurance_nav_memory.dart';
+import 'insurance_sheet.dart';
 import 'insurances_copy.dart';
+import 'insurances_page.dart';
 
 /// "Adicionar seguro" (`/cliente/seguros/novo`, com `?tipo=` e
 /// `?seguradora=` do atalho 6.1) e "Editar seguro"
-/// (`/cliente/seguros/:id/editar`). PÁGINA MÍNIMA da F1: campos simples
-/// ligados ao [InsuranceFormController] (gravar uma só vez, erros, limite,
-/// offline). A F2 desenha-a pelos renders `form-*` (folha lateral em médio e
-/// largo, `DateTriple`, "Outra" fixa no fim, frases de erro por campo).
+/// (`/cliente/seguros/:id/editar`); 03-design, ecrã 4. Compacto: ecrã
+/// inteiro sem colofão, "Guardar" no fluxo. Médio e largo: folha lateral
+/// sobre a lista, com barra "Cancelar | Guardar".
 class InsuranceFormPage extends StatefulWidget {
   const InsuranceFormPage({
     super.key,
@@ -37,6 +41,17 @@ class InsuranceFormPage extends StatefulWidget {
 class _InsuranceFormPageState extends State<InsuranceFormPage> {
   InsuranceFormController? _c;
   bool _missing = false;
+  bool _focusDate = false;
+
+  final _typeKey = GlobalKey();
+  final _insurerKey = GlobalKey();
+  final _day = FocusNode();
+  final _otherFocus = FocusNode();
+  final _premiumFocus = FocusNode();
+  final _noteFocus = FocusNode();
+  TextEditingController? _other;
+  TextEditingController? _premium;
+  TextEditingController? _note;
 
   @override
   void didChangeDependencies() {
@@ -44,6 +59,7 @@ class _InsuranceFormPageState extends State<InsuranceFormPage> {
     if (_c != null || _missing) return;
     final s = AppScope.of(context);
     final id = widget.insuranceId;
+    _focusDate = InsuranceNavMemory.takeDateFocus(id);
     if (id == null) {
       _attach(
         InsuranceFormController.create(
@@ -91,6 +107,9 @@ class _InsuranceFormPageState extends State<InsuranceFormPage> {
 
   void _attach(InsuranceFormController c) {
     _c = c..addListener(_onChange);
+    _other = TextEditingController(text: c.insurerOther);
+    _premium = TextEditingController(text: c.premium);
+    _note = TextEditingController(text: c.note);
   }
 
   void _onChange() {
@@ -99,6 +118,8 @@ class _InsuranceFormPageState extends State<InsuranceFormPage> {
     switch (c.phase) {
       case InsuranceFormPhase.saved:
         final id = c.saved!.id;
+        final before = c.editing;
+        if (before != null) InsuranceNavMemory.rememberBefore(before);
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
           context.go(
@@ -120,35 +141,189 @@ class _InsuranceFormPageState extends State<InsuranceFormPage> {
   void dispose() {
     _c?.removeListener(_onChange);
     _c?.dispose();
+    _other?.dispose();
+    _premium?.dispose();
+    _note?.dispose();
+    _day.dispose();
+    _otherFocus.dispose();
+    _premiumFocus.dispose();
+    _noteFocus.dispose();
     super.dispose();
+  }
+
+  String get _backTo => widget.insuranceId == null
+      ? AppRoutes.clientInsurances
+      : AppRoutes.clientInsurance(widget.insuranceId!);
+
+  void _cancel() => context.go(_backTo);
+
+  Future<void> _save() async {
+    final c = _c!;
+    final saved = await c.save();
+    if (saved != null || !mounted) return;
+    final first = c.firstError;
+    if (first == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      switch (first) {
+        case InsuranceFormField.date:
+          _day.requestFocus();
+        case InsuranceFormField.insurerOther:
+          _otherFocus.requestFocus();
+        case InsuranceFormField.premium:
+          _premiumFocus.requestFocus();
+        case InsuranceFormField.note:
+          _noteFocus.requestFocus();
+        case InsuranceFormField.type || InsuranceFormField.insurer:
+          final ctx =
+              (first == InsuranceFormField.type ? _typeKey : _insurerKey)
+                  .currentContext;
+          if (ctx != null) {
+            Scrollable.ensureVisible(
+              ctx,
+              alignment: 0.1,
+              duration: AppMotion.resolve(context, AppMotion.lento),
+              curve: AppMotion.mudar,
+            );
+          }
+      }
+    });
   }
 
   @override
   Widget build(BuildContext context) {
+    final services = AppScope.of(context);
     final bp = AppBreakpoints.fromContext(context);
+    final compact = bp == Breakpoint.compacto;
     final c = _c;
     final editId = widget.insuranceId;
+    final title = editId == null
+        ? InsurancesCopy.addTitle
+        : InsurancesCopy.edit;
+
+    if (!compact) {
+      return InsurancesPage(
+        overlay: c == null
+            ? InsuranceSheet(
+                title: title,
+                onClose: _cancel,
+                body: const SkeletonRows(count: 3),
+              )
+            : ListenableBuilder(
+                listenable: Listenable.merge([c, services.connectivity]),
+                builder: (context, _) => InsuranceSheet(
+                  title: title,
+                  onClose: c.isSaving ? () {} : _cancel,
+                  body: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: _fields(context, c),
+                  ),
+                  bar: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ..._notices(c),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: SecondaryButton(
+                              label: InsurancesCopy.cancel,
+                              expand: true,
+                              onPressed: c.isSaving ? null : _cancel,
+                            ),
+                          ),
+                          const SizedBox(width: AppSpace.s12),
+                          Expanded(child: _saveButton(c, services, false)),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+      );
+    }
+
     return ClientFrame(
       backLabel: editId == null
           ? InsurancesCopy.backToInsurances
           : (c?.editing?.typeName ?? InsurancesCopy.backToInsurances),
-      backTo: editId == null
-          ? AppRoutes.clientInsurances
-          : AppRoutes.clientInsurance(editId),
+      backTo: _backTo,
       colophon: false,
       child: Padding(
         padding: const EdgeInsets.only(top: PageFrame.contentTop),
         child: c == null
             ? const SkeletonRows(count: 3)
             : ListenableBuilder(
-                listenable: c,
-                builder: (context, _) => _form(context, c, bp),
+                listenable: Listenable.merge([c, services.connectivity]),
+                builder: (context, _) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Semantics(
+                      header: true,
+                      child: Text(title, style: AppType.tituloPara(bp)),
+                    ),
+                    const SizedBox(height: AppSpace.s32),
+                    ..._fields(context, c),
+                    const SizedBox(height: AppSpace.s24),
+                    ..._notices(c),
+                    _saveButton(c, services, true),
+                    const SizedBox(height: AppSpace.s48),
+                  ],
+                ),
               ),
       ),
     );
   }
 
-  Widget _form(BuildContext context, InsuranceFormController c, Breakpoint bp) {
+  Widget _saveButton(
+    InsuranceFormController c,
+    dynamic services,
+    bool principal,
+  ) {
+    final online = AppScope.of(context).connectivity.online;
+    return PrimaryButton(
+      label: c.retrying ? InsurancesCopy.retry : InsurancesCopy.save,
+      loading: c.isSaving,
+      loadingLabel: InsurancesCopy.saving,
+      expand: true,
+      principal: principal,
+      disabledReason: online ? null : InsurancesCopy.offlineSave,
+      onPressed: c.canSave ? _save : null,
+    );
+  }
+
+  /// "Corrija os 3 campos assinalados." e a falha a gravar, por cima do
+  /// botão.
+  List<Widget> _notices(InsuranceFormController c) => [
+    if (c.errorCount > 0)
+      Padding(
+        padding: const EdgeInsets.only(bottom: AppSpace.s12),
+        child: Semantics(
+          liveRegion: true,
+          child: Text(
+            InsurancesCopy.fixErrors(c.errorCount),
+            style: AppType.corpoPequeno.copyWith(
+              fontWeight: FontWeight.w600,
+              color: AppColors.erro,
+            ),
+          ),
+        ),
+      ),
+    if (c.saveError != null)
+      Padding(
+        padding: const EdgeInsets.only(bottom: AppSpace.s16),
+        child: InlineNotice(
+          kind: NoticeKind.erro,
+          message: c.saveError == InsuranceSaveError.limit
+              ? InsurancesCopy.limit
+              : InsurancesCopy.saveFailed,
+        ),
+      ),
+  ];
+
+  List<Widget> _fields(BuildContext context, InsuranceFormController c) {
     final o = c.options;
     final inert = c.isSaving;
     String? err(InsuranceFormField f) {
@@ -156,19 +331,23 @@ class _InsuranceFormPageState extends State<InsuranceFormPage> {
       return e == null ? null : InsurancesCopy.fieldError(e, o);
     }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Semantics(
-          header: true,
-          child: Text(
-            c.isEdit ? InsurancesCopy.edit : InsurancesCopy.add,
-            style: AppType.tituloPara(bp),
-          ),
-        ),
-        const SizedBox(height: AppSpace.s32),
-        ChoiceField(
+    String? shortcutText() {
+      if (!c.fromShortcut) return null;
+      final type = o?.type(c.typeCode)?.label ?? '';
+      return c.prefilled.contains(InsuranceFormField.insurer)
+          ? InsurancesCopy.shortcutFromPublic(type)
+          : InsurancesCopy.shortcutFromOffice(type);
+    }
+
+    final shortcut = shortcutText();
+    return [
+      if (shortcut != null) ...[
+        InlineNotice(message: shortcut),
+        const SizedBox(height: AppSpace.s24),
+      ],
+      KeyedSubtree(
+        key: _typeKey,
+        child: ChoiceField(
           label: InsurancesCopy.labelType,
           enabled: !inert,
           options: [
@@ -176,137 +355,279 @@ class _InsuranceFormPageState extends State<InsuranceFormPage> {
               ChoiceOption(value: t.code, label: t.label),
           ],
           value: c.typeCode,
+          highlighted: c.prefilled.contains(InsuranceFormField.type),
           errorText: err(InsuranceFormField.type),
           onChanged: c.setType,
         ),
-        const SizedBox(height: AppSpace.s32),
-        ChoiceField(
+      ),
+      const SizedBox(height: AppSpace.s32),
+      KeyedSubtree(
+        key: _insurerKey,
+        child: ChoiceField(
           label: InsurancesCopy.labelInsurer,
           enabled: !inert,
           searchable: true,
+          searchLabel: InsurancesCopy.searchInsurer,
+          pinnedLast: otherInsurerCode,
           options: [
             for (final i in o?.insurers ?? const <InsurerOption>[])
-              ChoiceOption(value: i.code, label: i.label),
+              ChoiceOption(
+                value: i.code,
+                label: i.label,
+                listLabel: i.isOther
+                    ? InsurancesCopy.insurerOtherListLabel
+                    : null,
+              ),
           ],
           value: c.insurer,
+          highlighted: c.prefilled.contains(InsuranceFormField.insurer),
           errorText: err(InsuranceFormField.insurer),
           onChanged: c.setInsurer,
         ),
-        if (c.isOtherInsurer) ...[
-          const SizedBox(height: AppSpace.s32),
-          _TextField(
-            label: InsurancesCopy.labelInsurerOther,
-            value: c.insurerOther,
-            enabled: !inert,
-            error: err(InsuranceFormField.insurerOther),
-            onChanged: c.setInsurerOther,
-          ),
-        ],
+      ),
+      if (c.isOtherInsurer) ...[
         const SizedBox(height: AppSpace.s32),
-        _TextField(
-          label: InsurancesCopy.labelDay,
-          value: c.day,
+        _BoxField(
+          label: InsurancesCopy.labelInsurerOther,
+          controller: _other!,
+          focusNode: _otherFocus,
           enabled: !inert,
-          onChanged: c.setDay,
-        ),
-        _TextField(
-          label: InsurancesCopy.labelMonth,
-          value: c.month,
-          enabled: !inert,
-          onChanged: c.setMonth,
-        ),
-        _TextField(
-          label: InsurancesCopy.labelYear,
-          value: c.year,
-          enabled: !inert,
-          error: err(InsuranceFormField.date),
-          onChanged: c.setYear,
-        ),
-        Text(
-          c.datePassed ? InsurancesCopy.datePassed : InsurancesCopy.dateNote,
-          style: AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia),
-        ),
-        const SizedBox(height: AppSpace.s32),
-        _TextField(
-          label: InsurancesCopy.labelPremium,
-          value: c.premium,
-          enabled: !inert,
-          error: err(InsuranceFormField.premium),
-          onChanged: c.setPremium,
-        ),
-        _TextField(
-          label: InsurancesCopy.labelNote,
-          value: c.note,
-          enabled: !inert,
-          error: err(InsuranceFormField.note),
-          onChanged: c.setNote,
-        ),
-        if (c.saveError != null) ...[
-          const SizedBox(height: AppSpace.s24),
-          InlineNotice(
-            kind: NoticeKind.erro,
-            message: c.saveError == InsuranceSaveError.limit
-                ? InsurancesCopy.limit
-                : InsurancesCopy.saveFailed,
+          error: err(InsuranceFormField.insurerOther),
+          count: InsurancesCopy.count(
+            collapseSpaces(c.insurerOther).length,
+            o?.insurerOtherMax ?? InsuranceOptions.defaultInsurerOtherMax,
           ),
-        ],
-        const SizedBox(height: AppSpace.s24),
-        PrimaryButton(
-          label: c.retrying ? InsurancesCopy.retry : InsurancesCopy.save,
-          loading: c.isSaving,
-          loadingLabel: InsurancesCopy.saving,
-          expand: true,
-          disabledReason: AppScope.of(context).connectivity.online
-              ? null
-              : InsurancesCopy.offlineSave,
-          onPressed: c.canSave ? c.save : null,
+          onChanged: c.setInsurerOther,
         ),
-        const SizedBox(height: AppSpace.s48),
       ],
-    );
+      const SizedBox(height: AppSpace.s32),
+      DateTriple(
+        label: InsurancesCopy.labelDate,
+        helperText: InsurancesCopy.helperDate,
+        note: InsurancesCopy.dateNote,
+        day: c.day,
+        month: c.month,
+        year: c.year,
+        enabled: !inert,
+        dayFocusNode: _day,
+        autofocusDay: _focusDate,
+        errorText: err(InsuranceFormField.date),
+        onDay: c.setDay,
+        onMonth: c.setMonth,
+        onYear: c.setYear,
+      ),
+      if (c.datePassed && c.errorOf(InsuranceFormField.date) == null) ...[
+        const SizedBox(height: AppSpace.s12),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const ExcludeSemantics(
+              child: Icon(
+                Icons.warning_amber,
+                size: AppSize.iconePequeno,
+                color: AppColors.estadoPendente,
+              ),
+            ),
+            const SizedBox(width: AppSpace.s8),
+            Expanded(
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  InsurancesCopy.datePassed,
+                  style: AppType.corpoPequeno.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+      const SizedBox(height: AppSpace.s32),
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: SizedBox(
+          width: AppSize.colunaData,
+          child: _BoxField(
+            label: InsurancesCopy.labelPremium,
+            helper: InsurancesCopy.helperPremium,
+            controller: _premium!,
+            focusNode: _premiumFocus,
+            enabled: !inert,
+            error: err(InsuranceFormField.premium),
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            formatters: [
+              FilteringTextInputFormatter.allow(RegExp('[0-9.,€ ]')),
+            ],
+            suffix: '€',
+            onChanged: c.setPremium,
+          ),
+        ),
+      ),
+      const SizedBox(height: AppSpace.s32),
+      _BoxField(
+        label: InsurancesCopy.labelNote,
+        controller: _note!,
+        focusNode: _noteFocus,
+        enabled: !inert,
+        error: err(InsuranceFormField.note),
+        count: InsurancesCopy.count(
+          c.note.trim().length,
+          o?.noteMax ?? InsuranceOptions.defaultNoteMax,
+        ),
+        minLines: 4,
+        maxLines: 8,
+        minHeight: AppSize.campoMensagem,
+        onChanged: c.setNote,
+      ),
+    ];
   }
 }
 
-/// Campo de texto simples com o valor do controlador (página mínima).
-class _TextField extends StatefulWidget {
-  const _TextField({
+/// Caixa de texto com rótulo por cima (com "(opcional)" quando o rótulo o
+/// traz), contagem "55 de 60" à direita do rótulo em `registo`, ajuda por
+/// baixo do rótulo, sufixo ("€") e o erro por baixo com ícone.
+class _BoxField extends StatelessWidget {
+  const _BoxField({
     required this.label,
-    required this.value,
+    required this.controller,
+    required this.focusNode,
     required this.enabled,
     required this.onChanged,
+    this.helper,
     this.error,
+    this.count,
+    this.suffix,
+    this.keyboardType,
+    this.formatters,
+    this.minLines = 1,
+    this.maxLines = 1,
+    this.minHeight = AppSize.campo,
   });
 
   final String label;
-  final String value;
+  final TextEditingController controller;
+  final FocusNode focusNode;
   final bool enabled;
-  final String? error;
   final ValueChanged<String> onChanged;
-
-  @override
-  State<_TextField> createState() => _TextFieldState();
-}
-
-class _TextFieldState extends State<_TextField> {
-  late final _text = TextEditingController(text: widget.value);
-
-  @override
-  void dispose() {
-    _text.dispose();
-    super.dispose();
-  }
+  final String? helper;
+  final String? error;
+  final String? count;
+  final String? suffix;
+  final TextInputType? keyboardType;
+  final List<TextInputFormatter>? formatters;
+  final int minLines;
+  final int maxLines;
+  final double minHeight;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpace.s16),
-      child: LabeledField(
-        label: widget.label,
-        controller: _text,
-        enabled: widget.enabled,
-        errorText: widget.error,
-        onChanged: widget.onChanged,
-      ),
+    final hasError = error != null;
+    const optional = ' (opcional)';
+    final isOptional = label.endsWith(optional);
+    final plain = isOptional
+        ? label.substring(0, label.length - optional.length)
+        : label;
+    final multi = maxLines != 1;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(child: FieldLabel(plain, optional: isOptional)),
+            if (count != null)
+              Text(
+                count!,
+                style: AppType.registo.copyWith(color: AppColors.tintaTenue),
+              ),
+          ],
+        ),
+        if (helper != null) ...[
+          const SizedBox(height: AppSpace.s4),
+          Text(
+            helper!,
+            style: AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia),
+          ),
+        ],
+        const SizedBox(height: AppSpace.s8),
+        ConstrainedBox(
+          constraints: BoxConstraints(minHeight: minHeight),
+          child: Semantics(
+            label: plain,
+            textField: true,
+            child: TextField(
+              controller: controller,
+              focusNode: focusNode,
+              enabled: enabled,
+              minLines: minLines,
+              maxLines: maxLines,
+              keyboardType:
+                  keyboardType ??
+                  (multi ? TextInputType.multiline : TextInputType.text),
+              textInputAction: multi
+                  ? TextInputAction.newline
+                  : TextInputAction.next,
+              inputFormatters: formatters,
+              onChanged: onChanged,
+              style: AppType.corpo,
+              cursorColor: AppColors.tinta,
+              decoration: InputDecoration(
+                error: hasError ? const SizedBox.shrink() : null,
+                suffixIcon: suffix == null
+                    ? null
+                    : Padding(
+                        padding: const EdgeInsetsDirectional.only(
+                          end: AppSpace.s16,
+                        ),
+                        child: Center(
+                          widthFactor: 1,
+                          child: Text(
+                            suffix!,
+                            style: AppType.corpo.copyWith(
+                              color: AppColors.tintaMedia,
+                            ),
+                          ),
+                        ),
+                      ),
+              ),
+            ),
+          ),
+        ),
+        AnimatedSize(
+          duration: AppMotion.resolve(context, AppMotion.base),
+          curve: AppMotion.entrar,
+          alignment: Alignment.topLeft,
+          child: hasError
+              ? Padding(
+                  padding: const EdgeInsets.only(top: AppSpace.s8),
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(
+                          Icons.error_outline,
+                          size: AppSize.iconePequeno,
+                          color: AppColors.erro,
+                        ),
+                        const SizedBox(width: AppSpace.s8),
+                        Expanded(
+                          child: Text(
+                            error!,
+                            style: AppType.corpoPequeno.copyWith(
+                              color: AppColors.erro,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              : const SizedBox(width: double.infinity),
+        ),
+      ],
     );
   }
 }

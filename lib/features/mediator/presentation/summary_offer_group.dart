@@ -133,7 +133,9 @@ class YourOfferGroup extends StatelessWidget {
                 child: TextAction(
                   label: MediatorOffersCopy.edit,
                   onPressed: c.online ? onEdit : null,
-                  disabledReason: c.online ? null : MediatorOffersCopy.giveOffline,
+                  disabledReason: c.online
+                      ? null
+                      : MediatorOffersCopy.giveOffline,
                 ),
               ),
             ] else if (offer.content.editedAt != null)
@@ -256,7 +258,11 @@ class GiveOfferBar extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
-        children: [line, const SizedBox(height: AppSpace.s12), button],
+        children: [
+          line,
+          const SizedBox(height: AppSpace.s12),
+          button,
+        ],
       );
     }
     return Row(
@@ -316,7 +322,8 @@ class BlockClientBlock extends StatelessWidget {
               onConfirm: () async {
                 final ok = await c.confirmBlock();
                 if (ok) done = true;
-                if ((ok || c.error == BlockError.unavailable) && sheet.mounted) {
+                if ((ok || c.error == BlockError.unavailable) &&
+                    sheet.mounted) {
                   Navigator.of(sheet).pop();
                 }
               },
