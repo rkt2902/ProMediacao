@@ -80,3 +80,35 @@ Ordem sugerida:
 - O atalho na 005a aparece por baixo do aviso "Enviado ao escritório…" da fixture da 005a; continua por baixo da cabeça, como o `03-design` pede.
 - `lista-erro`: a falha da fake na leitura foi absorvida por uma releitura e o estado de erro não chegou a aparecer. Fica para o P18, com a `_FailingList` do QA.
 - A 1.3, no telemóvel, o colofão do detalhe sai cortado no fundo do PNG. Parece ser o `growToFullPage` a medir antes de a secção "Pedidos do mesmo tipo" acabar de carregar. A confirmar no P18.
+
+## Releitura (20/12/2026, depois do commit `609df47`)
+
+> Lidos os 33 goldens de `test/design_review/008_meus_seguros/goldens/` (18 novos), sobretudo os que o flutter-dev só viu por amostragem: 1.3, 320 e a lista da seguradora. Lidos também os 6 goldens de outras features regenerados pela DP1 (`001_fundacao/entrar-erro-*`, `006a/formulario-incompleto-*`, `006b/mediador-oferta-erro-*`). Não regenerei nada e não mexi em `lib/`. O `03-design.md` ficou alinhado com P1, P3, P4, P5, P8, P9, P13 e a DP1, com as linhas marcadas **(polimento)**.
+
+**Bate certo:**
+- **P1:** no limite e offline, a cabeça fica numa linha ("Os meus seguros" inteiro), com o botão à direita e a razão numa linha própria por baixo, a toda a coluna, como no render.
+- **P2:** a procura mostra `search` e "Procurar seguradora", na folha inferior e na lista ancorada.
+- **P3:** no detalhe offline, uma só razão por baixo do par.
+- **P4:** a linha `info` do atalho vai sem caixa, e só os dois campos ficam em `realce`.
+- **P5:** o tipo longo passa a 2 linhas a 1.3, a 320 e no desktop a 1.3. A seguradora fica numa linha com reticências.
+- **P6:** a ajuda de "Data a atualizar" já não tem régua por baixo.
+- **P7:** o pé quebra no "·".
+- **P8:** "Publicado a 3 dez 2026".
+- **P10:** "Prémio anual" numa linha a 1.3.
+- **P11:** a ajuda do prémio ocupa a coluna.
+- **P12 e P13:** botão a toda a largura em compacto.
+- **P14:** `error_outline` na frase por cima de "Guardar".
+- **P15:** o ícone fica centrado na 1.ª linha a 1.3.
+- **P16:** a faixa diz "Está a ver os seus seguros como estavam às …".
+- **P9:** o nome da etapa fica, aceite (alinhado no `03-design`).
+- **DP1:** nos 6 goldens de outras features, as frases de `LabeledField` e `ChoiceField` estão a 600 e nada mudou de sítio nem de largura.
+
+**Teste de cara de IA:** 0 sinais.
+
+| # | Sev. | Ecrã (golden) | O que está | Correção proposta | Ficheiro | Dono |
+| --- | --- | --- | --- | --- | --- | --- |
+| P19 | Média | Erros de grupos e de campos próprios (`006a/formulario-incompleto-telemovel`, `006b/mediador-oferta-erro-telemovel`) | A DP1 mudou só os três widgets partilhados. No mesmo formulário convivem agora dois pesos. No 006a, "Escolha o ano da matrícula." (`ChoiceField`) está a 600 e "Escolha o combustível." (grupo de rádios) a 400. No 006b, "Escolha a seguradora." e "O máximo não pode passar de 553,50 €." estão a 600 e "Escolha pelo menos uma cobertura." a 400. Há mais erros de campo escritos à mão a 400 fora da 008, por exemplo no prémio confirmado | Um widget partilhado `FieldError` (`error_outline` `iconePequeno` `erro`, `s8`, frase `corpoPequeno` 600 `erro`, `liveRegion`) em `lib/core/widgets/`, usado pelos três widgets da DP1 e pelas cópias locais. Depois regenerar só os goldens com erros dessas features. É fora da 008 e não bloqueia | `lib/features/public_requests/presentation/public_request_fields.dart` (~138), `lib/features/mediator/presentation/offer_form_page.dart` (~827), `lib/features/mediator/presentation/premium_confirm_section.dart` (~423); revistar com `grep -rn "Icons.error_outline" lib/features` | flutter-dev |
+| P20 | Baixa | Botões desativados com a razão fora do botão (P1 e P3; sem golden, é semântica) | Para a razão sair do botão, a página deixou de passar `disabledReason`, e o `PrimaryButton`/`SecondaryButton` não aceita `semanticsLabel`. O leitor de ecrã lê "Adicionar seguro, desativado" e só depois, como texto solto, a razão; em "Editar" e "Apagar" lê duas vezes "desativado" antes da frase. Antes do polimento cada botão dizia o porquê. Concordo com o item | Em `_AppButton` (e nos três públicos), um `bool showReason = true`. Com `false`, a razão continua a entrar na etiqueta falada (`'$label. $disabledReason'`, como já faz a `TextAction` na linha ~414) mas não se desenha. As páginas do P1 e do P3 passam `disabledReason: reason, showReason: false` e envolvem a sua linha de razão em `ExcludeSemantics`. Não muda nada no ecrã nem nos goldens | `lib/core/widgets/app_buttons.dart` (`_AppButton.build`, `AppPressable.semanticsLabel`), `lib/features/insurances/presentation/insurances_page.dart` (`_head`), `insurance_detail_page.dart` (`_actions`) | flutter-dev |
+| P21 | Baixa | Página inteira a 1.3 no telemóvel (`detalhe-renovacao-telemovel-1.3`, `lista-completo-telemovel-1.3`) | O colofão fica cortado no fundo do PNG: aparece "ProDossier" e falta a linha de baixo. A 1.0 sai inteiro. Parece ser o `growToFullPage` a medir antes do último layout (o colofão a 1.3 empilha em três linhas). É do teste e não da app: no ecrã real a página rola | Depois do `growToFullPage`, um segundo `pumpAndSettle` e nova medição; ou crescer até `maxScrollExtent` ficar a 0 | `test/design_review/002_novo_pedido/review_helpers.dart` (`growToFullPage`) | flutter-dev |
+
+**Veredicto:** os goldens da 008 ficam aprovados como referência. P19 a P21 não bloqueiam o fecho da 008. O P20 cabe na próxima passagem do flutter-dev, sem regenerar goldens. O P19 é uma tarefa pequena à parte, que vale a pena fazer antes da próxima feature com formulários.
