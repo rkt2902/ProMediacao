@@ -307,31 +307,7 @@ class _InsuranceFormPageState extends State<InsuranceFormPage> {
     if (c.errorCount > 0)
       Padding(
         padding: const EdgeInsets.only(bottom: AppSpace.s12),
-        child: Semantics(
-          liveRegion: true,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const ExcludeSemantics(
-                child: Icon(
-                  Icons.error_outline,
-                  size: AppSize.iconePequeno,
-                  color: AppColors.erro,
-                ),
-              ),
-              const SizedBox(width: AppSpace.s8),
-              Expanded(
-                child: Text(
-                  InsurancesCopy.fixErrors(c.errorCount),
-                  style: AppType.corpoPequeno.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.erro,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+        child: FieldError(InsurancesCopy.fixErrors(c.errorCount)),
       ),
     if (c.saveError != null)
       Padding(
@@ -656,28 +632,7 @@ class _BoxField extends StatelessWidget {
           child: hasError
               ? Padding(
                   padding: const EdgeInsets.only(top: AppSpace.s8),
-                  child: Semantics(
-                    liveRegion: true,
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(
-                          Icons.error_outline,
-                          size: AppSize.iconePequeno,
-                          color: AppColors.erro,
-                        ),
-                        const SizedBox(width: AppSpace.s8),
-                        Expanded(
-                          child: Text(
-                            error!,
-                            style: AppType.corpoPequeno.copyWith(
-                              color: AppColors.erro,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  child: FieldError(error!),
                 )
               : const SizedBox(width: double.infinity),
         ),

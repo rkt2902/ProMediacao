@@ -180,7 +180,8 @@ class _InsurancesPageState extends State<InsurancesPage> {
       principal: compact,
       // Fora do compacto a razão vai numa linha própria por baixo da cabeça
       // (o botão fica à largura própria e não esmaga o título).
-      disabledReason: compact ? reason : null,
+      disabledReason: reason,
+      showReason: compact,
       onPressed: reason != null
           ? null
           : () => context.go(AppRoutes.clientNewInsurance),
@@ -227,9 +228,11 @@ class _InsurancesPageState extends State<InsurancesPage> {
       children: [
         row,
         const SizedBox(height: AppSpace.s12),
-        Text(
-          reason,
-          style: AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia),
+        ExcludeSemantics(
+          child: Text(
+            reason,
+            style: AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia),
+          ),
         ),
       ],
     );

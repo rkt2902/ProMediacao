@@ -14,6 +14,7 @@ export 'confirm_sheet.dart';
 export 'date_triple.dart';
 export 'entering.dart';
 export 'exiting_list.dart';
+export 'field_error.dart';
 export 'folder_tab.dart';
 export 'inline_notice.dart';
 export 'item_progress.dart';

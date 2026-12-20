@@ -715,28 +715,8 @@ class _ReviewItemState extends State<ReviewItem> {
       children.add(
         Padding(
           padding: const EdgeInsets.only(top: AppSpace.s8),
-          child: Semantics(
-            liveRegion: true,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Icon(
-                  Icons.error_outline,
-                  size: AppSize.iconePequeno,
-                  color: AppColors.erro,
-                ),
-                const SizedBox(width: AppSpace.s8),
-                Expanded(
-                  child: Text(
-                    SheetCopy.failure(f, fallback: SheetCopy.decideFailed),
-                    style: AppType.corpoPequeno.copyWith(
-                      color: AppColors.erro,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+          child: FieldError(
+            SheetCopy.failure(f, fallback: SheetCopy.decideFailed),
           ),
         ),
       );
@@ -790,29 +770,7 @@ class _ReviewItemState extends State<ReviewItem> {
         ),
         const SizedBox(height: AppSpace.s8),
         if (_noteError != null)
-          Semantics(
-            liveRegion: true,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Icon(
-                  Icons.error_outline,
-                  size: AppSize.iconePequeno,
-                  color: AppColors.erro,
-                ),
-                const SizedBox(width: AppSpace.s8),
-                Expanded(
-                  child: Text(
-                    _noteError!,
-                    style: AppType.corpoPequeno.copyWith(
-                      color: AppColors.erro,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          )
+          FieldError(_noteError!)
         else
           Text(
             _suggested ? SheetCopy.reasonSuggested : SheetCopy.reasonHelp,

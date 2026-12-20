@@ -142,52 +142,13 @@ class AnswerStatusLine extends StatelessWidget {
           ],
         );
       case AnswerSaveStatus.tooLong:
-        line = Row(
-          key: const ValueKey('too-long'),
-          children: [
-            const Icon(
-              Icons.error_outline,
-              size: AppSize.iconePequeno,
-              color: AppColors.erro,
-            ),
-            const SizedBox(width: AppSpace.s8),
-            Expanded(
-              child: Text(
-                RespondCopy.tooLong,
-                style: AppType.corpoPequeno.copyWith(
-                  color: AppColors.erro,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ],
-        );
+        line = FieldError(RespondCopy.tooLong, key: const ValueKey('too-long'));
       case AnswerSaveStatus.failed:
-        final style = AppType.corpoPequeno.copyWith(
-          color: AppColors.erro,
-          fontWeight: FontWeight.w600,
-        );
         line = Column(
           key: const ValueKey('failed'),
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Icon(
-                  Icons.error_outline,
-                  size: AppSize.iconePequeno,
-                  color: AppColors.erro,
-                ),
-                const SizedBox(width: AppSpace.s8),
-                Expanded(
-                  child: Text(
-                    failedText ?? RespondCopy.dataNotSaved,
-                    style: style,
-                  ),
-                ),
-              ],
-            ),
+            FieldError(failedText ?? RespondCopy.dataNotSaved),
             if (onRetry != null)
               TextAction(
                 label: RespondCopy.retry,

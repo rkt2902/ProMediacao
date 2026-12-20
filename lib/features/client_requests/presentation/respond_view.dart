@@ -1699,29 +1699,6 @@ class _FieldMessage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      liveRegion: true,
-      container: true,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(
-            Icons.error_outline,
-            size: AppSize.iconePequeno,
-            color: AppColors.erro,
-          ),
-          const SizedBox(width: AppSpace.s8),
-          Expanded(
-            child: Text(
-              text,
-              style: AppType.corpoPequeno.copyWith(
-                color: AppColors.erro,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+    return FieldError(text);
   }
 }

@@ -167,6 +167,8 @@ class _InsuranceDetailPageState extends State<InsuranceDetailPage> {
               child: SecondaryButton(
                 label: InsurancesCopy.editAction,
                 expand: true,
+                disabledReason: reason,
+                showReason: false,
                 onPressed: reason != null ? null : () => _edit(ins),
               ),
             ),
@@ -176,6 +178,8 @@ class _InsuranceDetailPageState extends State<InsuranceDetailPage> {
                 label: InsurancesCopy.deleteAction,
                 danger: true,
                 expand: true,
+                disabledReason: reason,
+                showReason: false,
                 onPressed: reason != null ? null : _confirmDelete,
               ),
             ),
@@ -183,9 +187,11 @@ class _InsuranceDetailPageState extends State<InsuranceDetailPage> {
         ),
         if (reason != null) ...[
           const SizedBox(height: AppSpace.s8),
-          Text(
-            reason,
-            style: AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia),
+          ExcludeSemantics(
+            child: Text(
+              reason,
+              style: AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia),
+            ),
           ),
         ],
       ],

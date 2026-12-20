@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../design/motion.dart';
 import '../design/tokens.dart';
 import '../design/typography.dart';
+import 'field_error.dart';
 import 'app_buttons.dart';
 import 'app_pressable.dart';
 import 'check_row.dart';
@@ -349,29 +350,7 @@ class _ChoiceFieldState extends State<ChoiceField> {
           child: hasError
               ? Padding(
                   padding: const EdgeInsets.only(top: AppSpace.s8),
-                  child: Semantics(
-                    liveRegion: true,
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(
-                          Icons.error_outline,
-                          size: AppSize.iconePequeno,
-                          color: AppColors.erro,
-                        ),
-                        const SizedBox(width: AppSpace.s8),
-                        Expanded(
-                          child: Text(
-                            widget.errorText!,
-                            style: AppType.corpoPequeno.copyWith(
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.erro,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  child: FieldError(widget.errorText!),
                 )
               : const SizedBox(width: double.infinity),
         ),

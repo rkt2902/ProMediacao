@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../design/motion.dart';
 import '../design/tokens.dart';
 import '../design/typography.dart';
+import 'field_error.dart';
 import 'labeled_field.dart';
 
 /// Data escrita em três campos Dia / Mês / Ano (008, DD3; padrão GOV.UK):
@@ -182,29 +183,7 @@ class _DateTripleState extends State<DateTriple> {
             child: hasError
                 ? Padding(
                     padding: const EdgeInsets.only(top: AppSpace.s8),
-                    child: Semantics(
-                      liveRegion: true,
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Icon(
-                            Icons.error_outline,
-                            size: AppSize.iconePequeno,
-                            color: AppColors.erro,
-                          ),
-                          const SizedBox(width: AppSpace.s8),
-                          Expanded(
-                            child: Text(
-                              widget.errorText!,
-                              style: AppType.corpoPequeno.copyWith(
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.erro,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                    child: FieldError(widget.errorText!),
                   )
                 : const SizedBox(width: double.infinity),
           ),

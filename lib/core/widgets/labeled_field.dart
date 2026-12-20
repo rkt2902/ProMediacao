@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../design/motion.dart';
 import '../design/tokens.dart';
 import '../design/typography.dart';
+import 'field_error.dart';
 
 /// Campo com rótulo por cima (nunca só placeholder) e erro por baixo com
 /// ícone. Altura `campo` (52), contorno `reguaForte` 1.5, foco `foco` 2.
@@ -121,29 +122,7 @@ class LabeledField extends StatelessWidget {
           child: hasError
               ? Padding(
                   padding: const EdgeInsets.only(top: AppSpace.s8),
-                  child: Semantics(
-                    liveRegion: true,
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(
-                          Icons.error_outline,
-                          size: AppSize.iconePequeno,
-                          color: AppColors.erro,
-                        ),
-                        const SizedBox(width: AppSpace.s8),
-                        Expanded(
-                          child: Text(
-                            errorText!,
-                            style: AppType.corpoPequeno.copyWith(
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.erro,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  child: FieldError(errorText!),
                 )
               : (helperText != null
                     ? Padding(

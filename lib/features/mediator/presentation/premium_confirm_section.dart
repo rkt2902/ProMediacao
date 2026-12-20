@@ -406,26 +406,7 @@ class _PremiumConfirmSectionState extends State<PremiumConfirmSection> {
         ),
         if (error != null) ...[
           const SizedBox(height: AppSpace.s8),
-          Semantics(
-            liveRegion: true,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Icon(
-                  Icons.error_outline,
-                  size: AppSize.iconePequeno,
-                  color: AppColors.erro,
-                ),
-                const SizedBox(width: AppSpace.s8),
-                Expanded(
-                  child: Text(
-                    error,
-                    style: AppType.corpoPequeno.copyWith(color: AppColors.erro),
-                  ),
-                ),
-              ],
-            ),
-          ),
+          FieldError(error),
         ],
       ],
     );

@@ -44,9 +44,22 @@ Future<void> growToFullPage(WidgetTester tester) async {
     }
   }
   if (extra == 0) return;
-  final size = tester.view.physicalSize;
-  tester.view.physicalSize = Size(size.width, size.height + extra);
-  await tester.pumpAndSettle();
+  // Cresce até a página caber: o layout novo (p. ex. o colofão a 1.3) pode
+  // alargar a página depois de medida, por isso mede-se de novo.
+  for (var n = 0; n < 5 && extra > 0; n++) {
+    final size = tester.view.physicalSize;
+    tester.view.physicalSize = Size(size.width, size.height + extra);
+    await tester.pumpAndSettle();
+    extra = 0.0;
+    for (final s in tester.stateList<ScrollableState>(
+      find.byType(Scrollable),
+    )) {
+      if (s.position.axis == Axis.vertical &&
+          s.position.maxScrollExtent > extra) {
+        extra = s.position.maxScrollExtent;
+      }
+    }
+  }
 }
 
 // --- Fixtures do 03-design.md -------------------------------------------
