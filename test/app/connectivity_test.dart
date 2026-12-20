@@ -130,6 +130,36 @@ void main() {
       expect(h.connectivity.online, isFalse);
     });
 
+    test('R8: probe diz "sem servidor" mas o sino responde: sem ciclo de '
+        '"voltou" e releituras; um pedido fora do "voltou" ou o probe '
+        'recuperam logo', () async {
+      var reachable = false;
+      var probes = 0;
+      final h = _H(
+        probe: () async {
+          probes++;
+          return reachable;
+        },
+      );
+      await h.enter();
+      expect(h.repo.mineCalls, lessThan(5));
+      expect(probes, lessThan(5));
+      expect(h.connectivity.online, isFalse);
+      // Entrar noutro ecrã: o sino lê fora do "voltou" e declara "voltou"
+      // logo (a primeira recuperação não espera); uma só releitura.
+      final before = h.repo.mineCalls;
+      await h.bell.refreshCount();
+      await pumpEventQueue(times: 50);
+      expect(h.repo.mineCalls - before, lessThan(3));
+      // O servidor volta de facto: o teste periódico recupera e a secção relê.
+      h.repo.failing = false;
+      reachable = true;
+      await Future<void>.delayed(const Duration(milliseconds: 40));
+      await pumpEventQueue();
+      expect(h.connectivity.online, isTrue);
+      expect(h.mine.load, RequestsLoad.ready);
+    });
+
     test('"Tentar de novo" (fora do "voltou") que falha por rede declara '
         '"sem ligação" logo', () async {
       final h = _H(probe: () async => true);
