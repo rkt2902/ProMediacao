@@ -38,7 +38,7 @@ class InsuranceRow extends StatelessWidget {
       message: '${i.typeName}, ${i.insurerLabel}',
       child: Text(
         i.typeName,
-        maxLines: 1,
+        maxLines: 2,
         overflow: TextOverflow.ellipsis,
         style: AppType.corpoForte,
       ),

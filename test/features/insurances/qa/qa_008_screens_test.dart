@@ -403,8 +403,9 @@ void main() {
 
     Future<AppServices> openPublic(
       WidgetTester tester,
-      MyPublicRequest request,
-    ) async {
+      MyPublicRequest request, {
+      ClientOffer? chosen,
+    }) async {
       final repo = FakePublicRequestsRepository();
       repo.stored[request.id] = MyPublicRequestDetail(
         request: request,
@@ -413,7 +414,7 @@ void main() {
       );
       final offers = FakeOffersRepository()
         ..clientOffers[request.id] = [
-          clientOffer('of1', status: ClientOfferStatus.chosen),
+          chosen ?? clientOffer('of1', status: ClientOfferStatus.chosen),
           clientOffer('of2', position: 2, officeId: 'o-vale'),
         ];
       return pumpClient(
@@ -425,6 +426,55 @@ void main() {
         size: const Size(390, 6000),
       );
     }
+
+    testWidgets('BUG-3 de ponta a ponta: a oferta "Outra" abre o formulário '
+        'com "Outra" e o nome da oferta', (tester) async {
+      final base = clientOffer('of1', status: ClientOfferStatus.chosen);
+      final c = base.content;
+      final other = ClientOffer(
+        offerId: base.offerId,
+        position: base.position,
+        officeId: base.officeId,
+        content: OfferContent(
+          officeName: c.officeName,
+          officeDistrictLabel: c.officeDistrictLabel,
+          asfNumber: c.asfNumber,
+          insurer: otherInsurerCode,
+          insurerLabel: 'Seguros do Bairro',
+          premiumMin: c.premiumMin,
+          premiumMax: c.premiumMax,
+          monthlyMin: c.monthlyMin,
+          monthlyMax: c.monthlyMax,
+          coverages: c.coverages,
+          deductible: c.deductible,
+          deductibleLabel: c.deductibleLabel,
+          validUntil: c.validUntil,
+          note: c.note,
+          createdAt: c.createdAt,
+        ),
+        status: base.status,
+        canChoose: base.canChoose,
+        chosenAt: base.chosenAt,
+      );
+      await openPublic(tester, confirmed(), chosen: other);
+      await tester.ensureVisible(find.text(InsurancesCopy.shortcutAction));
+      await tester.tap(find.text(InsurancesCopy.shortcutAction));
+      await tester.pumpAndSettle();
+      final r = GoRouter.of(tester.element(find.byType(Navigator).first));
+      expect(
+        _loc(r),
+        AppRoutes.clientNewInsuranceFor(
+          typeCode: 'automovel',
+          insurer: otherInsurerCode,
+          insurerOther: 'Seguros do Bairro',
+        ),
+      );
+      expect(_loc(r), contains('nome=Seguros+do+Bairro'));
+      expect(
+        find.widgetWithText(TextField, 'Seguros do Bairro'),
+        findsOneWidget,
+      );
+    });
 
     testWidgets('006b, fase "confirmado": aparece e abre o formulário com o '
         'tipo e a seguradora da oferta escolhida', (tester) async {

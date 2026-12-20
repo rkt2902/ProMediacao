@@ -364,6 +364,7 @@ class _ChoiceFieldState extends State<ChoiceField> {
                           child: Text(
                             widget.errorText!,
                             style: AppType.corpoPequeno.copyWith(
+                              fontWeight: FontWeight.w600,
                               color: AppColors.erro,
                             ),
                           ),
@@ -503,6 +504,8 @@ class _ChoiceListState extends State<_ChoiceList> {
               child: AppTextBox(
                 controller: _search,
                 semanticsLabel: widget.searchLabel,
+                hint: widget.searchLabel,
+                leadingIcon: Icons.search,
                 onChanged: (v) => setState(() => _query = v),
               ),
             ),

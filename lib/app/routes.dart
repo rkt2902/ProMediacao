@@ -394,6 +394,9 @@ abstract final class AppRoutes {
   /// `?seguradora={código}`: seguradora já escolhida no novo seguro (6.1).
   static const insurerParam = 'seguradora';
 
+  /// `?nome={texto}`: o nome da seguradora quando é "Outra" (6.1).
+  static const insurerOtherParam = 'nome';
+
   /// `?seguro={id}`: o seguro de onde se partiu para "Novo pedido" (5.1).
   static const insuranceParam = 'seguro';
 
@@ -408,11 +411,15 @@ abstract final class AppRoutes {
   /// lateral sobre ela).
   static const clientNewInsurance = '/cliente/seguros/novo';
 
-  static String clientNewInsuranceFor({String? typeCode, String? insurer}) =>
-      _withQuery(clientNewInsurance, {
-        typeParam: typeCode,
-        insurerParam: insurer,
-      });
+  static String clientNewInsuranceFor({
+    String? typeCode,
+    String? insurer,
+    String? insurerOther,
+  }) => _withQuery(clientNewInsurance, {
+    typeParam: typeCode,
+    insurerParam: insurer,
+    insurerOtherParam: insurerOther,
+  });
 
   /// Detalhe de um seguro (3.1); também a notificação `renovacao_60` /
   /// `renovacao_30` (`object_type = 'client_insurance'`, 4.5). Inexistente

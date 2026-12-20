@@ -136,6 +136,7 @@ class LabeledField extends StatelessWidget {
                           child: Text(
                             errorText!,
                             style: AppType.corpoPequeno.copyWith(
+                              fontWeight: FontWeight.w600,
                               color: AppColors.erro,
                             ),
                           ),

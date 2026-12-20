@@ -128,7 +128,9 @@ class _InsurancesPageState extends State<InsurancesPage> {
         return ClientFrame(
           backLabel: InsurancesCopy.backToRequests,
           backTo: AppRoutes.client,
-          offlineMessage: c.stale
+          // Lista já lida e sem ligação (ou releitura falhada): "como
+          // estavam às 10:32".
+          offlineMessage: (c.stale || !online) && c.syncedAt != null
               ? InsurancesCopy.offlineBar(c.syncedAt)
               : null,
           child: Padding(
@@ -143,7 +145,7 @@ class _InsurancesPageState extends State<InsurancesPage> {
                   const InlineNotice(message: InsurancesCopy.gone),
                 ],
                 const SizedBox(height: AppSpace.s48),
-                ..._body(context, c, online),
+                ..._body(context, c, online, bp == Breakpoint.compacto),
                 const SizedBox(height: AppSpace.s48),
               ],
             ),
@@ -176,7 +178,9 @@ class _InsurancesPageState extends State<InsurancesPage> {
       label: InsurancesCopy.add,
       expand: compact,
       principal: compact,
-      disabledReason: reason,
+      // Fora do compacto a razão vai numa linha própria por baixo da cabeça
+      // (o botão fica à largura própria e não esmaga o título).
+      disabledReason: compact ? reason : null,
       onPressed: reason != null
           ? null
           : () => context.go(AppRoutes.clientNewInsurance),
@@ -208,12 +212,25 @@ class _InsurancesPageState extends State<InsurancesPage> {
         ],
       );
     }
-    return Row(
+    final row = Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         Expanded(child: texts),
         const SizedBox(width: AppSpace.s24),
         add,
+      ],
+    );
+    if (reason == null) return row;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        row,
+        const SizedBox(height: AppSpace.s12),
+        Text(
+          reason,
+          style: AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia),
+        ),
       ],
     );
   }
@@ -222,6 +239,7 @@ class _InsurancesPageState extends State<InsurancesPage> {
     BuildContext context,
     InsurancesController c,
     bool online,
+    bool compact,
   ) {
     if (c.isLoading) return const [SkeletonRows(count: 3)];
     if (c.isError) {
@@ -248,6 +266,8 @@ class _InsurancesPageState extends State<InsurancesPage> {
           alignment: AlignmentDirectional.centerStart,
           child: PrimaryButton(
             label: InsurancesCopy.add,
+            expand: compact,
+            principal: compact,
             disabledReason: reason,
             onPressed: reason != null
                 ? null
@@ -334,7 +354,7 @@ class _InsurancesPageState extends State<InsurancesPage> {
             ),
           ),
         RuledList(
-          topRule: help,
+          topRule: false,
           children: [
             for (final i in items)
               KeyedSubtree(

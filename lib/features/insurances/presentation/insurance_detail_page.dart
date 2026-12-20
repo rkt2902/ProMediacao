@@ -10,6 +10,7 @@ import '../../../core/widgets/widgets.dart';
 import '../../client_requests/presentation/client_requests_copy.dart';
 import '../../notifications/presentation/client_frame.dart';
 import '../../public_requests/presentation/offers_copy.dart';
+import '../../public_requests/presentation/public_requests_copy.dart';
 import '../application/insurance_detail_controller.dart';
 import '../domain/insurance_models.dart';
 import 'insurance_nav_memory.dart';
@@ -154,27 +155,39 @@ class _InsuranceDetailPageState extends State<InsuranceDetailPage> {
   /// compacto).
   Widget _actions(ClientInsurance ins) {
     final reason = c.canChange ? null : InsurancesCopy.offlineChange;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    // A razão aparece uma só vez, por baixo do par, a toda a largura.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Expanded(
-          child: SecondaryButton(
-            label: InsurancesCopy.editAction,
-            expand: true,
-            disabledReason: reason,
-            onPressed: reason != null ? null : () => _edit(ins),
-          ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: SecondaryButton(
+                label: InsurancesCopy.editAction,
+                expand: true,
+                onPressed: reason != null ? null : () => _edit(ins),
+              ),
+            ),
+            const SizedBox(width: AppSpace.s12),
+            Expanded(
+              child: SecondaryButton(
+                label: InsurancesCopy.deleteAction,
+                danger: true,
+                expand: true,
+                onPressed: reason != null ? null : _confirmDelete,
+              ),
+            ),
+          ],
         ),
-        const SizedBox(width: AppSpace.s12),
-        Expanded(
-          child: SecondaryButton(
-            label: InsurancesCopy.deleteAction,
-            danger: true,
-            expand: true,
-            disabledReason: reason,
-            onPressed: reason != null ? null : _confirmDelete,
+        if (reason != null) ...[
+          const SizedBox(height: AppSpace.s8),
+          Text(
+            reason,
+            style: AppType.corpoPequeno.copyWith(color: AppColors.tintaMedia),
           ),
-        ),
+        ],
       ],
     );
   }
@@ -317,7 +330,7 @@ class _InsuranceDetailPageState extends State<InsuranceDetailPage> {
           key: ValueKey('publico-${r.id}'),
           title: InsurancesCopy.requestPublicIn(r.districtLabel),
           status: OffersCopy.statusLine(r),
-          date: InsurancesCopy.requestedOn(r.publishedAt),
+          date: PublicRequestsCopy.publishedOn(r.publishedAt),
           onTap: () => context.go(AppRoutes.clientPublicRequest(r.id)),
         ),
       ));
@@ -363,6 +376,7 @@ class _InsuranceDetailPageState extends State<InsuranceDetailPage> {
         alignment: AlignmentDirectional.centerStart,
         child: SecondaryButton(
           label: InsurancesCopy.newRequest,
+          expand: AppBreakpoints.fromContext(context) == Breakpoint.compacto,
           icon: Icons.arrow_forward,
           onPressed: () => context.go(
             AppRoutes.clientRequestChoiceFor(
@@ -435,7 +449,9 @@ class _DataRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 SizedBox(
-                  width: AppSize.colunaNatureza,
+                  width:
+                      AppSize.colunaNatureza *
+                      MediaQuery.textScalerOf(context).scale(1),
                   child: Padding(
                     padding: const EdgeInsetsDirectional.only(
                       end: AppSpace.s12,

@@ -309,12 +309,27 @@ class _InsuranceFormPageState extends State<InsuranceFormPage> {
         padding: const EdgeInsets.only(bottom: AppSpace.s12),
         child: Semantics(
           liveRegion: true,
-          child: Text(
-            InsurancesCopy.fixErrors(c.errorCount),
-            style: AppType.corpoPequeno.copyWith(
-              fontWeight: FontWeight.w600,
-              color: AppColors.erro,
-            ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const ExcludeSemantics(
+                child: Icon(
+                  Icons.error_outline,
+                  size: AppSize.iconePequeno,
+                  color: AppColors.erro,
+                ),
+              ),
+              const SizedBox(width: AppSpace.s8),
+              Expanded(
+                child: Text(
+                  InsurancesCopy.fixErrors(c.errorCount),
+                  style: AppType.corpoPequeno.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.erro,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -347,9 +362,28 @@ class _InsuranceFormPageState extends State<InsuranceFormPage> {
     }
 
     final shortcut = shortcutText();
+    final ed = c.editing;
     return [
       if (shortcut != null) ...[
-        InlineNotice(message: shortcut),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const ExcludeSemantics(
+              child: Icon(
+                Icons.info_outline,
+                size: AppSize.iconePequeno,
+                color: AppColors.tintaMedia,
+              ),
+            ),
+            const SizedBox(width: AppSpace.s8),
+            Expanded(
+              child: Text(
+                shortcut,
+                style: AppType.corpo.copyWith(color: AppColors.tintaMedia),
+              ),
+            ),
+          ],
+        ),
         const SizedBox(height: AppSpace.s24),
       ],
       KeyedSubtree(
@@ -360,6 +394,13 @@ class _InsuranceFormPageState extends State<InsuranceFormPage> {
           options: [
             for (final t in o?.types ?? const <InsuranceTypeOption>[])
               ChoiceOption(value: t.code, label: t.label),
+            // Tipo desativado depois de registado: continua a ser o valor
+            // deste seguro (o servidor mantém-no ao editar), sem entrar na
+            // lista para novos.
+            if (ed != null &&
+                o != null &&
+                !o.types.any((t) => t.code == ed.typeCode))
+              ChoiceOption(value: ed.typeCode, label: ed.typeName),
           ],
           value: c.typeCode,
           highlighted: c.prefilled.contains(InsuranceFormField.type),
@@ -385,6 +426,10 @@ class _InsuranceFormPageState extends State<InsuranceFormPage> {
                     ? InsurancesCopy.insurerOtherListLabel
                     : null,
               ),
+            if (ed != null &&
+                o != null &&
+                !o.insurers.any((i) => i.code == ed.insurer))
+              ChoiceOption(value: ed.insurer, label: ed.insurerLabel),
           ],
           value: c.insurer,
           highlighted: c.prefilled.contains(InsuranceFormField.insurer),
@@ -451,25 +496,18 @@ class _InsuranceFormPageState extends State<InsuranceFormPage> {
         ),
       ],
       const SizedBox(height: AppSpace.s32),
-      Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: SizedBox(
-          width: AppSize.colunaData,
-          child: _BoxField(
-            label: InsurancesCopy.labelPremium,
-            helper: InsurancesCopy.helperPremium,
-            controller: _premium!,
-            focusNode: _premiumFocus,
-            enabled: !inert,
-            error: err(InsuranceFormField.premium),
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            formatters: [
-              FilteringTextInputFormatter.allow(RegExp('[0-9.,€ ]')),
-            ],
-            suffix: '€',
-            onChanged: c.setPremium,
-          ),
-        ),
+      _BoxField(
+        label: InsurancesCopy.labelPremium,
+        helper: InsurancesCopy.helperPremium,
+        controller: _premium!,
+        focusNode: _premiumFocus,
+        enabled: !inert,
+        error: err(InsuranceFormField.premium),
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        formatters: [FilteringTextInputFormatter.allow(RegExp('[0-9.,€ ]'))],
+        suffix: '€',
+        boxWidth: AppSize.colunaData,
+        onChanged: c.setPremium,
       ),
       const SizedBox(height: AppSpace.s32),
       _BoxField(
@@ -510,8 +548,11 @@ class _BoxField extends StatelessWidget {
     this.minLines = 1,
     this.maxLines = 1,
     this.minHeight = AppSize.campo,
+    this.boxWidth,
   });
 
+  /// Largura só da caixa (rótulo, ajuda e erro ocupam a coluna).
+  final double? boxWidth;
   final String label;
   final TextEditingController controller;
   final FocusNode focusNode;
@@ -559,45 +600,51 @@ class _BoxField extends StatelessWidget {
           ),
         ],
         const SizedBox(height: AppSpace.s8),
-        ConstrainedBox(
-          constraints: BoxConstraints(minHeight: minHeight),
-          child: Semantics(
-            label: plain,
-            textField: true,
-            child: TextField(
-              controller: controller,
-              focusNode: focusNode,
-              enabled: enabled,
-              minLines: minLines,
-              maxLines: maxLines,
-              keyboardType:
-                  keyboardType ??
-                  (multi ? TextInputType.multiline : TextInputType.text),
-              textInputAction: multi
-                  ? TextInputAction.newline
-                  : TextInputAction.next,
-              inputFormatters: formatters,
-              onChanged: onChanged,
-              style: AppType.corpo,
-              cursorColor: AppColors.tinta,
-              decoration: InputDecoration(
-                error: hasError ? const SizedBox.shrink() : null,
-                suffixIcon: suffix == null
-                    ? null
-                    : Padding(
-                        padding: const EdgeInsetsDirectional.only(
-                          end: AppSpace.s16,
-                        ),
-                        child: Center(
-                          widthFactor: 1,
-                          child: Text(
-                            suffix!,
-                            style: AppType.corpo.copyWith(
-                              color: AppColors.tintaMedia,
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: minHeight,
+              maxWidth: boxWidth ?? double.infinity,
+            ),
+            child: Semantics(
+              label: plain,
+              textField: true,
+              child: TextField(
+                controller: controller,
+                focusNode: focusNode,
+                enabled: enabled,
+                minLines: minLines,
+                maxLines: maxLines,
+                keyboardType:
+                    keyboardType ??
+                    (multi ? TextInputType.multiline : TextInputType.text),
+                textInputAction: multi
+                    ? TextInputAction.newline
+                    : TextInputAction.next,
+                inputFormatters: formatters,
+                onChanged: onChanged,
+                style: AppType.corpo,
+                cursorColor: AppColors.tinta,
+                decoration: InputDecoration(
+                  error: hasError ? const SizedBox.shrink() : null,
+                  suffixIcon: suffix == null
+                      ? null
+                      : Padding(
+                          padding: const EdgeInsetsDirectional.only(
+                            end: AppSpace.s16,
+                          ),
+                          child: Center(
+                            widthFactor: 1,
+                            child: Text(
+                              suffix!,
+                              style: AppType.corpo.copyWith(
+                                color: AppColors.tintaMedia,
+                              ),
                             ),
                           ),
                         ),
-                      ),
+                ),
               ),
             ),
           ),

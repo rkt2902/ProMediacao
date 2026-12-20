@@ -60,6 +60,10 @@ class FakeInsurancesRepository implements InsurancesRepository {
     InsuranceTypeOption(code: 'saude', label: 'Saúde'),
     InsuranceTypeOption(code: 'pets', label: 'Pets'),
     InsuranceTypeOption(code: 'vida', label: 'Vida'),
+    InsuranceTypeOption(
+      code: 'acidentes_trabalho',
+      label: 'Acidentes de Trabalho (prémio variável)',
+    ),
   ];
 
   static const insurers = [
@@ -81,8 +85,12 @@ class FakeInsurancesRepository implements InsurancesRepository {
     required DateTime renewal,
     int? premiumCents,
     String? note,
+    DateTime? createdAt,
+    DateTime? updatedAt,
   }) {
     final row = _Row(
+      createdAt: createdAt,
+      updatedAt: updatedAt,
       id: id ?? 'seguro-${++_next}',
       typeCode: typeCode,
       insurer: insurer,
@@ -254,6 +262,8 @@ class FakeInsurancesRepository implements InsurancesRepository {
       needsUpdate: days < 0,
       annualPremiumCents: r.premiumCents,
       note: r.note,
+      createdAt: r.createdAt,
+      updatedAt: r.updatedAt,
     );
   }
 }
@@ -267,6 +277,8 @@ class _Row {
     this.insurerOther,
     this.premiumCents,
     this.note,
+    this.createdAt,
+    this.updatedAt,
   });
 
   factory _Row.fromInput(String id, InsuranceInput i) => _Row(
@@ -296,4 +308,6 @@ class _Row {
   final DateTime renewal;
   final int? premiumCents;
   final String? note;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
 }

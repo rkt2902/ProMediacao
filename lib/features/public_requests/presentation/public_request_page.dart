@@ -140,11 +140,21 @@ class _PublicRequestPageState extends State<PublicRequestPage> {
       r.choice?.state != ChoiceState.accessWithdrawn;
 
   /// Código da seguradora da oferta escolhida (se as ofertas já foram lidas).
-  String? _chosenInsurer(MyPublicRequest r) {
+  String? _chosenInsurer(MyPublicRequest r) => _chosenOffer(r)?.insurer;
+
+  /// O nome escrito na oferta escolhida quando a seguradora é "Outra" (para o
+  /// atalho 6.1 não perguntar por um seguro de outra seguradora).
+  String? _chosenInsurerOther(MyPublicRequest r) {
+    final content = _chosenOffer(r);
+    if (content == null || content.insurer != 'outra') return null;
+    return content.insurerLabel;
+  }
+
+  OfferContent? _chosenOffer(MyPublicRequest r) {
     final id = r.choice?.offerId;
     if (id == null || _offers == null) return null;
     for (final o in _offers!.offers) {
-      if (o.offerId == id) return o.content.insurer;
+      if (o.offerId == id) return o.content;
     }
     return null;
   }
@@ -324,7 +334,11 @@ class _PublicRequestPageState extends State<PublicRequestPage> {
         if (_showShortcut(r, withOffers)) ...[
           const SizedBox(height: AppSpace.s24),
           narrow(
-            InsuranceShortcut(typeCode: r.typeCode, insurer: _chosenInsurer(r)),
+            InsuranceShortcut(
+              typeCode: r.typeCode,
+              insurer: _chosenInsurer(r),
+              insurerOther: _chosenInsurerOther(r),
+            ),
           ),
         ],
         if (withOffers && offers.showOverThreshold && r.choice != null) ...[

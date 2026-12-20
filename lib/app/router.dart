@@ -598,6 +598,9 @@ GoRouter buildRouter(
                     insurer: _param(
                       s.uri.queryParameters[AppRoutes.insurerParam],
                     ),
+                    insurerOther: _param(
+                      s.uri.queryParameters[AppRoutes.insurerOtherParam],
+                    ),
                   ),
                 ),
               ),

@@ -62,6 +62,7 @@ class _InsuranceShortcutState extends State<InsuranceShortcut> {
     final newPath = AppRoutes.clientNewInsuranceFor(
       typeCode: widget.typeCode,
       insurer: widget.insurer,
+      insurerOther: other.isEmpty ? null : other,
     );
     if (existing == null) {
       router.go(newPath);

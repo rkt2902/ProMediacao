@@ -197,6 +197,7 @@ class _DateTripleState extends State<DateTriple> {
                             child: Text(
                               widget.errorText!,
                               style: AppType.corpoPequeno.copyWith(
+                                fontWeight: FontWeight.w600,
                                 color: AppColors.erro,
                               ),
                             ),

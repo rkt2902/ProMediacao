@@ -36,13 +36,21 @@ class RenewalLine extends StatelessWidget {
           : base,
     );
     if (!showIcon) return text;
+    // O ícone fica centrado na 1.ª linha, também com o texto ampliado.
+    final lineHeight =
+        (base.height ?? 1.3) *
+        MediaQuery.textScalerOf(context).scale(base.fontSize ?? 14);
+    final top = ((lineHeight - AppSize.iconePequeno) / 2).clamp(
+      0.0,
+      double.infinity,
+    );
     return Row(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         ExcludeSemantics(
           child: Padding(
-            padding: const EdgeInsets.only(top: AppSpace.s4),
+            padding: EdgeInsets.only(top: top),
             child: Icon(
               passed ? Icons.warning_amber : Icons.schedule,
               size: AppSize.iconePequeno,

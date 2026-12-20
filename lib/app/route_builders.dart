@@ -127,10 +127,13 @@ class RequestChoiceArgs {
 /// 008: como se chegou a "Adicionar seguro" (`?tipo=` e `?seguradora=` do
 /// atalho "Já tenho este seguro", 6.1).
 class NewInsuranceArgs {
-  const NewInsuranceArgs({this.typeCode, this.insurer});
+  const NewInsuranceArgs({this.typeCode, this.insurer, this.insurerOther});
 
   final String? typeCode;
   final String? insurer;
+
+  /// O nome de "Outra" (`?nome=`, 6.1).
+  final String? insurerOther;
 }
 
 /// Ecrãs por papel (podem ser trocados nos testes).
@@ -416,7 +419,11 @@ class RouteBuilders {
   ) => NewRequestChoicePage(typeCode: a.typeCode, insuranceId: a.insuranceId);
   static Widget _clientInsurances(BuildContext c) => const InsurancesPage();
   static Widget _clientNewInsurance(BuildContext c, NewInsuranceArgs a) =>
-      InsuranceFormPage(typeCode: a.typeCode, insurer: a.insurer);
+      InsuranceFormPage(
+        typeCode: a.typeCode,
+        insurer: a.insurer,
+        insurerOther: a.insurerOther,
+      );
   static Widget _clientInsurance(BuildContext c, String id) =>
       InsuranceDetailPage(insuranceId: id);
   static Widget _clientEditInsurance(BuildContext c, String id) =>

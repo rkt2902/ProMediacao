@@ -88,8 +88,10 @@ abstract final class InsurancesCopy {
     return '$buf,$rest\u00A0€';
   }
 
-  static String registered(DateTime d) => 'Registado a ${AppDates.date(d)}';
-  static String changed(DateTime d) => 'Alterado a ${AppDates.date(d)}';
+  static String registered(DateTime d) =>
+      'Registado\u00A0a\u00A0${AppDates.date(d)}';
+  static String changed(DateTime d) =>
+      'Alterado\u00A0a\u00A0${AppDates.date(d)}';
 
   static const dateUpdateTitle = 'A data de renovação já passou.';
   static const dateUpdateBody =
