@@ -96,3 +96,5 @@ Regra no `CLAUDE.md` (secção "Limite de uso"): o lead pergunta a % ao Henrique
 | 2026-12-17 (81.º, 008b) | 30% a 60% | não indicado | Desde o 80.º: 008b (supabase-dev opus, retomado, ~17k), F2 (flutter-dev sonnet) interrompida por reinício do contentor a meio (trabalho guardado em WIP). A seguir: F2 retomada |
 | 2026-12-17 (82.º, sem pergunta) | — | — | Desde o 81.º: F2 retomada (flutter-dev sonnet, ~181k, ~32 min). Em curso: Q1 (qa opus) |
 | 2026-12-17 (83.º, sem pergunta) | — | — | Desde o 82.º: Q1 (qa opus, ~346k, ~37 min). Em curso: bugs (flutter-dev opus) e polimento (designer opus) em paralelo |
+| 2026-12-17 (84.º, limite) | limite atingido (reposição 22:40 UTC) | — | Desde o 83.º: correção dos bugs (flutter-dev opus) e polimento (designer opus) em paralelo pararam pelo limite. Lição: QA opus (~346k) + 2 agentes opus em paralelo depois de uma sessão longa passaram dos 60% ao limite |
+| 2026-12-20 (85.º, retoma) | não indicado (janela nova) | sim | Retoma: trabalho da correção guardado em WIP; os dois agentes retomados com SendMessage |
