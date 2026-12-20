@@ -138,6 +138,38 @@ void main() {
     );
 
     test(
+      'BUG-5: a releitura automática que falha por rede não volta a '
+      'declarar "sem rede" (sem ciclo com o sino)',
+      () async {
+        final h = _H()..seed();
+        h.repo.failNext['list'] = _network;
+        await h.list.ensureLoaded();
+        expect(h.connectivity.online, isFalse);
+        // Outro pedido (o contador do sino) responde: "voltou". A lista relê
+        // uma vez e volta a falhar por rede.
+        h.repo.failNext['list'] = _network;
+        h.connectivity.reportReachable();
+        await pumpEventQueue();
+        expect(h.list.isError, isTrue);
+        expect(h.connectivity.online, isTrue);
+        expect(h.repo.calls.where((m) => m == 'list'), hasLength(2));
+        // Sem nova mudança de ligação, nada relê sozinho.
+        h.connectivity.reportReachable();
+        await pumpEventQueue();
+        expect(h.repo.calls.where((m) => m == 'list'), hasLength(2));
+        // "Tentar de novo" continua a declarar "sem rede" se falhar.
+        h.repo.failNext['list'] = _network;
+        await h.list.refresh();
+        expect(h.connectivity.online, isFalse);
+        // E a ligação voltar relê outra vez.
+        h.connectivity.reportReachable();
+        await pumpEventQueue();
+        expect(h.list.isError, isFalse);
+        expect(h.list.items, hasLength(5));
+      },
+    );
+
+    test(
       'offline depois de ler: mantém o último estado (stale), sem editar',
       () async {
         final h = _H()..seed();
@@ -262,6 +294,25 @@ void main() {
         expect(c.stale, isTrue);
         expect(c.canChange, isFalse);
         expect(await c.delete(), isFalse);
+      },
+    );
+
+    test(
+      'BUG-5: releitura ao voltar a ligação que falha por rede não volta a '
+      'declarar "sem rede"',
+      () async {
+        final h = _H()..seed();
+        h.repo.failNext['get'] = _network;
+        final c = detail(h, 'auto');
+        await c.start();
+        expect(c.state, InsuranceDetailState.error);
+        expect(h.connectivity.online, isFalse);
+        h.repo.failNext['get'] = _network;
+        h.connectivity.reportReachable();
+        await pumpEventQueue();
+        expect(c.state, InsuranceDetailState.error);
+        expect(h.connectivity.online, isTrue);
+        expect(h.repo.calls.where((m) => m == 'get'), hasLength(2));
       },
     );
 

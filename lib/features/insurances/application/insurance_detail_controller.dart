@@ -99,7 +99,12 @@ class InsuranceDetailController extends ChangeNotifier {
   }
 
   /// Lê o seguro (também "Tentar de novo").
-  Future<void> load() async {
+  Future<void> load() => _load(afterReconnect: false);
+
+  /// [afterReconnect]: releitura automática quando a ligação volta. Se falhar
+  /// por rede não declara "sem rede" outra vez (ver
+  /// `InsurancesController._read`, BUG-5).
+  Future<void> _load({required bool afterReconnect}) async {
     if (_insurance == null) {
       _state = InsuranceDetailState.loading;
       _emit();
@@ -117,7 +122,7 @@ class InsuranceDetailController extends ChangeNotifier {
         case InsuranceFailureKind.notFound:
           _toGone();
         case InsuranceFailureKind.network:
-          _connectivity.reportNetworkFailure();
+          if (!afterReconnect) _connectivity.reportNetworkFailure();
           _failRead();
         default:
           _failRead();
@@ -260,7 +265,7 @@ class InsuranceDetailController extends ChangeNotifier {
     final back = online && !_wasOnline;
     _wasOnline = online;
     if (back && (_stale || _state == InsuranceDetailState.error)) {
-      unawaited(load());
+      unawaited(_load(afterReconnect: true));
     } else {
       _emit();
     }

@@ -190,7 +190,6 @@ void main() {
         await _pump(tester, AppRoutes.clientInsurances, repo);
         expect(repo.listCalls, lessThan(5));
       },
-      skip: true, // BUG-5 (05-qa.md): tirar quando o flutter-dev corrigir
     );
   });
 

@@ -151,10 +151,18 @@ class InsurancesController extends ChangeNotifier {
 
   /// Lê lista e opções (também "Tentar de novo"). Pedidos simultâneos
   /// partilham a mesma leitura.
-  Future<void> refresh() =>
-      _loading ??= _read().whenComplete(() => _loading = null);
+  Future<void> refresh() => _refresh(afterReconnect: false);
 
-  Future<void> _read() async {
+  Future<void> _refresh({required bool afterReconnect}) => _loading ??= _read(
+    afterReconnect: afterReconnect,
+  ).whenComplete(() => _loading = null);
+
+  /// [afterReconnect]: releitura automática porque outro pedido acabou de
+  /// responder. Se esta falhar por rede, não volta a declarar "sem rede": o
+  /// servidor respondeu há instantes, e declarar levaria a outro "voltou"
+  /// (p. ex. o contador do sino) e a nova releitura, sem fim (BUG-5). Fica o
+  /// erro com "Tentar de novo"; a próxima volta da ligação relê outra vez.
+  Future<void> _read({required bool afterReconnect}) async {
     final epoch = _epoch;
     _load = InsurancesLoad.loading;
     _emit();
@@ -169,7 +177,7 @@ class InsurancesController extends ChangeNotifier {
       _connectivity.reportReachable();
     } on InsuranceFailure catch (f) {
       if (epoch != _epoch) return;
-      if (f.kind == InsuranceFailureKind.network) {
+      if (f.kind == InsuranceFailureKind.network && !afterReconnect) {
         _connectivity.reportNetworkFailure();
       }
       _stale = _syncedAt != null;
@@ -280,7 +288,7 @@ class InsurancesController extends ChangeNotifier {
     final back = online && !_wasOnline;
     _wasOnline = online;
     if (back && _load != InsurancesLoad.idle && (_stale || isError)) {
-      unawaited(refresh());
+      unawaited(_refresh(afterReconnect: true));
     } else {
       _emit();
     }
