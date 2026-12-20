@@ -98,3 +98,4 @@ Regra no `CLAUDE.md` (secção "Limite de uso"): o lead pergunta a % ao Henrique
 | 2026-12-17 (83.º, sem pergunta) | — | — | Desde o 82.º: Q1 (qa opus, ~346k, ~37 min). Em curso: bugs (flutter-dev opus) e polimento (designer opus) em paralelo |
 | 2026-12-17 (84.º, limite) | limite atingido (reposição 22:40 UTC) | — | Desde o 83.º: correção dos bugs (flutter-dev opus) e polimento (designer opus) em paralelo pararam pelo limite. Lição: QA opus (~346k) + 2 agentes opus em paralelo depois de uma sessão longa passaram dos 60% ao limite |
 | 2026-12-20 (85.º, retoma) | não indicado (janela nova) | sim | Retoma: trabalho da correção guardado em WIP; os dois agentes retomados com SendMessage |
+| 2026-12-20 (86.º, sem pergunta) | — | — | Desde o 85.º: bugs (flutter-dev opus, ~176k), R7 (mesmo agente retomado, ~196k no total), polimento (designer opus, ~260k), P1-P18 (flutter-dev sonnet, ~180k). Em curso: releitura (designer opus, retomado) e reteste (qa sonnet) |
