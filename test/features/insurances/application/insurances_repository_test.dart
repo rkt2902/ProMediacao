@@ -158,6 +158,33 @@ void main() {
       expect(calls[4].$2!['p_insurer'], isNull);
     });
 
+    test('BUG-1: id que não é uuid (22P02) = "já não existe" em ler, '
+        'editar e apagar; 22P02 noutras RPCs continua desconhecido', () async {
+      final repo = SupabaseInsurancesRepository.withCall(
+        (fn, p) async => throw const PostgrestException(
+          message: 'invalid input syntax for type uuid: "abc"',
+          code: '22P02',
+        ),
+      );
+      final input = InsuranceInput(
+        typeCode: 'automovel',
+        insurer: 'fidelidade',
+        renewalDate: DateTime(2027, 1, 9),
+      );
+      Matcher kind(InsuranceFailureKind k) =>
+          throwsA(isA<InsuranceFailure>().having((f) => f.kind, 'kind', k));
+      await expectLater(repo.get('abc'), kind(InsuranceFailureKind.notFound));
+      await expectLater(
+        repo.update('abc', input),
+        kind(InsuranceFailureKind.notFound),
+      );
+      await expectLater(
+        repo.delete('abc'),
+        kind(InsuranceFailureKind.notFound),
+      );
+      await expectLater(repo.list(), kind(InsuranceFailureKind.unknown));
+    });
+
     test(
       'get sem linhas: not_found; opções sem linhas: not_authorized',
       () async {

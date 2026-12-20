@@ -38,7 +38,7 @@ class SupabaseInsurancesRepository implements InsurancesRepository {
   });
 
   @override
-  Future<ClientInsurance> get(String id) => _guard(() async {
+  Future<ClientInsurance> get(String id) => _guardId(() async {
     final rows = _rows(await _rpc('get_my_client_insurance', {'p_id': id}));
     if (rows.isEmpty) {
       throw const InsuranceFailure(InsuranceFailureKind.notFound);
@@ -69,7 +69,7 @@ class SupabaseInsurancesRepository implements InsurancesRepository {
 
   @override
   Future<InsuranceSaveResult> update(String id, InsuranceInput input) =>
-      _guard(() async {
+      _guardId(() async {
         final rows = _rows(
           await _rpc('update_client_insurance', {
             'p_id': id,
@@ -86,7 +86,7 @@ class SupabaseInsurancesRepository implements InsurancesRepository {
       });
 
   @override
-  Future<InsuranceDeleteResult> delete(String id) => _guard(() async {
+  Future<InsuranceDeleteResult> delete(String id) => _guardId(() async {
     final rows = _rows(await _rpc('delete_client_insurance', {'p_id': id}));
     if (rows.isEmpty || rows.first['deleted'] != true) {
       throw const InsuranceFailure(InsuranceFailureKind.unknown);
@@ -122,6 +122,22 @@ class SupabaseInsurancesRepository implements InsurancesRepository {
     } on Object catch (e) {
       throw mapError(e);
     }
+  }
+
+  /// Um id que não é uuid (`/cliente/seguros/abc`, link cortado) é igual a
+  /// um id de outro cliente (3.4): o servidor responde 22P02 (texto que não
+  /// é uuid) e a app mostra "já não existe".
+  Future<T> _guardId<T>(Future<T> Function() body) {
+    return _guard(() async {
+      try {
+        return await body();
+      } on PostgrestException catch (e) {
+        if (e.code == '22P02') {
+          throw const InsuranceFailure(InsuranceFailureKind.notFound);
+        }
+        rethrow;
+      }
+    });
   }
 
   /// Classificação das falhas (pública para teste).

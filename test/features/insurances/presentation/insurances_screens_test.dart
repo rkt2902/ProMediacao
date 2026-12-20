@@ -9,6 +9,10 @@ import 'package:promediacao/app/app_scope.dart';
 import 'package:promediacao/app/routes.dart';
 import 'package:promediacao/features/auth/data/password_prompt_store.dart';
 import 'package:promediacao/features/auth/domain/auth_models.dart';
+import 'package:promediacao/core/widgets/date_triple.dart';
+import 'package:promediacao/features/insurances/domain/insurance_models.dart';
+import 'package:promediacao/features/insurances/presentation/insurance_form_page.dart';
+import 'package:promediacao/features/insurances/presentation/insurance_row.dart';
 import 'package:promediacao/features/insurances/presentation/insurance_shortcut.dart';
 import 'package:promediacao/features/insurances/presentation/insurances_copy.dart';
 
@@ -116,6 +120,48 @@ void main() {
     expect(find.text('Escolha o tipo de seguro.'), findsWidgets);
   });
 
+  testWidgets('telemóvel: guardar volta à lista e leva a linha nova à vista '
+      'em realce (BUG-4)', (tester) async {
+    for (var k = 0; k < 12; k++) {
+      repo.sample(
+        id: 's$k',
+        typeCode: k.isEven ? 'automovel' : 'pets',
+        renewal: repo.today.add(Duration(days: 5 + k * 7)),
+      );
+    }
+    // Aberto direto no formulário (link, atalho): a lista por baixo nunca
+    // foi desenhada.
+    final router = await _pump(
+      tester,
+      AppRoutes.clientNewInsuranceFor(typeCode: 'pets', insurer: 'ageas'),
+      repo,
+    );
+    final date = find.descendant(
+      of: find.byType(DateTriple),
+      matching: find.byType(TextField),
+    );
+    // A mais distante: fica no fim da lista, fora do ecrã.
+    await tester.enterText(date.at(0), '3');
+    await tester.enterText(date.at(1), '2');
+    await tester.enterText(date.at(2), '${repo.today.year + 2}');
+    await tester.pumpAndSettle();
+    final save = find.text(InsurancesCopy.save).last;
+    await tester.ensureVisible(save);
+    await tester.pumpAndSettle();
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(
+      router.routerDelegate.currentConfiguration.uri.toString(),
+      AppRoutes.clientInsurances,
+    );
+    expect(tester.takeException(), isNull);
+    final saved = find.byWidgetPredicate(
+      (w) => w is InsuranceRow && w.highlight,
+    );
+    expect(saved, findsOneWidget);
+    expect(saved.hitTestable(), findsOneWidget);
+  });
+
   testWidgets('tablet: o detalhe abre numa folha sobre a lista', (
     tester,
   ) async {
@@ -131,7 +177,13 @@ void main() {
   });
 
   group('atalho "Já tenho este seguro"', () {
-    Future<void> pumpShortcut(WidgetTester tester) async {
+    Future<void> pumpShortcut(
+      WidgetTester tester, {
+      InsuranceShortcut shortcut = const InsuranceShortcut(
+        typeCode: 'automovel',
+        insurer: 'fidelidade',
+      ),
+    }) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -155,12 +207,7 @@ void main() {
           ),
           initialLocation: AppRoutes.clientInsurances,
           builders: RouteBuilders(
-            clientInsurances: (c) => const Scaffold(
-              body: InsuranceShortcut(
-                typeCode: 'automovel',
-                insurer: 'fidelidade',
-              ),
-            ),
+            clientInsurances: (c) => Scaffold(body: shortcut),
             clientNewInsurance: (c, a) =>
                 Text('novo: ${a.typeCode} ${a.insurer}'),
             clientInsurance: (c, id) => Text('seguro: $id'),
@@ -201,6 +248,101 @@ void main() {
       await tester.tap(find.text(InsurancesCopy.existsRegisterOther));
       await tester.pumpAndSettle();
       expect(find.text('novo: automovel fidelidade'), findsOneWidget);
+    });
+
+    testWidgets('BUG-3: "Outra" com nome só pergunta por um seguro com esse '
+        'nome', (tester) async {
+      repo.sample(
+        id: 'bairro',
+        insurer: otherInsurerCode,
+        insurerOther: 'Seguros do Bairro',
+        renewal: repo.today.add(const Duration(days: 20)),
+      );
+      repo.sample(
+        id: 'mutua',
+        insurer: otherInsurerCode,
+        insurerOther: 'Mútua dos Pescadores',
+        renewal: repo.today.add(const Duration(days: 30)),
+      );
+      await pumpShortcut(
+        tester,
+        shortcut: const InsuranceShortcut(
+          typeCode: 'automovel',
+          insurer: otherInsurerCode,
+          insurerOther: '  Mútua   dos Pescadores ',
+        ),
+      );
+      await tester.tap(find.text(InsurancesCopy.shortcutAction));
+      await tester.pumpAndSettle();
+      expect(find.text(InsurancesCopy.existsTitle), findsOneWidget);
+      await tester.tap(find.text(InsurancesCopy.existsOpen));
+      await tester.pumpAndSettle();
+      expect(find.text('seguro: mutua'), findsOneWidget);
+    });
+
+    testWidgets('BUG-3: "Outra" sem nome não pergunta por qualquer "Outra"', (
+      tester,
+    ) async {
+      repo.sample(
+        id: 'bairro',
+        insurer: otherInsurerCode,
+        insurerOther: 'Seguros do Bairro',
+        renewal: repo.today.add(const Duration(days: 20)),
+      );
+      await pumpShortcut(
+        tester,
+        shortcut: const InsuranceShortcut(
+          typeCode: 'automovel',
+          insurer: otherInsurerCode,
+        ),
+      );
+      await tester.tap(find.text(InsurancesCopy.shortcutAction));
+      await tester.pumpAndSettle();
+      expect(find.text(InsurancesCopy.existsTitle), findsNothing);
+      expect(find.text('novo: automovel outra'), findsOneWidget);
+      expect(repo.calls, isNot(contains('find')));
+    });
+
+    testWidgets('BUG-3: o formulário abre com "Outra" e o nome da oferta', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        ProMediacaoApp(
+          services: AppServices(
+            auth: FakeAuthRepository(
+              session: const AppSession(
+                userId: 'u-cliente',
+                role: AppRole.cliente,
+                email: 'cliente@exemplo.pt',
+                method: SignInMethod.password,
+              ),
+            ),
+            prompts: MemoryPasswordPromptStore(),
+            notifications: FakeNotificationsRepository(),
+            requests: FakeRequestsRepository(),
+            publicRequests: FakePublicRequestsRepository(),
+            clientRequests: FakeClientRequestsRepository(),
+            insurancesRepo: repo,
+          ),
+          initialLocation: AppRoutes.clientNewInsurance,
+          builders: RouteBuilders(
+            clientNewInsurance: (c, a) => const InsuranceFormPage(
+              typeCode: 'automovel',
+              insurer: otherInsurerCode,
+              insurerOther: 'Seguros do Bairro',
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      addTearDown(() => tester.pumpWidget(const SizedBox.shrink()));
+      final field = find.byWidgetPredicate(
+        (w) => w is TextField && w.controller?.text == 'Seguros do Bairro',
+      );
+      expect(field, findsOneWidget);
     });
   });
 }

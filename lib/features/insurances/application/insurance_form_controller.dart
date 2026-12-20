@@ -294,7 +294,7 @@ class InsuranceFormController extends ChangeNotifier {
       if (name.isEmpty) {
         e[InsuranceFormField.insurerOther] =
             InsuranceFieldError.insurerOtherMissing;
-      } else if (name.length > max) {
+      } else if (name.runes.length > max) {
         e[InsuranceFormField.insurerOther] =
             InsuranceFieldError.insurerOtherTooLong;
       } else if (_hasAngle(name)) {
@@ -314,7 +314,7 @@ class InsuranceFormController extends ChangeNotifier {
     }
     final note = _note.trim();
     final noteMax = o?.noteMax ?? InsuranceOptions.defaultNoteMax;
-    if (note.length > noteMax) {
+    if (note.runes.length > noteMax) {
       e[InsuranceFormField.note] = InsuranceFieldError.noteTooLong;
     } else if (_hasAngle(note)) {
       e[InsuranceFormField.note] = InsuranceFieldError.noteInvalid;

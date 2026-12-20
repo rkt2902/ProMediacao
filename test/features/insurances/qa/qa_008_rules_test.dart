@@ -61,7 +61,7 @@ void main() {
           ),
         ),
       );
-    }, skip: 'BUG-1 (05-qa.md): 22P02 vira "unknown"');
+    });
 
     test('id de outro cliente e inexistente: a mesma falha (notFound)', () {
       // Ao vivo (G01) as duas respostas são idênticas: not_found/P0002.
@@ -85,7 +85,6 @@ void main() {
         c.setNote('🐶' * 150);
         expect(c.validate()[InsuranceFormField.note], isNull);
       },
-      skip: 'BUG-2 (05-qa.md): a app conta unidades UTF-16',
     );
 
     test(
@@ -98,7 +97,6 @@ void main() {
           ..setInsurerOther('😀' * 40);
         expect(c.validate()[InsuranceFormField.insurerOther], isNull);
       },
-      skip: 'BUG-2 (05-qa.md): a app conta unidades UTF-16',
     );
 
     test(

@@ -88,12 +88,25 @@ class _InsurancesPageState extends State<InsurancesPage> {
     super.dispose();
   }
 
+  /// No telemóvel o formulário é uma rota por cima desta: o aviso "guardado"
+  /// chega com a lista ainda fora de vista (por desenhar). Só se leva a linha
+  /// à vista com esta rota à frente e a linha já desenhada; senão tenta-se
+  /// no build seguinte (`ModalRoute.of` reconstrói quando a rota volta à
+  /// frente).
   void _bringSavedIntoView() {
     if (_scrolled || _savedId == null) return;
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
     _scrolled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       final ctx = _savedKey.currentContext;
-      if (!mounted || ctx == null) return;
+      final box = ctx?.findRenderObject();
+      if (ctx == null || box is! RenderBox || !box.hasSize) {
+        // Ainda por desenhar (p. ex. a lista a entrar): tenta no próximo
+        // build, se a lista ainda tiver a linha.
+        _scrolled = false;
+        return;
+      }
       Scrollable.ensureVisible(
         ctx,
         alignment: 0.3,

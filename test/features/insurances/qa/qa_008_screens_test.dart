@@ -383,7 +383,6 @@ void main() {
         expect(_loc(app.router), AppRoutes.clientInsurances);
         expect(tester.takeException(), isNull);
       },
-      skip: true, // BUG-4 (05-qa.md): tirar quando o flutter-dev corrigir
     );
   });
 

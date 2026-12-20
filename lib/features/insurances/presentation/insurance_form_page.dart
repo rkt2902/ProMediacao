@@ -27,12 +27,16 @@ class InsuranceFormPage extends StatefulWidget {
     this.insuranceId,
     this.typeCode,
     this.insurer,
+    this.insurerOther,
   });
 
   /// Edição; nulo = novo.
   final String? insuranceId;
   final String? typeCode;
   final String? insurer;
+
+  /// O nome de "Outra" vindo do atalho 6.1 (só com [insurer] "Outra").
+  final String? insurerOther;
 
   @override
   State<InsuranceFormPage> createState() => _InsuranceFormPageState();
@@ -67,6 +71,9 @@ class _InsuranceFormPageState extends State<InsuranceFormPage> {
           s.connectivity,
           typeCode: widget.typeCode,
           insurer: widget.insurer,
+          insurerOther: widget.insurer == otherInsurerCode
+              ? widget.insurerOther
+              : null,
         ),
       );
       return;
@@ -394,7 +401,7 @@ class _InsuranceFormPageState extends State<InsuranceFormPage> {
           enabled: !inert,
           error: err(InsuranceFormField.insurerOther),
           count: InsurancesCopy.count(
-            collapseSpaces(c.insurerOther).length,
+            collapseSpaces(c.insurerOther).runes.length,
             o?.insurerOtherMax ?? InsuranceOptions.defaultInsurerOtherMax,
           ),
           onChanged: c.setInsurerOther,
@@ -472,7 +479,7 @@ class _InsuranceFormPageState extends State<InsuranceFormPage> {
         enabled: !inert,
         error: err(InsuranceFormField.note),
         count: InsurancesCopy.count(
-          c.note.trim().length,
+          c.note.trim().runes.length,
           o?.noteMax ?? InsuranceOptions.defaultNoteMax,
         ),
         minLines: 4,
