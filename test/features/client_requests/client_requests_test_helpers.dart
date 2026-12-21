@@ -28,6 +28,7 @@ import '../requests/fake_public_requests_repository.dart';
 import '../requests/fake_requests_repository.dart';
 import '../requests/fake_responses_repository.dart';
 import 'fake_document_picker.dart';
+import '../insurances/application/fake_insurances_repository.dart';
 
 const sizes = <String, Size>{
   'telemóvel': Size(390, 844),
@@ -110,6 +111,7 @@ Future<AppServices> pumpClient(
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final services = AppServices(
+    insurancesRepo: FakeInsurancesRepository(),
     auth: auth,
     prompts: MemoryPasswordPromptStore(),
     connectivity: connectivity ?? AppConnectivity(),

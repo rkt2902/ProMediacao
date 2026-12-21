@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Os meus seguros · referência 008</title>
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/base.css">
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/pedidos.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/respostas.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/hierarquia.css">
+<link rel="stylesheet" href="../../../005-pedidos-cliente/renders/src/cliente.css">
+<link rel="stylesheet" href="../../../006-pedido-publico/renders/src/publico.css">
+<link rel="stylesheet" href="seguros.css">
+</head>
+<!-- Os meus seguros (cliente). Parâmetros:
+     ?ecra=lista (por omissão) | detalhe | form
+     lista:   ?estado=normal | vazio | a-carregar | erro | offline | guardado | apagado | nao-existe | limite
+     detalhe: ?id=auto|casa|saude|at|pets  &estado=normal | offline | a-carregar | apagar | a-apagar | erro-apagar
+              (folha lateral sobre a lista em médio e largo; página no telemóvel)
+     form:    ?modo=novo|editar|atalho  &estado=normal | preenchido | erros | data-passada | escolher | a-guardar | erro-guardar
+              (folha lateral em médio e largo; ecrã inteiro, sem colofão, no telemóvel) -->
+<body data-colofao="cliente">
+<div id="offline"></div>
+<main class="frame principal-pag"><div class="in" id="pagina"></div></main>
+<div id="sobre"></div>
+<main class="frame pag-folha form-pagina"><div class="in" id="pagina-f"></div></main>
+<div id="dlg"></div>
+<script src="../../../002-novo-pedido/renders/src/catalogo.js"></script>
+<script src="../../../003-responde-pedido/renders/src/respostas.js"></script>
+<script src="../../../005-pedidos-cliente/renders/src/cliente.js"></script>
+<script src="../../../006-pedido-publico/renders/src/publico.js"></script>
+<script src="seguros.js"></script>
+<script src="../../../002-novo-pedido/renders/src/estado.js"></script>
+<script>
+(function () {
+  const q = new URLSearchParams(location.search);
+  const ecra = q.get('ecra') || 'lista';
+  const e = document.body.dataset.estado;
+  const off = e === 'offline';
+  const naLista = ecra === 'lista';
+  if (!naLista) document.body.dataset.folha = 'sim';
+  if (ecra === 'form') document.body.dataset.form = 'sim';
+  if (off) document.getElementById('offline').innerHTML = F.offline(ecra === 'lista'
+    ? 'Sem ligação à internet. Está a ver os seus seguros como estavam às 10:32. Adicionar, editar e apagar ficam disponíveis quando a ligação voltar.'
+    : 'Sem ligação à internet. Está a ver este seguro como estava às 10:32. Editar e apagar ficam disponíveis quando a ligação voltar.');
+
+  // ---------- Lista ----------
+  const P = document.getElementById('pagina');
+  const estadoLista = naLista ? e : 'normal';
+  const vazio = estadoLista === 'vazio';
+  let lista = SEG.lista;
+  if (estadoLista === 'apagado') lista = lista.filter((s) => s.id !== 'pets');
+  if (estadoLista === 'limite') {
+    const tipos = ['Automóvel', 'Multirriscos Habitação', 'Vida', 'Acidentes Pessoais', 'Pets', 'Responsabilidade Civil'];
+    const segs = ['Fidelidade', 'Ageas', 'Allianz', 'Tranquilidade', 'Zurich', 'Generali'];
+    const datas = [['22 dez 2026', 6], ['4 jan 2027', 19], ['9 jan 2027', 24], ['28 jan 2027', 43], ['3 fev 2027', 49], ['12 fev 2027', 58]];
+    lista = Array.from({ length: 30 }, (_, i) => ({ id: 'l' + i, tipo: tipos[i % 6], seg: segs[(i * 5) % 6], data: (datas[i] || ['1 jun 2027', 167])[0], dias: (datas[i] || ['', 167 + i])[1] }));
+  }
+  let botao = btn('Adicionar seguro', 'cheio');
+  let razao = '';
+  if (estadoLista === 'offline') { botao = btn('Adicionar seguro', 'desativado'); razao = '<p class="razao mt8">Sem ligação. Pode adicionar seguros quando a ligação voltar.</p>'; }
+  if (estadoLista === 'limite') { botao = btn('Adicionar seguro', 'desativado'); razao = '<p class="razao mt8">Chegou ao limite de 30&nbsp;seguros. Apague um para adicionar outro.</p>'; }
+  const cab = `<header class="cabeca-pag cab-acao"><div><h1 class="titulo mt32">Os meus seguros</h1>
+    <p class="corpo ident mt8">${vazio ? 'Registe os seguros que já tem para ser avisado antes de cada renovação.' : 'Os seguros que já tem, para ser avisado antes de cada renovação.'} Só você vê esta lista.</p></div>${vazio || estadoLista === 'a-carregar' || estadoLista === 'erro' ? '' : botao}</header>${razao}`;
+  const nota = `<div class="mt32">${C.nota(IC.info, 'Avisamos no sino 60 e 30&nbsp;dias antes de cada renovação. As datas são indicadas por si; a app não as confirma com a seguradora.')}</div>`;
+  let corpo;
+  if (vazio) {
+    corpo = `<section class="mt48 regua-t" style="padding-top:var(--s24)"><p class="corpoForte">Ainda não registou nenhum seguro.</p>
+      <p class="corpo media mt4">Registe os que já tem para ser avisado antes da renovação. Basta o tipo, a seguradora e a data.</p>
+      <div class="btn cheio mt24 nao-compacto">Adicionar seguro</div><div class="btn cheio principal largo mt24 so-compacto">Adicionar seguro</div></section>`;
+  } else if (estadoLista === 'a-carregar') {
+    corpo = SEG.skelLinhas(3);
+  } else if (estadoLista === 'erro') {
+    corpo = R.aviso(IC.erro, '<p class="corpo">Não foi possível abrir os seus seguros. Tente de novo.</p>', btn('Tentar de novo', 'contorno', IC.tentar), 'erro mt32');
+  } else {
+    const avisoTopo = estadoLista === 'nao-existe' ? R.aviso(IC.info, '<p class="corpo">Este seguro já não existe.</p>', '', 'mt32') : '';
+    corpo = avisoTopo + SEG.grupos(lista, { realce: estadoLista === 'guardado' ? 'at' : '' }) + (estadoLista === 'limite' ? '' : nota);
+  }
+  P.innerHTML = C.voltar('Os meus pedidos') + C.pasta(2) + `<div class="col-leitura">${cab}${corpo}</div>`;
+  if (estadoLista === 'apagado') document.body.insertAdjacentHTML('beforeend', `<div class="toast" role="status"><span class="ic">${IC.ok}</span><p class="corpo">Seguro apagado: Pets.</p></div>`);
+  if (naLista) return;
+
+  // ---------- Folha lateral (médio e largo) e página (telemóvel) ----------
+  const sobre = document.getElementById('sobre');
+  const PF = document.getElementById('pagina-f');
+  const abre = (cabF, corpoF, barraF) => {
+    sobre.innerHTML = `<div class="veu folha"></div><aside class="folha-lateral superficie" role="dialog" aria-modal="true">${cabF}<div class="corpo-folha" id="corpo-folha">${corpoF}</div>${barraF ? `<div class="barra barra-s">${barraF}</div>` : ''}</aside>`;
+  };
+  const fechar = ta(IC.tirar, 'Fechar');
+
+  if (ecra === 'detalhe') {
+    const s = SEG.por(q.get('id') || 'auto');
+    const topoP = C.voltar('Os meus seguros') + C.pasta(2);
+    if (e === 'a-carregar') {
+      abre(`<div class="cab-folha"><div class="esq l-titulo" style="width:60%"></div>${fechar}</div>`, SEG.detalheSkel(), `<div class="par-s"><div class="esq" style="height:var(--alvoMinimo);flex:1"></div><div class="esq" style="height:var(--alvoMinimo);flex:1"></div></div>`);
+      PF.innerHTML = topoP + `<div class="col-leitura"><div class="esq l-titulo w60 mt32"></div><div class="mt16">${SEG.detalheSkel()}</div></div>`;
+      return;
+    }
+    const acoes = `<div class="par-s">${btn('Editar', off ? 'desativado' : 'contorno')}${btn('Apagar', off ? 'desativado' : 'contorno perigo')}</div>${off ? '<p class="razao">Sem ligação. Pode editar ou apagar quando a ligação voltar.</p>' : ''}`;
+    abre(`<div class="cab-folha"><div class="tit-f"><h2 class="subtitulo">${s.tipo}</h2></div>${fechar}</div>`, SEG.detalhe(s, { off }), acoes);
+    PF.innerHTML = topoP + `<div class="col-leitura"><header class="cabeca-pag"><h1 class="titulo mt32" style="overflow-wrap:anywhere">${s.tipo}</h1></header><div class="mt8">${SEG.detalhe(s, { off, acoesNoFluxo: true })}</div></div>`;
+    if (['apagar', 'a-apagar', 'erro-apagar'].includes(e)) {
+      const aApagar = e === 'a-apagar';
+      const erroA = e === 'erro-apagar' ? R.aviso(IC.erro, '<p class="corpo">Não foi possível apagar. O seguro continua guardado. Tente de novo.</p>', '', 'erro') : '';
+      const acao = aApagar ? '<div class="btn destrutivo principal"><span class="spin"></span>A apagar…</div>' : btn(e === 'erro-apagar' ? 'Tentar de novo' : 'Apagar', 'destrutivo principal');
+      document.getElementById('dlg').innerHTML = C.dlg(`${erroA}<h2 class="subtitulo">Apagar este seguro?</h2>
+        <p class="corpo mt12">Deixa de receber avisos dele. Os seus pedidos não são afetados.</p>
+        <div class="id-seg mt16"><p class="corpoForte">${s.tipo}</p><p class="corpoPequeno media">${s.seg} · renovação a ${s.data}</p></div>
+        <div class="par-dlg mt24">${btn('Cancelar', aApagar ? 'desativado principal' : 'contorno principal')}${acao}</div>`).replace('class="veu dlg"', 'class="veu dlg" style="display:block;z-index:12"').replace(/class="superficie (dialogo|folha-inferior)/g, 'style="z-index:13" class="superficie $1');
+    }
+    return;
+  }
+
+  // ---------- Formulário ----------
+  const modo = q.get('modo') || 'novo';
+  const titulo = modo === 'editar' ? 'Editar seguro' : 'Adicionar seguro';
+  const v = { tipo: '', seg: '', outra: '', d: '', m: '', a: '', premio: '', nota: '' };
+  if (e === 'preenchido') Object.assign(v, { tipo: 'Acidentes de Trabalho (prémio variável)', seg: 'Outra', outra: 'Caravela, Companhia de Seguros, S.A., sucursal do Porto', d: '30', m: '6', a: '2027', premio: '1 140,00', nota: 'Seguro da empregada doméstica, com o recibo de vencimento enviado todos os meses ao mediador antigo.' });
+  if (['a-guardar', 'erro-guardar'].includes(e) || modo === 'editar') Object.assign(v, { tipo: 'Automóvel', seg: 'Fidelidade', d: '9', m: '1', a: '2027', premio: '412,30', nota: 'Carro da família. O pagamento é anual, por débito direto.' });
+  if (e === 'erros') Object.assign(v, { d: '3', m: '2', a: '2030' });
+  if (e === 'data-passada') Object.assign(v, { tipo: 'Pets', seg: 'Allianz', d: '4', m: '12', a: '2026', premio: '96,00' });
+  if (e === 'escolher') Object.assign(v, { tipo: 'Automóvel' });
+  if (modo === 'atalho') Object.assign(v, { tipo: 'Automóvel', seg: 'Fidelidade' });
+  const erros = e === 'erros';
+  const aGuardar = e === 'a-guardar';
+  const nOutra = v.outra ? v.outra.length : 0;
+  const nNota = v.nota ? v.nota.length : 0;
+  const listaSeg = ['Fidelidade', 'Tranquilidade', 'Allianz', 'Ageas', 'Zurich', 'AXA', 'Liberty'];
+  const abertaLista = `<div class="lista-esc-aberta" role="listbox"><div class="procura"><span class="ic">${IC.procurar}</span><span class="corpo">Procurar seguradora</span></div>
+    ${listaSeg.map((n, i) => `<div class="op ${i === 0 ? 'foco-op' : ''}">${P6.rd(false)}<span class="corpo">${n}</span></div>`).join('')}<div class="op outra-op">${P6.rd(false)}<span class="corpo">Outra (escrever o nome)</span></div></div>`;
+  const campos = (compacto) => `<div class="form-s ${aGuardar ? 'inerte-f' : ''}">
+    ${modo === 'atalho' ? `<p class="corpoPequeno pre" style="margin-bottom:var(--s24)"><span class="ic">${IC.info}</span><span>Preenchido a partir do seu pedido público de Automóvel. Confirme a seguradora e indique a data de renovação.</span></p>` : ''}
+    ${SEG.esc('Tipo de seguro', v.tipo, { erro: erros ? 'Escolha o tipo de seguro.' : '', pre: modo === 'atalho' })}
+    ${SEG.esc('Seguradora', v.seg, { erro: erros ? 'Escolha a seguradora. Se não estiver na lista, escolha «Outra».' : '', pre: modo === 'atalho', ativa: e === 'escolher', pos: (e === 'escolher' && !compacto ? abertaLista : '') + (v.seg === 'Outra' ? `<div class="outra">${SEG.texto('Nome da seguradora', v.outra, { conta: `${nOutra} de 60` })}</div>` : '') })}
+    ${SEG.data(v.d, v.m, v.a, {
+      erro: erros ? 'Confirme a data de renovação. Tem de estar entre 16 dez 2025 e 16 dez 2028.' : '',
+      aviso: e === 'data-passada' ? 'Esta data já passou. Pode guardar: o seguro fica em «Data a atualizar», sem avisos, até indicar a data nova.' : '',
+    })}
+    ${SEG.texto('Prémio anual', v.premio, { opcional: true, caixa: 'premio', sufixo: '€', ajuda: 'Só para si. Não aparece nos avisos.' })}
+    ${SEG.texto('Nota', v.nota, { opcional: true, caixa: 'area', conta: `${nNota} de 200` })}</div>`;
+  const erroG = e === 'erro-guardar' ? R.aviso(IC.erro, '<p class="corpo">Não foi possível guardar. O que escreveu continua aqui. Tente de novo.</p>', '', 'erro') : '';
+  const resumoErro = erros ? `<p class="msg-erro"><span class="ic">${IC.erro}</span><span>Corrija os 3&nbsp;campos assinalados.</span></p>` : '';
+  const guardar = aGuardar ? '<div class="btn cheio principal"><span class="spin"></span>A guardar…</div>' : btn(e === 'erro-guardar' ? 'Tentar de novo' : 'Guardar', 'cheio principal');
+  abre(`<div class="cab-folha"><div class="tit-f"><h2 class="subtitulo">${titulo}</h2></div>${fechar}</div>`, campos(false),
+    `${erroG}${resumoErro}<div class="par-dlg">${btn('Cancelar', aGuardar ? 'desativado principal' : 'contorno principal')}${guardar}</div>`);
+  PF.innerHTML = C.voltar('Os meus seguros') + C.pasta(2) + `<div class="col-form"><h1 class="titulo mt32">${titulo}</h1><div class="mt24">${campos(true)}</div>
+    <div class="barra-flux">${erroG}${resumoErro}${aGuardar ? '<div class="btn cheio principal largo"><span class="spin"></span>A guardar…</div>' : btn(e === 'erro-guardar' ? 'Tentar de novo' : 'Guardar', 'cheio principal largo')}</div></div>`;
+  if (e === 'escolher') {
+    document.getElementById('dlg').innerHTML = `<div class="so-compacto"><div class="veu" style="display:block;z-index:12"></div>
+      <div class="superficie folha-inferior folha-esc" style="z-index:13" role="dialog" aria-modal="true"><div class="cab-f"><h2 class="subtitulo">Seguradora</h2>${fechar}</div>
+      <div class="procura"><span class="ic">${IC.procurar}</span><span class="corpo">Procurar seguradora</span></div>
+      <div class="mt8">${listaSeg.slice(0, 6).map((n) => `<div class="op">${P6.rd(false)}<span class="corpo">${n}</span></div>`).join('')}<div class="op outra-op">${P6.rd(false)}<span class="corpo">Outra (escrever o nome)</span></div></div></div></div>`;
+  }
+  if (e === 'erros' || e === 'data-passada') {
+    const alvo = e === 'erros' ? null : document.querySelector('#corpo-folha #data');
+    if (alvo) setTimeout(() => alvo.scrollIntoView({ block: 'center' }), 0);
+  }
+})();
+</script>
+<script src="../../../002-novo-pedido/renders/src/colofao.js"></script>
+</body>
+</html>

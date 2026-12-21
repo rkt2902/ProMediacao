@@ -121,28 +121,7 @@ class PublicFieldView extends StatelessWidget {
               ? const SizedBox(width: double.infinity)
               : Padding(
                   padding: const EdgeInsets.only(top: AppSpace.s8),
-                  child: Semantics(
-                    liveRegion: true,
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(
-                          Icons.error_outline,
-                          size: AppSize.iconePequeno,
-                          color: AppColors.erro,
-                        ),
-                        const SizedBox(width: AppSpace.s8),
-                        Expanded(
-                          child: Text(
-                            error,
-                            style: AppType.corpoPequeno.copyWith(
-                              color: AppColors.erro,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  child: FieldError(error),
                 ),
         ),
       ],

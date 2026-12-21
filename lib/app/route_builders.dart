@@ -13,6 +13,9 @@ import '../features/client_requests/presentation/client_request_page.dart';
 import '../features/client_requests/presentation/my_requests_page.dart';
 import '../features/consent/presentation/client_home_page.dart';
 import '../features/consent/presentation/consent_page.dart';
+import '../features/insurances/presentation/insurance_detail_page.dart';
+import '../features/insurances/presentation/insurance_form_page.dart';
+import '../features/insurances/presentation/insurances_page.dart';
 import '../features/mediator/presentation/client_file_page.dart';
 import '../features/mediator/presentation/final_review_page.dart';
 import '../features/mediator/presentation/form_document_page.dart';
@@ -50,7 +53,18 @@ class NewRequestArgs {
 
 /// Como se chegou ao Novo pedido do cliente (005a).
 class ClientNewRequestArgs {
-  const ClientNewRequestArgs({this.officeId, this.fromChoice = false});
+  const ClientNewRequestArgs({
+    this.officeId,
+    this.fromChoice = false,
+    this.typeCode,
+    this.insuranceId,
+  });
+
+  /// 008: tipo já escolhido (`?tipo=`, 5.1); só pré-escolhe.
+  final String? typeCode;
+
+  /// 008: o seguro de onde se partiu (`?seguro=`), para o regresso.
+  final String? insuranceId;
 
   /// Escritório já escolhido (`?escritorio=`); nulo = escolha livre.
   final String? officeId;
@@ -64,7 +78,14 @@ class ClientNewRequestArgs {
 
 /// Como se chegou ao formulário do pedido público (006a).
 class PublicRequestFormArgs {
-  const PublicRequestFormArgs({this.typeCode, this.fromChoice = false});
+  const PublicRequestFormArgs({
+    this.typeCode,
+    this.fromChoice = false,
+    this.insuranceId,
+  });
+
+  /// 008: o seguro de onde se partiu (`?seguro=`), para o regresso.
+  final String? insuranceId;
 
   /// Tipo já escolhido (`?tipo=`); nulo = o do rascunho.
   final String? typeCode;
@@ -89,6 +110,30 @@ class ChooseOfferArgs {
   /// A resposta a "E o acesso de {escritório}?" (`?anterior=`), quando a
   /// cliente troca de oferta (decisão 3); nula nas outras escolhas.
   final PreviousAccessDecision? previousAccess;
+}
+
+/// 008: a escolha do caminho aberta a partir de um seguro (`/cliente/pedir`
+/// com `?tipo=`).
+class RequestChoiceArgs {
+  const RequestChoiceArgs({required this.typeCode, this.insuranceId});
+
+  /// Tipo do seguro, já escolhido (só pré-escolhe, 5.1 e 5.3).
+  final String typeCode;
+
+  /// O seguro de onde se partiu (`?seguro=`): o regresso volta lá.
+  final String? insuranceId;
+}
+
+/// 008: como se chegou a "Adicionar seguro" (`?tipo=` e `?seguradora=` do
+/// atalho "Já tenho este seguro", 6.1).
+class NewInsuranceArgs {
+  const NewInsuranceArgs({this.typeCode, this.insurer, this.insurerOther});
+
+  final String? typeCode;
+  final String? insurer;
+
+  /// O nome de "Outra" (`?nome=`, 6.1).
+  final String? insurerOther;
 }
 
 /// Ecrãs por papel (podem ser trocados nos testes).
@@ -130,6 +175,11 @@ class RouteBuilders {
     this.clientDeleteAccount = _clientDeleteAccount,
     this.clientDeletionGrace = _clientDeletionGrace,
     this.deletionCancelLink = _deletionCancelLink,
+    this.clientRequestChoiceForType = _clientRequestChoiceForType,
+    this.clientInsurances = _clientInsurances,
+    this.clientNewInsurance = _clientNewInsurance,
+    this.clientInsurance = _clientInsurance,
+    this.clientEditInsurance = _clientEditInsurance,
   });
 
   final WidgetBuilder adminHome;
@@ -253,6 +303,27 @@ class RouteBuilders {
   /// Página do link do email, com o token (nulo = link inválido).
   final Widget Function(BuildContext context, String? token) deletionCancelLink;
 
+  // 008: os meus seguros.
+
+  /// "Novo pedido" a partir de um seguro (`/cliente/pedir?tipo=&seguro=`).
+  final Widget Function(BuildContext context, RequestChoiceArgs args)
+  clientRequestChoiceForType;
+
+  /// "Os meus seguros" (`/cliente/seguros`).
+  final WidgetBuilder clientInsurances;
+
+  /// "Adicionar seguro" (`/cliente/seguros/novo`).
+  final Widget Function(BuildContext context, NewInsuranceArgs args)
+  clientNewInsurance;
+
+  /// Detalhe (`/cliente/seguros/:id`).
+  final Widget Function(BuildContext context, String insuranceId)
+  clientInsurance;
+
+  /// "Editar seguro" (`/cliente/seguros/:id/editar`).
+  final Widget Function(BuildContext context, String insuranceId)
+  clientEditInsurance;
+
   static Widget _admin(BuildContext c) => const AdminHomePage();
   static Widget _adminPublic(BuildContext c) => const AdminPublicPage();
   static Widget _adminPublicLimits(BuildContext c) =>
@@ -290,7 +361,12 @@ class RouteBuilders {
   static Widget _readingRules(BuildContext c) => const ReadingRulesPage();
 
   static Widget _clientNewRequest(BuildContext c, ClientNewRequestArgs a) =>
-      ClientNewRequestPage(officeId: a.officeId, fromChoice: a.fromChoice);
+      ClientNewRequestPage(
+        officeId: a.officeId,
+        fromChoice: a.fromChoice,
+        typeCode: a.typeCode,
+        insuranceId: a.insuranceId,
+      );
   static Widget _clientReaccept(BuildContext c, String officeId) =>
       ConsentPage.reaccept(officeId: officeId);
   static Widget _clientRequestGroup(BuildContext c, String bid, String code) =>
@@ -302,7 +378,11 @@ class RouteBuilders {
   static Widget _clientPublicRequestForm(
     BuildContext c,
     PublicRequestFormArgs a,
-  ) => PublicRequestFormPage(typeCode: a.typeCode, fromChoice: a.fromChoice);
+  ) => PublicRequestFormPage(
+    typeCode: a.typeCode,
+    fromChoice: a.fromChoice,
+    insuranceId: a.insuranceId,
+  );
   static Widget _clientPublicRequestPreview(BuildContext c, bool fromChoice) =>
       PublicRequestPreviewPage(fromChoice: fromChoice);
   static Widget _clientPublicRequest(BuildContext c, String id) =>
@@ -332,6 +412,22 @@ class RouteBuilders {
   static Widget _clientDeletionGrace(BuildContext c) => const GracePage();
   static Widget _deletionCancelLink(BuildContext c, String? token) =>
       DeletionCancelLinkPage(token: token);
+
+  static Widget _clientRequestChoiceForType(
+    BuildContext c,
+    RequestChoiceArgs a,
+  ) => NewRequestChoicePage(typeCode: a.typeCode, insuranceId: a.insuranceId);
+  static Widget _clientInsurances(BuildContext c) => const InsurancesPage();
+  static Widget _clientNewInsurance(BuildContext c, NewInsuranceArgs a) =>
+      InsuranceFormPage(
+        typeCode: a.typeCode,
+        insurer: a.insurer,
+        insurerOther: a.insurerOther,
+      );
+  static Widget _clientInsurance(BuildContext c, String id) =>
+      InsuranceDetailPage(insuranceId: id);
+  static Widget _clientEditInsurance(BuildContext c, String id) =>
+      InsuranceFormPage(insuranceId: id);
 }
 
 /// Documento ao lado da ficha (telemóvel): pedido, ficheiro e o campo de

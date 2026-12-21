@@ -28,6 +28,8 @@ abstract final class AccountCopy {
   static const whenOnRequestText =
       'Os escritórios deixam de ver os seus dados. A conta fica parada: só vê '
       'a data do apagamento e pode desistir.';
+  static const whenOnRequestInsurances =
+      ' Os avisos de renovação dos seus seguros param.';
   static const whenDuring = 'Durante 7 dias';
   static const whenDuringText =
       'Pode desistir aqui ou no link que lhe enviamos por email.';
@@ -71,6 +73,10 @@ abstract final class AccountCopy {
   static String erasedPublicValue(int n) =>
       '${n == 1 ? '1 pedido' : '$n pedidos'}, com o resumo e as '
       'ofertas';
+  static const erasedInsurances = 'Seguros registados';
+  static String erasedInsurancesValue(int n) =>
+      '${n == 1 ? '1 seguro' : '$n seguros'}, com as datas de renovação, '
+      'os prémios e as notas';
   static const erasedAccount = 'Conta';
   static const erasedAccountPassword =
       'Nome, email e palavra-passe. O email fica livre para criar uma conta '

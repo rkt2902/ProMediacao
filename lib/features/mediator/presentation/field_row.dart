@@ -453,32 +453,7 @@ class _FieldRowState extends State<FieldRow> {
 
   Widget _errorLine(String text) => Padding(
     padding: const EdgeInsets.only(top: AppSpace.s8),
-    child: Semantics(
-      liveRegion: true,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Padding(
-            padding: EdgeInsets.only(top: AppSpace.s4 / 2),
-            child: Icon(
-              Icons.error_outline,
-              size: AppSize.iconePequeno,
-              color: AppColors.erro,
-            ),
-          ),
-          const SizedBox(width: AppSpace.s8),
-          Expanded(
-            child: Text(
-              text,
-              style: AppType.corpoPequeno.copyWith(
-                color: AppColors.erro,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
-      ),
-    ),
+    child: FieldError(text),
   );
 
   DocTarget? _target() {

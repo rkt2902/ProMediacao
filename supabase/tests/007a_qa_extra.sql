@@ -63,6 +63,7 @@ do $qa$
 declare
   v_tag   text := 'qa007ax-' || substr(replace(gen_random_uuid()::text, '-', ''), 1, 10);
   v_ver   text;
+  v_cv    text;   -- versão do texto das consequências (lida do servidor)
   v_a uuid := gen_random_uuid();
   v_ma uuid := gen_random_uuid();
   v_c uuid := gen_random_uuid();  v_d uuid := gen_random_uuid(); v_e uuid := gen_random_uuid();
@@ -190,6 +191,7 @@ begin
   perform set_config('request.jwt.claims', '', true);
   perform set_config('request.jwt.claim.sub', '', true);
   v_ver := public.current_consent_version();
+  v_cv := private.account_deletion_text_version();
   v_email_c := v_tag || '-c@example.invalid';
   v_name_c  := v_tag || ' Cliente C';
   select coalesce(max(id), 0) into v_q0 from net.http_request_queue;
@@ -244,7 +246,7 @@ begin
   v_t := 'normal=' || v_n;
 
   perform pg_temp.qx_act(v_c, s_c, 60);
-  select x.deletion_id into d_c from public.request_account_deletion(gen_random_uuid(), 'APAGAR', 'v0.1') x;
+  select x.deletion_id into d_c from public.request_account_deletion(gen_random_uuid(), 'APAGAR', v_cv) x;
   reset role;
   select count(*) into v_tot from public.notifications where recipient_id = v_ma and kind = 'acesso_retirado';
   v_t := v_t || ' apagamento=' || (v_tot - v_n);
@@ -307,7 +309,7 @@ begin
   --      a tarefa agendada correr.
   -- ---------------------------------------------------------------------------
   perform pg_temp.qx_act(v_e, s_e, 60);
-  select x.deletion_id into d_e from public.request_account_deletion(gen_random_uuid(), 'APAGAR', 'v0.1') x;
+  select x.deletion_id into d_e from public.request_account_deletion(gen_random_uuid(), 'APAGAR', v_cv) x;
   perform pg_temp.qx_act(null, null, null, 'service_role');
   select x.token into v_token from public.account_deletion_claim_email(d_e, 'pedido') x;
   perform pg_temp.qx_due(d_e);
@@ -324,7 +326,7 @@ begin
   --      todas as sessões). Tokens antigos = iat antes do cancelamento.
   -- ---------------------------------------------------------------------------
   perform pg_temp.qx_act(v_f, s_f, 60, 'authenticated', v_now - 60);
-  select x.deletion_id into d_f from public.request_account_deletion(gen_random_uuid(), 'APAGAR', 'v0.1') x;
+  select x.deletion_id into d_f from public.request_account_deletion(gen_random_uuid(), 'APAGAR', v_cv) x;
   perform public.cancel_account_deletion();
   perform set_config('request.path', '/requests', true);
   -- a) cancelado na app: s_f (viva, token antigo) passa; s_f2 (terminada, token antigo) não
@@ -341,7 +343,7 @@ begin
   v_t := v_t || ' terminada_token_novo=' || pg_temp.qx_code('select guard.pre_request()');
   -- b) pedir outra vez e cancelar pelo link: todas as sessões terminam
   perform pg_temp.qx_act(v_f, s_f, 60, 'authenticated', v_now - 60);
-  select x.deletion_id into d_f2 from public.request_account_deletion(gen_random_uuid(), 'APAGAR', 'v0.1') x;
+  select x.deletion_id into d_f2 from public.request_account_deletion(gen_random_uuid(), 'APAGAR', v_cv) x;
   perform pg_temp.qx_act(null, null, null, 'service_role');
   select x.token into v_token from public.account_deletion_claim_email(d_f2, 'pedido') x;
   v_t := v_t || ' | link: ' || pg_temp.qx_val(format('select outcome from public.cancel_account_deletion_by_token(%L)', v_token));
@@ -448,7 +450,7 @@ begin
       || ' rpc_estado=' || pg_temp.qx_code('select * from public.get_my_account_deletion()')
       || ' rpc_cancelar=' || pg_temp.qx_code('select * from public.cancel_account_deletion()')
       || ' rpc_pedir=' || pg_temp.qx_code(format(
-           'select * from public.request_account_deletion(%L, ''APAGAR'', ''v0.1'')', gen_random_uuid()))
+           'select * from public.request_account_deletion(%L, ''APAGAR'', %L)', gen_random_uuid(), v_cv))
       || ' storage_ler=' || pg_temp.qx_val(format(
            'select count(*) from storage.objects where bucket_id = ''request-files'' and name like %L', v_c::text || '/%'));
   perform pg_temp.qx_act(v_ma);

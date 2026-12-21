@@ -33,11 +33,19 @@ class _PublicRequestPreviewPageState extends State<PublicRequestPreviewPage> {
   late bool _fromChoice = widget.fromChoice;
   bool _redirected = false;
 
+  /// 008: o seguro de onde se partiu (`?seguro=`): "Alterar respostas" volta
+  /// ao formulário com ele, para o regresso final ser o seguro.
+  String? _insuranceId;
+
   PublicRequestPreviewController get c => _c!;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final seguro = GoRouterState.of(
+      context,
+    ).uri.queryParameters[AppRoutes.insuranceParam];
+    if (seguro != null && seguro.isNotEmpty) _insuranceId = seguro;
     if (_c != null) return;
     final s = AppScope.of(context);
     final controller = PublicRequestPreviewController(
@@ -58,8 +66,10 @@ class _PublicRequestPreviewPageState extends State<PublicRequestPreviewPage> {
     if (widget.fromChoice) _fromChoice = true;
   }
 
-  String get _formRoute =>
-      AppRoutes.clientPublicRequestFormFor(fromChoice: _fromChoice);
+  String get _formRoute => AppRoutes.clientPublicRequestFormFor(
+    fromChoice: _fromChoice,
+    insuranceId: _insuranceId,
+  );
 
   /// Sem respostas submetidas (abriu o endereço diretamente): volta ao
   /// formulário.

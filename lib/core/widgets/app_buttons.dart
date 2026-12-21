@@ -26,7 +26,12 @@ class _AppButton extends StatelessWidget {
     this.icon,
     this.tight = false,
     this.reasonAlignEnd = false,
+    this.showReason = true,
   });
+
+  /// Desenha a razão por baixo. Com `false`, a razão só entra na etiqueta
+  /// falada (quem a escreve noutro sítio exclui essa linha da semântica).
+  final bool showReason;
 
   /// A razão do estado desativado alinha ao fim (barras em médio).
   final bool reasonAlignEnd;
@@ -58,7 +63,11 @@ class _AppButton extends StatelessWidget {
     final button = AppPressable(
       onPressed: active ? onPressed : null,
       autofocus: autofocus,
-      semanticsLabel: loading ? (loadingLabel ?? label) : null,
+      semanticsLabel: loading
+          ? (loadingLabel ?? label)
+          : (!active && disabledReason != null && !showReason
+                ? '$label. $disabledReason'
+                : null),
       builder: (context, s) {
         final filled = kind != _ButtonKind.secondary;
         final base = kind == _ButtonKind.destructive
@@ -183,8 +192,9 @@ class _AppButton extends StatelessWidget {
       },
     );
 
-    final showReason = onPressed == null && !loading && disabledReason != null;
-    final reason = showReason
+    final drawReason =
+        showReason && onPressed == null && !loading && disabledReason != null;
+    final reason = drawReason
         ? Padding(
             padding: const EdgeInsets.only(top: AppSpace.s8),
             child: ConstrainedBox(
@@ -233,6 +243,7 @@ class PrimaryButton extends StatelessWidget {
     this.principal = false,
     this.expand = false,
     this.disabledReason,
+    this.showReason = true,
     this.icon,
     this.reasonAlignEnd = false,
   });
@@ -256,6 +267,9 @@ class PrimaryButton extends StatelessWidget {
   /// Razão escrita por baixo quando `onPressed` é nulo.
   final String? disabledReason;
 
+  /// `false`: a razão só se lê (etiqueta falada), não se desenha.
+  final bool showReason;
+
   @override
   Widget build(BuildContext context) => _AppButton(
     kind: _ButtonKind.primary,
@@ -266,6 +280,7 @@ class PrimaryButton extends StatelessWidget {
     principal: principal,
     expand: expand,
     disabledReason: disabledReason,
+    showReason: showReason,
     icon: icon,
     reasonAlignEnd: reasonAlignEnd,
   );
@@ -282,6 +297,7 @@ class SecondaryButton extends StatelessWidget {
     this.principal = false,
     this.expand = false,
     this.disabledReason,
+    this.showReason = true,
     this.danger = false,
     this.autofocus = false,
     this.icon,
@@ -298,6 +314,9 @@ class SecondaryButton extends StatelessWidget {
   final bool principal;
   final bool expand;
   final String? disabledReason;
+
+  /// `false`: a razão só se lê (etiqueta falada), não se desenha.
+  final bool showReason;
 
   /// Ícone antes da palavra (ex.: "Tirar foto").
   final IconData? icon;
@@ -319,6 +338,7 @@ class SecondaryButton extends StatelessWidget {
     principal: principal,
     expand: expand,
     disabledReason: disabledReason,
+    showReason: showReason,
     labelColor: danger ? AppColors.erro : null,
     autofocus: autofocus,
     icon: icon,
@@ -337,6 +357,7 @@ class DestructiveButton extends StatelessWidget {
     this.principal = false,
     this.expand = false,
     this.disabledReason,
+    this.showReason = true,
   });
 
   final String label;
@@ -346,6 +367,9 @@ class DestructiveButton extends StatelessWidget {
   final bool principal;
   final bool expand;
   final String? disabledReason;
+
+  /// `false`: a razão só se lê (etiqueta falada), não se desenha.
+  final bool showReason;
 
   @override
   Widget build(BuildContext context) => _AppButton(
@@ -357,6 +381,7 @@ class DestructiveButton extends StatelessWidget {
     principal: principal,
     expand: expand,
     disabledReason: disabledReason,
+    showReason: showReason,
   );
 }
 

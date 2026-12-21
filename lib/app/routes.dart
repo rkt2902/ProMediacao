@@ -152,18 +152,34 @@ abstract final class AppRoutes {
   /// 006a: com `?via=escolha` chegou pela página de escolha
   /// ([clientRequestChoice]) e o regresso passa a ser essa página
   /// ([clientNewRequestBack]).
+  ///
+  /// 008: `?tipo={código}` só pré-escolhe o tipo (5.1, 5.3) e
+  /// `?seguro={id}` guarda o seguro de onde se partiu (o regresso pela
+  /// escolha volta à escolha com o mesmo tipo e seguro).
   static String clientNewRequestFor({
     String? officeId,
     bool fromChoice = false,
+    String? typeCode,
+    String? insuranceId,
   }) => _withQuery(clientNewRequest, {
     'escritorio': officeId,
+    typeParam: typeCode,
+    insuranceParam: insuranceId,
     if (fromChoice) viaParam: viaChoice,
   });
 
   /// Regresso do Novo pedido da 005a: a escolha do caminho quando se chegou
-  /// por ela; senão "Os meus pedidos".
-  static String clientNewRequestBack({required bool fromChoice}) =>
-      fromChoice ? clientRequestChoice : client;
+  /// por ela (008: com o tipo e o seguro de onde se partiu); senão o seguro
+  /// (008) ou "Os meus pedidos".
+  static String clientNewRequestBack({
+    required bool fromChoice,
+    String? typeCode,
+    String? insuranceId,
+  }) => fromChoice
+      ? clientRequestChoiceFor(typeCode: typeCode, insuranceId: insuranceId)
+      : insuranceId != null
+      ? clientInsurance(insuranceId)
+      : client;
 
   /// "Dar acesso de novo" (consentimento da 001, variante "voltar a dar
   /// acesso") aberto a partir do Novo pedido. Rota filha do Novo pedido: o
@@ -218,6 +234,20 @@ abstract final class AppRoutes {
   /// público. Regresso: "Os meus pedidos".
   static const clientRequestChoice = '/cliente/pedir';
 
+  /// 008 "Novo pedido" a partir de um seguro (5.1): `?tipo={código}`
+  /// pré-escolhe o tipo (não salta passos nem limites, 5.3) e
+  /// `?seguro={id}` faz o regresso voltar ao seguro (rótulo = tipo). Sem
+  /// [typeCode] é a escolha da 006a.
+  static String clientRequestChoiceFor({
+    String? typeCode,
+    String? insuranceId,
+  }) => typeCode == null || typeCode.isEmpty
+      ? clientRequestChoice
+      : _withQuery(clientRequestChoice, {
+          typeParam: typeCode,
+          insuranceParam: insuranceId,
+        });
+
   /// Formulário do pedido público (ecrã 3). `?tipo={código}` escolhe já o
   /// tipo (p.ex. "Fazer novo pedido público"); `?via=escolha` como em
   /// [clientNewRequestFor]. Regresso: [clientPublicRequestFormBack].
@@ -226,13 +256,24 @@ abstract final class AppRoutes {
   static String clientPublicRequestFormFor({
     String? typeCode,
     bool fromChoice = false,
+    String? insuranceId,
   }) => _withQuery(clientPublicRequestForm, {
-    'tipo': typeCode,
+    typeParam: typeCode,
+    insuranceParam: insuranceId,
     if (fromChoice) viaParam: viaChoice,
   });
 
-  static String clientPublicRequestFormBack({required bool fromChoice}) =>
-      fromChoice ? clientRequestChoice : client;
+  /// 008: com [insuranceId] (veio de um seguro) volta à escolha com o tipo e
+  /// o seguro, ou ao seguro se não passou pela escolha.
+  static String clientPublicRequestFormBack({
+    required bool fromChoice,
+    String? typeCode,
+    String? insuranceId,
+  }) => insuranceId == null
+      ? (fromChoice ? clientRequestChoice : client)
+      : fromChoice
+      ? clientRequestChoiceFor(typeCode: typeCode, insuranceId: insuranceId)
+      : clientInsurance(insuranceId);
 
   /// Pré-visualização "Assim o veem os escritórios" (ecrã 4). Rota filha do
   /// formulário: o formulário fica por baixo com as respostas; "Alterar
@@ -343,6 +384,59 @@ abstract final class AppRoutes {
   /// "Conta apagada": só quando a sessão que estava em carência caiu depois
   /// da data prevista guardada neste navegador.
   static const accountDeleted = '/conta-apagada';
+
+  // ---- 008 Os meus seguros ---------------------------------------------------
+
+  /// `?tipo={código}`: tipo de seguro (escolha, Novo pedido, pedido público,
+  /// novo seguro).
+  static const typeParam = 'tipo';
+
+  /// `?seguradora={código}`: seguradora já escolhida no novo seguro (6.1).
+  static const insurerParam = 'seguradora';
+
+  /// `?nome={texto}`: o nome da seguradora quando é "Outra" (6.1).
+  static const insurerOtherParam = 'nome';
+
+  /// `?seguro={id}`: o seguro de onde se partiu para "Novo pedido" (5.1).
+  static const insuranceParam = 'seguro';
+
+  /// "Os meus seguros" (lista). Regresso: "Os meus pedidos". Sem sessão:
+  /// Entrar e volta aqui; mediador e admin: a rota não existe (o seu
+  /// início); conta em carência: só a carência (007a).
+  static const clientInsurances = '/cliente/seguros';
+
+  /// "Adicionar seguro". `?tipo=` e `?seguradora=` (atalho "Já tenho este
+  /// seguro", 6.1) só preenchem; a data e o prémio ficam por preencher.
+  /// Rota filha da lista (a lista fica por baixo; em médio e largo é a folha
+  /// lateral sobre ela).
+  static const clientNewInsurance = '/cliente/seguros/novo';
+
+  static String clientNewInsuranceFor({
+    String? typeCode,
+    String? insurer,
+    String? insurerOther,
+  }) => _withQuery(clientNewInsurance, {
+    typeParam: typeCode,
+    insurerParam: insurer,
+    insurerOtherParam: insurerOther,
+  });
+
+  /// Detalhe de um seguro (3.1); também a notificação `renovacao_60` /
+  /// `renovacao_30` (`object_type = 'client_insurance'`, 4.5). Inexistente
+  /// ou de outro cliente: a lista com "Este seguro já não existe." (3.4).
+  /// Rota filha da lista.
+  static const clientInsurancePattern = '/cliente/seguros/:insuranceId';
+
+  static String clientInsurance(String insuranceId) =>
+      '$clientInsurances/${Uri.encodeComponent(insuranceId)}';
+
+  /// "Editar seguro". Rota filha do detalhe (o detalhe fica por baixo e é o
+  /// regresso).
+  static const clientEditInsurancePattern =
+      '/cliente/seguros/:insuranceId/editar';
+
+  static String clientEditInsurance(String insuranceId) =>
+      '${clientInsurance(insuranceId)}/editar';
 
   static String _withQuery(String path, Map<String, String?> query) {
     final parts = [

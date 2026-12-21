@@ -12,6 +12,7 @@ import '../../requests/application/public_request_controller.dart';
 import '../../requests/application/public_request_offers_controller.dart';
 import '../../requests/domain/offer_models.dart';
 import '../../requests/domain/public_request_models.dart';
+import '../../insurances/presentation/insurance_shortcut.dart';
 import 'offers_copy.dart';
 import 'offers_dialogs.dart';
 import 'offers_section.dart';
@@ -131,6 +132,31 @@ class _PublicRequestPageState extends State<PublicRequestPage> {
       ),
     );
     if (c.cancelPhase == PublicCancelPhase.confirming) c.dismissCancel();
+  }
+
+  /// 008, "Já tenho este seguro" (6.1): só na escolha confirmada (006b).
+  bool _showShortcut(MyPublicRequest r, bool withOffers) =>
+      r.phase == PublicRequestPhase.confirmed &&
+      r.choice?.state != ChoiceState.accessWithdrawn;
+
+  /// Código da seguradora da oferta escolhida (se as ofertas já foram lidas).
+  String? _chosenInsurer(MyPublicRequest r) => _chosenOffer(r)?.insurer;
+
+  /// O nome escrito na oferta escolhida quando a seguradora é "Outra" (para o
+  /// atalho 6.1 não perguntar por um seguro de outra seguradora).
+  String? _chosenInsurerOther(MyPublicRequest r) {
+    final content = _chosenOffer(r);
+    if (content == null || content.insurer != 'outra') return null;
+    return content.insurerLabel;
+  }
+
+  OfferContent? _chosenOffer(MyPublicRequest r) {
+    final id = r.choice?.offerId;
+    if (id == null || _offers == null) return null;
+    for (final o in _offers!.offers) {
+      if (o.offerId == id) return o.content;
+    }
+    return null;
   }
 
   @override
@@ -305,6 +331,16 @@ class _PublicRequestPageState extends State<PublicRequestPage> {
           request: r,
           onRespond: (id) => context.go(AppRoutes.clientRequest(id)),
         ),
+        if (_showShortcut(r, withOffers)) ...[
+          const SizedBox(height: AppSpace.s24),
+          narrow(
+            InsuranceShortcut(
+              typeCode: r.typeCode,
+              insurer: _chosenInsurer(r),
+              insurerOther: _chosenInsurerOther(r),
+            ),
+          ),
+        ],
         if (withOffers && offers.showOverThreshold && r.choice != null) ...[
           const SizedBox(height: AppSpace.s24),
           InlineNotice(

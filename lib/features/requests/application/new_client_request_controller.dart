@@ -134,8 +134,10 @@ class NewClientRequestController extends ChangeNotifier {
     this._connectivity,
     this._handoff, {
     this.preselectedOfficeId,
+    this.preselectedTypeCode,
     String Function()? newKey,
-  }) : _newKey = newKey ?? newIdempotencyKey {
+  }) : _newKey = newKey ?? newIdempotencyKey,
+       _pendingType = preselectedTypeCode {
     _wasOnline = _connectivity.online;
     _connectivity.addListener(_onConnectivity);
     _handoff.addListener(_onHandoff);
@@ -149,6 +151,12 @@ class NewClientRequestController extends ChangeNotifier {
 
   /// Escritório já escolhido à entrada (`?escritorio=`), se for escolhível.
   final String? preselectedOfficeId;
+
+  /// 008: tipo já escolhido à entrada (`?tipo=`, "Novo pedido" a partir de
+  /// um seguro, 5.1). Só pré-escolhe, uma vez, na primeira leitura do
+  /// catálogo: a cliente pode tirá-lo e os limites são os de sempre (5.3).
+  final String? preselectedTypeCode;
+  String? _pendingType;
 
   bool _disposed = false;
   late bool _wasOnline;
@@ -419,6 +427,11 @@ class NewClientRequestController extends ChangeNotifier {
       _catalogLoad = RequestsLoad.ready;
       final codes = {for (final t in _catalog) t.code};
       _selectedTypes.removeWhere((c) => !codes.contains(c));
+      final want = _pendingType;
+      _pendingType = null;
+      if (want != null && codes.contains(want) && !typeLimitReached) {
+        _selectedTypes.add(want);
+      }
     } on RequestFailure catch (f) {
       if (f.kind == RequestFailureKind.network) {
         _connectivity.reportNetworkFailure();

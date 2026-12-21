@@ -12,6 +12,7 @@ import '../../../core/design/typography.dart';
 import '../../../core/format/dates.dart';
 import '../../../core/format/sizes.dart';
 import '../../../core/widgets/widgets.dart';
+import '../../insurances/presentation/insurance_shortcut.dart';
 import '../../requests/application/answer_draft.dart';
 import '../../requests/application/client_request_result.dart';
 import '../../requests/application/file_upload.dart';
@@ -401,6 +402,12 @@ class _RespondViewState extends State<RespondView> {
       children: [
         _head(d, bp, mode),
         ..._notices(d, mode),
+        // 008: "Já tenho este seguro" (6.1), só no pedido concluído (etapa 4).
+        if (_stage == RequestStage.sentToInsurers &&
+            mode != _Mode.withdrawn) ...[
+          const SizedBox(height: AppSpace.s32),
+          InsuranceShortcut(typeCode: d.typeCode),
+        ],
         // Pedido do escritório: a mensagem é para quem lê e vem antes da
         // lista; pedido da cliente: a sua nota é apoio e vem depois dela.
         if (d.message != null && !byClient) ...[
@@ -1692,29 +1699,6 @@ class _FieldMessage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      liveRegion: true,
-      container: true,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(
-            Icons.error_outline,
-            size: AppSize.iconePequeno,
-            color: AppColors.erro,
-          ),
-          const SizedBox(width: AppSpace.s8),
-          Expanded(
-            child: Text(
-              text,
-              style: AppType.corpoPequeno.copyWith(
-                color: AppColors.erro,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+    return FieldError(text);
   }
 }

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../design/motion.dart';
 import '../design/tokens.dart';
 import '../design/typography.dart';
+import 'field_error.dart';
 import 'app_buttons.dart';
 import 'app_pressable.dart';
 import 'check_row.dart';
@@ -12,10 +13,19 @@ import 'text_box.dart';
 
 /// Uma opção de um [ChoiceField].
 class ChoiceOption {
-  const ChoiceOption({required this.value, required this.label, this.group});
+  const ChoiceOption({
+    required this.value,
+    required this.label,
+    this.group,
+    this.listLabel,
+  });
 
   final String value;
   final String label;
+
+  /// Texto da opção na lista, quando difere do que fica no campo (008:
+  /// "Outra (escrever o nome)" na lista, "Outra" no campo).
+  final String? listLabel;
 
   /// Marca ou grupo: também se procura por ele.
   final String? group;
@@ -53,6 +63,8 @@ class ChoiceField extends StatefulWidget {
     this.chooseLabel = 'Escolher',
     this.changeLabel = 'Alterar',
     this.cancelLabel = 'Cancelar',
+    this.pinnedLast,
+    this.highlighted = false,
   });
 
   final String label;
@@ -77,6 +89,14 @@ class ChoiceField extends StatefulWidget {
   final String chooseLabel;
   final String changeLabel;
   final String cancelLabel;
+
+  /// Valor da opção que fica fixa no fim da lista, separada por uma régua
+  /// `reguaForte` e sempre visível, mesmo com a lista a rolar ou filtrada
+  /// (008: "Outra (escrever o nome)").
+  final String? pinnedLast;
+
+  /// Valor posto pela app e ainda não conferido: fundo `realce` (004a, 6.1).
+  final bool highlighted;
 
   @override
   State<ChoiceField> createState() => _ChoiceFieldState();
@@ -141,6 +161,7 @@ class _ChoiceFieldState extends State<ChoiceField> {
                 ? widget.clearLabel
                 : null,
             cancelLabel: widget.cancelLabel,
+            pinnedLast: widget.pinnedLast,
             onPick: (v) => pick(Navigator.of(sheet), v),
             onCancel: () => Navigator.of(sheet).pop(),
           ),
@@ -204,6 +225,7 @@ class _ChoiceFieldState extends State<ChoiceField> {
                           ? widget.clearLabel
                           : null,
                       cancelLabel: widget.cancelLabel,
+                      pinnedLast: widget.pinnedLast,
                       onPick: (v) => pick(Navigator.of(dialog), v),
                       onCancel: null,
                     ),
@@ -255,7 +277,9 @@ class _ChoiceFieldState extends State<ChoiceField> {
             vertical: AppSpace.s12,
           ),
           decoration: BoxDecoration(
-            color: enabled && s.hovered ? AppColors.realce : AppColors.folha,
+            color: widget.highlighted || (enabled && s.hovered)
+                ? AppColors.realce
+                : AppColors.folha,
             borderRadius: AppRadius.controloBorda,
             border: Border.all(
               color: hasError
@@ -326,28 +350,7 @@ class _ChoiceFieldState extends State<ChoiceField> {
           child: hasError
               ? Padding(
                   padding: const EdgeInsets.only(top: AppSpace.s8),
-                  child: Semantics(
-                    liveRegion: true,
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(
-                          Icons.error_outline,
-                          size: AppSize.iconePequeno,
-                          color: AppColors.erro,
-                        ),
-                        const SizedBox(width: AppSpace.s8),
-                        Expanded(
-                          child: Text(
-                            widget.errorText!,
-                            style: AppType.corpoPequeno.copyWith(
-                              color: AppColors.erro,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  child: FieldError(widget.errorText!),
                 )
               : const SizedBox(width: double.infinity),
         ),
@@ -369,7 +372,10 @@ class _ChoiceList extends StatefulWidget {
     required this.cancelLabel,
     required this.onPick,
     required this.onCancel,
+    this.pinnedLast,
   });
+
+  final String? pinnedLast;
 
   final String? title;
   final List<ChoiceOption> options;
@@ -395,11 +401,25 @@ class _ChoiceListState extends State<_ChoiceList> {
     super.dispose();
   }
 
+  ChoiceOption? get _pinned {
+    final v = widget.pinnedLast;
+    if (v == null) return null;
+    for (final o in widget.options) {
+      if (o.value == v) return o;
+    }
+    return null;
+  }
+
   List<ChoiceOption> get _shown {
     final q = _query.trim().toLowerCase();
-    if (q.isEmpty) return widget.options;
-    return [
+    final pinned = _pinned;
+    final all = [
       for (final o in widget.options)
+        if (o != pinned) o,
+    ];
+    if (q.isEmpty) return all;
+    return [
+      for (final o in all)
         if (o.label.toLowerCase().contains(q) ||
             (o.group?.toLowerCase().contains(q) ?? false))
           o,
@@ -409,6 +429,7 @@ class _ChoiceListState extends State<_ChoiceList> {
   @override
   Widget build(BuildContext context) {
     final shown = _shown;
+    final pinned = _pinned;
     final rows = <Widget>[
       if (widget.clearLabel != null)
         CheckRow(
@@ -420,7 +441,7 @@ class _ChoiceListState extends State<_ChoiceList> {
       for (final o in shown)
         CheckRow(
           radio: true,
-          label: o.label,
+          label: o.listLabel ?? o.label,
           checked: o.value == widget.value,
           onChanged: (_) => widget.onPick(o.value),
         ),
@@ -462,11 +483,13 @@ class _ChoiceListState extends State<_ChoiceList> {
               child: AppTextBox(
                 controller: _search,
                 semanticsLabel: widget.searchLabel,
+                hint: widget.searchLabel,
+                leadingIcon: Icons.search,
                 onChanged: (v) => setState(() => _query = v),
               ),
             ),
           Flexible(
-            child: shown.isEmpty && widget.clearLabel == null
+            child: shown.isEmpty && widget.clearLabel == null && pinned == null
                 ? Padding(
                     padding: const EdgeInsets.all(AppSpace.s16),
                     child: Text(
@@ -486,6 +509,18 @@ class _ChoiceListState extends State<_ChoiceList> {
                     itemBuilder: (_, i) => rows[i],
                   ),
           ),
+          if (pinned != null) ...[
+            Container(height: AppStroke.controlo, color: AppColors.reguaForte),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.s16),
+              child: CheckRow(
+                radio: true,
+                label: pinned.listLabel ?? pinned.label,
+                checked: pinned.value == widget.value,
+                onChanged: (_) => widget.onPick(pinned.value),
+              ),
+            ),
+          ],
           if (!anchored)
             Padding(
               padding: const EdgeInsets.all(AppSpace.s16),

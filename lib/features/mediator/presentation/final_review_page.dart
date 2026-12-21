@@ -714,28 +714,11 @@ class _FinalReviewRowState extends State<FinalReviewRow> {
           if (f.invalidCandidates.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: AppSpace.s8),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Icon(
-                    Icons.error_outline,
-                    size: AppSize.iconePequeno,
-                    color: AppColors.erro,
-                  ),
-                  const SizedBox(width: AppSpace.s8),
-                  Expanded(
-                    child: Text(
-                      SheetCopy.invalidRead(
-                        f.invalidCandidates.first.value,
-                        '',
-                      ).trim().replaceAll(RegExp(r'\.\s*$'), '.'),
-                      style: AppType.corpoPequeno.copyWith(
-                        color: AppColors.erro,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ],
+              child: FieldError(
+                SheetCopy.invalidRead(
+                  f.invalidCandidates.first.value,
+                  '',
+                ).trim().replaceAll(RegExp(r'\.\s*$'), '.'),
               ),
             ),
           Padding(

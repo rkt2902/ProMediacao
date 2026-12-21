@@ -15,6 +15,9 @@ import '../features/auth/data/supabase_registration_repository.dart';
 import '../features/auth/domain/auth_repository.dart';
 import '../features/auth/domain/registration_models.dart';
 import '../features/auth/domain/registration_repository.dart';
+import '../features/insurances/application/insurances_controller.dart';
+import '../features/insurances/data/supabase_insurances_repository.dart';
+import '../features/insurances/domain/insurances_repository.dart';
 import '../features/notifications/application/notifications_controller.dart';
 import '../features/notifications/data/supabase_notifications_repository.dart';
 import '../features/extraction/extraction.dart';
@@ -84,6 +87,7 @@ class AppServices {
     this.turnstile = TurnstileConfig.environment,
     ExtractionEngine Function()? engineFactory,
     this._accountDeletion,
+    this._insurancesRepo,
     DeletionMarkerStore? deletionMarker,
     AccountDeletionSignal? deletionSignal,
   }) : _engineFactory = engineFactory ?? ExtractionEngine.new,
@@ -324,6 +328,21 @@ class AppServices {
   final AccountDeletionHandoff accountDeletionHandoff =
       AccountDeletionHandoff();
 
+  // ---- 008: os meus seguros ------------------------------------------------
+
+  InsurancesRepository? _insurancesRepo;
+  InsurancesController? _insurances;
+
+  /// Seguros declarados, opções e "já tenho este seguro" (RPC da 008).
+  InsurancesRepository get insurancesRepository => _insurancesRepo ??=
+      SupabaseInsurancesRepository(Supabase.instance.client);
+
+  /// "Os meus seguros": um só por sessão, partilhado pela lista, o detalhe,
+  /// o formulário e a secção em "Os meus pedidos" (o último estado lido
+  /// fica para o modo offline). Esquecido quando a sessão muda de pessoa.
+  InsurancesController get insurances =>
+      _insurances ??= InsurancesController(insurancesRepository, connectivity);
+
   void _onSession() {
     final id = session.status == SessionStatus.signedIn
         ? session.session?.userId
@@ -337,6 +356,7 @@ class AppServices {
       publicRequestDrafts.deleteStored(previousId);
     }
     _notifications?.reset();
+    _insurances?.reset();
     requestsHandoff.clear();
     clientRequestsHandoff.clear();
     publicRequestsHandoff.clear();
@@ -353,6 +373,7 @@ class AppServices {
     _readingHub?.dispose();
     session.removeListener(_onSession);
     _notifications?.dispose();
+    _insurances?.dispose();
     clientRequestsHandoff.dispose();
     offersHandoff.dispose();
     clientLink.dispose();

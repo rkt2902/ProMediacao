@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sino: avisos de renovação · referência 008</title>
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/base.css">
+<link rel="stylesheet" href="../../../002-novo-pedido/renders/src/pedidos.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/respostas.css">
+<link rel="stylesheet" href="../../../003-responde-pedido/renders/src/hierarquia.css">
+<link rel="stylesheet" href="../../../005-pedidos-cliente/renders/src/cliente.css">
+<link rel="stylesheet" href="../../../006-pedido-publico/renders/src/publico.css">
+<link rel="stylesheet" href="seguros.css">
+</head>
+<!-- O sino da cliente com os avisos renovacao_30 e renovacao_60 (folha lateral em médio e largo; página no telemóvel),
+     no mesmo molde do sino da 006c. Frase fixa "{evento}: {tipo}" com a data por extenso, sem contagem decrescente,
+     sem seguradora nem prémio. Abre o seguro (3.1). -->
+<body data-colofao="cliente">
+<main class="frame principal-pag"><div class="in" id="pagina"></div></main>
+<div class="veu folha"></div>
+<aside class="folha folha-lateral superficie" role="dialog" aria-modal="true" id="painel"></aside>
+<main class="frame pag-notif form-pagina"><div class="in" id="pagina-notif"></div></main>
+<script src="../../../002-novo-pedido/renders/src/catalogo.js"></script>
+<script src="../../../003-responde-pedido/renders/src/respostas.js"></script>
+<script src="../../../005-pedidos-cliente/renders/src/cliente.js"></script>
+<script src="../../../006-pedido-publico/renders/src/publico.js"></script>
+<script src="seguros.js"></script>
+<script>history.replaceState(null, '', location.pathname + '?folha=notificacoes');</script>
+<script src="../../../002-novo-pedido/renders/src/estado.js"></script>
+<script>
+(function () {
+  // [título, data, por ler?, corpo?]: as duas primeiras são da 008; as outras dão contexto (006b/006c).
+  const corpo = 'Data indicada por si. Abra o seguro para ver ou atualizar os dados.';
+  const N_ = [
+    ['Renovação a 9 jan 2027: Automóvel', '10 dez 2026, 08:00', true, corpo],
+    ['Renovação a 3 fev 2027: Multirriscos Habitação', '5 dez 2026, 08:00', true, corpo],
+    ['Prémio confirmado por Ribeira Seguros: Automóvel', '7 dez 2026, 16:05', false],
+    ['Renovação a 9 jan 2027: Automóvel', '10 nov 2026, 08:00', false, corpo],
+  ];
+  const porLer = N_.filter((n) => n[2]).length;
+  const ln = N_.map(([t, d, nova, c]) => `<div class="notif ${nova ? '' : 'lida'}" role="link"><span class="marca" aria-hidden="true"></span>
+      <div style="min-width:0"><p class="corpoForte t1">${t}</p>${c ? `<p class="corpoPequeno media mt4">${c}</p>` : ''}<p class="registo tenue mt4">${nova ? 'Por ler · ' : ''}${d}</p></div><span class="ic">${IC.seguir}</span></div>`).join('');
+  const pasta = C.pasta(porLer).replace('class="sino"', 'class="sino aberto"');
+  document.getElementById('painel').innerHTML = `<div class="cab-folha"><div class="meta"><h2 class="subtitulo">Notificações</h2><span class="registo tenue">${porLer} por ler</span></div>${ta(IC.tirar, 'Fechar')}</div><div class="corpo-folha">${ln}</div>`;
+  document.getElementById('pagina-notif').innerHTML = C.voltar('Os meus pedidos') + pasta + `<div class="meta mt32"><h1 class="titulo">Notificações</h1><span class="registo tenue">${porLer} por ler</span></div><div class="mt8">${ln}</div>`;
+  document.getElementById('pagina').innerHTML = pasta + `<div class="col-leitura"><h1 class="titulo mt32">Os meus pedidos</h1><p class="corpo ident mt8">Os pedidos dos escritórios com quem partilha os seus dados, e os que fez.</p></div>`;
+})();
+</script>
+<script src="../../../002-novo-pedido/renders/src/colofao.js"></script>
+</body>
+</html>

@@ -14,6 +14,7 @@ import 'stubs/admin_home_placeholder.dart';
 import 'stubs/client_home_placeholder.dart';
 import 'stubs/consent_placeholder.dart';
 import 'stubs/mediator_home_placeholder.dart';
+import '../insurances/application/fake_insurances_repository.dart';
 
 /// Repositório de teste: sem rede, tudo controlável.
 class FakeAuthRepository implements AuthRepository {
@@ -135,6 +136,7 @@ Future<AppServices> pumpAuthApp(
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final services = AppServices(
+    insurancesRepo: FakeInsurancesRepository(),
     auth: repo,
     prompts: prompts ?? MemoryPasswordPromptStore(),
     connectivity: connectivity ?? AppConnectivity(probe: repo.isReachable),

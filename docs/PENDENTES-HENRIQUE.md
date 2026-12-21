@@ -2,7 +2,7 @@
 
 Lista única e sempre atualizada das tarefas que só o Henrique pode fazer (contas, pagamentos, decisões externas, testes com email e telemóvel reais). O lead atualiza este ficheiro no fim de cada feature e sempre que aparece ou fica feita uma tarefa. As concluídas passam para o fim, em "Feito".
 
-Atualizado: 2026-12-15
+Atualizado: 2026-12-21
 
 ## 1. Agora (desbloqueia o próximo trabalho)
 
@@ -14,7 +14,7 @@ Atualizado: 2026-12-15
 - [ ] **Escolher o fornecedor de email e um domínio** (sem isto **nenhum email de pedido sai**; o cliente só vê o pedido na app):
   1. Recomendado: Brevo, plano gratuito (300 emails/dia).
   2. Precisa de um domínio próprio (para SPF/DKIM). Liga-se ao ponto da marca e dos domínios, mais abaixo.
-  3. Dar ao lead a **chave da API** do Brevo (não a SMTP) pelo formulário seguro; o lead define `NOTICE_EMAIL_*` e aplica os templates. Com o email ligado, o lead faz também os emails da 006c ("oferta nova" e lembretes, D3). Com isto o lead faz também o ramo "apagar" do template do Magic Link (007a) e troca o `APP_URL` provisório.
+  3. Dar ao lead a **chave da API** do Brevo (não a SMTP) pelo formulário seguro; o lead define `NOTICE_EMAIL_*` e aplica os templates. Com o email ligado, o lead faz também os emails da 006c ("oferta nova" e lembretes, D3). Com isto o lead faz também o ramo "apagar" do template do Magic Link (007a), o email dos avisos de renovação da 008 e troca o `APP_URL` provisório.
 - [ ] **Juntar documentos reais anonimizados para a 004a** (tapar nome, NIF, morada, contactos e matrículas e voltar a gerar o PDF; em PDF com texto, não digitalizado). Pôr em `docs/reference/amostras-004/` ou dar ao lead. Servem para construir as regras de leitura e os testes; sem eles a leitura só fica provada com ficheiros inventados:
   1. Condições particulares de 4 a 5 seguradoras diferentes por tipo (Automóvel, Multirriscos Habitação, Vida).
   2. 2 a 3 declarações de sinistralidade/tempo de seguro de seguradoras diferentes.
@@ -32,6 +32,7 @@ Atualizado: 2026-12-15
 - [ ] **Checklist manual da 006b** (8 passos): `docs/features/006-pedido-publico/05-qa-006b.md`, secção "Checklist manual" (ofertas, escolher, recusar e prémio num telemóvel real, com duas contas de escritório).
 - [ ] **Checklist manual da 007a** (8 passos): `docs/features/007-apagar-conta/05-qa.md`, secção "Checklist manual". Os passos 2, 5 e 8 (emails de apagamento e link de confirmação) só depois do Brevo e do domínio.
 - [ ] **Checklist manual da 006c** (8 passos): `docs/features/006-pedido-publico/05-qa-006c.md`, secção "Checklist manual" (números, Bloquear pela ficha, suspender e reativar no admin, telemóvel com letra grande).
+- [ ] **Checklist manual da 008** (8 passos): `docs/features/008-meus-seguros/05-qa.md`, secção "Checklist manual" (registar, data passada, "Outra", folha lateral no PC, modo de avião, apagar, atalho "Já tenho este seguro", página de apagar a conta).
 - [ ] Dizer ao lead os bugs que aparecerem; são corrigidos antes da feature seguinte.
 
 ## 2b. Decidir agora (sem pressa)
@@ -42,6 +43,8 @@ Atualizado: 2026-12-15
 
 - [ ] **Rever as listas do pedido público (006a):** os 36 modelos de automóvel "comuns" (os outros aparecem só pelo segmento, para não identificar a pessoa) e os distritos de baixa densidade (Beja, Bragança, Castelo Branco, Évora, Guarda, Portalegre). Estão na migração `supabase/migrations/20261204120000_006a_public_requests.sql` (tabela `public_request_options`); diz ao lead o que mudar.
 - [ ] **Rever as listas da 006b** (na migração `20261206120000_006b_offers.sql`, são dados e mudam-se sem nova versão da app): seguradoras, franquias de Automóvel e Multirriscos, motivos do prémio acima do máximo. Feriados: já há 2026 a 2028; os de 2029 em diante entram até ao fim de 2027 (o lead trata, só precisa de lembrete).
+
+- [ ] **Rever a lista de seguradoras da 008 "Os meus seguros"** (21: as 20 da leitura de documentos, com vida e saúde, + "Outra"; é dado, muda sem nova versão da app): está na migração `supabase/migrations/20261216120000_008_client_insurances.sql` (`public_request_options`, lista `client_insurer`); diz ao lead o que mudar.
 
 - [ ] **Confirmar o formato do n.º ASF** do escritório (assumido: 9 dígitos).
 

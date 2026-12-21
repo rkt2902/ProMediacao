@@ -15,6 +15,7 @@ import 'package:promediacao/features/consent/presentation/consent_page.dart';
 
 import '../auth/auth_test_helpers.dart';
 import '../notifications/fake_notifications_repository.dart';
+import '../insurances/application/fake_insurances_repository.dart';
 
 /// Repositório de teste que imita o servidor: só muda estados permitidos
 /// (pendente -> ativa | recusada, ativa -> retirada) e devolve o que
@@ -196,6 +197,7 @@ Future<AppServices> pumpClientApp(
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final services = AppServices(
+    insurancesRepo: FakeInsurancesRepository(),
     auth: auth,
     prompts: MemoryPasswordPromptStore(),
     connectivity: connectivity ?? AppConnectivity(),

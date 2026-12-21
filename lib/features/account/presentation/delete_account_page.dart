@@ -175,16 +175,19 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
     final p = c.preview;
     final loading = c.load == DeleteAccountLoad.loading || p == null;
     final date = p?.scheduledForIfNow;
+    final onRequestText = (p?.insurances ?? 0) > 0
+        ? AccountCopy.whenOnRequestText + AccountCopy.whenOnRequestInsurances
+        : AccountCopy.whenOnRequestText;
     return [
       const SizedBox(height: AppSpace.s48),
       const SectionHeader(title: AccountCopy.whenTitle),
       const SizedBox(height: AppSpace.s16),
       RuledList(
         children: [
-          const DeletionDefinitionRow(
+          DeletionDefinitionRow(
             label: AccountCopy.whenOnRequest,
-            value: TextSpan(text: AccountCopy.whenOnRequestText),
-            semanticsValue: AccountCopy.whenOnRequestText,
+            value: TextSpan(text: onRequestText),
+            semanticsValue: onRequestText,
             width: DefinitionLabelWidth.nature,
           ),
           const DeletionDefinitionRow(
@@ -225,7 +228,7 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
         count: date == null ? null : 'a ${nbDate(date)}',
       ),
       const SizedBox(height: AppSpace.s16),
-      if (loading) const SkeletonRows(count: 4) else ..._erased(p),
+      if (loading) const SkeletonRows(count: 5) else ..._erased(p),
       const SizedBox(height: AppSpace.s48),
       ..._kept(p),
       const SizedBox(height: AppSpace.s48),
@@ -326,6 +329,11 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
             row(
               AccountCopy.erasedPublic,
               AccountCopy.erasedPublicValue(p.publicRequests),
+            ),
+          if (p.insurances > 0)
+            row(
+              AccountCopy.erasedInsurances,
+              AccountCopy.erasedInsurancesValue(p.insurances),
             ),
           account,
         ],

@@ -23,6 +23,8 @@ class AppTextBox extends StatelessWidget {
     this.maxLines = 1,
     this.minHeight = AppSize.campo,
     this.autofocus = false,
+    this.hint,
+    this.leadingIcon,
   });
 
   final TextEditingController controller;
@@ -40,6 +42,13 @@ class AppTextBox extends StatelessWidget {
   final int maxLines;
   final double minHeight;
   final bool autofocus;
+
+  /// Texto de apoio visível enquanto o campo está vazio (ex.: "Procurar
+  /// seguradora"), em `tintaMedia`.
+  final String? hint;
+
+  /// Ícone antes do texto (`iconePequeno`, `tintaMedia`).
+  final IconData? leadingIcon;
 
   @override
   Widget build(BuildContext context) {
@@ -70,6 +79,24 @@ class AppTextBox extends StatelessWidget {
           cursorColor: AppColors.tinta,
           decoration: InputDecoration(
             fillColor: fill,
+            hintText: hint,
+            hintStyle: AppType.corpo.copyWith(color: AppColors.tintaMedia),
+            prefixIcon: leadingIcon == null
+                ? null
+                : ExcludeSemantics(
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.only(
+                        start: AppSpace.s12,
+                        end: AppSpace.s12,
+                      ),
+                      child: Icon(
+                        leadingIcon,
+                        size: AppSize.iconePequeno,
+                        color: AppColors.tintaMedia,
+                      ),
+                    ),
+                  ),
+            prefixIconConstraints: const BoxConstraints(),
             error: error ? const SizedBox.shrink() : null,
           ),
         ),
